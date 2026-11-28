@@ -1063,11 +1063,125 @@ def tables(synthetic: str | None, plasmode: str | None) -> str:
     return "\n".join(out)
 
 
+def before_after() -> tuple[dict[str, Any], str]:
+    """The public 2026-09 table under the retired average ("today", read from git history) and under srbf's
+    design-based average (sqrt(n) weights from the sets' problem counts), as the explorer computes both: every public
+    method at its largest budget complete on every set, every mean and rate metric (the median-only R^2 left out);
+    the methods' order per metric; the paired contrasts at 10 s per problem with the explorer's test (the difference
+    for a rate, the superiority otherwise; p < 0.05), today's against the new, and the contrasts whose sign or verdict
+    changes between each benchmark equal, sqrt(n) and each problem equal ("depends on weighting")."""
+    old = retired_aggregate()
+    P = release_payload()
+    cats = [c["key"] for c in P["catalogs"]]
+    laws = {c["key"]: float(c["laws"]) for c in P["catalogs"]}
+    metrics = [m for m in P["metrics"] if m.get("kind") in ("cont", "rate") and not m.get("median_via")]
+    avg: dict[str, dict[str, Any]] = {}
+    for method, cells in P["cells"].items():
+        full = [r for r in {r for c in cells.values() for r in c} if all(cells.get(c, {}).get(r, {}).get("state") == "complete" for c in cats)]
+        if not full:
+            continue
+        r = max(full, key=int)
+        for m in metrics:
+            k, rate = m["key"], m["kind"] == "rate"
+            sets, sizes = [], []
+            for c in cats:
+                t = cells[c][r]["m"].get(k)
+                if not t:
+                    continue
+                st = ag.SetStat(t[0], t[1], t[2]) if rate else ag.SetStat(t[1], t[2], t[3])
+                if st.n > 0:
+                    sets.append(st)
+                    sizes.append(laws[c])
+            if len(sets) < 2 or all(x.s1 == 0 and x.s2 == 0 for x in sets) and not rate:
+                continue
+            a = old.combine(sets, "logit" if rate else "normal")
+            row: dict[str, Any] = {"budget": int(r), "today": {"v": a.mu, "lo": a.lo, "hi": a.hi}}
+            for q in (0.0, 0.5, 1.0):
+                b = ag.combine(sets, "rate" if rate else "normal", sizes=sizes, q=q)
+                assert b is not None
+                row[f"{q:g}"] = {"v": b.mu, "lo": b.lo, "hi": b.hi}
+            avg.setdefault(k, {})[method] = row
+    order: dict[str, Any] = {}
+    for k, by in avg.items():
+        ms = sorted(by)
+        e_old = np.array([by[m]["today"]["v"] for m in ms])
+        out_k: dict[str, Any] = {}
+        for q in ("0", "0.5", "1"):
+            e = np.array([by[m][q]["v"] for m in ms])
+            tau = float(stats.kendalltau(e, e_old)[0]) if len(ms) > 2 and np.ptp(e) > 0 and np.ptp(e_old) > 0 else float("nan")
+            out_k[q] = {"tau_vs_today": tau, "swapped_vs_today": [f"{ms[i]}|{ms[j]}" for i in range(len(ms)) for j in range(i + 1, len(ms))
+                                                                  if np.sign(e[i] - e[j]) != np.sign(e_old[i] - e_old[j])]}
+        order[k] = out_k
+    paired: dict[str, Any] = {}
+    for key in P["paired_keys"]:
+        text = open(os.path.join(SITE_DATA, "paired", key + ".js")).read()
+        cells = json.loads(text[text.index("var P=") + 6:text.index(";Object.keys(P)")])[key]
+        rate = key in [m["key"] for m in P["metrics"] if m.get("kind") == "rate"]
+        rows = []
+        for pair, per in cells.items():
+            if not all(PUBLIC_SLOT in per.get(c, {}) for c in cats):
+                continue
+            ts = [(per[c][PUBLIC_SLOT], laws[c]) for c in cats if per[c][PUBLIC_SLOT][0] > 0]
+            d = [ag.SetStat(t[0], t[1], t[2]) for t, _ in ts]
+            sup = d if rate else [ag.SetStat(t[3], t[4], t[5]) for t, _ in ts]
+            sizes = [n for _, n in ts]
+            fd, ft = old.combine(d, "normal"), old.combine(sup, "normal")
+            res = {"pair": pair, "today": {"v": fd.mu, "lo": fd.lo, "hi": fd.hi, "p": ft.p}}
+            for q in (0.0, 0.5, 1.0):
+                gd = ag.combine(d, "normal", sizes=sizes, q=q)
+                gt = ag.combine(sup, "normal", sizes=sizes, q=q)
+                assert gd is not None and gt is not None
+                res[f"{q:g}"] = {"v": gd.mu, "lo": gd.lo, "hi": gd.hi, "p": gt.p}
+            res["depends"] = ag.depends_on_weighting({q: [(res[q]["v"], res[q]["p"] < 0.05)] for q in ("0", "0.5", "1")})[0]
+            rows.append(res)
+        paired[key] = {"pairs": len(rows), "rows": rows,
+                       "significant_today": sum(r["today"]["p"] < 0.05 for r in rows),
+                       "significant_new": sum(r["0.5"]["p"] < 0.05 for r in rows),
+                       "flips": sorted(r["pair"] for r in rows if (r["today"]["p"] < 0.05) != (r["0.5"]["p"] < 0.05)),
+                       "depends": sorted(r["pair"] for r in rows if r["depends"])}
+    data = {"averages": avg, "order": order, "paired": paired, "slot": PUBLIC_SLOT}
+    label = {m["key"]: m["label"] for m in P["metrics"]}
+    lines = ["# The public 2026-09 table before and after the design-based average", "",
+             "Before: the retired average (random effects over the sets, beta-binomial rates; commit " + RETIRED_AVERAGE + "). "
+             "After: srbf's design-based average (each set weighs the square root of its problems, every problem in it the "
+             "same; Korn and Graubard's interval for rates). In 2026-09 every set is a benchmark of one subset. Each method "
+             "at its largest budget complete on every set; widths are those of the 95 % intervals. Generated by "
+             "scripts/averaging_frameworks.py before-after.", "",
+             "## Summary per metric", "",
+             "| metric | Kendall tau, order today vs after | pairs of methods that change order | median width after / today |",
+             "|---|---|---|---|"]
+    for k, by in avg.items():
+        wr = [(v["0.5"]["hi"] - v["0.5"]["lo"]) / (v["today"]["hi"] - v["today"]["lo"]) for v in by.values()
+              if v["today"]["hi"] - v["today"]["lo"] > 0 and math.isfinite(v["0.5"]["hi"] - v["0.5"]["lo"])]
+        o = order[k]["0.5"]
+        lines.append(f"| {label.get(k, k)} | {o['tau_vs_today']:.3f} | {len(o['swapped_vs_today'])}"
+                     f"{': ' + ', '.join(p.replace('|', ' / ') for p in o['swapped_vs_today']) if o['swapped_vs_today'] else ''} | "
+                     f"{float(np.median(wr)) if wr else float('nan'):.2f} |")
+    lines += ["", "## Paired contrasts at " + PUBLIC_SLOT[1:] + " s per problem (the explorer's test, p < 0.05)", "",
+              "| metric | pairs | significant today | significant after | flips | depends on weighting |", "|---|---|---|---|---|---|"]
+    for key, v in paired.items():
+        lines.append(f"| {label.get(key, key)} | {v['pairs']} | {v['significant_today']} | {v['significant_new']} | "
+                     f"{', '.join(p.replace('|', ' / ') for p in v['flips']) or 'none'} | "
+                     f"{len(v['depends'])}{': ' + ', '.join(p.replace('|', ' / ') for p in v['depends']) if v['depends'] else ''} |")
+    for k, by in avg.items():
+        rate = k in [m["key"] for m in P["metrics"] if m.get("kind") == "rate"]
+        f = (lambda x: f"{100 * x:.1f} %") if rate else (lambda x: f"{x:.3g}")
+        lines += ["", f"## {label.get(k, k)}", "", "| method (budget) | today [95 %] | after [95 %] | width after / today | each benchmark equal | each problem equal |",
+                  "|---|---|---|---|---|---|"]
+        for m in sorted(by, key=lambda m: by[m]["0.5"]["v"]):
+            v = by[m]
+            wt, wn = v["today"]["hi"] - v["today"]["lo"], v["0.5"]["hi"] - v["0.5"]["lo"]
+            lines.append(f"| {m} ({v['budget']}) | {f(v['today']['v'])} [{f(v['today']['lo'])}, {f(v['today']['hi'])}] | "
+                         f"{f(v['0.5']['v'])} [{f(v['0.5']['lo'])}, {f(v['0.5']['hi'])}] | {wn / wt if wt > 0 else float('nan'):.2f} | "
+                         f"{f(v['0']['v'])} | {f(v['1']['v'])} |")
+    return data, "\n".join(lines) + "\n"
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("what", choices=["synthetic", "plasmode", "validate-data", "validate-compare", "public", "tables",
                                      "sweep-synthetic", "sweep-plasmode", "sweep-public", "sweep-weights", "sweep-regress",
-                                     "sweep-decide"])
+                                     "sweep-decide", "before-after"])
     ap.add_argument("--synthetic", default=None)
     ap.add_argument("--plasmode", default=None)
     ap.add_argument("--new-synthetic", default=None)
@@ -1095,6 +1209,12 @@ def main() -> None:
     if a.what == "tables":
         with open(a.out, "w") as fh:
             fh.write(tables(a.synthetic, a.plasmode) + "\n")
+        return
+    if a.what == "before-after":
+        data, md = before_after()
+        json.dump(data, open(a.out + ".json", "w"), indent=1)
+        with open(a.out + ".md", "w") as fh:
+            fh.write(md)
         return
     if a.what == "sweep-weights":
         json.dump(sweep_weights(), open(a.out, "w"), indent=1)

@@ -6,6 +6,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Every average is the design-based average: benchmarks weighted by the square root of their size.** This changes
+  every published average at the 0.22 switch. A benchmark weighs \(\sqrt{n_b} / \sum \sqrt{n_b}\), from its numbers
+  of problems alone (the same for every method and metric of a selection), and every problem in it the same; the
+  interval is the stratified variance with the subsets as strata (single-problem subsets collapsed into the rest of
+  their benchmark, the pooled within-subset variance for a one-problem benchmark) with Welch-Satterthwaite degrees of
+  freedom, and a rate's interval is Korn and Graubard's modified Clopper-Pearson interval as R survey's `svyciprop`
+  computes it. Medians, distributions, correlations, paired comparisons, rankings and the time axis use the same
+  weights; Holm's correction is unchanged. The explorer's table and `srbf analyze` add the averages with every
+  benchmark equal and every problem equal, and pairs whose order or verdict changes between the three weightings are
+  marked "depends on weighting". The random-effects weights, the nested Paule-Mandel fit, the beta-binomial rates, the
+  n0 weights of medians and the range for one more benchmark are retired. On the public 2026-09 results the intervals
+  are 0.4 to 0.7 times as wide as before, the methods' order changes by a Kendall tau of 0.80 to 1.00 per metric, and
+  the significant gaps at 10 s per problem move from 59 to 64 of 66 (Numeric Recovery), 61 to 63 (log10 FVU) and 65 to
+  63 (MDL ratio). docs/averaging.md has the method, why the square root (a power allocation fixed in advance; equal
+  weights fail on srbf's structure), and the evidence: a comparison of averaging frameworks, a sweep over the weights'
+  power and a check of the rate interval, each pre-registered with its seed (`scripts/averaging_frameworks.py`,
+  `scripts/averaging_rates_check.py`, with their R references). `scripts/site_random_effects.py` is
+  `scripts/site_averaging.py`; `scripts/averaging_simulation.py` is removed.
+
 ### Added
 - **Setup before the clock, one rule for every method.** Anything that does not depend on the data may happen before
   the clock starts: loading weights, compiling, warming up on a fixed synthetic problem. This happens once per worker
