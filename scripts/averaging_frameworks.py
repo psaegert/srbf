@@ -1106,11 +1106,12 @@ def before_after() -> tuple[dict[str, Any], str]:
         ms = sorted(by)
         e_old = np.array([by[m]["today"]["v"] for m in ms])
         out_k: dict[str, Any] = {}
-        for q in ("0", "0.5", "1"):
-            e = np.array([by[m][q]["v"] for m in ms])
+        for qk in ("0", "0.5", "1"):
+            e = np.array([by[m][qk]["v"] for m in ms])
             tau = float(stats.kendalltau(e, e_old)[0]) if len(ms) > 2 and np.ptp(e) > 0 and np.ptp(e_old) > 0 else float("nan")
-            out_k[q] = {"tau_vs_today": tau, "swapped_vs_today": [f"{ms[i]}|{ms[j]}" for i in range(len(ms)) for j in range(i + 1, len(ms))
-                                                                  if np.sign(e[i] - e[j]) != np.sign(e_old[i] - e_old[j])]}
+            swapped = [f"{ms[i]}|{ms[j]}" for i in range(len(ms)) for j in range(i + 1, len(ms))
+                       if np.sign(e[i] - e[j]) != np.sign(e_old[i] - e_old[j])]
+            out_k[qk] = {"tau_vs_today": tau, "swapped_vs_today": swapped}
         order[k] = out_k
     paired: dict[str, Any] = {}
     for key in P["paired_keys"]:
@@ -1132,7 +1133,7 @@ def before_after() -> tuple[dict[str, Any], str]:
                 gt = ag.combine(sup, "normal", sizes=sizes, q=q)
                 assert gd is not None and gt is not None
                 res[f"{q:g}"] = {"v": gd.mu, "lo": gd.lo, "hi": gd.hi, "p": gt.p}
-            res["depends"] = ag.depends_on_weighting({q: [(res[q]["v"], res[q]["p"] < 0.05)] for q in ("0", "0.5", "1")})[0]
+            res["depends"] = ag.depends_on_weighting({float(qk): [(res[qk]["v"], res[qk]["p"] < 0.05)] for qk in ("0", "0.5", "1")})[0]
             rows.append(res)
         paired[key] = {"pairs": len(rows), "rows": rows,
                        "significant_today": sum(r["today"]["p"] < 0.05 for r in rows),
