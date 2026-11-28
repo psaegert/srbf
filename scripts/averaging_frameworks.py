@@ -389,13 +389,22 @@ def validation_datasets() -> list[dict[str, Any]]:
             ub = rng.normal(0.0, tb)
             values.append([rng.normal(ub + rng.normal(0.0, ts), math.exp(rng.normal(0.0, 0.5)), n) for n in g])
         out.append({"id": i, "sizes": sizes, "values": values, "kr": i < 22})
+    # added after the first 24 (same generator, so those are unchanged): benchmarks of one subset each, the two-level
+    # model the public 2026-09 data needs (29 sets there)
+    for i, B in ((24, 29), (25, 29), (26, 8)):
+        sizes = [[int(rng.choice([3, 12, 25, 40, 60]))] for _ in range(B)]
+        tb = (1.0, 0.0, 2.0)[i - 24]
+        values = [[rng.normal(rng.normal(0.0, tb), math.exp(rng.normal(0.0, 0.5)), g[0])] for g in sizes]
+        out.append({"id": i, "sizes": sizes, "values": values, "kr": True})
     return out
 
 
-def write_validation(out_dir: str) -> None:
+def write_validation(out_dir: str, ids: set[int] | None = None) -> None:
     os.makedirs(out_dir, exist_ok=True)
     mine = []
     for ds in validation_datasets():
+        if ids is not None and ds["id"] not in ids:
+            continue
         rows = ["y,bench,sub,w"]
         nb = [sum(g) for g in ds["sizes"]]
         sq = np.sqrt(np.array(nb, float))
@@ -763,9 +772,10 @@ def main() -> None:
     ap.add_argument("out")
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--reps", type=int, default=200)
+    ap.add_argument("--ids", default=None, help="validate-data: comma-separated dataset ids (default all)")
     a = ap.parse_args()
     if a.what == "validate-data":
-        write_validation(a.out)
+        write_validation(a.out, {int(x) for x in a.ids.split(",")} if a.ids else None)
         return
     if a.what == "validate-compare":
         cmp_ = compare_validation(a.out)
