@@ -57,6 +57,21 @@ usage: python scripts/averaging_rates_check.py {validate-data,validate-compare,s
 """
 from __future__ import annotations
 
+import argparse
+import json
+import math
+import os
+import sys
+from multiprocessing import Pool
+from typing import Any
+
+import numpy as np
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))   # this checkout's srbf
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from srbf import aggregate as ag  # noqa: E402
+import averaging_frameworks as fw  # noqa: E402
+
 RATES_SEED = 20261203
 TARGETS = (0.002, 0.01, 0.05, 0.2, 0.5, 0.8, 0.95, 0.99, 0.998)
 SPREADS = ((0.0, 0.0), (0.5, 0.25), (1.5, 0.5))
@@ -65,3 +80,315 @@ STRUCTURES = ("real", "small")
 DESIGNS = ("cond", "pop")
 PLASMODE_METRICS = ("symbolic_recovery", "numeric_recovery_val")
 CANDIDATES = ("beta", "logit", "beta-ws")
+
+PLASMODE_METHOD = "T8-120M"
+GH_X, GH_W = np.polynomial.hermite_e.hermegauss(60)
+GH_W = GH_W / GH_W.sum()
+
+
+def expit(x: Any) -> Any:
+    return 1.0 / (1.0 + np.exp(-x))
+
+
+def subset_means(logits: np.ndarray) -> np.ndarray:
+    """E[expit(l + Z)], Z standard normal, for every subset logit l (Gauss-Hermite)."""
+    return (expit(logits[:, None] + GH_X[None, :]) * GH_W[None, :]).sum(axis=1)
+
+
+class Layout:
+    """A structure's subsets flattened: each subset's benchmark and size, each problem's subset."""
+
+    def __init__(self, sizes: list[list[int]]) -> None:
+        self.sizes = sizes
+        self.sub_n = np.array([n for g in sizes for n in g], int)
+        self.sub_b = np.array([b for b, g in enumerate(sizes) for _ in g], int)
+        self.prob_sub = np.repeat(np.arange(self.sub_n.size), self.sub_n)
+        self.nb = np.array([sum(g) for g in sizes], float)
+        self.w = np.sqrt(self.nb) / np.sqrt(self.nb).sum()
+
+    def groups(self, values: np.ndarray) -> list[list[ag.SetStat]]:
+        s1 = np.bincount(self.prob_sub, values, minlength=self.sub_n.size)
+        s2 = np.bincount(self.prob_sub, values * values, minlength=self.sub_n.size)
+        out: list[list[ag.SetStat]] = [[] for _ in self.sizes]
+        for i, b in enumerate(self.sub_b):
+            out[b].append(ag.SetStat(float(self.sub_n[i]), float(s1[i]), float(s2[i])))
+        return out
+
+    def target(self, mu_sub: np.ndarray) -> float:
+        mu_b = np.bincount(self.sub_b, self.sub_n * mu_sub, minlength=len(self.sizes)) / self.nb
+        return float(self.w @ mu_b)
+
+
+def kg(p: float, var: float, n: float, df: float, kish: float) -> tuple[float, float]:
+    """Korn and Graubard's interval with the df of the scaling given (the primary's is n - H)."""
+    neff = p * (1.0 - p) / var if var > 0 and 0.0 < p < 1.0 else kish
+    neff *= (ag.t_ppf(0.975, max(1.0, n - 1)) / ag.t_ppf(0.975, max(1.0, df))) ** 2
+    lo = 0.0 if p <= 0.0 else ag.beta_ppf(0.025, neff * p, neff * (1.0 - p) + 1.0)
+    hi = 1.0 if p >= 1.0 else ag.beta_ppf(0.975, neff * p + 1.0, neff * (1.0 - p))
+    return lo, hi
+
+
+def candidates(groups: list[list[ag.SetStat]]) -> dict[str, Any]:
+    """Every candidate's interval for one dataset (all problems have a value: a rate)."""
+    c = ag.combine_nested(groups, "rate")
+    assert c is not None
+    var, df_ws, H = ag.stratified(groups, c.weights)
+    nbs = [sum(s.n for s in g) for g in groups]
+    kish = 1.0 / sum(w * w / nb for w, nb in zip(c.weights, nbs))
+    p, n = c.mu, c.n
+    if 0.0 < p < 1.0 and var > 0:
+        half = ag.t_ppf(0.975, max(1.0, n - H)) * math.sqrt(var) / (p * (1.0 - p))
+        eta = math.log(p / (1.0 - p))
+        logit = (1.0 / (1.0 + math.exp(-(eta - half))), 1.0 / (1.0 + math.exp(-(eta + half))))
+    else:
+        logit = (p, p)
+    return {"p": p, "se": math.sqrt(var), "N": n, "H": H, "df_ws": df_ws, "beta": (c.lo, c.hi), "logit": logit,
+            "beta-ws": kg(p, var, n, df_ws, kish)}
+
+
+def null_significant(groups: list[list[ag.SetStat]]) -> bool:
+    c = ag.combine_nested(groups, "normal")
+    assert c is not None
+    return bool(c.lo > 0 or c.hi < 0)
+
+
+def _record(rec: dict[str, Any], cand: dict[str, Any], target: float, null: bool) -> None:
+    for k in CANDIDATES:
+        lo, hi = cand[k]
+        rec[k]["hit"] += int(lo <= target <= hi)
+        rec[k]["width"] += hi - lo
+    rec["null"] += int(null)
+    rec["bias"] += cand["p"] - target
+    rec["R"] += 1
+
+
+def _empty() -> dict[str, Any]:
+    return {**{k: {"hit": 0, "width": 0.0} for k in CANDIDATES}, "null": 0, "bias": 0.0, "R": 0}
+
+
+def synthetic_task(args: Any) -> dict[str, Any]:
+    kind, target, (tb, ts), runs, design, draw, reps = args
+    L = Layout(fw.structure(kind))
+    rng = np.random.default_rng([RATES_SEED, STRUCTURES.index(kind), TARGETS.index(target), SPREADS.index((tb, ts)),
+                                 RUNS.index(runs), DESIGNS.index(design), draw])
+    base = math.log(target / (1.0 - target))
+
+    def truth() -> np.ndarray:
+        lb = base + tb * rng.standard_normal(len(L.sizes))
+        return lb[L.sub_b] + ts * rng.standard_normal(L.sub_n.size)
+
+    fixed = truth() if design == "cond" else None
+    rec = _empty()
+    for _ in range(reps):
+        logits = fixed if fixed is not None else truth()
+        p_i = expit(logits[L.prob_sub] + rng.standard_normal(L.prob_sub.size))
+        a = rng.binomial(runs, p_i) / runs
+        b = rng.binomial(runs, p_i) / runs
+        _record(rec, candidates(L.groups(a)), L.target(subset_means(logits)), null_significant(L.groups(a - b)))
+    return {"structure": kind, "target": target, "tau_B": tb, "tau_S": ts, "runs": runs, "design": design, "draw": draw, **rec}
+
+
+def plasmode_pools(metric: str) -> list[np.ndarray]:
+    """Per real set (2026-09's 29), the per-problem shares of the method at its largest budget (pv/, part "r")."""
+    D = fw.release_payload()
+    r = fw.largest_full_budget(D, PLASMODE_METHOD)
+    base = os.path.join(fw.SITE_DATA, "pv", PLASMODE_METHOD, str(r))
+    frame = fw._load_js_object(os.path.join(base, "frame.js"))
+    vals = fw._load_js_object(os.path.join(base, metric + ".js"))
+    out = []
+    for c in [c["key"] for c in D["catalogs"]]:
+        x = fw._column(vals[c]["r"][metric], int(frame[c]["n"]))
+        out.append(x[np.isfinite(x)])
+    return out
+
+
+def plasmode_task(args: Any) -> dict[str, Any]:
+    metric, design, draw, reps = args
+    L = Layout(fw.structure("real"))
+    pools = plasmode_pools(metric)
+    means = np.array([p.mean() for p in pools])
+    rng = np.random.default_rng([RATES_SEED, 7, PLASMODE_METRICS.index(metric), DESIGNS.index(design), draw])
+    fixed = rng.integers(len(pools), size=len(L.sizes)) if design == "cond" else None
+    rec = _empty()
+    for _ in range(reps):
+        assign = fixed if fixed is not None else rng.integers(len(pools), size=len(L.sizes))
+        sub_pool = assign[L.sub_b]
+        a = np.empty(L.prob_sub.size)
+        b = np.empty(L.prob_sub.size)
+        at = 0
+        for i, n in enumerate(L.sub_n):
+            pool = pools[sub_pool[i]]
+            a[at:at + n] = pool[rng.integers(pool.size, size=n)]
+            b[at:at + n] = pool[rng.integers(pool.size, size=n)]
+            at += n
+        rec_target = L.target(means[sub_pool])
+        _record(rec, candidates(L.groups(a)), rec_target, null_significant(L.groups(a - b)))
+    return {"metric": metric, "design": design, "draw": draw, **rec}
+
+
+def run(what: str, out: str, workers: int) -> None:
+    if what == "synthetic":
+        tasks: list[Any] = [(k, t, sp, r, d, dr, 200 if d == "cond" else 200) for k in STRUCTURES for t in TARGETS
+                            for sp in SPREADS for r in RUNS for d in DESIGNS for dr in range(4)]
+        fn: Any = synthetic_task
+        keys: tuple[str, ...] = ("structure", "target", "tau_B", "tau_S", "runs", "design")
+    else:
+        tasks = [(m, d, dr, 200) for m in PLASMODE_METRICS for d in DESIGNS for dr in range(4)]
+        fn = plasmode_task
+        keys = ("metric", "design")
+    cells: dict[tuple[Any, ...], dict[str, Any]] = {}
+    with Pool(workers) as pool:
+        for i, r in enumerate(pool.imap_unordered(fn, tasks)):
+            key = tuple(r[k] for k in keys)
+            c = cells.setdefault(key, {**dict(zip(keys, key)), **_empty()})
+            for k in CANDIDATES:
+                c[k]["hit"] += r[k]["hit"]
+                c[k]["width"] += r[k]["width"]
+            for k in ("null", "bias", "R"):
+                c[k] += r[k]
+            print(f"{i + 1}/{len(tasks)}", flush=True)
+    rows = []
+    for c in cells.values():
+        R = c["R"]
+        row = {k: c[k] for k in keys}
+        row["R"] = R
+        for k in CANDIDATES:
+            cov = c[k]["hit"] / R
+            row[k] = {"cover": cov, "se": math.sqrt(cov * (1 - cov) / R), "width": c[k]["width"] / R}
+        row["null"] = c["null"] / R
+        row["null_count"] = c["null"]
+        row["bias"] = c["bias"] / R
+        rows.append(row)
+    json.dump({"seed": RATES_SEED, "rows": rows}, open(out, "w"), indent=1)
+
+
+# ---- validation against R survey::svyciprop --------------------------------------------------------------------------------
+def stratum_labels(g: list[np.ndarray]) -> list[np.ndarray]:
+    """Each problem's stratum within its benchmark, by srbf.aggregate.strata's rule (subsets of 2+ problems; the
+    single-problem subsets together; joining the largest other when they are one problem)."""
+    big = [i for i, x in enumerate(g) if x.size >= 2]
+    singles = [i for i, x in enumerate(g) if x.size < 2]
+    lab = [np.full(x.size, i) for i, x in enumerate(g)]
+    if singles:
+        if len(singles) >= 2 or not big:
+            for i in singles:
+                lab[i][:] = singles[0]
+        else:
+            k = max(big, key=lambda i: g[i].size)
+            for i in singles:
+                lab[i][:] = k
+    return lab
+
+
+def validation_datasets() -> list[dict[str, Any]]:
+    rng = np.random.default_rng(RATES_SEED + 1)
+    out = []
+    for i in range(24):
+        if i < 12:
+            B = int(rng.choice([8, 15, 30, 60]))
+            sizes = [[int(rng.choice([1, 2, 3, 5, 12, 40, 150])) for _ in range(int(rng.choice([1, 2, 3, 6])))] for _ in range(B)]
+        else:
+            sizes = fw.structure("real" if i < 18 else "small")
+        sizes = [g for g in sizes if sum(g) >= 2]          # no one-problem benchmark: svydesign has no counterpart
+        target = [0.002, 0.01, 0.05, 0.2, 0.5, 0.8, 0.95, 0.99, 0.998, 0.03, 0.3, 0.7][i % 12]
+        runs = 1 + i % 2
+        base = math.log(target / (1.0 - target))
+        values = []
+        for g in sizes:
+            lb = base + rng.normal(0.0, 1.0)
+            values.append([rng.binomial(runs, expit(lb + rng.normal(0.0, 0.5) + rng.normal(0.0, 1.0, n))) / runs for n in g])
+        out.append({"id": i, "values": values})
+    return out
+
+
+def write_validation(out_dir: str) -> None:
+    os.makedirs(out_dir, exist_ok=True)
+    mine = []
+    for ds in validation_datasets():
+        values = ds["values"]
+        groups = [[ag.SetStat(float(x.size), float(x.sum()), float((x * x).sum())) for x in g] for g in values]
+        cand = candidates(groups)
+        nb = np.array([sum(x.size for x in g) for g in values], float)
+        w = np.sqrt(nb) / np.sqrt(nb).sum()
+        rows = ["y,stratum,pw"]
+        for b, g in enumerate(values):
+            for x, lab in zip(g, stratum_labels(g)):
+                rows += [f"{float(v)!r},b{b}h{int(h)},{float(w[b] / nb[b])!r}" for v, h in zip(x, lab)]
+        with open(os.path.join(out_dir, f"ds{ds['id']:02d}.csv"), "w") as fh:
+            fh.write("\n".join(rows) + "\n")
+        mine.append({"id": ds["id"], "p": cand["p"], "se": cand["se"], "beta": list(cand["beta"]), "logit": list(cand["logit"]),
+                     "N": cand["N"], "H": cand["H"]})
+    json.dump(mine, open(os.path.join(out_dir, "mine.json"), "w"), indent=1)
+
+
+def compare_validation(out_dir: str) -> dict[str, Any]:
+    mine = {m["id"]: m for m in json.load(open(os.path.join(out_dir, "mine.json")))}
+    ref = {r["id"]: r for r in json.load(open(os.path.join(out_dir, "ref.json")))}
+    worst: dict[str, Any] = {}
+    rows = []
+    for i, m in sorted(mine.items()):
+        r = ref[i]
+        d = {"p": abs(m["p"] - r["p"]), "se": abs(m["se"] / r["se"] - 1) if r["se"] > 0 else abs(m["se"]),
+             "beta": max(abs(a - b) for a, b in zip(m["beta"], r["beta"])),
+             "logit": max(abs(a - b) for a, b in zip(m["logit"], r["logit"]))}
+        rows.append({"id": i, "p": m["p"], **d})
+        for k, v in d.items():
+            if v > worst.get(k, (-1.0, None))[0]:
+                worst[k] = (v, i)
+    return {"rows": rows, "worst": worst}
+
+
+# ---- the criteria ------------------------------------------------------------------------------------------------------------
+def decide(synthetic: str, plasmode: str) -> dict[str, Any]:
+    from scipy import stats
+    S = json.load(open(synthetic))["rows"]
+    P = json.load(open(plasmode))["rows"]
+    out: dict[str, Any] = {}
+    for cand in CANDIDATES:
+        cells = [(r, r[cand]) for r in S + P]
+        R = cells[0][0]["R"]
+        floor = 0.95 - 2 * math.sqrt(0.95 * 0.05 / R)
+        below = [(r, c) for r, c in cells if c["cover"] < floor]
+        far = [(r, c) for r, c in cells if c["cover"] < floor - 2 * c["se"]]
+        K = len(cells)
+        p_below = float(stats.binom.cdf(math.ceil(R * floor) - 1, R, 0.95))
+        limit_b = K * p_below + 2 * math.sqrt(K * p_below * (1 - p_below))
+        out[cand] = {"cells": K, "floor": floor, "below": len(below), "expected_below": K * p_below, "limit_b": limit_b,
+                     "far_below": [{k: r[k] for k in r if k not in CANDIDATES} | {"cover": c["cover"], "se": c["se"]} for r, c in far],
+                     "a": not far, "b": len(below) <= limit_b,
+                     "min_cover": min(c["cover"] for _, c in cells), "max_cover": max(c["cover"] for _, c in cells)}
+    Rs = sum(r["R"] for r in S)
+    null_syn = sum(r["null_count"] for r in S) / Rs
+    lim_syn = 0.05 + 2 * math.sqrt(0.05 * 0.95 / Rs)
+    null_p = [{"metric": r["metric"], "design": r["design"], "rate": r["null"], "limit": 0.05 + 2 * math.sqrt(0.05 * 0.95 / r["R"])} for r in P]
+    c_ok = null_syn <= lim_syn and all(x["rate"] <= x["limit"] for x in null_p)
+    out["null"] = {"synthetic": null_syn, "synthetic_limit": lim_syn, "plasmode": null_p, "c": c_ok,
+                   "synthetic_cells_above_0.0654": sum(r["null"] > 0.05 + 2 * math.sqrt(0.05 * 0.95 / r["R"]) for r in S)}
+    out["primary_passes"] = out["beta"]["a"] and out["beta"]["b"] and c_ok
+    return out
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("what", choices=["validate-data", "validate-compare", "synthetic", "plasmode", "decide"])
+    ap.add_argument("out")
+    ap.add_argument("--workers", type=int, default=8)
+    ap.add_argument("--synthetic", default=None)
+    ap.add_argument("--plasmode", default=None)
+    a = ap.parse_args()
+    if a.what == "validate-data":
+        write_validation(a.out)
+    elif a.what == "validate-compare":
+        res = compare_validation(a.out)
+        json.dump(res, open(os.path.join(a.out, "compare.json"), "w"), indent=1)
+        print(json.dumps(res["worst"], indent=1))
+    elif a.what == "decide":
+        res = decide(a.synthetic, a.plasmode)
+        json.dump(res, open(a.out, "w"), indent=1)
+        print(json.dumps({k: v for k, v in res.items()}, indent=1)[:6000])
+    else:
+        run(a.what, a.out, a.workers)
+
+
+if __name__ == "__main__":
+    main()
