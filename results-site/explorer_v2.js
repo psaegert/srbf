@@ -1908,12 +1908,12 @@
     }
     out.roster = ro; if (ro.length < 2) { return out; }
     out.cats = shared(ro); if (!out.cats.length) { return out; }
-    return rankStats(out, pair, function (x) { x.blank = 0; x.capped = false; });
+    return rankStats(out, pair, function (x) { x.blank = 0; x.capped = false; }, true);   // the chart along the slots shows no marks
   }
   // The statistics of a ranking, whatever the outcomes per problem set come from: out.roster the methods (two or more),
   // out.cats the problem sets, pair(x, z, c) the problems x and z share on c with the sum and the sum of squares of x's
   // superiority over z (or null), more(x) whatever else a method's entry carries.
-  function rankStats(out, pair, more) {
+  function rankStats(out, pair, more, noMarks) {
     var ro = out.roster, k = ro.length;
     // On a problem, the chance that one method beats another is (1 + its superiority) / 2 (ties count half); averaged
     // over the problem sets like any value. A method's average place is 1 + the chances that each other method beats it.
@@ -1924,7 +1924,7 @@
       var f = reCombine(groups, "normal") || none;
       beat[i][j] = { p: (1 + f.mu) / 2, lo: (1 + f.lo) / 2, hi: (1 + f.hi) / 2, pv: f.p, n: f.n, S: f.S, U: f.U };
       beat[j][i] = { p: (1 - f.mu) / 2, lo: (1 - f.hi) / 2, hi: (1 - f.lo) / 2, pv: f.p, n: f.n, S: f.S, U: f.U };
-      alt.push(Q_SENSITIVITY.map(function (q) { return reCombine(groups, "normal", q) || none; }));
+      alt.push(noMarks ? [] : Q_SENSITIVITY.map(function (q) { return reCombine(groups, "normal", q) || none; }));
       pairs.push([i, j]); }); });
     out.n = beat[0][1].n; out.beat = beat; out.k = k;
     ro.forEach(function (x, i) { var lost = 0; ro.forEach(function (_z, j) { if (j !== i) { lost += beat[j][i].p; } });
@@ -1936,6 +1936,7 @@
       fam.forEach(function (pr, t) { [beat[pr[0]][pr[1]], beat[pr[1]][pr[0]]].forEach(function (e) { e.padj = adj[t]; e.sep = adj[t] < 0.05; }); });
       // the same tests at q = 0 and q = 1, each Holm-corrected in its own family: a pair whose order (who wins more
       // often) or verdict is not the same at q = 0, 1/2 and 1 depends on the weighting
+      if (noMarks) { return; }
       var at = fam.map(function (pr) { return alt[pairs.indexOf(pr)]; });
       var adjq = Q_SENSITIVITY.map(function (_q, qi) { return holm(at.map(function (fs) { return fs[qi].p; })); });
       fam.forEach(function (pr, t) { var e = beat[pr[0]][pr[1]], signs = {}, seps = {}; signs[Math.sign(e.p - 0.5)] = 1; seps[e.sep] = 1;
