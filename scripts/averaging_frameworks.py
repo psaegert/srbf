@@ -720,9 +720,46 @@ def public_effect() -> dict[str, Any]:
     return {"averages": avg, "order": order, "paired": paired, "slot": PUBLIC_SLOT}
 
 
+def tables(synthetic: str | None, plasmode: str | None) -> str:
+    """Markdown tables of the summaries: per design and kind of within-subset spread (and the size-correlated
+    settings), each estimator's coverage range over the settings, its mean width and RMSE; the plasmode per metric."""
+    out: list[str] = []
+    if synthetic:
+        rows = json.load(open(synthetic))["summary"]
+        out.append("| design | spread within subsets | estimator | target | coverage (min-max over settings) | worst MC SE | mean width | mean RMSE |")
+        out.append("|---|---|---|---|---|---|---|---|")
+        groups: dict[tuple[str, str, str], list[dict[str, Any]]] = {}
+        for r in rows:
+            label = "size-correlated means (equal)" if r["gamma"] > 0 else r["sd"]
+            groups.setdefault((r["design"], label, r["estimator"]), []).append(r)
+        tgt = {"A": "theta_c", "B1-S": "mu", "B1-KR": "mu", "B2": "mu", "today": "own"}
+        for (design, label, e), rs in sorted(groups.items(), key=lambda kv: (kv[0][0], str(kv[0][1]), ESTIMATORS.index(kv[0][2]))):
+            cov = [r["cover"] for r in rs]
+            out.append(f"| {design} | {label} | {e} | {tgt[e]} | {min(cov):.3f}-{max(cov):.3f} | {max(r['se'] for r in rs):.3f} | "
+                       f"{np.mean([r['width'] for r in rs]):.4f} | {np.mean([r['rmse'] for r in rs]):.4f} |")
+        extra = [r for r in rows if r["estimator"] == "B2" and r["gamma"] > 0]
+        if extra:
+            out.append("")
+            out.append("| design | structure | spread (tau_B, tau_S) | B2 estimand shift gamma sum w z | B2 coverage of mu | of its estimand |")
+            out.append("|---|---|---|---|---|---|")
+            for r in sorted(extra, key=lambda r: (r["design"], r["kind"], r["tau_B"], r["tau_S"])):
+                out.append(f"| {r['design']} | {r['kind']} | {r['tau_B']}, {r['tau_S']} | {r['estimand_shift']:.3f} | {r['cover']:.3f} | {r['cover_estimand']:.3f} |")
+    if plasmode:
+        rows = json.load(open(plasmode))["summary"]
+        out.append("")
+        out.append("| metric | design | estimator | coverage | MC SE | mean width | bias | RMSE | intervals excluding 0 |")
+        out.append("|---|---|---|---|---|---|---|---|---|")
+        for r in rows:
+            out.append(f"| {r['metric']} | {r['design']} | {r['estimator']} | {r['cover']:.3f} | {r['se']:.3f} | {r['width']:.4f} | "
+                       f"{r['bias']:+.4f} | {r['rmse']:.4f} | {r['excludes_0']:.3f} |")
+    return "\n".join(out)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("what", choices=["synthetic", "plasmode", "validate-data", "validate-compare", "public"])
+    ap.add_argument("what", choices=["synthetic", "plasmode", "validate-data", "validate-compare", "public", "tables"])
+    ap.add_argument("--synthetic", default=None)
+    ap.add_argument("--plasmode", default=None)
     ap.add_argument("out")
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--reps", type=int, default=200)
@@ -737,6 +774,10 @@ def main() -> None:
         return
     if a.what == "public":
         json.dump(public_effect(), open(a.out, "w"), indent=1)
+        return
+    if a.what == "tables":
+        with open(a.out, "w") as fh:
+            fh.write(tables(a.synthetic, a.plasmode) + "\n")
         return
     if a.what == "synthetic":
         tasks: list[Any] = [(design, k, tb, ts, sd, 0.0, d, a.reps) for design in ("cond", "pop") for k in KINDS3
