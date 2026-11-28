@@ -437,6 +437,8 @@ html[data-theme="dark"] .dir.down { color: #fbbf24; }
 .explorer-v2 .v2table th { color: var(--ink-faint); font-weight: 600; }
 .explorer-v2 .v2table td:first-child, .explorer-v2 .v2table th:first-child { text-align: left; }
 .explorer-v2 .v2table .v2total td { font-weight: 600; border-top: 2px solid var(--line); }
+.explorer-v2 .v2table .v2sens td { color: var(--ink-soft); }
+.explorer-v2 .v2weigh { color: var(--ink-soft); cursor: help; }
 .explorer-v2 .v2table .v2sig { font-weight: 700; }
 .explorer-v2 .v2table .v2na { color: var(--ink-faint); }
 .explorer-v2 .v2ci-txt { color: var(--ink-faint); font-size: 12px; }

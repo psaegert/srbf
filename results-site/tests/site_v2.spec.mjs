@@ -15,10 +15,6 @@ const V2 = '#results-explorer-v2';
 // every metric is chosen through the same picker: open the control, click the entry
 // the explorer computes the intervals of rate averages in idle time and draws again once they are in: a test that
 // reads or taps a drawing waits for that, so it sees the page at rest
-async function intervalsIn(page) {
-  await page.waitForFunction(() => document.documentElement.getAttribute('data-rate-intervals') === 'done', null, { timeout: 30000 });
-}
-
 async function pick(page, trigger, key) {
   await trigger.click();
   await expect(page.locator('.v2picker')).toBeVisible();
@@ -616,14 +612,12 @@ test('an untimed method changes nothing else on the time axis', async ({ page })
   await pick(page, page.locator(V2 + ' .v2plot .v2xsel').first(), 'time');
   const chart = page.locator(V2 + ' .v2view svg.v2chart').first();
   await calibrated(chart);
-  await intervalsIn(page);
   const before = await chart.textContent();                           // every drawn point, with its value and its pool
 
   await page.locator(V2 + ' .v2addmopen').click();
   await page.locator(V2 + ' .v2addmkey').fill(FIXTURE_KEY);
   await page.locator(V2 + ' [data-act="add-method-go"]').click();
   await expect(page.locator(V2 + ' .v2methods')).toContainText('Fixture Method', { timeout: 20000 });
-  await intervalsIn(page);
   // the point of the whole arrangement: an uncalibrated method costs its own points and nothing else -- same
   // methods, same values, same matched pool, because it never enters the set the axis is drawn over
   await expect(page.locator(V2 + ' .v2view svg.v2chart').first()).toHaveText(before);
@@ -915,6 +909,25 @@ test('an average over the release\'s benchmarks and subsets is quick enough to d
   }
 });
 
+// The table shows each total with each benchmark equal and each problem equal beneath it, and marks a method whose
+// order against another changes between the three weightings (2026-09: on Numeric Recovery at budget 4096, PySR and
+// T8-120M swap, PySR and T8-20M do not).
+test('the table shows the sensitivity rows and marks what depends on the weighting', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/explorer.html?release=2026-09&v=table&rows=cats&p=numeric_recovery_val&pm=budget&r=4096&c=all&m=PySR,T8-20M,T8-120M');
+  const sens = page.locator(V2 + ' .v2table tbody tr.v2sens');
+  await expect(sens).toHaveCount(2, { timeout: 15000 });
+  await expect(sens.nth(0).locator('td').first()).toHaveText('each benchmark equal');
+  await expect(sens.nth(1).locator('td').first()).toHaveText('each problem equal');
+  const total = page.locator(V2 + ' .v2table tbody tr.v2total td');
+  await expect(total.nth(2).locator('.v2weigh')).toHaveCount(1);    // PySR
+  await expect(total.nth(3).locator('.v2weigh')).toHaveCount(0);    // T8-20M keeps its place
+  await expect(total.nth(4).locator('.v2weigh')).toHaveCount(1);    // T8-120M
+  await expect(total.nth(2).locator('span[title]').last()).toHaveAttribute('title', /T8-120M/);
+  await expect(page.locator(V2 + ' .v2hint').last()).toContainText('depends on weighting');
+  expect(errors).toEqual([]);
+});
+
 // ---- Benchmarks > subsets: the units of every average --------------------------------------------------------------
 // A benchmark published as several problem sets (for licence or format reasons) has them as its subsets: problems
 // within subsets within benchmarks, every problem once. The page's grouping (byBench) is cut out with reCombine and run
@@ -1094,7 +1107,7 @@ test('Ranks and Paired differences read every method at the position, between it
 
 // The numbers themselves, against Python: tests/fixtures/pairpos holds three methods' per-problem files on feynman and the
 // exporter's cells along the slots (scripts/site_pairpos_fixture.py), and expected.json what the exporter's code and the
-// page's pooling (scripts/site_random_effects.py) give at four positions: at budgets two of them ran and the third did
+// page's pooling (src/srbf/aggregate.py, loaded by scripts/site_averaging.py) give at four positions: at budgets two of them ran and the third did
 // not, between budgets for all three, and at a time.
 const PAIRPOS = new URL('./fixtures/pairpos/', import.meta.url);
 const PAIRPOS_EXPECTED = JSON.parse(readFileSync(new URL('expected.json', PAIRPOS), 'utf8'));
@@ -1282,7 +1295,6 @@ test('a headline legend keeps its order while a method cycles: shown, hidden, fa
 test('on a phone a legend tap keeps the page where it is: the tapped name stays under the finger', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  await intervalsIn(page);
   const charts = page.locator('.headline-v2 svg.v2chart');
   expect(await charts.count()).toBeGreaterThan(1);
   const last = charts.nth((await charts.count()) - 1);           // a chart far below the first one
@@ -1941,7 +1953,6 @@ test('the release has one home: a title and its update time in the headline role
   const style = (sel) => page.locator(sel).first().evaluate((el) => { const c = getComputedStyle(el); return [c.fontSize, c.fontWeight, c.color, c.textTransform, c.letterSpacing].join(' '); });
   await page.goto('/');
   await expect(page.locator('.headline-v2 .v2hltitle')).toBeVisible();
-  await intervalsIn(page);
   const [hlTitle, hlSub] = [await style('.headline-v2 .v2hltitle'), await style('.headline-v2 .v2hlsub')];
   await page.goto('/explorer.html?release=2026-09&v=curves');
   const head = page.locator(V2 + ' .v2relhead');
