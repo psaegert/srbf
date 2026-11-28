@@ -1,6 +1,7 @@
 """The simulations behind docs/averaging.md, "How well it works": the three-level averaging of srbf.aggregate
 (benchmarks > subsets > problems, combine_nested) on two structures of subset sizes, "release" (145 benchmarks of 255
-subsets) and "small" (29 benchmarks of 38 subsets).
+subsets, the next release's size before sibling sets were merged into their benchmarks; 113 benchmarks of 201 subsets
+after) and "small" (29 benchmarks of 38 subsets).
 
   means      coverage of the interval for these subsets (the weighted average of the subsets' true means, with the
              weights the interval used), and agreement of the mean and both variances with three-level REML
@@ -11,9 +12,18 @@ subsets) and "small" (29 benchmarks of 38 subsets).
              agreement of the two-stage estimate with the full nested beta-binomial model fitted by maximum likelihood
              (FullModel), and rho_S against its true value
   rho        rho_S by Williams' rule against a maximum-likelihood fit of rho_S with every benchmark's rate fitted too
+  coverage   the mean's interval as srbf computes it, on 60 settings: three structures ("release", "small", and "tiny":
+             145 benchmarks of 255 subsets, four in five of 1 to 4 problems) x the five spreads of "means" x four kinds
+             of within-subset spread (every subset sd 1; sd log-normal across subsets, log sd ~ N(0, 0.5^2) and
+             N(0, 1); log sd = 0.5 times the subset's standardised true mean), 4 draws of the subsets x 200 redraws of
+             the problems each. Per setting: coverage of what the interval claims (the weighted average of these
+             subsets' true means, with the interval's own weights) with its Monte Carlo standard error, the mean
+             interval width, and the bias and RMSE of the mean against the generating mean (0) and against that
+             weighted average; then coverage by kind of within-subset spread. --seed 13 and --seed 20261128 are the
+             two sets of draws docs/averaging.md reports ("Known limitation: the intervals of means").
 
-usage: python scripts/averaging_simulation.py {means,twolevel,rates,rho} OUT.json [--workers K] [--reps R]
-       [--full small:6,release:2]
+usage: python scripts/averaging_simulation.py {means,twolevel,rates,rho,coverage} OUT.json [--workers K] [--reps R]
+       [--full small:6,release:2] [--seed S]
 """
 from __future__ import annotations
 
@@ -35,7 +45,14 @@ from srbf import aggregate as ag  # noqa: E402
 
 # ---- structures -------------------------------------------------------------------------------------------------------
 def structure(kind: str) -> list[list[int]]:
-    """Subset sizes per benchmark. "release": 145 benchmarks, 255 subsets; "small": 29 benchmarks, 38 subsets."""
+    """Subset sizes per benchmark. "release": 145 benchmarks, 255 subsets (the next release before sibling sets were
+    merged into their benchmarks); "small": 29 benchmarks, 38 subsets;
+    "tiny": the release's nesting with four subsets in five of 1 to 4 problems, the rest of 10 to 1,000."""
+    if kind == "tiny":
+        rng = np.random.default_rng(20261128)
+        counts = [1] * 95 + [2] * 25 + [3] * 12 + [4] * 8 + [6] * 3 + [12] * 2
+        return [[int(rng.integers(1, 5)) if rng.random() < 0.8 else int(round(10 ** rng.uniform(1, 3))) for _ in range(c)]
+                for c in counts]
     rng = np.random.default_rng(20261127 if kind == "release" else 20260927)
     if kind == "release":
         counts = [1] * 95 + [2] * 25 + [3] * 12 + [4] * 8 + [6] * 3 + [12] * 2
@@ -265,14 +282,76 @@ def rho_task(args: Any) -> dict[str, Any]:
             "williams": float(np.mean(w)), "profile_ml": float(np.mean(ml))}
 
 
+# ---- the mean's interval on the coverage settings ---------------------------------------------------------------------
+SPREADS = [(1.0, 0.0), (1.0, 0.3), (1.0, 1.0), (0.3, 1.0), (0.0, 1.0)]
+SDS = ("equal", "lognormal-0.5", "lognormal-1", "mean-correlated")
+KINDS3 = ("release", "small", "tiny")
+
+
+def coverage_task(args: Any) -> dict[str, Any]:
+    """One draw of the subsets (seeded by the setting, the draw and the base seed) and its redraws: the mean's interval
+    as srbf.aggregate.combine_nested computes it."""
+    kind, tb, ts, sd_kind, draw, reps, base = args
+    sizes = structure(kind)
+    rng = np.random.default_rng([int(1000 * tb), int(1000 * ts), SDS.index(sd_kind), draw, base, KINDS3.index(kind)])
+    truth = [[rng.normal(ub, ts) for _ in g] for g, ub in ((g, rng.normal(0.0, tb)) for g in sizes)]
+    flat = np.array([m for g in truth for m in g])
+    if sd_kind == "equal":
+        sds = np.ones(flat.size)
+    elif sd_kind.startswith("lognormal"):
+        sds = np.exp(rng.normal(0.0, float(sd_kind.split("-")[1]), flat.size))
+    else:
+        sds = np.exp(0.5 * (flat - flat.mean()) / (flat.std() or 1.0))
+    sd_of, at = [], 0
+    for g in sizes:
+        sd_of.append(list(sds[at:at + len(g)]))
+        at += len(g)
+    hit, est, err, width = [], [], [], []
+    for _ in range(reps):
+        groups = [[ag.SetStat(n, float(x.sum()), float((x * x).sum())) for n, x in
+                   ((n, rng.normal(mu, sd, n)) for n, mu, sd in zip(g, mus, sdg))] for g, mus, sdg in zip(sizes, truth, sd_of)]
+        c = ag.combine_nested(groups, "normal")
+        assert c is not None and c.subset_weights is not None
+        t = sum(w * x for ws, xs in zip(c.subset_weights, truth) for w, x in zip(ws, xs))
+        hit.append(float(c.lo <= t <= c.hi))
+        est.append(c.mu)
+        err.append(c.mu - t)
+        width.append(c.hi - c.lo)
+    return {"kind": kind, "tau_B": tb, "tau_S": ts, "sd": sd_kind, "draw": draw, "reps": reps, "base_seed": base,
+            "hit": hit, "est": est, "err_target": err, "width": width}
+
+
+def coverage_summary(results: list[dict[str, Any]]) -> dict[str, Any]:
+    """Per setting (over its draws): coverage with its Monte Carlo standard error, mean width, bias and RMSE against
+    the generating mean and against the interval's own target; and the range of coverage over the settings of each
+    kind of within-subset spread."""
+    by: dict[tuple[str, float, float, str], list[dict[str, Any]]] = {}
+    for r in results:
+        by.setdefault((r["kind"], r["tau_B"], r["tau_S"], r["sd"]), []).append(r)
+    rows: list[dict[str, Any]] = []
+    for key, rs in sorted(by.items()):
+        hit = np.concatenate([np.asarray(r["hit"]) for r in rs])
+        est = np.concatenate([np.asarray(r["est"]) for r in rs])
+        err = np.concatenate([np.asarray(r["err_target"]) for r in rs])
+        cover = float(hit.mean())
+        rows.append({"setting": list(key), "R": int(hit.size), "cover": cover, "se": math.sqrt(cover * (1 - cover) / hit.size),
+                     "width": float(np.mean([w for r in rs for w in r["width"]])),
+                     "bias_generating": float(est.mean()), "rmse_generating": float(np.sqrt((est ** 2).mean())),
+                     "bias_target": float(err.mean()), "rmse_target": float(np.sqrt((err ** 2).mean()))})
+    by_sd: dict[str, list[float]] = {sd: [float(r["cover"]) for r in rows if r["setting"][3] == sd] for sd in SDS}
+    return {"settings": rows, "by_spread": {sd: {"min": min(v), "max": max(v)} for sd, v in by_sd.items() if v}}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("what", choices=["means", "twolevel", "rates", "rho"])
+    ap.add_argument("what", choices=["means", "twolevel", "rates", "rho", "coverage"])
     ap.add_argument("out")
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--reps", type=int, default=0)
     ap.add_argument("--full", default="", help="kind:count, redraws per draw fitted by the full model too (rates)")
     ap.add_argument("--kinds", default="small,release")
+    ap.add_argument("--seed", type=int, default=13, help="coverage: the base seed of the draws (docs/averaging.md reports 13 "
+                    "and 20261128)")
     a = ap.parse_args()
     kinds = a.kinds.split(",")
     if a.what == "means":
@@ -284,6 +363,10 @@ def main() -> None:
         reps = a.reps or 150
         tasks = [(k, drop, d, reps) for k in kinds for drop in (False, True) for d in range(4)]
         fn = twolevel_task
+    elif a.what == "coverage":
+        reps = a.reps or 200
+        tasks = [(k, tb, ts, sd, d, reps, a.seed) for k in KINDS3 for tb, ts in SPREADS for sd in SDS for d in range(4)]
+        fn = coverage_task
     elif a.what == "rho":
         reps = a.reps or 15
         tasks = [(k, m, nb, ns, reps) for k in kinds for m, nb, ns in ((0.3, 3.0, 3.0), (0.3, 20.0, 1.0), (0.05, 3.0, 3.0))]
@@ -295,10 +378,15 @@ def main() -> None:
                  for nb, ns in [(3.0, None), (3.0, 3.0), (20.0, 1.0)] for d in range(3)]
         fn = rates_task
     with Pool(a.workers) as pool:
-        res = []
+        res: Any = []
         for i, r in enumerate(pool.imap_unordered(fn, tasks)):
             res.append(r)
             print(f"{i + 1}/{len(tasks)}", json.dumps(r), flush=True)
+    if a.what == "coverage":
+        summary = coverage_summary(res)
+        res = {"draws": res, "summary": summary}
+        for sd, rng_ in summary["by_spread"].items():
+            print(f"coverage, {sd}: {rng_['min']:.3f} to {rng_['max']:.3f}", flush=True)
     with open(a.out, "w") as fh:
         json.dump(res, fh, indent=1)
 
