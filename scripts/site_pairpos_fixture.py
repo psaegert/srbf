@@ -9,7 +9,7 @@ Ranks and Paired views at a position route these files instead. They are written
                   (so the page brackets them from the same results the files hold), and D.rank_keys
   pv/ ranks/ paired/
                   the files for log10_fvu_val and numeric_recovery_val, at their paths under data/<release>/
-  expected.json   what the exporter's code and the page's averaging (scripts/site_random_effects.py) give at four
+  expected.json   what the exporter's code and the page's averaging (scripts/site_averaging.py) give at four
                   positions: per method pair the chance to beat on log10_fvu_val, and the paired contrast on
                   numeric_recovery_val of T8-20M minus PySR
 
@@ -30,7 +30,7 @@ from typing import Any
 
 sys.path.insert(0, os.path.dirname(__file__))
 import site_export_v2 as sx  # noqa: E402
-import site_random_effects as re_  # noqa: E402
+import site_averaging as re_  # noqa: E402
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "results-site", "tests", "fixtures", "pairpos")
 REL = "2026-09"

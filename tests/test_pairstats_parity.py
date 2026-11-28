@@ -841,8 +841,10 @@ process.stdout.write(JSON.stringify(out));
 def test_the_browser_fixture_is_what_the_page_computes() -> None:
     """The page, holding the release with the fixture's index.js appended, brackets every method where expected.json
     says, computes the cells expected.json holds, and the slot files' cells at every slot; expected.json's numbers are
-    the page's averaging (site_random_effects) of those cells."""
-    import site_random_effects as re_
+    the page's averaging (site_averaging) of those cells."""
+    import sys
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import site_averaging as re_
     done = subprocess.run([str(NODE), "-e", FIXTURE_CHECK, str(JS), str(ROOT / "results-site" / "data" / "2026-09" / "results.js"), str(FIXTURE)],
                           capture_output=True, text=True, timeout=600)
     assert done.returncode == 0, done.stderr[-4000:]

@@ -165,8 +165,8 @@ def _fixed(recovered, draws=2):
 
 
 def test_a_large_benchmark_does_not_decide_the_average():
-    """500 problems at 10 % and 10 at 90 %: over all problems that is 11.6 %, but each benchmark counts about the same,
-    so the average is the results site's, from srbf.aggregate on the same problems."""
+    """500 problems at 10 % and 10 at 90 %: over all problems that is 11.6 %, but the benchmarks weigh sqrt(500) :
+    sqrt(10), so the average is the results site's, from srbf.aggregate on the same problems."""
     from srbf.aggregate import average
     big, small = [i % 10 == 0 for i in range(500)], [i != 0 for i in range(10)]
     runs = [RunResult(model="m", benchmark="big", snapshot=_fixed(big)),
@@ -177,7 +177,7 @@ def test_a_large_benchmark_does_not_decide_the_average():
     value = lb[label].iloc[0]
     assert value == pytest.approx(want.value, abs=1e-12)
     assert (lb[f"{label} lo"].iloc[0], lb[f"{label} hi"].iloc[0]) == pytest.approx((want.lo, want.hi), abs=1e-12)
-    assert value > 0.3 > (50 + 9) / 510
+    assert value == pytest.approx((0.1 * 500 ** 0.5 + 0.9 * 10 ** 0.5) / (500 ** 0.5 + 10 ** 0.5)) and value > (50 + 9) / 510
 
 
 def test_one_benchmark_shows_its_plain_rate():
@@ -194,17 +194,29 @@ def test_each_column_is_averaged_by_its_kind():
 
 
 def test_the_sites_scripts_use_the_package_averaging():
-    """scripts/site_random_effects.py loads src/srbf/aggregate.py, so the site and srbf analyze average alike."""
+    """scripts/site_averaging.py loads src/srbf/aggregate.py, so the site and srbf analyze average alike."""
     import importlib.util
     import srbf.aggregate as ag
-    path = os.path.join(os.path.dirname(__file__), "..", "..", "scripts", "site_random_effects.py")
-    spec = importlib.util.spec_from_file_location("site_random_effects_check", path)
+    path = os.path.join(os.path.dirname(__file__), "..", "..", "scripts", "site_averaging.py")
+    spec = importlib.util.spec_from_file_location("site_averaging_check", path)
     site = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(site)
     sets = [(20, 7.0), (3, 0.0), (8, 8.0), (100, 41.5)]
-    a = ag.combine([ag.SetStat(n, k, k) for n, k in sets], "logit")
-    b = site.combine([site.SetStat(n, k, k) for n, k in sets], "logit")
-    assert (a.mu, a.lo, a.hi, a.pi_lo, a.pi_hi) == (b.mu, b.lo, b.hi, b.pi_lo, b.pi_hi)
+    a = ag.combine([ag.SetStat(n, k, k) for n, k in sets], "rate")
+    b = site.combine([site.SetStat(n, k, k) for n, k in sets], "rate")
+    assert (a.mu, a.lo, a.hi, a.se, a.df) == (b.mu, b.lo, b.hi, b.se, b.df)
+
+
+def test_the_report_shows_the_sensitivity_rows():
+    from srbf.analysis import sensitivity_lines
+    big, small = [i % 10 == 0 for i in range(500)], [i != 0 for i in range(10)]
+    runs = [RunResult(model=m, benchmark=b, snapshot=_fixed(x)) for m, (b1, b2) in (("m", (big, small)), ("n", (small[:5] * 100, big[:10])))
+            for b, x in (("big", b1), ("small", b2))]
+    lb = leaderboard(runs, metrics=["numeric_recovery_val"], operator_arity=ARITY)
+    lines = sensitivity_lines(runs, lb, [DEFAULT_METRICS[0]], operator_arity=ARITY)
+    text = "\n".join(lines)
+    assert "each benchmark equal" in text and "each problem equal" in text
+    assert sum(1 for line in lines if line.startswith("| m |") or line.startswith("| n |")) == 4
 
 
 # ---- benchmarks > subsets: the catalogs of one benchmark are its subsets ------------------------------------------
@@ -232,9 +244,8 @@ def test_the_catalogs_of_one_benchmark_are_its_subsets():
         (want.value, want.lo, want.hi), abs=1e-12)
     assert want.n_sets == 2 and want.n_subsets == 3
     assert lb["n_benchmarks"].iloc[0] == 2 and lb["n_expressions"].iloc[0] == 24   # row 0 of b and of b-points: two problems
-    # b (7 of 8) and b-points (0 of 4) differ far more than their problems explain: each counts about as much as a
-    # benchmark of its own, so B weighs about twice what C does
-    assert want.weights["B"] > 1.5 * want.weights["C"]
+    # B has 12 problems over its two catalogs and C 12: the same weight, however much b and b-points differ
+    assert want.weights["B"] == pytest.approx(want.weights["C"])
 
 
 def _with_subsets(snapshot, labels, draws=2):
@@ -256,7 +267,8 @@ def test_a_problems_subset_is_read_from_its_rows():
     assert want.n_subsets == 3
     plain = leaderboard([RunResult(model="m", benchmark="B", catalog="b", snapshot=_fixed(_B)), runs[1]],
                         metrics=["numeric_recovery_val"], operator_arity=ARITY)
-    assert plain[label].iloc[0] != pytest.approx(lb[label].iloc[0])   # the subsets move the number
+    assert plain[label].iloc[0] == pytest.approx(lb[label].iloc[0], abs=1e-15)       # the mean is over the problems,
+    assert plain[f"{label} lo"].iloc[0] != pytest.approx(lb[f"{label} lo"].iloc[0])  # the subsets are the strata
     bad = _with_subsets(_fixed(_B), labels)
     bad["subset"][1] = "hard"     # the second draw of problem 0 in another subset
     with pytest.raises(ValueError, match="two subsets"):

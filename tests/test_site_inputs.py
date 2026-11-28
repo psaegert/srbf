@@ -1,5 +1,6 @@
 """The site's inputs are rebuilt from files in the repository: the time axis (complete rungs only, each benchmark's
-mean averaged over the benchmarks like every number on the site, failures left out) and the catalog descriptions."""
+mean averaged over the benchmarks like every number on the site, failures left out of the mean but not of the weights)
+and the catalog descriptions."""
 import importlib.util
 import json
 import pickle
@@ -15,10 +16,11 @@ site_timing = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(site_timing)
 
 
-def over_catalogs(*times: list[float]) -> float:
-    """The time the site shows for these catalogs' answered fit times (scripts/site_random_effects.py's average), each
-    catalog a benchmark of its own."""
-    return round(site_timing.over_sets({str(i): np.asarray(t) for i, t in enumerate(times)}), 4)
+def over_catalogs(*times: list[float], sizes: list[int] | None = None) -> float:
+    """The time the site shows for these catalogs' answered fit times (scripts/site_averaging.py's average), each
+    catalog a benchmark of its own of ``sizes`` problems (by default its answered ones)."""
+    return round(site_timing.over_sets({str(i): np.asarray(t) for i, t in enumerate(times)}, None, None,
+                                       None if sizes is None else {str(i): n for i, n in enumerate(sizes)}), 4)
 
 
 # two catalogs: "big" is 3/4 of the suite, "small" 1/4; the subset holds two problems of each
@@ -67,7 +69,7 @@ def test_the_time_nests_each_problem_in_the_subset_the_manifest_records_for_its_
     """Seconds per problem average over benchmarks > subsets as every other metric does: a subset ladder's row j is
     the catalog's row source_row_index[j], a whole-suite row its eval_row_index, and each takes the subset the manifest
     records for that row of the catalog (scripts/freeze_timing_subset.py's "subsets")."""
-    from site_random_effects import SetStat, combine_nested
+    from site_averaging import SetStat, combine_nested
 
     catalogs = {"big": {"size": 6, "count": 4, "weight": 0.75, "benchmark": "b", "source_row_index": [0, 2, 3, 5],
                         "subsets": {"names": ["easy", "hard"], "rows": [0, 0, 0, 1, 1, 1]}},
@@ -83,24 +85,24 @@ def test_the_time_nests_each_problem_in_the_subset_the_manifest_records_for_its_
     def stat(xs):
         t = np.asarray(xs)
         return SetStat(t.size, float(t.sum()), float((t * t).sum()))
-    want = combine_nested([[stat([1.0, 2.0]), stat([9.0, 11.0]), stat([4.0, 5.0])], [stat([0.5, 0.7])]], "normal").mu
+    want = combine_nested([[stat([1.0, 2.0]), stat([9.0, 11.0]), stat([4.0, 5.0])], [stat([0.5, 0.7])]], "normal", sizes=[6, 2]).mu
     assert timing["m"] == {"1": round(want, 4)}
     by_catalog = site_timing.over_sets({"big": np.asarray([1.0, 2.0, 9.0, 11.0]), "small": np.asarray([4.0, 5.0]),
                                         "other": np.asarray([0.5, 0.7])}, {"big": "b", "small": "b"})
-    assert round(by_catalog, 4) != timing["m"]["1"]                          # the row subsets move the number
+    assert round(by_catalog, 4) == timing["m"]["1"]      # the row subsets are strata: they move intervals, not means
     # a whole-suite rung: every row of the catalog, by its eval_row_index
     suite = tmp_path / "suite"
     _write(suite, "big", "niter_00001.pkl", [1.0, 1.5, 2.0, 9.0, 10.0, 11.0])
     _write(suite, "small", "niter_00001.pkl", [4.0, 5.0])
     _write(suite, "other", "niter_00001.pkl", [0.5, 0.7])
     whole = site_timing.build(manifest, {}, {"s": suite}, "niter_{rung:05d}.pkl")
-    want = combine_nested([[stat([1.0, 1.5, 2.0]), stat([9.0, 10.0, 11.0]), stat([4.0, 5.0])], [stat([0.5, 0.7])]], "normal").mu
+    want = combine_nested([[stat([1.0, 1.5, 2.0]), stat([9.0, 10.0, 11.0]), stat([4.0, 5.0])], [stat([0.5, 0.7])]], "normal", sizes=[8, 2]).mu
     assert whole["s"] == {"1": round(want, 4)}
 
 
 def test_a_catalog_without_recorded_subsets_is_one_subset_bit_for_bit() -> None:
     """Without the manifest's subsets the time is the nesting of catalogs within benchmarks, to the last bit."""
-    from site_random_effects import SetStat, combine_nested, nest_sets
+    from site_averaging import SetStat, combine_nested, nest_sets
 
     times = {"big": np.asarray([1.0, 3.0, 2.5]), "small": np.asarray([10.0, 10.5]), "other": np.asarray([0.5, 0.7])}
     benchmarks = {"big": "b", "small": "b"}
@@ -118,7 +120,7 @@ def test_a_failed_fit_is_left_out_of_the_time(tmp_path: Path) -> None:
     _write(sub, "big", "choices_000001.pkl", [1.0, 99.0], errors=[None, "no prediction"])
     _write(sub, "small", "choices_000001.pkl", [2.0, 2.0])
     timing = site_timing.build(MANIFEST, {"m": sub}, {}, "niter_{rung:05d}.pkl")
-    assert timing["m"]["1"] == over_catalogs([1.0], [2.0, 2.0])
+    assert timing["m"]["1"] == over_catalogs([1.0], [2.0, 2.0], sizes=[2, 2]) == 1.5    # the failed fit still counts in the weight
     assert timing["__provenance__"]["rows_timed"]["m"]["1"] == [3, 4]
 
 
@@ -129,7 +131,7 @@ def test_a_whole_suite_rung_is_the_mean_over_answered_problems_once_every_file_i
     _write(suite, "big", "niter_00002.pkl", [1.0] * 6)
     _write(suite, "small", "niter_00002.pkl", [1.0])            # short: the unit is still running
     timing = site_timing.build(MANIFEST, {}, {"PySR": suite}, "niter_{rung:05d}.pkl")
-    assert timing["PySR"] == {"1": over_catalogs([1.0] * 5, [4.0, 4.0])}
+    assert timing["PySR"] == {"1": over_catalogs([1.0] * 5, [4.0, 4.0], sizes=[6, 2])}
 
 
 def test_a_subset_ladder_may_keep_its_iteration_files(tmp_path: Path) -> None:

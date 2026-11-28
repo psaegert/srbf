@@ -1,6 +1,6 @@
 """The site's time axis averages each benchmark's mean fit time over the benchmarks like every other number on the site
-(owner 2026-09-27), so a large one cannot decide the time on its own; the catalogs of a benchmark split over several are
-its subsets (benchmarks > subsets > problems)."""
+(owner 2026-11-28): a benchmark weighs the square root of its number of problems in the sample; the catalogs of a
+benchmark split over several are its subsets (benchmarks > subsets > problems)."""
 import importlib.util
 import os
 import sys
@@ -19,13 +19,17 @@ def test_one_catalog_is_its_mean():
     assert site_timing.over_sets({"a": np.array([1.0, 2.0, 6.0])}) == pytest.approx(3.0)
 
 
-def test_a_large_catalog_does_not_decide_the_time():
+def test_a_large_catalog_weighs_the_square_root_of_its_problems():
     rng = np.random.default_rng(0)
     big = rng.normal(10.0, 1.0, 200)                                  # one slow catalog with many problems
     small = [rng.normal(1.0, 0.1, 9) for _ in range(5)]               # five fast ones with a few each
     pooled = np.concatenate([big] + small).mean()
     t = site_timing.over_sets({"big": big, **{f"small{i}": x for i, x in enumerate(small)}})
-    assert pooled > 8.0 and t < 4.0                                   # the plain pooled mean follows the big catalog
+    want = (200 ** 0.5 * big.mean() + sum(3 * x.mean() for x in small)) / (200 ** 0.5 + 15)
+    assert t == pytest.approx(want, rel=1e-12) and t < pooled
+    # unanswered problems count in the weights: the sample's problems, not the times
+    assert site_timing.over_sets({"a": np.array([1.0]), "b": np.array([2.0, 2.0])}, sizes={"a": 8, "b": 2}) == pytest.approx(
+        (8 ** 0.5 * 1.0 + 2 ** 0.5 * 2.0) / (8 ** 0.5 + 2 ** 0.5))
 
 
 def test_no_timed_problem_is_no_time():
@@ -33,7 +37,7 @@ def test_no_timed_problem_is_no_time():
 
 
 def test_the_catalogs_of_one_benchmark_are_its_subsets():
-    from site_random_effects import SetStat, combine, combine_nested
+    from site_averaging import SetStat, combine, combine_nested
 
     times = {"feynman": np.array([1.0, 2.0]), "feynman-points": np.array([3.0, 4.0, 5.0]), "nguyen": np.array([0.5, 0.7])}
     manifest = {"feynman": {"size": 2, "benchmark": "feynman"}, "feynman-points": {"size": 3, "benchmark": "feynman"},
