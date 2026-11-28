@@ -958,14 +958,16 @@ def sweep_decide(syn: str, plas: str, pub: str, weights: str) -> dict[str, Any]:
                          "mean_rmse": float(np.mean([r["rmse"] for r in rs])), "settings": len(rs)}
         plas_rows = {f"{r['metric']}|{r['design']}": {k: r[k] for k in ("cover", "se", "width", "bias", "rmse", "excludes_0")}
                      for r in L if r["estimator"] == e}
-        tau05 = {k: U["order"][k][qs_]["tau_vs_0.5"] for k in U["order"]}
+        # a metric on which every method has the same value (a property of the problems) has no ranking: tau undefined
+        tau05 = {k: t for k in U["order"] if not math.isnan(t := U["order"][k][qs_]["tau_vs_0.5"])}
         flips05 = {k: len(U["paired"][k][qs_]["flips_vs_0.5"]) for k in U["paired"]}
         per[qs_] = {"passes": not fails and null_ok, "fails": [{k: r.get(k) for k in ("design", "kind", "tau_B", "tau_S", "sd", "gamma", "metric", "cover", "se")} for r in fails],
                     "null_ok": null_ok, "synthetic": syn_by, "plasmode": plas_rows,
                     "null_false_significant": {r["design"]: r["excludes_0"] for r in null},
                     "power_diff": {r["design"]: r["excludes_0"] for r in L if r["estimator"] == e and r["metric"] == "diff"},
                     "weights": {kind: W[kind][qs_] for kind in W}, "public_weights": U["weights_log10_fvu_val"][qs_],
-                    "tau_vs_0.5": tau05, "tau_vs_0": {k: U["order"][k][qs_]["tau_vs_0"] for k in U["order"]},
+                    "tau_vs_0.5": tau05, "tau_vs_0": {k: U["order"][k][qs_]["tau_vs_0"] for k in tau05},
+                    "tau_undefined": sorted(set(U["order"]) - set(tau05)),
                     "flips_vs_0.5": flips05, "flips_vs_0": {k: len(U["paired"][k][qs_]["flips_vs_0"]) for k in U["paired"]},
                     "significant": {k: U["paired"][k][qs_]["significant"] for k in U["paired"]},
                     "stable_vs_0.5": all(t >= 0.9 for t in tau05.values()) and all(f <= 3 for f in flips05.values())}
