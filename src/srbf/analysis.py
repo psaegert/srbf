@@ -16,9 +16,10 @@ standardized views --
 
 The averages are the results site's (:mod:`srbf.aggregate`, docs/averaging.md): a problem's value is the mean of its
 runs, problems sit within subsets within benchmarks (a problem's subset is the ``subset`` column of its rows when they
-carry one, else its catalog, so the catalogs of a benchmark split over several are its subsets), and the levels are
-combined by a three-level random-effects average (rates by the beta-binomial model, ratios as geometric means, medians
-weighted as the average weighs them), with an interval over these benchmarks.
+carry one, else its catalog, so the catalogs of a benchmark split over several are its subsets), and a benchmark
+weighs the square root of its number of problems, every problem of it the same (rates with Korn and Graubard's
+interval, ratios as geometric means, medians weighted the same way), with an interval over these benchmarks. The
+report adds the same averages with every benchmark equal and with every problem equal (the sensitivity rows).
 """
 from __future__ import annotations
 
@@ -30,7 +31,7 @@ from typing import Any, Iterable, Mapping, Sequence
 import numpy as np
 import pandas as pd
 
-from srbf.aggregate import Average, average, problem_value
+from srbf.aggregate import Q_DESIGN, Q_SENSITIVITY, Average, average, problem_value
 from srbf.result_processing import derive_metrics
 from srbf.table import RATE_COLUMNS
 
@@ -202,16 +203,17 @@ def _by_catalog(runs: Iterable[RunResult], *, engine: Any,
     return out
 
 
-def _summary(runs: Sequence[RunResult], metric: Metric, *, engine: Any, operator_arity: Mapping[str, int] | None) -> Average | None:
+def _summary(runs: Sequence[RunResult], metric: Metric, *, engine: Any, operator_arity: Mapping[str, int] | None,
+             q: float = Q_DESIGN) -> Average | None:
     """``metric`` averaged over the benchmarks of ``runs``, the results site's average (:func:`srbf.aggregate.average`):
     benchmarks > subsets > problems, a problem's subset from its rows (else its catalog), and the runs of one catalog
-    are its draws."""
+    are its draws; ``q`` the benchmark weights' power (1/2; 0 and 1 for the sensitivity rows)."""
     found = {cat: _problems_and_subsets(snaps, metric.key) for cat, snaps in
              _by_catalog(runs, engine=engine, operator_arity=operator_arity).items()}
     found = {cat: ps for cat, ps in found.items() if ps[0]}
     subsets = {cat: subs for cat, (_, subs) in found.items() if any(subs)}
     return average({cat: p for cat, (p, _) in found.items()}, metric_kind(metric), benchmarks=_benchmark_of(runs),
-                   subsets=subsets)
+                   subsets=subsets, q=q)
 
 
 def _cells(avg: Average | None) -> tuple[float, float, float, int]:
@@ -261,11 +263,13 @@ def leaderboard(
     engine: Any = None,
     operator_arity: Mapping[str, int] | None = None,
     scaling: float | str | None = "max",
+    q: float = Q_DESIGN,
 ) -> pd.DataFrame:
     """One row per model: each metric averaged over the benchmarks, with its 95 % interval over them.
 
-    ``scaling`` picks the scaling coordinate per model (``'max'`` by default); pass a value to fix it. Returns a tidy
-    DataFrame with ``model``, ``scaling``, ``n_expressions`` (the problems behind the averages), ``n_benchmarks``, and
+    ``scaling`` picks the scaling coordinate per model (``'max'`` by default); pass a value to fix it. ``q`` is the
+    benchmark weights' power (1/2; 0: every benchmark equal, 1: every problem equal). Returns a tidy DataFrame with
+    ``model``, ``scaling``, ``n_expressions`` (the problems behind the averages), ``n_benchmarks``, and
     ``<metric label>``, ``<metric label> lo``, ``<metric label> hi`` per metric.
     """
     resolved: list[Metric] = [as_metric(m) for m in metrics]
@@ -276,7 +280,7 @@ def leaderboard(
         row: dict[str, Any] = {"model": model, "scaling": s}
         n_expr = 0
         for m in resolved:
-            value, lo, hi, n = _cells(_summary(at, m, engine=engine, operator_arity=operator_arity))
+            value, lo, hi, n = _cells(_summary(at, m, engine=engine, operator_arity=operator_arity, q=q))
             row[m.label], row[f"{m.label} lo"], row[f"{m.label} hi"] = value, lo, hi
             n_expr = max(n_expr, n)
         row["n_expressions"] = n_expr
@@ -426,6 +430,40 @@ def _fmt_ci(value: float, lo: float, hi: float) -> str:
     return f"{value:.3f} [{lo:.3f}, {hi:.3f}]"
 
 
+#: The sensitivity rows: the benchmark weights' powers and what they mean.
+SENSITIVITY_LABELS = {0.0: "each benchmark equal", 1.0: "each problem equal"}
+
+
+def sensitivity_lines(runs: Sequence[RunResult], lb: pd.DataFrame, metrics: Sequence[Metric], *, engine: Any = None,
+                      operator_arity: Mapping[str, int] | None = None) -> list[str]:
+    """The leaderboard's sensitivity rows: every model's averages with every benchmark equal (q = 0) and with every
+    problem equal (q = 1), at the leaderboard's scaling, and the pairs of models whose order on a metric is not the
+    same at q = 0, 1/2 and 1 ("depends on weighting")."""
+    alt = {q: leaderboard(runs, metrics=metrics, engine=engine, operator_arity=operator_arity, q=q) for q in Q_SENSITIVITY}
+    lines = ["### Sensitivity to the weights", "",
+             "The same averages with each benchmark equal and with each problem equal, for comparison.", ""]
+    header = ["Model", "Weights"] + [m.label for m in metrics]
+    lines += ["| " + " | ".join(header) + " |", "|" + "|".join(["---"] * len(header)) + "|"]
+    for model in lb["model"]:
+        for q, df in alt.items():
+            r = df[df["model"] == model].iloc[0]
+            lines.append("| " + " | ".join([str(model), SENSITIVITY_LABELS[q]]
+                                           + [_fmt_ci(r[m.label], r[f"{m.label} lo"], r[f"{m.label} hi"]) for m in metrics]) + " |")
+    lines.append("")
+    tables = {Q_DESIGN: lb, **alt}
+    flagged = []
+    for m in metrics:
+        val = {q: dict(zip(df["model"], df[m.label])) for q, df in tables.items()}
+        models = [x for x in lb["model"] if all(not pd.isna(val[q].get(x)) for q in tables)]
+        for i, a in enumerate(models):
+            for b in models[i + 1:]:
+                if len({int(np.sign(val[q][a] - val[q][b])) for q in tables}) > 1:
+                    flagged.append(f"{a} and {b} on {m.label}")
+    lines += [("Depends on weighting (the order differs between the weightings): " + "; ".join(flagged) + ".")
+              if flagged else "No pair of models changes order between the weightings.", ""]
+    return lines
+
+
 def build_report(
     runs: Sequence[RunResult],
     out_dir: str,
@@ -452,8 +490,8 @@ def build_report(
     lb = leaderboard(runs, metrics=resolved, engine=engine, operator_arity=operator_arity)
     lines: list[str] = [f"# {title}", ""]
     lines += ["Each cell is the average over the benchmarks with its 95 % interval: a problem's value is the mean of "
-              "its runs, and every benchmark counts about the same whatever its size (rates by the beta-binomial model, "
-              "ratios as geometric means, R² as a median). The interval covers these benchmarks; see "
+              "its runs, a benchmark weighs the square root of its number of problems and every problem in it the same "
+              "(ratios as geometric means, R² as a median). The interval covers these benchmarks; see "
               "https://srbf.readthedocs.io/en/latest/averaging/.", ""]
 
     has_scaling = any(r.scaling is not None for r in runs)
@@ -471,6 +509,7 @@ def build_report(
             cells.append(_fmt_ci(r[m.label], r[f"{m.label} lo"], r[f"{m.label} hi"]))
         lines.append("| " + " | ".join(cells) + " |")
     lines.append("")
+    lines += sensitivity_lines(runs, lb, resolved, engine=engine, operator_arity=operator_arity)
 
     headline = resolved[0]
 

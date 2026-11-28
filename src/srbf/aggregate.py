@@ -171,11 +171,12 @@ def stratified(groups: Sequence[Sequence[SetStat]], w: Sequence[float]) -> tuple
     strata: per benchmark sum_h w_b^2 (n_h / n_b)^2 s_h^2 / n_h on n_h - 1 degrees of freedom (:func:`strata`); a
     benchmark of one problem w_b^2 times the pooled within-subset variance, sum (n - 1) s^2 / sum (n - 1) over every
     subset, on its sum (n - 1) degrees of freedom. Degrees of freedom sum (n - 1) where Welch-Satterthwaite's are
-    undefined (a variance of 0), and at least 1."""
+    undefined (a variance of 0), and at least 1. Without any subset of two problems the within-subset variance is
+    unknown, and so is a one-problem benchmark's term: the variance is then infinite."""
     flat = [s for g in groups for s in g]
     dfp = float(sum(s.n - 1 for s in flat))
     ss = sum(max(0.0, s.s2 - s.s1 * s.s1 / s.n) for s in flat if s.n >= 2)
-    pooled = ss / dfp if dfp > 0 else 0.0
+    pooled = ss / dfp if dfp > 0 else math.inf
     terms: list[float] = []
     dfs: list[float] = []
     H = 0
@@ -192,6 +193,8 @@ def stratified(groups: Sequence[Sequence[SetStat]], w: Sequence[float]) -> tuple
             dfs.append(nh - 1)
             H += 1
     var = sum(terms)
+    if math.isinf(var):
+        return var, 1.0, H
     den = sum(t * t / d for t, d in zip(terms, dfs) if t > 0 and d > 0)
     df = var * var / den if var > 0 and den > 0 else max(1.0, dfp)
     return var, max(1.0, df), H
@@ -204,6 +207,8 @@ def rate_interval(p: float, var: float, n: float, n_strata: int, kish: float) ->
     t_{0.975, n - n_strata})^2, in the Clopper-Pearson beta quantiles. Where the variance is 0 (p at 0 or 1, or no
     spread within any stratum) the effective number is Kish's from the problem weights, ``kish``."""
     neff = p * (1.0 - p) / var if var > 0 and 0.0 < p < 1.0 else kish
+    if neff <= 0:   # an unknown variance: nothing is known
+        return 0.0, 1.0
     neff *= (t_ppf(0.975, max(1.0, n - 1)) / t_ppf(0.975, max(1.0, n - n_strata))) ** 2
     lo = 0.0 if p <= 0.0 else beta_ppf(0.025, neff * p, neff * (1.0 - p) + 1.0)
     hi = 1.0 if p >= 1.0 else beta_ppf(0.975, neff * p + 1.0, neff * (1.0 - p))
@@ -238,7 +243,7 @@ def combine_nested(groups: Sequence[Sequence[SetStat]], scale: str = "normal", *
         lo, hi = rate_interval(mu, var, n, H, 1.0 / sum(wb * wb / nb for wb, nb in zip(w, nbs)))
         return Combined(mu, lo, hi, se, df, None, w, subset_w, len(gs), sum(len(g) for g in gs), n, q)
     half = t_ppf(0.975, df) * se
-    p = t_two_sided_p(mu / se, df) if se > 0 else (0.0 if mu != 0 else 1.0)
+    p = (1.0 if math.isinf(se) else t_two_sided_p(mu / se, df)) if se > 0 else (0.0 if mu != 0 else 1.0)
     return Combined(mu, mu - half, mu + half, se, df, p, w, subset_w, len(gs), sum(len(g) for g in gs), n, q)
 
 

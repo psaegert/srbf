@@ -7,8 +7,8 @@ measurement, both read from result files:
   * a method evaluated on the whole suite on the reference machine itself.
 
 Either way the rung's seconds are the mean fit time over the problems answered, averaged over benchmarks > subsets
-like every other number on the site (random effects, scripts/site_random_effects.py), so no benchmark decides the time
-on its own. The manifest records each catalog's benchmark ("benchmark") and the subset of each of its problems
+like every other number on the site (srbf.aggregate's design-based average, scripts/site_averaging.py: a benchmark
+weighs the square root of its number of problems in the sample, every problem in it the same). The manifest records each catalog's benchmark ("benchmark") and the subset of each of its problems
 ("subsets"), both written by scripts/freeze_timing_subset.py from the catalogs; a catalog without them is a benchmark
 of its own and one subset.
 
@@ -38,7 +38,7 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from site_random_effects import SetStat, combine_nested  # noqa: E402
+from site_averaging import SetStat, combine_nested  # noqa: E402
 from timing_readout import load_rung  # noqa: E402
 
 import numpy as np  # noqa: E402
@@ -49,19 +49,23 @@ NOTE = ("Measured on one workstation (16 CPU cores, one RTX 4090 GPU), one metho
 
 
 def over_sets(per_catalog: dict[str, Any], benchmarks: dict[str, str] | None = None,
-              subsets: dict[str, Any] | None = None) -> float | None:
+              subsets: dict[str, Any] | None = None, sizes: dict[str, int] | None = None) -> float | None:
     """The seconds per problem: the mean over the answered (finite) problems, averaged over benchmarks > subsets as
     every average on the site (srbf.aggregate.combine_nested). ``per_catalog`` holds each catalog's times;
     ``benchmarks`` maps a catalog to its benchmark (a catalog it does not name is a benchmark of its own), and
     ``subsets`` a catalog to the subset of each of its times (aligned with them; a catalog it does not name is one
     subset, named after itself). Times of one benchmark and one subset name are one subset, whichever catalog holds
-    them."""
+    them. ``sizes`` gives each catalog's number of problems, answered or not (by default its number of times): a
+    benchmark weighs the square root of its problems, as everywhere on the site."""
     groups: dict[str, dict[str, list[np.ndarray]]] = {}
+    bench_size: dict[str, float] = {}
     for c, x in per_catalog.items():
         t = np.asarray(x, float)
+        bench = (benchmarks or {}).get(c, c)
+        bench_size[bench] = bench_size.get(bench, 0.0) + float((sizes or {}).get(c, t.size))
         if not t.size:
             continue
-        subs = groups.setdefault((benchmarks or {}).get(c, c), {})
+        subs = groups.setdefault(bench, {})
         labels = (subsets or {}).get(c)
         if labels is None:
             subs.setdefault(c, []).append(t)
@@ -78,7 +82,7 @@ def over_sets(per_catalog: dict[str, Any], benchmarks: dict[str, str] | None = N
             t = parts[0] if len(parts) == 1 else np.concatenate(parts)
             g.append(SetStat(int(t.size), float(t.sum()), float((t * t).sum())))
         stats.append(g)
-    fit = combine_nested(stats, "normal")
+    fit = combine_nested(stats, "normal", sizes=[bench_size[b] for b in groups])
     return None if fit is None else fit.mu
 
 
@@ -136,7 +140,7 @@ def subset_rung(directory: Path, catalogs: dict[str, Any], rung: int, pattern: s
     # the subset ladder's row j is the catalog's row source_row_index[j]
     labels = {e: np.asarray([subset_of_row(e, catalogs[e])(r) for r in catalogs[e].get("source_row_index", range(len(c["fit_time"])))],
                             dtype=object)[np.isfinite(c["fit_time"])] for e, c in cols.items()}
-    seconds = over_sets(times, benchmarks_of(catalogs), labels)
+    seconds = over_sets(times, benchmarks_of(catalogs), labels, {e: int(c["fit_time"].size) for e, c in cols.items()})
     if seconds is None:
         return None
     return {"seconds": seconds, "n_ok": int(sum(t.size for t in times.values())), "n": int(sum(c["fit_time"].size for c in cols.values()))}
@@ -146,6 +150,7 @@ def suite_rung(directory: Path, catalogs: dict[str, Any], rung: int, pattern: st
     """The seconds of one complete rung of a whole-suite evaluation, or None."""
     per: dict[str, list[float]] = {}
     labels: dict[str, list[str]] = {}
+    sizes: dict[str, int] = {}
     n, hung = 0, 0
     for catalog, meta in catalogs.items():
         path = directory / catalog / pattern.format(rung=rung)
@@ -161,6 +166,7 @@ def suite_rung(directory: Path, catalogs: dict[str, Any], rung: int, pattern: st
         rows = snap.get("eval_row_index") or list(range(len(times)))
         of = subset_of_row(catalog, meta)
         per[catalog], labels[catalog] = [], []
+        sizes[catalog] = len(times)
         for j, t in enumerate(times):
             n += 1
             hung += 1 if j < len(hangs) and hangs[j] else 0
@@ -170,7 +176,7 @@ def suite_rung(directory: Path, catalogs: dict[str, Any], rung: int, pattern: st
             per[catalog].append(float(t))
             labels[catalog].append(of(rows[j]))
     ok = sum(len(x) for x in per.values())
-    seconds = over_sets({c: np.asarray(x) for c, x in per.items()}, benchmarks_of(catalogs), labels) if ok else None
+    seconds = over_sets({c: np.asarray(x) for c, x in per.items()}, benchmarks_of(catalogs), labels, sizes) if ok else None
     if seconds is None:
         return None
     return {"seconds": seconds, "n_ok": ok, "n": n, "hung": hung}

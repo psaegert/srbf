@@ -10,7 +10,7 @@ length, :func:`srbf.pricing.price_bits`) and an FVU on the validation points (:f
   areas of a method's budgets on one problem and the budgets' times (:func:`budget_time`). Only budgets that
   every larger budget of the method outlasts count (:func:`kept_budgets`).
 * :func:`average_over_problems`: the problems' values (one run per problem) averaged over problem sets by the
-  random-effects average of :mod:`srbf.aggregate`.
+  design-based average of :mod:`srbf.aggregate`.
 
 The method's index is the average of its time indices; the front area of a budget, averaged the same way, is plotted
 at the budget's time. docs/headline.md has the definitions, the reasons and the sources.
@@ -219,7 +219,7 @@ def time_index(budgets: Any, times: Any, areas: Any, *, t_min: float = T_MIN, t_
 def average_over_problems(problems: Mapping[str, Sequence[float | Sequence[float]]]) -> Average | None:
     """The average over problem sets of a per-problem value (a time index, or the front area at one budget):
     ``problems[set]`` lists the value of each problem of the set, the value of its run. The sets are combined by the
-    random-effects average of :func:`srbf.aggregate.average` (kind ``"mean"``), with its 95 % interval over these
+    design-based average of :func:`srbf.aggregate.average` (kind ``"mean"``), with its 95 % interval over these
     problem sets. A problem given as a sequence of several runs' values counts with their mean. None when no set has a
     value."""
     runs = {name: [np.ravel(np.asarray(x, dtype=np.float64)).tolist() for x in values] for name, values in problems.items()}
