@@ -50,7 +50,7 @@ by a choice of weights: the box contains no exchange rate between length and err
 The simplest formula is a constant, and the constant that fits the support points best is their mean, whose FVU is 1
 by definition. \(L_{\mathrm{lo}}\) is the price of that formula: the mean of the support targets written as the
 shortest decimal that reads back as the same float64 number, priced as written by the same function as every
-prediction, every digit of that decimal paid for. With the suite's engine `acj-5-4-llm`, a mean of `3.5` costs 5.6
+prediction, every digit of that decimal paid for. With the suite's engine `acj2-5-4-llm`, a mean of `3.5` costs 5.6
 bits and a mean of `2.3333333333333335` costs 59.5 bits.
 
 ### The right edge: writing the targets out
@@ -185,8 +185,8 @@ asks every method's ladder to reach it, or to end where the method itself stops.
 ## Over problems
 
 A problem's value is its run's value, one run per problem. The problems are averaged over problem sets by the
-random-effects average of [How results are averaged](averaging.md), the same model as for every per-problem value,
-with its 95 % interval for these problem sets. Values are reported in %. Two headlines are built this way:
+average of [How results are averaged](averaging.md) (each set weighing the square root of its number of problems), the
+same as for every per-problem value, with its 95 % interval for these problem sets. Values are reported in %. Two headlines are built this way:
 
 1. **The index of each method**: its time indices averaged over problems, shown over the method's publication date.
 2. **The front area over time**: for each budget, the front areas averaged over problems the same way, shown at the

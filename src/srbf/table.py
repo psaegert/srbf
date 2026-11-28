@@ -7,6 +7,15 @@ expressions), each file possibly split into shards
 :func:`build_table` judges any number of trees in parallel and writes the rows as CSV (``srbf table``). The results
 site is built from this table.
 
+Every row names its catalog (the directory the result file is in), the catalog's benchmark, the unit results are
+averaged over (docs/averaging.md), and the problem's subset within it: the ``benchmarks`` and ``subsets`` mappings
+:func:`build_table` is given, which ``srbf table`` reads from the catalogs (:func:`srbf.suites.catalog_benchmarks`, the
+``benchmark`` field of a catalog's metadata; :func:`srbf.suites.catalog_subsets`, the ``subset`` field of each of its
+problems). A catalog the mappings do not name is a benchmark of its own and one subset, named after itself. Both are
+properties of the catalog, not of the result file, so the judge's rows and the per-file cache do not hold them
+(:data:`JUDGED_COLUMNS`): they are added when the table is written, and a catalog whose benchmark or subsets change
+needs no file judged again.
+
 Row semantics:
 
 * rate columns (``success``, the numeric and symbolic recoveries, ``skeleton_match_raw``) are defined for every
@@ -47,7 +56,7 @@ from typing import Any, Mapping
 from srbf.rungs import RESULT_FILE, RUNG_PREFIXES  # a result file's name: the rung and, for a shard, its index and count
 
 
-ID_COLUMNS = ["model", "draw", "catalog", "rung", "shard", "row", "sha"]
+ID_COLUMNS = ["model", "draw", "catalog", "benchmark", "subset", "rung", "shard", "row", "sha"]
 RATE_COLUMNS = ["success", "numeric_recovery_val", "numeric_recovery_fit", "numeric_recovery_relative_val",
                 "numeric_recovery_relative_fit", "symbolic_recovery", "symbolic_recovery_mask_fittable",
                 "symbolic_recovery_mask_none", "skeleton_match_raw"]
@@ -65,6 +74,11 @@ GROUND_TRUTH_COLUMNS = ["skeleton_length", "ground_truth_mdl", "n_constants", "t
 EXPRESSION_COLUMNS = ["predicted_expression", "ground_truth_expression"]
 #: The table's columns, in order.
 COLUMNS = ID_COLUMNS + RATE_COLUMNS + ANALYSIS_COLUMNS + GROUND_TRUTH_COLUMNS + EXPRESSION_COLUMNS
+#: The columns :func:`build_table` adds from the catalogs when it writes the table.
+CATALOG_COLUMNS = ["benchmark", "subset"]
+#: The columns of the judge's rows (:func:`judge_result_file`, the per-file cache), in order: every column but the
+#: benchmark and the subset, which :func:`build_table` adds from the catalog when it writes the table.
+JUDGED_COLUMNS = [c for c in COLUMNS if c not in CATALOG_COLUMNS]
 #: Bumped whenever a row's content changes without a change to srbf's source (it is part of the cache key).
 TABLE_VERSION = 2   # 2: n_validation, constant targets, and empty rates where they are not defined
 # A fresh pool counts as stalled when nothing is in flight and nothing finishes for stall_timeout; before its first file
@@ -193,16 +207,28 @@ def _spell_predictions(snapshot: dict[str, Any], operator_arity: Mapping[str, in
                          if prefix is not None and SYMPY_ONLY.intersection(map(str, prefix)) else prefix for prefix in seq]
 
 
+def judge_snapshot(snap: dict[str, Any], *, engine: Any, first_index: int | None = None) -> dict[str, Any]:
+    """The judge on one raw snapshot: its predictions brought into the ground truth's variable names and the engine's
+    spelling (in place), then :func:`srbf.derive_metrics` with the engine and its description length. Returns the
+    derived snapshot; :func:`judge_result_file` and the acceptance of frozen draws read it."""
+    from srbf.result_processing import derive_metrics
+    from srbf.spelling import written_arity
+
+    _rename_predictions(snap, first_index)
+    _spell_predictions(snap, written_arity(engine))
+    return derive_metrics(snap, engine=engine, mdl_fn=mdl_bits(engine))
+
+
 def judge_result_file(path: str, *, method: str, draw: int = 1, engine: Any, first_index: int | None = None) -> list[list[Any]]:
-    """The table rows (in :data:`COLUMNS` order) of one result file; an empty list for a file without problems.
+    """The judged rows (in :data:`JUDGED_COLUMNS` order: the table's columns but the benchmark and the subset, which
+    :func:`build_table` adds) of one result file; an empty list for a file without problems.
 
     ``engine`` is a loaded ``SimpliPyEngine``. Raises when the file cannot be read or judged.
     """
     import numpy as np  # noqa: F401 - the snapshots hold numpy arrays
 
     from srbf.metrics.symbolic import total_nestedness
-    from srbf.result_processing import WORST_VALUE, derive_metrics
-    from srbf.spelling import written_arity
+    from srbf.result_processing import WORST_VALUE
 
     with open(path, "rb") as fh:
         snap = pickle.load(fh)
@@ -216,10 +242,8 @@ def judge_result_file(path: str, *, method: str, draw: int = 1, engine: Any, fir
     shard = f"{m.group(2)}/{m.group(3)}" if m.group(2) else ""
     catalog = os.path.basename(os.path.dirname(path))
     sha = _model_sha(snap)
-    _rename_predictions(snap, first_index)
-    _spell_predictions(snap, written_arity(engine))
+    s = judge_snapshot(snap, engine=engine, first_index=first_index)
     arity = engine.operator_arity
-    s = derive_metrics(snap, engine=engine, mdl_fn=mdl_bits(engine))
 
     def got(k: str, i: int) -> Any:
         return s[k][i] if k in s and i < len(s[k]) else None
@@ -291,8 +315,30 @@ def judge_result_file(path: str, *, method: str, draw: int = 1, engine: Any, fir
             # a failed problem sits at the bad end of every metric whose range has one
             for k in WORST_VALUE:
                 r[k] = _number(got(k, i))
-        rows.append([r.get(c, "") for c in COLUMNS])
+        rows.append([r.get(c, "") for c in JUDGED_COLUMNS])
     return rows
+
+
+_CATALOG_AT = JUDGED_COLUMNS.index("catalog")
+_ROW_AT = JUDGED_COLUMNS.index("row")
+_BENCHMARK_AT = COLUMNS.index("benchmark")
+assert COLUMNS[_BENCHMARK_AT:_BENCHMARK_AT + 2] == CATALOG_COLUMNS
+
+
+def with_benchmark(row: Sequence[Any], benchmarks: Mapping[str, str],
+                   subsets: Mapping[str, Sequence[str] | None] | None = None) -> list[Any]:
+    """A judged row (:data:`JUDGED_COLUMNS`) as a table row (:data:`COLUMNS`): its catalog's benchmark and its
+    problem's subset put in, from ``benchmarks`` ({catalog: benchmark}) and ``subsets`` ({catalog: the subset of each
+    problem, in row order}), or the catalog itself where they do not name it. A catalog ``subsets`` maps to None, or a
+    benchmark mapped to "", was not read: its cells stay empty, which the site export refuses unless told to fall back."""
+    catalog = row[_CATALOG_AT]
+    labels = (subsets or {}).get(catalog, ())
+    if labels is None:
+        subset = ""
+    else:
+        index = int(row[_ROW_AT])
+        subset = labels[index] if 0 <= index < len(labels) else catalog
+    return [*row[:_BENCHMARK_AT], benchmarks.get(catalog, catalog), subset, *row[_BENCHMARK_AT:]]
 
 
 # ---- the judge's fingerprint and the per-file cache ---------------------------------------------------------------
@@ -492,8 +538,13 @@ class TableReport:
 def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj2-5-4-llm", workers: int = 4,
                 cache_dir: str | None = None, max_rung: int | None = None, stall_timeout: float = 1800.0,
                 progress_path: str | None = None, log: Callable[[str], None] | None = print,
+                benchmarks: Mapping[str, str] | None = None, subsets: Mapping[str, Sequence[str] | None] | None = None,
                 _judge: Callable[..., tuple[int, list[list[Any]], str | None]] = _judge_job) -> TableReport:
     """Judge every result file of ``trees`` and write the table to ``out`` (CSV, written atomically).
+
+    ``benchmarks`` maps a catalog to the benchmark it belongs to, the table's ``benchmark`` column, and ``subsets`` a
+    catalog to the subset of each of its problems (in row order), the ``subset`` column; a catalog they do not name
+    (every catalog, without them) is a benchmark of its own and one subset named after itself (:func:`with_benchmark`).
 
     Files are judged by ``workers`` processes, largest first, and taken as they finish. A file still running
     ``stall_timeout`` seconds after it started is stopped with its pool and judged once more in a fresh one; a file
@@ -629,7 +680,7 @@ def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj2-5-
                     judged += 1
                     if err:
                         continue
-                writer.writerows(stored)
+                writer.writerows(with_benchmark(row, benchmarks or {}, subsets) for row in stored)
                 n_rows += len(stored)
         os.replace(tmp, out)
     finally:
@@ -644,6 +695,11 @@ def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj2-5-
         say(f"ERR {e}")
     say(f"done: {n_rows} rows, {len(errors)} errors, {report.seconds:.0f}s -> {out}")
     return report
+
+
+def tree_catalogs(trees: Iterable[ResultTree]) -> list[str]:
+    """The catalogs the trees hold result files for: the names of their catalog directories, sorted."""
+    return sorted({os.path.basename(os.path.dirname(f)) for tree in trees for f in result_files(tree)})
 
 
 def parse_index_bases(specs: Sequence[str] | None) -> dict[str, int]:

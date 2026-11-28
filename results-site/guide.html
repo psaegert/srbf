@@ -225,18 +225,23 @@
           <p>
             The problems come in problem sets, and the sets differ a lot, in difficulty and in size:
             the largest holds 5,301 of the 6,660 problems. A plain average over all problems would
-            mostly describe that one set. Every value is therefore averaged in three steps: each
-            problem's runs, then each problem set's problems, then the problem sets. The last step is
-            the random-effects average used to combine studies of different populations: every set
-            counts about the same whatever its size, and a set of only a few problems counts less,
-            because its own average is uncertain.
+            mostly describe that one set, and an average in which every set counts the same would let a
+            set of three problems count as much as that one. Every value is therefore averaged in three
+            steps: each problem's runs, then each problem set's problems, every problem counting the same,
+            then the problem sets, each weighted by the square root of its number of problems. A set four
+            times larger counts twice as much. The weights come from the numbers of problems alone, so
+            they are the same for every method and every metric.
           </p>
           <p>
-            Rates, the share of problems a method solves, are averaged with a model made for rates, the
-            beta-binomial model, so a set where a method solves every problem, or none, counts as it is.
-            One problem set on its own shows its plain rate, 8 of 8 as 100 %. Ratios, such as the MDL
-            ratio, are averaged as geometric means: a ratio of 2 and one of 0.5 average to 1. Medians
-            and distributions weigh each problem set as the average does.
+            Rates, the share of problems a method solves, are averaged the same way. Ratios, such as the
+            MDL ratio, are averaged as geometric means: a ratio of 2 and one of 0.5 average to 1. Medians
+            and distributions weigh every problem as the average does.
+          </p>
+          <p>
+            The table also shows each average with every problem set counting the same and with every
+            problem counting the same. A comparison marked &#9878; changes between these weightings: which
+            method does better, or whether the test tells the two apart, depends on how much the large
+            sets count.
           </p>
           <p>
             The formulas, why they were chosen and the literature they rest on are in the
@@ -252,11 +257,12 @@
           <p>
             Every value comes with a 95 % interval. It shows how precisely the value is known on the
             problem sets you selected: only the variation between the problems within each set counts,
-            so a value is a claim about srbf's own problem sets, not about problem sets in general.
-            Tables and tooltips also show where the value of one more problem set would fall, once at
-            least three problem sets are selected. That range is much wider than the interval: the
-            interval says how precisely the average is known, the range how far single problem sets
-            spread around it.
+            so a value is a claim about srbf's own problem sets, not about problem sets in general. In
+            simulations on the structure of the suite the intervals held their value 93 to 97 % of the
+            time. They are less reliable for a selection of a few small problem sets whose problems
+            vary very differently: in the most extreme setting tried they held it 85 to 91 % of the
+            time (<a href="https://srbf.readthedocs.io/en/latest/averaging/#known-limitation"
+            target="_blank" rel="noopener">details</a>).
           </p>
         </div>
       </section>

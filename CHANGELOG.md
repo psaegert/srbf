@@ -42,6 +42,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Every judged number changes with the engine: the release re-judges every result once (the judge fingerprint names
   the SimpliPy version and the engine).
 
+### Changed
+- **Every average is the design-based average: benchmarks weighted by the square root of their size.** This changes
+  every published average at the 0.22 switch. A benchmark weighs \(\sqrt{n_b} / \sum \sqrt{n_b}\), from its numbers
+  of problems alone (the same for every method and metric of a selection), and every problem in it the same; the
+  interval is the stratified variance with the subsets as strata (single-problem subsets collapsed into the rest of
+  their benchmark, the pooled within-subset variance for a one-problem benchmark) with Welch-Satterthwaite degrees of
+  freedom, and a rate's interval is Korn and Graubard's modified Clopper-Pearson interval as R survey's `svyciprop`
+  computes it. Medians, distributions, correlations, paired comparisons, rankings and the time axis use the same
+  weights; Holm's correction is unchanged. The explorer's table and `srbf analyze` add the averages with every
+  benchmark equal and every problem equal, and pairs whose order or verdict changes between the three weightings are
+  marked "depends on weighting". The random-effects weights, the nested Paule-Mandel fit, the beta-binomial rates, the
+  n0 weights of medians and the range for one more benchmark are retired. On the public 2026-09 results the intervals
+  are 0.4 to 0.7 times as wide as before, the methods' order changes by a Kendall tau of 0.80 to 1.00 per metric, and
+  the significant gaps at 10 s per problem move from 59 to 64 of 66 (Numeric Recovery), 61 to 63 (log10 FVU) and 65 to
+  63 (MDL ratio). docs/averaging.md has the method, why the square root (a power allocation fixed in advance; equal
+  weights fail on srbf's structure), and the evidence: a comparison of averaging frameworks, a sweep over the weights'
+  power and a check of the rate interval, each pre-registered with its seed (`scripts/averaging_frameworks.py`,
+  `scripts/averaging_rates_check.py`, with their R references). `scripts/site_random_effects.py` is
+  `scripts/site_averaging.py`; `scripts/averaging_simulation.py` is removed.
+
 ### Added
 - **Setup before the clock, one rule for every method.** Anything that does not depend on the data may happen before
   the clock starts: loading weights, compiling, warming up on a fixed synthetic problem. This happens once per worker
@@ -86,6 +106,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   render, holdouts, or an output file holding rows of other draws are refused. Rows record `draws_sha256` and
   `draws_repeat`, `__meta__` records `draws` and the input `catalog_draws` (checked by paired comparisons), and
   `srbf merge` refuses shards of different draws. One draw per problem (`repeat: 1`) is the default.
+- **An acceptance attempt gets at most 1,000 CPU seconds** (`srbf.headline.T_MAX`, the end of the index's time axis),
+  measured on the machine that runs the check and not calibrated to the reference machine. At the cap the oracle is
+  stopped in the middle of its restart (a profiling-timer signal, raised as `srbf.draw_acceptance.AttemptTimeout`; no
+  thread or process is started) and the attempt fails with the kind `time`, recorded like the others (the attempts
+  document's `failures`, the render's records, `draws_failures`); the next seeded attempt follows, `max_trials` stays
+  the attempt limit, and a problem whose every attempt fails is flagged as before. The journal holds one line per
+  attempt (its header names the layout, so a journal of one line per problem is refused), so a shard stopped by its
+  job's time limit resumes at the next attempt of the problem it was judging; with workers, each attempt is a task
+  and a problem's next attempt is queued when its last one comes back.
+- **Frozen draws are accepted draws** (`srbf.draw_acceptance`, `scripts/accept_frozen_draws.py`). Each problem keeps
+  the first seeded attempt (symbolic-data's `CatalogDraws`) on which its targets are finite with a defined FVU on both
+  sides and, at some restart, the oracle (`type: oracle`: the ground truth with its constants refitted, no checkpoint)
+  reaches numeric recovery on the held-out points with a refitted formula the judge recognizes; attempt 1 with the
+  flag `formula_inherent` when none within `max_trials` does. The oracle runs restart by restart from seeded starting
+  values and stops at the first restart that passes both (`srbf.oracle.first_recovery`); an attempt fails only when
+  none of its 1,024 restarts does. Constant formulas and data problems are not checked. The script writes the attempts
+  document symbolic-data renders with, which records the kind of each failed attempt (`failures`); `--shard K/N`
+  splits the run into independent tasks, each resumable from its own journal, and `--merge` writes the document from
+  their journals. Rows record `draws_attempt`, `draws_formula_inherent` and `draws_failures`, `__meta__.draws` the
+  acceptance. Judging only the first restart that recovers numerically made the kept attempt depend on the oracle's
+  seed where only a product or ratio of a law's constants is fixed by the data. Checked again at three oracle seeds on
+  the ten problems where that was seen (21 attempts: seven AI-Feynman laws, the BMS prior expression, decomposable-NSR
+  E9 and AI Feynman 2.0 table 4 equation 12), every attempt gets the same verdict at all three seeds, so each problem
+  keeps the same attempt: attempt 1 for nine, attempt 3 for table 4 equation 12, whose first two attempts fail
+  numerically at every seed. The passing restart came between the 3rd and the 716th of 1,024. `srbf.table.judge_snapshot` is the judge on one snapshot (what `judge_result_file`
+  runs).
+- **`model_adapter.seed` (flash_ansr)**: seeds every fit, so that the same problem gives the same answer.
 - **Every candidate of every method, stored and judged by srbf.** A worker returns its own front (PySR's hall of fame,
   Operon's, DSO's and Bingo's Pareto fronts, QLattice's diverse models, TiSR's hall of fame) as `candidates` beside its
   `expression`, which stays the answer; Flash-ANSR and the sampling and enumeration baselines hand over every
@@ -118,6 +165,87 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   its mean over problems is the Mean Improvability.
 
 ### Changed
+- **Documentation: the intervals of means fall short of 95 %.** docs/averaging.md, "Known limitation": measured coverage (75 to 94 %, lowest where subsets' spreads differ a lot), why, the three rejected fixes with their pre-registered criteria, and how to read the intervals; reproduced by `scripts/averaging_simulation.py coverage --seed 13` and `--seed 20261128`; one qualifying sentence in the site's guide.
+- **Runs and `srbf table` write each problem's subset.** A problem names the subset of its benchmark in its catalog
+  (the `subset` field of a yaml entry, or of a frozen problem's meta; symbolic-data's catalogs carry it from
+  integration/0.19 on): a run stamps it on every row (`subset`, None where the catalog names none), and `srbf table`
+  writes a `subset` column next to `benchmark`, read from the catalogs before judging as the benchmark is
+  (`srbf.suites.catalog_subsets`, `catalog_subset_rows`, and `catalog_structure` for both with one report per
+  unreadable catalog; `build_table(..., subsets=)`). A problem without the field is in the subset named after its
+  catalog, as before; a subset must be a non-empty name without "/" (the site keys a subset's cells
+  `<catalog>/<subset>`). The judged rows and the per-file cache hold neither column (`srbf.table.CATALOG_COLUMNS`).
+  `srbf analyze -c` gives a snapshot without the column its catalog's subsets (by `eval_row_index`).
+- **The explorer's tooltips count the subsets** ("N problems in B benchmarks, S subsets") wherever some benchmark has
+  more than one; a release of one subset per benchmark reads as before.
+- **Strict where it publishes: an unreadable catalog stops the table and the release.** `srbf table` stops before
+  judging when a catalog's benchmark and subsets cannot be read, naming every such catalog
+  (`srbf.suites.catalog_structure(..., strict=True)`, `UnreadableCatalogs`); `--lenient-metadata` writes the table
+  with that catalog's benchmark and subset cells empty instead. `scripts/site_export_v2.py` refuses rows that name no
+  benchmark or subset (`load_rows(..., strict=True)`, its default from the command line), so a table written before
+  the `subset` column, or leniently, is not published with guessed structure; `--lenient-metadata` takes each
+  catalog's name, as local builds may. `srbf analyze` keeps the fallback.
+- **The time axis nests each problem in its own subset.** `scripts/site_timing.py` averages the seconds per problem
+  over benchmarks > subsets by the problems' subsets (`over_sets(..., subsets=)`), as every other metric is averaged,
+  no longer by catalog: `scripts/freeze_timing_subset.py` records each catalog's `subsets` in the timing manifest
+  (`names`, and `rows` for more than one), a subset ladder's row is placed by its `source_row_index` and a whole-suite
+  row by its `eval_row_index`. A manifest that records no subsets for a catalog makes it one subset, the time of the
+  catalogs nested within their benchmarks to the last bit.
+- **Averages have three levels: benchmarks > subsets > problems** (nested random effects). Within a benchmark, problems
+  sit in subsets: the parts its authors published it in (a problem's `subset`, from its rows), else the catalogs it is
+  stored in. The structure is fixed by the data, never chosen by looking at results; the spread between benchmarks and
+  the spread between the subsets of one benchmark are estimated for every average and only set the weights, so subsets
+  that really differ count more on their own and subsets that are alike collapse into their benchmark, with no
+  threshold. Means: the three-level random-effects mean (subsets within a benchmark by weights
+  1 / (tau_S^2 + v), benchmarks by 1 / (tau_B^2 + 1 / W_b)), both variances by Paule and Mandel's rule (tau_S^2 within
+  benchmarks); rates: rho_S within benchmarks by Williams' rule, each benchmark as its effective counts (each subset's
+  counts scaled by 1 / (1 + (n - 1) rho_S)), and the beta-binomial average over them with the score-test interval;
+  medians and distributions weigh subsets the same way. Intervals count the sampling of problems within subsets, t on
+  their degrees of freedom; the range for one more benchmark adds the spread of a subset. Without a benchmark of two
+  subsets every number is the two-level one, to the last bit. A benchmark split over several catalogs is no longer
+  merged into one problem set: its catalogs are its subsets. `srbf.aggregate` gains `combine_nested`, `nest`,
+  `nest_sets`, `within_tau2`, `within_rho`, `effective_sets`, `nested_set_weights` and `average(..., subsets=)`;
+  `Average` gains `n_subsets` and `subset_weights`, `Combined` `tau2_within` and `subset_weights`; `combine` is
+  `combine_nested` with one subset per benchmark. `srbf analyze` reads a snapshot's `subset` column. The site export
+  reads the rows' `subset` column: a catalog of several subsets carries `subsets` and `subset_rows`, and its cells,
+  histograms and pair cells are also written per subset (`<catalog>/<subset>`); the explorer averages over benchmarks
+  and subsets everywhere it averages, and `pairstats.js` cuts a subset's problems out of its catalog's files
+  (`restrict`). The time axis nests catalogs within benchmarks. docs/averaging.md explains the three levels, the
+  estimators, the literature and the simulations (`scripts/averaging_simulation.py`).
+- **Results are averaged over benchmarks, not catalogs.** A benchmark stored in several catalogs for hosting or format
+  reasons (a licence repository, `-restricted` or `-share-alike`; fixed-point companions, `-points`; its formula and
+  data halves) is one problem set: its catalogs' problems are put together and every problem in it counts once, so the
+  way a benchmark is stored no longer changes its weight. A catalog names its benchmark in the `benchmark` field of its
+  metadata; a catalog without it is a benchmark of its own, as every catalog was before, and averages over such
+  catalogs are unchanged. No benchmark is guessed from a catalog's name. `srbf.aggregate` gains `by_benchmark`,
+  `merge_sets` and `average(..., benchmarks=)`; `srbf.suites.catalog_benchmark` / `catalog_benchmarks` read the field.
+  `srbf table` writes a `benchmark` column next to `catalog` (`build_table(..., benchmarks=)`); the judged rows and the
+  per-file cache do not hold it (`srbf.table.JUDGED_COLUMNS`, the columns `judge_result_file` returns), so a changed
+  benchmark needs no file judged again, and `scripts/rekey_table_cache.py` carries a cache over this change.
+  `srbf analyze` reads each catalog's benchmark from its metadata: `RunResult` gains `catalog` (by default the
+  benchmark), `runs_from_config` sets both (or takes `benchmarks=`), a run manifest may give `catalog:`, export records
+  carry it, and `per_benchmark_table(..., by="catalog")` keeps the per-catalog view. The site export names every
+  catalog's benchmark from the rows, and the explorer averages over benchmarks everywhere it averages (means, rates,
+  medians and distributions, ranks, paired differences, correlations); its problem-set picker and per-set rows stay
+  per catalog, as views. The time axis (`scripts/site_timing.py`) averages over the benchmarks the timing manifest
+  names (`scripts/freeze_timing_subset.py` records them). docs/averaging.md says what a benchmark is and why.
+- **The oracle needs no checkpoint, tokenizer or vocabulary** (`model_adapter.type: oracle`, `srbf.oracle`,
+  `configs/evaluation/scaling/oracle_srbf.yaml`, results under `results/evaluation/scaling/oracle/`). The oracle was a
+  mode of the `flash_ansr` adapter (`generation_config.method: oracle`) that passed the ground truth through the T8-3M
+  checkpoint's tokenizer, so a formula with a variable beyond `x17` or a token outside the vocabulary got no answer,
+  and input columns beyond the 17th were cut. The type `oracle` frees the same literals (`mask_fittable`), keeps the
+  structural ones as written and fits them through flash-ansr's own candidate path (restarts, canonical form, constant
+  ladder, typed-span duplicate, ranking) with the same settings and restarts ladder (1 to 1,024); every spelling it
+  fits goes to the run as a candidate. `first_recovery` runs the oracle restart by restart, each from its own seed, and
+  stops at the first restart whose answer reproduces the held-out points and passes the caller's `accept` (the judge's
+  symbolic recognition, for the acceptance of frozen draws). A `flash_ansr` block refuses `generation_config.method:
+  oracle`. Measured on 243 problems of 24 srbf catalogs (attempt 1 of each frozen draw, 32 restarts, the same
+  candidate seed on both sides): the candidate handed to the refiner is identical on 243 of 243; of the 235 problems
+  both answer, 229 get the identical answer and candidate list, and the other 6 differ only through the constant
+  ladder's seed, which the old mode derived from the candidate's token ids (with that seed restored, 235 of 235
+  answers and 234 of 235 candidate lists are identical; the last swaps two lower-ranked candidates whose scores tie up
+  to the target variance's last digit, which numpy and torch compute differently). Numeric and symbolic recovery agree
+  on 235 of 235. `fit_time` no longer includes the checkpoint's encoder pass: at 32 restarts the mean CPU time per
+  problem falls from 0.32 s to 0.25 s (median 0.092 s to 0.047 s).
 - **A run that is to keep its candidates does not start without them.** A candidate store that cannot be opened, or an
   adapter without a SimpliPy engine to judge them with, stops the run with the reason before the method is prepared or
   fits anything, instead of warning and running without candidates; `runner.candidates: false` runs without them.

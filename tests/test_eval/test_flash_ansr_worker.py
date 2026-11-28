@@ -87,7 +87,7 @@ def test_the_worker_gets_the_policy_the_in_process_adapter_loads(no_engine_downl
     ({"complexity": "ground_truth"}, "ground truth"),
     ({"complexity": "auto"}, "complexity string"),
     ({"evaluation_config": {**_block()["evaluation_config"], "generation_config": {"method": "oracle"}},
-      "generation_overrides": None}, "the oracle needs"),
+      "generation_overrides": None}, "type: oracle"),
     ({"ranking": {"mode": "mdl", "penalty": 1}}, "unknown keys"),
     ({"node_penalty": 0.1}, "node_penalty"),
 ])
@@ -143,7 +143,7 @@ def worker_env(monkeypatch, tmp_path):
     from flash_ansr.scoring import resolve_ranking
 
     monkeypatch.syspath_prepend(str(RUNNER_PATH.parent))        # where the runner puts srbf_worker_helpers
-    (tmp_path / "model.yaml").write_text("simplipy_engine: acj-5-4-llm\n")
+    (tmp_path / "model.yaml").write_text("simplipy_engine: acj2-5-4-llm\n")
     (tmp_path / "model.safetensors").write_bytes(b"weights")
 
     def candidate(prefix, constants, rank, mdl=32170.0):
@@ -212,7 +212,7 @@ def test_the_worker_returns_the_answer_and_every_candidate(worker_env):
     assert extra["predicted_mdl"] == pytest.approx(32.17) and extra["ranking"]["mode"] == "mdl"
     assert extra["generation_time"] == 0.25 and extra["refinement_time"] == 0.5 and extra["predicted_n_nodes"] == 8
     info = w.info(state)
-    assert info["simplipy_engine"] == "acj-5-4-llm" and info["model_sha256"] and info["inference_precision"] is None
+    assert info["simplipy_engine"] == "acj2-5-4-llm" and info["model_sha256"] and info["inference_precision"] is None
     json.dumps({**out, "info": info})
 
 

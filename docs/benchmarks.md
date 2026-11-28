@@ -12,6 +12,15 @@ on first use, checked against its SHA-256 and cached.
 `suite: srbf` names 29 catalogs with 6,660 expressions. In every one of them the targets are computed
 from the ground truth, so a perfect prediction exists for every problem.
 
+### Benchmarks and catalogs
+
+A catalog names the benchmark it belongs to in the `benchmark` field of its metadata. Most benchmarks are one catalog.
+A benchmark stored in several, for its licence (`-restricted`, `-share-alike`), for its fixed data points (`-points`)
+or as a formula and a data half, names the same benchmark in each of them, and results are averaged over benchmarks,
+with their catalogs as subsets ([How results are averaged](averaging.md#benchmarks-their-subsets-and-their-problems)).
+A catalog without the field is a benchmark of its own. A benchmark its authors published in parts names a problem's
+part in the `subset` field of its rows; the parts are then the benchmark's subsets.
+
 ### Physics
 
 | catalog | expressions | variables | what it is | source and license |
@@ -177,6 +186,31 @@ catalog of another version is not mistaken for this one. `{{ROOT}}` and `~` are 
 A noise level `s` gives the targets `y + s * std(y) * noise` per side from the stored vector, the same definition as
 `noise` without draws, so every noise level of a sweep scales the same vector. Data problems are not noised.
 
+**Every draw lets its own formula be recognized.** With one draw per problem, a draw on which the true formula
+cannot be recovered would waste the problem for every method. So each problem's draw is the first of a fixed,
+seeded sequence of attempts on which (a) every target is finite and the FVU is defined on the fitting and on the
+held-out points, and at some restart (b) the [oracle](models.md#the-oracle) (the ground truth with its constants
+refitted; no checkpoint takes part, so a formula over any number of variables is checked) reaches numeric recovery on
+the held-out points and (c) the judge recognizes that restart's refitted formula symbolically. The oracle runs restart
+by restart, restart `r` from the seed `(seed, r)`, and stops at the first restart that passes both: the check only
+asks whether the formula can be recovered from the draw, and the first success answers that. An attempt fails only
+when none of its 1,024 restarts passes both (`srbf.oracle.first_recovery`), so that the verdict is the draw's and not
+one restart's: where only a product or ratio of a law's constants is fixed by the data, restarts land on different
+members of the family of equivalent constants, and the judge recognizes some of them and not others. Each failed
+attempt is recorded with the first check it fails: `not_finite` or `fvu_undefined` (a), `no_prediction` or `numeric`
+(b), `symbolic` (c), or `time`: an attempt gets at most 1,000 CPU seconds (`srbf.headline.T_MAX`, the end of the
+index's time axis), measured on the machine that runs the check and not calibrated to the reference machine, and one
+that reaches the cap is stopped there and fails, and the next attempt follows. Attempts differ only in what the
+benchmark leaves to chance (input
+points, random constants, per-run values), never in the formula or its fixed constants. This is a deviation from
+every benchmark with random values: the points are conditioned on the formula being recoverable from them. A problem
+on which no attempt within `max_trials` passes keeps its first attempt and is flagged formula-inherent: what defeats
+recovery there is the formula, not the draw. Formulas that are constants by construction and data catalogs are not
+checked. `scripts/accept_frozen_draws.py` (`srbf.draw_acceptance`) chooses the attempts and writes the document
+symbolic-data renders with. Every problem is an independent task: `--shard K/N` judges every N-th problem of the plan
+with a journal of its own, one line per attempt, from which a restarted shard resumes, in the middle of a problem if
+it stopped there, and `--merge` writes the document from the shards' journals.
+
 A run is refused, before the model loads, when:
 
 - `root` has no `manifest.json`, or `manifest_sha256` is given and differs;
@@ -190,8 +224,8 @@ A run is refused, before the model loads, when:
   shards that read different draws.
 
 Shards address the problems by their position in the render, which is the catalog's order, so `--shard K/N` and a
-subset of rows pick the same problems on every machine. Every row records `draws_sha256` (the draws file's SHA-256)
-and `draws_repeat`, and `__meta__` records the draws under `draws` and as the input `catalog_draws`, so a paired
+subset of rows pick the same problems on every machine. Every row records `draws_sha256` (the draws file's SHA-256),
+`draws_repeat`, `draws_attempt` (the attempt the problem keeps), `draws_formula_inherent` and `draws_failures` (the kind of each failed attempt), and `__meta__` records the draws under `draws` and as the input `catalog_draws`, so a paired
 comparison verifies that both sides read the same file ([Paired comparisons](paired.md#pairing-is-checked)).
 
 Another way to share points is a frozen catalog file: draw the problems once with symbolic-data, save them with

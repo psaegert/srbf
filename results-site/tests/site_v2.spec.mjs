@@ -15,10 +15,6 @@ const V2 = '#results-explorer-v2';
 // every metric is chosen through the same picker: open the control, click the entry
 // the explorer computes the intervals of rate averages in idle time and draws again once they are in: a test that
 // reads or taps a drawing waits for that, so it sees the page at rest
-async function intervalsIn(page) {
-  await page.waitForFunction(() => document.documentElement.getAttribute('data-rate-intervals') === 'done', null, { timeout: 30000 });
-}
-
 async function pick(page, trigger, key) {
   await trigger.click();
   await expect(page.locator('.v2picker')).toBeVisible();
@@ -616,14 +612,12 @@ test('an untimed method changes nothing else on the time axis', async ({ page })
   await pick(page, page.locator(V2 + ' .v2plot .v2xsel').first(), 'time');
   const chart = page.locator(V2 + ' .v2view svg.v2chart').first();
   await calibrated(chart);
-  await intervalsIn(page);
   const before = await chart.textContent();                           // every drawn point, with its value and its pool
 
   await page.locator(V2 + ' .v2addmopen').click();
   await page.locator(V2 + ' .v2addmkey').fill(FIXTURE_KEY);
   await page.locator(V2 + ' [data-act="add-method-go"]').click();
   await expect(page.locator(V2 + ' .v2methods')).toContainText('Fixture Method', { timeout: 20000 });
-  await intervalsIn(page);
   // the point of the whole arrangement: an uncalibrated method costs its own points and nothing else -- same
   // methods, same values, same matched pool, because it never enters the set the axis is drawn over
   await expect(page.locator(V2 + ' .v2view svg.v2chart').first()).toHaveText(before);
@@ -850,29 +844,190 @@ test('a link or a reload leaves the release title in view', async ({ page }) => 
   expect(await clear()).toEqual({ y: 0, clear: true });
 });
 
-// ---- Averaging over problem sets -------------------------------------------------------------------------------------
-// The explorer's own averaging (random effects over problem sets) against the reference, scripts/site_random_effects.py,
-// on the cases the reference wrote (scripts/site_random_effects_fixture.py): the page's code is cut out and run as it is.
-test('the explorer averages over problem sets exactly as the reference does', () => {
+// ---- Averaging over benchmarks -----------------------------------------------------------------------------------------
+// The explorer's own averaging (the design-based average: sqrt(n) benchmark weights, the stratified variance, Korn and
+// Graubard's interval for a rate) against the reference, src/srbf/aggregate.py, on the cases scripts/site_averaging_fixture.py
+// wrote: the page's code is cut out and run as it is, and agrees to 1e-9.
+function averagingCore() {
   const src = readFileSync(new URL('../explorer_v2.js', import.meta.url), 'utf8');
-  const a = src.indexOf('  var EPS_VAR = '), b = src.indexOf('  function binVal(');
+  const a = src.indexOf('  function lgamma('), b = src.indexOf('  function binVal(');
   expect(a).toBeGreaterThan(0); expect(b).toBeGreaterThan(a);
-  const core = new Function(src.slice(a, b) + '\nreturn { reCombine: reCombine, holm: holm };')();
-  const cases = JSON.parse(readFileSync(new URL('./fixtures/random_effects_cases.json', import.meta.url), 'utf8'));
-  expect(cases.length).toBeGreaterThan(40);
-  const close = (x, y) => Math.abs(x - y) <= 1e-6 * Math.max(1, Math.abs(y));
+  return new Function(src.slice(a, b) + '\nreturn { reCombine: reCombine, holm: holm, designWeights: designWeights };')();
+}
+function againstReference(file) {
+  const core = averagingCore();
+  const cases = JSON.parse(readFileSync(new URL('./fixtures/' + file, import.meta.url), 'utf8'));
+  const num = (x) => (x === 'inf' ? Infinity : x === '-inf' ? -Infinity : x);
+  const close = (x, y) => (x === y) || Math.abs(x - y) <= 1e-9 * Math.max(1, Math.abs(y));
   const off = [];
   cases.forEach((c, i) => {
-    const got = core.reCombine(c.sets, c.scale);
+    const groups = c.groups.map((g, b) => { const h = g.map((st) => Object.assign({}, st)); if (c.sizes) { h.N = c.sizes[b]; } return h; });
+    const got = core.reCombine(groups, c.scale, c.q);
     if (c.out === null) { if (got !== null) { off.push(i + ': expected nothing'); } return; }
-    if (got.S !== c.out.S) { off.push(i + ': S ' + got.S + ' vs ' + c.out.S); }
-    for (const k of ['mu', 'lo', 'hi', 'tau2', 'p', 'piLo', 'piHi']) {
-      const want = c.out[k], have = got[k];
-      if (want === null ? have !== null : !close(have, want)) { off.push(i + ' ' + c.scale + ': ' + k + ' ' + have + ' vs ' + want); }
+    for (const k of ['S', 'U', 'n']) { if (got[k] !== c.out[k]) { off.push(i + ': ' + k + ' ' + got[k] + ' vs ' + c.out[k]); } }
+    for (const k of ['mu', 'lo', 'hi', 'se', 'df', 'p']) {
+      const want = num(c.out[k]), have = got[k];
+      if (want === null ? have !== null : !close(have, want)) { off.push(i + ' ' + c.scale + ' q=' + c.q + ': ' + k + ' ' + have + ' vs ' + want); }
     }
+    got.w.forEach((x, j) => { if (!close(x, c.out.w[j])) { off.push(i + ': weight of benchmark ' + j); } });
+    const sw = got.sw.flat(), want = c.out.sw.flat();
+    sw.forEach((x, j) => { if (!close(x, want[j])) { off.push(i + ': weight of subset ' + j); } });
   });
-  expect(off).toEqual([]);
-  expect(core.holm([0.01, 0.04, 0.03]).map((x) => +x.toFixed(6))).toEqual([0.03, 0.06, 0.06]);
+  return { core: core, cases: cases, off: off };
+}
+test('the explorer averages over problem sets exactly as the reference does', () => {
+  const r = againstReference('averaging_cases.json');
+  expect(r.cases.length).toBeGreaterThan(40);
+  expect(r.off).toEqual([]);
+  expect(r.core.holm([0.01, 0.04, 0.03]).map((x) => +x.toFixed(6))).toEqual([0.03, 0.06, 0.06]);
+  expect(r.core.designWeights([100, 25, 1], 0.5).map((x) => +x.toFixed(12))).toEqual([0.625, 0.3125, 0.0625]);
+});
+
+test('the explorer averages over benchmarks and their subsets exactly as the reference does', () => {
+  const r = againstReference('averaging_nested_cases.json');
+  expect(r.cases.length).toBeGreaterThan(50);
+  expect(r.off).toEqual([]);
+});
+
+// The average at the next release's size (113 benchmarks of 201 subsets, scripts/averaging_structure.json): a mean
+// and a rate, each with the two sensitivity weightings, well within a drawing's budget.
+test('an average over the release\'s benchmarks and subsets is quick enough to draw', () => {
+  const core = averagingCore();
+  const sizes = JSON.parse(readFileSync(new URL('../../scripts/averaging_structure.json', import.meta.url), 'utf8')).real;
+  expect([sizes.length, sizes.reduce((x, g) => x + g.length, 0)]).toEqual([113, 201]);
+  let seed = 7; const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  for (const m of [0.005, 0.3, 0.995]) {
+    const groups = sizes.map((g) => g.map((n) => { let k = 0; for (let i = 0; i < n; i++) { if (rnd() < m) { k++; } } return { n: n, s1: k, s2: k }; }));
+    const means = groups.map((g) => g.map((st) => ({ n: st.n, s1: 1.3 * st.s1, s2: 2 * st.s1 + st.n })));
+    const t0 = performance.now();
+    const done = core.reCombine(groups, 'rate'); [0, 1].forEach((q) => core.reCombine(groups, 'rate', q));
+    const t1 = performance.now();
+    core.reCombine(means, 'normal'); [0, 1].forEach((q) => core.reCombine(means, 'normal', q));
+    const t2 = performance.now();
+    expect(done.lo).toBeLessThanOrEqual(done.mu); expect(done.hi).toBeGreaterThanOrEqual(done.mu);
+    expect(t1 - t0).toBeLessThan(50); expect(t2 - t1).toBeLessThan(20);
+  }
+});
+
+// The table shows each total with each benchmark equal and each problem equal beneath it, and marks a method whose
+// order against another changes between the three weightings (2026-09: on Numeric Recovery at budget 4096, PySR and
+// T8-120M swap, PySR and T8-20M do not).
+test('the table shows the sensitivity rows and marks what depends on the weighting', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/explorer.html?release=2026-09&v=table&rows=cats&p=numeric_recovery_val&pm=budget&r=4096&c=all&m=PySR,T8-20M,T8-120M');
+  const sens = page.locator(V2 + ' .v2table tbody tr.v2sens');
+  await expect(sens).toHaveCount(2, { timeout: 15000 });
+  await expect(sens.nth(0).locator('td').first()).toHaveText('each benchmark equal');
+  await expect(sens.nth(1).locator('td').first()).toHaveText('each problem equal');
+  const total = page.locator(V2 + ' .v2table tbody tr.v2total td');
+  await expect(total.nth(2).locator('.v2weigh')).toHaveCount(1);    // PySR
+  await expect(total.nth(3).locator('.v2weigh')).toHaveCount(0);    // T8-20M keeps its place
+  await expect(total.nth(4).locator('.v2weigh')).toHaveCount(1);    // T8-120M
+  await expect(total.nth(2).locator('span[title]').last()).toHaveAttribute('title', /T8-120M/);
+  await expect(page.locator(V2 + ' .v2hint').last()).toContainText('depends on weighting');
+  expect(errors).toEqual([]);
+});
+
+// ---- Benchmarks > subsets: the units of every average --------------------------------------------------------------
+// A benchmark published as several problem sets (for licence or format reasons) has them as its subsets: problems
+// within subsets within benchmarks, every problem once. The page's grouping (byBench) is cut out with reCombine and run
+// on stand-in sets, then on the release with two of its sets declared one benchmark, against what the page shows.
+function benchCore(CAT) {
+  const src = readFileSync(new URL('../explorer_v2.js', import.meta.url), 'utf8');
+  const a = src.indexOf('  function benchOf('), b = src.indexOf('  function binVal(');
+  expect(a).toBeGreaterThan(0); expect(b).toBeGreaterThan(a);
+  return new Function('CAT', src.slice(a, b) + '\nreturn { byBench: byBench, reCombine: reCombine, benchText: benchText, unitsOf: unitsOf };')(CAT);
+}
+
+test('the problem sets of one benchmark are its subsets, and a set split into subsets is read subset by subset', () => {
+  const sets = { feynman: { n: 100, s1: 40, s2: 40 }, 'feynman-points': { n: 20, s1: 2, s2: 2 }, nguyen: { n: 12, s1: 9, s2: 9 },
+    keijzer: { n: 15, s1: 3, s2: 3 }, empty: { n: 0 }, 'srsd/easy': { n: 30, s1: 20, s2: 20 }, 'srsd/hard': { n: 30, s1: 4, s2: 4 }, srsd: { n: 60, s1: 24, s2: 24 } };
+  const cs = ['feynman', 'feynman-points', 'nguyen', 'keijzer', 'empty', 'srsd'], of = (c) => sets[c];
+  const split = benchCore({ feynman: { benchmark: 'feynman' }, 'feynman-points': { benchmark: 'feynman' }, nguyen: {}, keijzer: { benchmark: 'keijzer' },
+    srsd: { benchmark: 'srsd', subsets: ['easy', 'hard'] } });
+  const own = benchCore({});
+  expect(split.byBench(cs, of).map((g) => g.map((q) => [q.b, q.u, q.n, q.s1]))).toEqual([
+    [['feynman', 'feynman', 100, 40], ['feynman', 'feynman-points', 20, 2]], [['nguyen', 'nguyen', 12, 9]], [['keijzer', 'keijzer', 15, 3]],
+    [['srsd', 'easy', 30, 20], ['srsd', 'hard', 30, 4]]]);
+  expect(split.unitsOf('srsd')).toEqual([['srsd/easy', 'easy'], ['srsd/hard', 'hard']]);
+  for (const scale of ['rate', 'normal']) {
+    const got = split.reCombine(split.byBench(cs, of), scale);
+    const want = split.reCombine([[sets.feynman, sets['feynman-points']], [sets.nguyen], [sets.keijzer], [sets['srsd/easy'], sets['srsd/hard']]], scale);   // nested by hand
+    expect([got.S, got.n, got.mu, got.lo, got.hi]).toEqual([4, 207, want.mu, want.lo, want.hi]);
+    // every set its own benchmark of one subset (a release without the fields): exactly the average over the sets
+    const plain = own.reCombine(cs.map(of), scale), same = own.reCombine(own.byBench(cs, of), scale);
+    expect([same.S, same.n, same.mu, same.lo, same.hi]).toEqual([plain.S, plain.n, plain.mu, plain.lo, plain.hi]);
+    expect(got.mu).not.toBe(plain.mu);
+  }
+  // a set the release splits into subsets without cells per subset is taken whole
+  const whole = benchCore({ srsd: { subsets: ['easy', 'hard'] } });
+  expect(whole.byBench(['srsd'], (c) => (c === 'srsd' ? sets.srsd : null)).map((g) => g.map((q) => [q.u, q.n]))).toEqual([[['srsd', 60]]]);
+  expect([own.benchText(1), own.benchText(29), own.benchText(29, 29), own.benchText(3, 5)]).toEqual(['1 benchmark', '29 benchmarks', '29 benchmarks', '3 benchmarks, 5 subsets']);
+  expect(split.reCombine(split.byBench(cs, of), 'normal').U).toBe(6);   // feynman's two, nguyen, keijzer, srsd's two
+});
+
+test('two problem sets declared one benchmark are its subsets in the explorer\'s averages, and keep their own rows', async ({ page }) => {
+  const errors = collectErrors(page);
+  const text = readFileSync(new URL('../data/2026-09/results.js', import.meta.url), 'utf8');
+  const D = new Function('window', text + '\nreturn window.RESULTS_V2;')({});
+  const pair = ['feynman', 'feynman-bonus'], m = 'e2e', r = '16', key = 'numeric_recovery_val';
+  const cs = D.catalogs.map((c) => c.key), of = (c) => { const t = D.cells[m][c][r].m[key]; return { n: t[0], s1: t[1], s2: t[2] }; };
+  const CAT = {}; D.catalogs.forEach((c) => { CAT[c.key] = pair.includes(c.key) ? { benchmark: 'feynman' } : {}; });
+  const merged = benchCore(CAT), apart = benchCore({});
+  const want = merged.reCombine(merged.byBench(cs, of), 'rate'), plain = apart.reCombine(apart.byBench(cs, of), 'rate');
+  const pct = (x) => (100 * x).toFixed(1) + ' %';
+  expect(want.S).toBe(cs.length - 1);
+  expect(pct(want.mu)).not.toBe(pct(plain.mu));   // the nesting moves the shown number, so this test can fail
+  await page.route('**/data/2026-09/results.js', async (route) => {
+    const res = await route.fetch();
+    const add = `;window.RESULTS_V2.catalogs.forEach(function (c) { if (${JSON.stringify(pair)}.indexOf(c.key) >= 0) { c.benchmark = "feynman"; } });`;
+    await route.fulfill({ response: res, body: (await res.text()) + add });
+  });
+  await page.goto(`/explorer.html?release=2026-09&v=table&rows=rungs&p=${key}&x=rung&m=${m}&c=all`);
+  const row = page.locator(V2 + ' .v2table tbody tr').filter({ has: page.locator('td:first-child', { hasText: new RegExp('^' + r + '$') }) });
+  await expect(row).toBeVisible({ timeout: 15000 });
+  await expect(row.locator('td').nth(2)).toContainText(pct(want.mu));
+  // the per-set rows stay one per problem set: a split benchmark's sets are shown on their own
+  await page.goto(`/explorer.html?release=2026-09&v=table&rows=cats&p=${key}&pm=budget&r=${r}&m=${m}&c=all`);
+  for (const c of pair) { await expect(page.locator(V2 + ' .v2table tbody td:first-child', { hasText: new RegExp('^' + c + '$') })).toHaveCount(1); }
+  expect(errors).toEqual([]);
+});
+
+test('a problem set the release splits into subsets is averaged subset by subset in the explorer', async ({ page }) => {
+  const errors = collectErrors(page);
+  const text = readFileSync(new URL('../data/2026-09/results.js', import.meta.url), 'utf8');
+  const D = new Function('window', text + '\nreturn window.RESULTS_V2;')({});
+  const m = 'e2e', r = '16', key = 'numeric_recovery_val', t = D.cells[m].feynman[r].m[key];
+  // feynman's problems in two subsets that differ: the first half solved far more often than the second
+  const half = Math.floor(t[0] / 2), a = [half, Math.min(half, t[1]), Math.min(half, t[1])], b = [t[0] - half, t[1] - a[1], t[1] - a[1]];
+  const parts = { 'feynman/a': { [r]: { state: 'complete', d: 1, n: a[0], ok: a[0], m: { [key]: a } } }, 'feynman/b': { [r]: { state: 'complete', d: 1, n: b[0], ok: b[0], m: { [key]: b } } } };
+  const cs = D.catalogs.map((c) => c.key), cells = Object.assign({}, D.cells[m], parts);
+  const of = (c) => { const x = cells[c] && cells[c][r], u = x && x.m[key]; return u ? { n: u[0], s1: u[1], s2: u[2] } : null; };
+  const CAT = {}; D.catalogs.forEach((c) => { CAT[c.key] = c.key === 'feynman' ? { subsets: ['a', 'b'] } : {}; });
+  const want = benchCore(CAT).reCombine(benchCore(CAT).byBench(cs, of), 'rate'), plain = benchCore({}).reCombine(benchCore({}).byBench(cs, of), 'rate');
+  const pct = (x) => (100 * x).toFixed(1) + ' %';
+  expect(want.S).toBe(cs.length); expect(want.U).toBe(cs.length + 1);
+  expect(Math.abs(want.mu - plain.mu)).toBeLessThan(1e-12);   // the subsets are strata: the mean is over the problems,
+  expect(want.hi - want.lo).toBeLessThan(plain.hi - plain.lo);   // and they take the difference between them out of the interval
+  await page.route('**/data/2026-09/results.js', async (route) => {
+    const res = await route.fetch();
+    const add = `;(function (D) { D.catalogs.forEach(function (c) { if (c.key === "feynman") { c.subsets = ["a", "b"]; c.subset_rows = []; } });
+      Object.assign(D.cells[${JSON.stringify(m)}], ${JSON.stringify(parts)}); })(window.RESULTS_V2);`;
+    await route.fulfill({ response: res, body: (await res.text()) + add });
+  });
+  await page.goto(`/explorer.html?release=2026-09&v=table&rows=rungs&p=${key}&x=rung&m=${m}&c=all`);
+  const row = page.locator(V2 + ' .v2table tbody tr').filter({ has: page.locator('td:first-child', { hasText: new RegExp('^' + r + '$') }) });
+  await expect(row).toBeVisible({ timeout: 15000 });
+  await expect(row.locator('td').nth(2)).toContainText(pct(want.mu));
+  // the problem set keeps its one row, its value the average over its two subsets
+  await page.goto(`/explorer.html?release=2026-09&v=table&rows=cats&p=${key}&pm=budget&r=${r}&m=${m}&c=all`);
+  await expect(page.locator(V2 + ' .v2table tbody td:first-child', { hasText: /^feynman$/ })).toHaveCount(1);
+  await expect(page.locator(V2 + ' .v2table tbody td:first-child', { hasText: /feynman\/a/ })).toHaveCount(0);
+  // the tooltips count the subsets where a benchmark has more than one
+  await page.goto(`/explorer.html?release=2026-09&v=curves&p=${key}&x=rung&m=${m}&c=all`);
+  const n = D.catalogs.length;
+  await expect(page.locator(V2 + ' svg.v2chart title', { hasText: new RegExp(n + ' benchmarks, ' + (n + 1) + ' subsets') }).first()).toBeAttached({ timeout: 15000 });
+  expect(errors).toEqual([]);
 });
 
 // ---- Positions between budgets -------------------------------------------------------------------------------------
@@ -952,7 +1107,7 @@ test('Ranks and Paired differences read every method at the position, between it
 
 // The numbers themselves, against Python: tests/fixtures/pairpos holds three methods' per-problem files on feynman and the
 // exporter's cells along the slots (scripts/site_pairpos_fixture.py), and expected.json what the exporter's code and the
-// page's pooling (scripts/site_random_effects.py) give at four positions: at budgets two of them ran and the third did
+// page's pooling (src/srbf/aggregate.py, loaded by scripts/site_averaging.py) give at four positions: at budgets two of them ran and the third did
 // not, between budgets for all three, and at a time.
 const PAIRPOS = new URL('./fixtures/pairpos/', import.meta.url);
 const PAIRPOS_EXPECTED = JSON.parse(readFileSync(new URL('expected.json', PAIRPOS), 'utf8'));
@@ -1140,7 +1295,6 @@ test('a headline legend keeps its order while a method cycles: shown, hidden, fa
 test('on a phone a legend tap keeps the page where it is: the tapped name stays under the finger', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  await intervalsIn(page);
   const charts = page.locator('.headline-v2 svg.v2chart');
   expect(await charts.count()).toBeGreaterThan(1);
   const last = charts.nth((await charts.count()) - 1);           // a chart far below the first one
@@ -1799,7 +1953,6 @@ test('the release has one home: a title and its update time in the headline role
   const style = (sel) => page.locator(sel).first().evaluate((el) => { const c = getComputedStyle(el); return [c.fontSize, c.fontWeight, c.color, c.textTransform, c.letterSpacing].join(' '); });
   await page.goto('/');
   await expect(page.locator('.headline-v2 .v2hltitle')).toBeVisible();
-  await intervalsIn(page);
   const [hlTitle, hlSub] = [await style('.headline-v2 .v2hltitle'), await style('.headline-v2 .v2hlsub')];
   await page.goto('/explorer.html?release=2026-09&v=curves');
   const head = page.locator(V2 + ' .v2relhead');

@@ -1,193 +1,280 @@
 # How results are averaged
 
 The [results explorer](https://psaegert.github.io/srbf/) reports every value as an average over problem sets
-(catalogs), with a 95 % interval. This page describes how, why, and what the method rests on.
+(benchmarks), with a 95 % interval. This page describes how, why, and what the method rests on.
 `srbf analyze` ([Results](results.md)) averages the same way; [In the package](#in-the-package) says where the code is.
 
-## Why average over problem sets
+## Benchmarks, their subsets and their problems
 
-The problem sets differ a lot, in difficulty and in size. In srbf's suite one catalog, `erbench-syneq`, holds 5,301
-of the 6,660 problems, so an average over all problems is mostly an average over that one catalog. The explorer
-therefore averages in three steps:
+Results are organised in three levels: benchmarks, the subsets of each benchmark, and the problems of each subset.
 
-1. A problem's value is the mean of its runs, so every problem counts once.
-2. A problem set is summarised by the mean \(\bar{x}_s\) and the variance \(\sigma_s^2\) of its \(n_s\) problems'
-   values.
-3. The problem sets are combined, each weighted by how precisely its own mean is known and by how much problem
-   sets differ from each other.
+- A **benchmark** is a problem set as its authors published it, the unit every average is over.
+- A **subset** is a part of a benchmark: a part its authors published it in (SRSD's easy, medium and hard formulas,
+  for instance), or the part of it that one catalog holds. srbf stores some benchmarks in several catalogs, for
+  reasons that have nothing to do with the problems: data that may only be shared under other terms lives in its own
+  repository (`-restricted`, `-share-alike`), problems that come with fixed data points are kept apart from those
+  whose points srbf draws (`-points`), or a benchmark has a formula and a data half.
+- A **problem** is one formula with its data; its value is the mean of its runs.
 
-Step 3 treats each problem set as its own population with its own true value, as a meta-analysis treats studies of
-the same quantity in different populations. That is the random-effects average
-([DerSimonian and Laird 1986](https://doi.org/10.1016/0197-2456(86)90046-2)).
+Each catalog names its benchmark in the `benchmark` field of its metadata
+([Benchmarks](benchmarks.md#benchmarks-and-catalogs)), and each problem names its subset in its own `subset` field;
+a problem without it is in the subset named after its catalog. A catalog without the `benchmark` field is a benchmark
+of its own. srbf guesses neither from names. A run writes each problem's subset into its rows, `srbf table` writes the
+benchmark and the subset of every row next to its catalog, and `srbf analyze` reads both from the catalogs (the subset
+from the rows where they have it), so the site and the package average over the same structure.
 
-## Values that are not rates
+The structure is fixed before any result is looked at: it comes from how the authors split their benchmark, or from
+how srbf stores it, and never from how different the parts turn out to be. Choosing it by measuring would let the
+results decide which problems count how much, and a split that depends on the data being averaged makes the
+average's interval wrong.
+
+A benchmark's weight comes from all its problems, whichever catalogs and subsets hold them, so the way a benchmark is
+published cannot change how much it counts. Its subsets are the strata of its interval (below): they set how precisely
+its value is known, not its value.
+
+A selection of problem sets in the explorer is a view: it narrows what is averaged, and the average is still over
+benchmarks and their subsets. The explorer still shows each catalog on its own where it lists problem sets one by one,
+and a catalog split into subsets as one row, the average over its subsets.
+
+## What the average means
+
+The problem sets differ a lot, in difficulty and in size. In srbf's suite one benchmark, `erbench-syneq`, holds 5,301
+of the 6,660 problems, so an average over all problems is mostly an average over that one benchmark, and an average
+in which every benchmark counts the same lets a benchmark of three problems count as much as one of 5,301.
+
+The average answers one question: how a method does on **these benchmarks**. Each subset's problems are taken as a
+sample of the problems it stands for, and the average is a weighted mean of the benchmarks' own values with weights
+fixed in advance. Its 95 % interval says how precisely that weighted mean is known from the problems: it counts the
+sampling of problems within the subsets and nothing else. It does not say how a method would do on benchmarks outside
+the suite; a model of benchmarks drawn from a population of benchmarks would answer that, with intervals about four to
+five times wider on srbf's structure ([The evidence](#the-evidence)), and srbf does not report it.
+
+## The weights: the square root of a benchmark's size
+
+Benchmark \(b\), with \(n_b\) problems in the average, weighs
 
 $$
-\hat{\theta} = \frac{\sum_s w_s\, \bar{x}_s}{\sum_s w_s},
-\qquad
-w_s = \frac{1}{\tau^2 + \sigma_s^2 / n_s} .
+w_b = \frac{\sqrt{n_b}}{\sum_{b'} \sqrt{n_{b'}}},
 $$
 
-The between-set variance \(\tau^2\) is estimated with Paule and Mandel's estimator
-([Paule and Mandel 1982](https://doi.org/10.6028/jres.087.022)), which a review of the estimators recommends
-([Veroniki et al. 2016](https://doi.org/10.1002/jrsm.1164)). A set whose problems all have the same value, or that
-has one problem, has no variance of its own and takes the variance pooled over the other sets.
+and every problem of a benchmark weighs the same, \(w_b / n_b\). The weights depend on the numbers of problems alone,
+counted over everything the average covers (the selected problem sets, a method's finished budget), with a value for
+the metric or not. They are the same for every method and every metric of one selection, so a method cannot gain
+weight on the benchmarks it does well on.
 
-Problem sets differ far more than their own sampling noise, so \(\tau^2\) dominates the weights: every set counts
-about the same whatever its size, and a set of a few problems counts less, because its own mean is uncertain. On the
-2026-09 release, `erbench-syneq` (79 % of the problems) carries about 5 % of the weight of an average over the 29
-catalogs, against 3.4 % for an equal share, and a catalog of one or two problems about 2 %.
+The square root sits between the two plain choices. Every benchmark equal (power 0) lets three problems count as much
+as 5,301; every problem equal (power 1) hands the average to the largest benchmark. Allocating by the square root of
+size is the standard compromise between the two in survey design, where it is known as a power allocation with power
+1/2 ([Bankier 1988](https://doi.org/10.1080/00031305.1988.10475556)); srbf fixed it before looking at any result. A
+benchmark four times larger counts twice as much.
 
-The mean leaves out values that are not finite; a problem's value is the mean of its runs' finite values. Ratios such
-as the MDL ratio are averaged in \(\log_2\) and shown back on their own scale, as geometric means, so a ratio of 2 and
-one of 0.5 average to 1.
+A sweep over the power, every power with the same criteria fixed before the run, measured what the choice costs
+([The evidence](#the-evidence)). On the next release's structure (113 benchmarks of 201 subsets):
+
+| power | largest benchmark's weight | effective number of benchmarks (Kish) | lowest coverage | settings below the floor (of 158) | false positives under the null |
+|---|---|---|---|---|---|
+| 0 (each benchmark equal) | 0.9 % | 113 | 80.1 % | 18 | 7.6 % |
+| 0.25 | 3.0 % | 83 | 84.9 % | 9 | 7.4 % |
+| 0.5 (srbf) | 7.5 % | 38 | 91.0 % | 3 | 5.6 % |
+| 0.75 | 13.9 % | 19 | 93.1 % | 4 | 5.2 % |
+| 1 (each problem equal) | 21.1 % | 11 | 93.1 % | 6 | 5.2 % |
+
+Equal weights fail on srbf's structure: when every benchmark counts the same, the small benchmarks' few problems carry
+the interval, their spread rests on one to three degrees of freedom, and intervals fall short of 95 % (as low as 80 %)
+while tests on a true difference of zero come out significant 7.6 % of the time. From a power of 0.75 up the intervals
+hold, but the average rests on a handful of benchmarks: at power 1 the effective number of benchmarks is 11 of 113.
+The square root is the most even weighting whose intervals hold, with one weak spot (below). The floor is 95 % minus
+two Monte Carlo standard errors (93.46 % at 800 redraws per setting); an interval that covers exactly 95 % falls below it
+in about 3.6 of the 158 settings by chance.
+
+## The average and its interval
+
+A benchmark's value \(\bar{y}_b\) is the mean of its problems with a value (a problem's value is the mean of its runs),
+and the average is
+
+$$
+\hat{\theta} = \sum_b w_b\, \bar{y}_b .
+$$
+
+Its variance is the stratified variance ([Cochran 1977](#sources)), with the subsets of each benchmark as the strata:
+for subset \(h\) of benchmark \(b\), with \(n_h\) problems with a value and variance \(s_h^2\) among them,
+
+$$
+\widehat{\operatorname{Var}}(\hat{\theta}) = \sum_b w_b^2 \sum_{h \in b} \left(\frac{n_h}{n_b}\right)^2 \frac{s_h^2}{n_h},
+$$
+
+\(n_b\) here the benchmark's problems with a value. Two rules, fixed in advance, cover strata that have no variance of
+their own:
+
+- A benchmark's single-problem subsets form one stratum together; when there is only one of them, it joins the
+  benchmark's largest other subset.
+- A benchmark of one problem takes the variance within subsets pooled over all subsets,
+  \(\sum (n - 1) s^2 / \sum (n - 1)\), on that many degrees of freedom. Without any subset of two problems the variance
+  is unknown, and so is the interval.
+
+The interval is \(\hat{\theta} \pm t_{0.975}\, \widehat{\operatorname{SE}}\), with the Welch-Satterthwaite degrees of
+freedom of the stratified variance ([Satterthwaite 1946](https://doi.org/10.2307/3002019);
+[Welch 1947](https://doi.org/10.1093/biomet/34.1-2.28)), each stratum's term on its \(n_h - 1\). This is the reading of
+a weighted average as a value of these studies, not of a population of studies, that
+[Rice, Higgins and Lumley (2018)](https://doi.org/10.1111/rssa.12275) describe for meta-analysis.
+
+The mean leaves out values that are not finite. Ratios such as the MDL ratio are averaged in \(\log_2\) and shown back
+on their own scale, as geometric means, so a ratio of 2 and one of 0.5 average to 1. A single benchmark of one subset is
+its own mean with the \(t\) interval over its problems.
 
 ## Rates
 
-A rate is the share of problems a method solves (numeric and symbolic recovery, success). Rates are averaged by the
-beta-binomial model ([Skellam 1948](https://doi.org/10.1111/j.2517-6161.1948.tb00014.x)): a set's sum \(k_s\) of
-problem values is binomial with the set's own rate \(p_s\), and the sets' rates follow a beta distribution with
-mean \(m\),
+A rate is the share of problems a method solves (numeric and symbolic recovery, success); a problem's value is the share
+of its runs that hit, and a problem without a usable formula is a miss. The rate is averaged like any value,
+\(\hat{p} = \sum_b w_b\, \hat{p}_b\), with the same stratified variance. Its interval is Korn and Graubard's modified
+Clopper-Pearson interval ([Korn and Graubard 1998](#sources)), as R's `survey` package computes it (`svyciprop`, method
+`"beta"`, [Lumley 2004](https://doi.org/10.18637/jss.v009.i08)): with \(N\) problems in \(H\) strata, the effective
+number of problems
 
 $$
-k_s \sim \operatorname{Binomial}(n_s,\, p_s),
-\qquad
-p_s \sim \operatorname{Beta}\big(m\,\nu,\ (1 - m)\,\nu\big).
+n^* = \frac{\hat{p}\,(1 - \hat{p})}{\widehat{\operatorname{Var}}(\hat{p})}
+\left(\frac{t_{0.975,\,N-1}}{t_{0.975,\,N-H}}\right)^2
 $$
 
-The average is \(m\), the mean rate of a problem set. It is estimated together with the concentration \(\nu\) by
-maximum likelihood ([Griffiths 1973](https://doi.org/10.2307/2529131)), by Newton's method with the exact digamma and
-trigamma derivatives; where the sets spread no more than the binomial explains, \(\nu\) is infinite and \(m\) is the
-rate over all their problems.
+goes into the Clopper-Pearson beta quantiles, \(\operatorname{Beta}^{-1}(0.025;\ n^*\hat{p},\ n^*(1-\hat{p}) + 1)\) and
+\(\operatorname{Beta}^{-1}(0.975;\ n^*\hat{p} + 1,\ n^*(1-\hat{p}))\). At 0 % or 100 % the design variance is 0 and
+\(n^*\) is undefined; there it is Kish's effective sample size of the problem weights, \(1 / \sum_b w_b^2 / n_b\)
+([Kish 1965](#sources)), so 0 % has the interval from 0 to its upper quantile. The interval stays between 0 and 100 %.
+srbf's intervals agree with `svyciprop` to \(2.4 \times 10^{-14}\) on 24 datasets.
 
-The likelihood is closed-form, so a set where a method solves every problem, or none, counts as it is
-([Kuss 2015](https://doi.org/10.1002/sim.6383)). Averaging the log-odds of the sets' rates, the obvious alternative,
-needs a continuity correction for such sets, such as \((k + 0.5)/(n + 1)\), and corrections like it pull small sets
-towards 50 % ([Sweeting, Sutton and Lambert 2004](https://doi.org/10.1002/sim.1761)). A logit-normal
-(binomial-normal) model also avoids the correction, but its likelihood is an integral that needed about 100 quadrature
-points to converge on srbf's data, which has many sets at 0 % or 100 %.
+This interval was checked before it was adopted, against criteria fixed in advance
+([The evidence](#the-evidence)): over 220 settings (rates of 0.2 to 99.8 %, the next release's structure and one of
+29 benchmarks, three spreads, one or two runs per problem, and recovery rates resampled from the public 2026-09 results)
+it held its value 92.8 to 97.0 % of the time, below the floor in 9 settings (an interval that covers exactly 95 % falls
+below it 5.5 times by chance; the criterion allowed 10) and in none by more than two of its own standard errors. The
+logit interval, the alternative `svyciprop` offers, fell below the floor in 21.
 
-For rates a set of one or two problems counts less than for other values, under 1 % of the weight on the 2026-09
-release, because a single problem says little about its set's rate.
+## Medians, distributions and correlations
 
-## One problem set
+Medians, distributions and correlations weigh every problem as the mean does: benchmark \(b\) weighs \(w_b\), shared
+equally by its problems with a value, and a problem's runs share its weight. The interval of a median follows
+Woodruff's method ([Woodruff 1952](https://doi.org/10.1080/01621459.1952.10483443)): the share of each subset's problems
+at or below the median is averaged like any value, its interval comes from the same stratified variance, and the two
+ends are read back through the weighted distribution.
 
-A single problem set is shown as its own mean with the \(t\) interval over its problems, and a rate as its plain
-rate \(k/n\) with the Wilson interval ([Wilson 1927](https://doi.org/10.1080/01621459.1927.10502953)), whose coverage
-stays close to 95 % even for a few problems ([Brown, Cai and DasGupta 2001](https://doi.org/10.1214/ss/1009213286)).
+## Comparing two methods
 
-## Medians and distributions
+A comparison between two methods averages each problem's difference (over every combination of their runs) with the
+same weights and the same stratified variance, so its interval is that of the difference on these benchmarks. For a
+rate the test is on the difference itself; for other metrics it is on each problem's superiority (the share of run
+pairs one method wins minus the share it loses), so a few very large differences cannot decide it. Rankings test every
+pair this way and correct for the number of pairs with Holm's method.
 
-Medians and distributions weigh each problem set the way the average does: a set of \(n_s\) problems counts
-\(n_s / (n_s + n_0)\), with \(n_0 = \sigma^2 / \tau^2\) from the average's fit, and within a set every problem counts
-once. The interval of a median follows Woodruff's method
-([Woodruff 1952](https://doi.org/10.1080/01621459.1952.10483443)): the share of each set below the median is averaged
-over the sets like any value, and the interval of that share is mapped back through the distribution.
+## How much a result depends on the weights
 
-## Intervals
+Every table that shows averages also shows them with every benchmark equal and with every problem equal, in the
+explorer's table and in `srbf analyze`'s report. A comparison whose direction (which method does better, or more
+often) or whose verdict (whether the test tells the two apart) is not the same under all three weightings is marked
+"depends on weighting" (⚖ in the explorer). Such a result says as much about how large benchmarks should count as
+about the methods; on the public 2026-09 results, between 8 and 30 of the 66 pairs at 10 s per problem carry the mark,
+depending on the metric.
 
-The 95 % interval is about the selected problem sets themselves: the weights (for rates, \(\nu\)) are held at their
-estimates and only the sampling of problems within each set counts. A value is then a weighted average of these sets'
-own values, the reading of such averages by [Rice, Higgins and Lumley (2018)](https://doi.org/10.1111/rssa.12275);
-problem sets in general would add the spread between sets to the interval.
+## The evidence
 
-$$
-\hat{\theta} \pm t_{0.975}\, \frac{\sqrt{\sum_s w_s^2\, \sigma_s^2 / n_s}}{\sum_s w_s},
-$$
+Three studies, each with its design, seed and criteria committed before it was run, chose and checked the method.
 
-with \(t\) on \(\sum_s (n_s - 1)\) degrees of freedom. For rates the interval inverts a score test, as Wilson's
-interval does for a single rate: it holds every mean rate \(m\) that Rao's score test
-([Rao 1948](https://doi.org/10.1017/S0305004100023987)) does not reject at that level. At each tested \(m\) the
-concentration \(\nu\) is fitted anew, and the score for \(m\) is taken with \(\nu\)'s share projected out. Its
-variance comes from the sampling of problems within each set: every set's count \(k_s\) is binomial at the set's
-posterior rate under the tested \(m\), and the variance is summed exactly over the possible counts, not linearised.
+**The frameworks study** (seed 20261130) compared four ways of averaging on 75 synthetic settings (three structures,
+five spreads between and within benchmarks, four kinds of spread within subsets, and benchmark means that depend on
+size) and on a plasmode ([Franklin et al. 2014](https://doi.org/10.1016/j.csda.2013.10.018)): the next release's
+structure, 113 benchmarks of 201 subsets as `srbf.aggregate.nest` builds it (subsets of one name merged across a
+benchmark's catalogs), filled with per-problem values resampled from the public 2026-09 results. The design-based
+average above held its value 93.6 to 96.4 % of the time on the synthetic settings with fresh benchmarks and 93.6 to
+96.6 % on the plasmode; a three-level mixed model with Kenward-Roger degrees of freedom
+([Kenward and Roger 1997](https://doi.org/10.2307/2533558)), which answers the other question (benchmarks like these),
+held its own value 93.5 to 97.6 % of the time, with intervals about 4.6 times wider; the same weights with
+cluster-robust errors ([Pustejovsky and Tipton 2018](https://doi.org/10.1080/07350015.2016.1247004)) fell to 89.5 %;
+and srbf's earlier average, random effects over the sets, held its own value only 64.5 to 83.3 % of the time on the
+plasmode, and called a true difference of zero significant 16.8 to 22.6 % of the time.
 
-Both choices matter where many sets sit at 0 % or 100 %. A linearised (delta-method) interval, the sandwich variance
-of Huber (1967) on the log-odds, spanned 0 % to 88 % for one success in 6,660 problems on the 2026-09 release; this
-interval gives 0.006 % to 1.5 % there. Testing at each \(m\) keeps the interval between 0 and 100 %. The test is run
-on a grid of step 0.5 on the log-odds scale, outward from the estimate, and the outermost kept point is refined by
-bisection. Where the kept values come in more than one piece, the interval spans them all. This happens when \(\nu\),
-fitted anew far from the estimate, is small enough that the test loses power: 3 of the release's 1,147 rate averages
-over two or more sets, all within 0.2 points of 0 % or 100 %.
+**The weighting sweep** (seed 20261202) is the table above: powers 0, 0.25, 0.5, 0.75 and 1 on the same 150 synthetic
+settings and 8 plasmode cells, 800 redraws each.
 
-## One more problem set
+**The rates check** (seed 20261203) is the check of the rate interval above.
 
-Where the value of one more problem set would fall is a separate range, shown once at least three sets are
-selected: \(\hat{\theta} \pm t_{0.975,\,S-2} \sqrt{\tau^2 + 1/\sum_s w_s}\) for \(S\) sets
-([Higgins, Thompson and Spiegelhalter 2009](https://doi.org/10.1111/j.1467-985X.2008.00552.x)), and for rates the
-2.5 % to 97.5 % range of the fitted beta distribution. It is much wider than the interval: the interval says how
-precisely the average is known, the range how far single problem sets spread around it.
+All three reproduce from merged code. `scripts/averaging_frameworks.py` holds the study and the sweep (srbf's earlier
+average is read from git history, as `RETIRED_AVERAGE` names it), `scripts/averaging_rates_check.py` the rates check,
+and `scripts/averaging_frameworks_check.R` and `scripts/averaging_rates_check.R` the checks against R's lme4, lmerTest,
+pbkrtest, clubSandwich and survey:
 
-## How well it works
+```bash
+python scripts/averaging_frameworks.py synthetic synthetic.json --workers 10
+python scripts/averaging_frameworks.py plasmode plasmode.json --workers 10
+python scripts/averaging_frameworks.py sweep-synthetic sweep_synthetic.json --workers 10
+python scripts/averaging_frameworks.py sweep-plasmode sweep_plasmode.json --workers 10
+python scripts/averaging_frameworks.py sweep-public sweep_public.json
+python scripts/averaging_frameworks.py sweep-weights sweep_weights.json
+python scripts/averaging_frameworks.py sweep-decide sweep_decision --new-synthetic sweep_synthetic.json \
+    --new-plasmode sweep_plasmode.json --public sweep_public.json --weights sweep_weights.json
+python scripts/averaging_rates_check.py synthetic rates_synthetic.json --workers 10
+python scripts/averaging_rates_check.py plasmode rates_plasmode.json --workers 8
+python scripts/averaging_rates_check.py decide rates_decision.json --synthetic rates_synthetic.json --plasmode rates_plasmode.json
+python scripts/averaging_frameworks.py before-after before_after
+```
 
-A simulation on srbf's own set sizes (the 29 catalogs of the 2026-09 release and the 192 problem sets of the next
-release) fixed the sets' true rates in 96 settings (mean rates of 5, 30, 70 and 95 %, three spreads, four draws of
-the sets) and drew the problems anew 100 times in each. The beta-binomial average missed by 0.7 to 1.1 points on
-average; the log-odds average with the continuity correction missed by 5 to 6 points, and its interval held the true
-value only 6 to 32 % of the time; the logit-normal model missed by 0.6 to 1.3 points and held it 88 to 89 % of the
-time.
+The last command compares the public 2026-09 table under srbf's earlier average and under this one.
 
-A second simulation tested the rate interval near the edges: mean rates of 0.2, 1, 5, 30, 95, 99 and 99.8 %, three
-spreads and three draws of the sets on both set sizes, 60 redraws of the problems each. There, the beta fitted to the
-sets' true rates depends on how small the smallest rates are, which no number of problems settles, so the interval was
-scored against what the average estimates for these sets: the value of \(m\) where the expected score is zero, given
-the sets' true rates and sizes ([White 1982](https://doi.org/10.2307/1912526)). The score-test interval held it 94 to
-98 % of the time at every mean rate on both set sizes, and in at least 82 % of the redraws in every one of the 126
-draws of the sets. The delta-method interval held it 91 to 99 % of the time, but at mean rates of 1 % or less and
-99 % or more it was 4 to 11 times wider: a median of 19 points at a mean rate of 0.2 % on 29 sets. A version that kept
-\(\nu\) fixed at its estimate held it 91 % of the time on average on 29 sets and as rarely as 86 % near the edges,
-and a bootstrap that redrew the problems from the sets' posterior rates held it 81 to 98 % of the time, its intervals
-too narrow.
+## Known limitation
+
+The interval's degrees of freedom come from the strata, and where a few strata of a handful of problems with very
+different spreads carry most of the variance, Welch-Satterthwaite's approximation is optimistic. In the most extreme
+setting of the studies (29 benchmarks, one of them holding 5,301 of the 12,249 problems; standard deviations within
+subsets spread log-normally with a standard deviation of 1 on the log scale; the benchmarks fixed and only the problems
+redrawn) the interval held its value 84.6 to 91.0 % of the time, depending on the draw of the benchmarks. Everywhere
+else in the studies it held it at least 92.8 % of the time. A gap between two methods that barely clears its interval
+on a selection of a few small benchmarks deserves caution.
+
+The average describes these benchmarks; it says nothing about how a method would do on benchmarks outside the suite.
 
 ## In the package
 
-The averaging is `srbf.aggregate`: `average(problems, kind)` takes, for each problem set, the values of each problem's
-runs and a kind (`"mean"`, `"rate"`, `"ratio"` or `"median"`), and returns the average with its interval, the range
-for one more set and each set's weight; `combine` works from per-set sums. `srbf analyze` and its views
+The averaging is `srbf.aggregate`. `average(problems, kind, benchmarks=..., subsets=..., q=0.5)` takes, for each
+catalog, the values of each problem's runs, each catalog's benchmark (`{catalog: benchmark}`; a catalog it does not
+name is a benchmark of its own) and each problem's subset (`{catalog: [subset of each problem]}`; by default its
+catalog), and a kind (`"mean"`, `"rate"`, `"ratio"` or `"median"`). It returns the average with its interval, each
+benchmark's weight and each subset's; `q` is the weights' power (0 and 1 for the sensitivity rows). `nest` builds the
+benchmarks > subsets > problems structure, `combine_nested` works from per-subset sums grouped by benchmark (with each
+benchmark's number of problems, which sets its weight; `nest_sets` groups per-catalog sums), and `combine` from per-set
+sums, each set a benchmark of one subset. `design_weights`, `strata`, `stratified` and `rate_interval` are the steps
+above, and `depends_on_weighting` marks the comparisons that change between weightings.
+`srbf.suites.catalog_benchmarks` reads each catalog's benchmark from its metadata. `srbf analyze` and its views
 (`leaderboard`, `scaling_table`, `per_benchmark_table`, `export_data`, [Results](results.md)) average over the
-benchmarks of a run with it, each benchmark a problem set, so their numbers are the explorer's. The explorer computes
-the same arithmetic in the browser (`results-site/explorer_v2.js`), and the site's test suite checks that the two agree.
-`bootstrap_report` remains for a bootstrap over the expressions of a single benchmark.
+benchmarks of a run with it, a problem's subset from the `subset` column of its rows where they have one, so their
+numbers are the explorer's; `per_benchmark_table(..., by="catalog")` splits by catalog instead. The explorer computes
+the same arithmetic in the browser (`results-site/explorer_v2.js`), and the site's test suite checks that the two agree
+to \(10^{-9}\) on random structures. `bootstrap_report` remains for a bootstrap over the expressions of a single
+benchmark.
 
 ## Sources
 
-- Brown, L. D., Cai, T. T. and DasGupta, A. (2001). Interval estimation for a binomial proportion. *Statistical
-  Science* 16(2), 101–133. [doi:10.1214/ss/1009213286](https://doi.org/10.1214/ss/1009213286)
-- DerSimonian, R. and Laird, N. (1986). Meta-analysis in clinical trials. *Controlled Clinical Trials* 7(3),
-  177–188. [doi:10.1016/0197-2456(86)90046-2](https://doi.org/10.1016/0197-2456(86)90046-2)
-- Griffiths, D. A. (1973). Maximum likelihood estimation for the beta-binomial distribution and an application to
-  the household distribution of the total number of cases of a disease. *Biometrics* 29(4), 637–648.
-  [doi:10.2307/2529131](https://doi.org/10.2307/2529131)
-- Higgins, J. P. T., Thompson, S. G. and Spiegelhalter, D. J. (2009). A re-evaluation of random-effects
-  meta-analysis. *Journal of the Royal Statistical Society, Series A* 172(1), 137–159.
-  [doi:10.1111/j.1467-985X.2008.00552.x](https://doi.org/10.1111/j.1467-985X.2008.00552.x)
-- Huber, P. J. (1967). The behavior of maximum likelihood estimates under nonstandard conditions. *Proceedings of
-  the Fifth Berkeley Symposium on Mathematical Statistics and Probability* 1, 221–233.
-- Kuss, O. (2015). Statistical methods for meta-analyses including information from studies without any events: add
-  nothing to nothing and succeed nevertheless. *Statistics in Medicine* 34(7), 1097–1116.
-  [doi:10.1002/sim.6383](https://doi.org/10.1002/sim.6383)
-- Paule, R. C. and Mandel, J. (1982). Consensus values and weighting factors. *Journal of Research of the National
-  Bureau of Standards* 87(5), 377–385. [doi:10.6028/jres.087.022](https://doi.org/10.6028/jres.087.022)
-- Rao, C. R. (1948). Large sample tests of statistical hypotheses concerning several parameters with applications to
-  problems of estimation. *Mathematical Proceedings of the Cambridge Philosophical Society* 44(1), 50–57.
-  [doi:10.1017/S0305004100023987](https://doi.org/10.1017/S0305004100023987)
+- Bankier, M. D. (1988). Power allocations: determining sample sizes for subnational areas. *The American
+  Statistician* 42(3), 174–177. [doi:10.1080/00031305.1988.10475556](https://doi.org/10.1080/00031305.1988.10475556)
+- Cochran, W. G. (1977). *Sampling Techniques*, 3rd edition. Wiley, New York.
+- Franklin, J. M., Schneeweiss, S., Polinski, J. M. and Rassen, J. A. (2014). Plasmode simulation for the evaluation
+  of pharmacoepidemiologic methods in complex healthcare databases. *Computational Statistics & Data Analysis* 72,
+  219–226. [doi:10.1016/j.csda.2013.10.018](https://doi.org/10.1016/j.csda.2013.10.018)
+- Kenward, M. G. and Roger, J. H. (1997). Small sample inference for fixed effects from restricted maximum likelihood.
+  *Biometrics* 53(3), 983–997. [doi:10.2307/2533558](https://doi.org/10.2307/2533558)
+- Kish, L. (1965). *Survey Sampling*. Wiley, New York.
+- Korn, E. L. and Graubard, B. I. (1998). Confidence intervals for proportions with small expected number of positive
+  counts estimated from survey data. *Survey Methodology* 24(2), 193–201.
+  [Statistics Canada 12-001-X19980024356](https://www150.statcan.gc.ca/n1/en/catalogue/12-001-X19980024356)
+- Lumley, T. (2004). Analysis of complex survey samples. *Journal of Statistical Software* 9(8).
+  [doi:10.18637/jss.v009.i08](https://doi.org/10.18637/jss.v009.i08)
+- Pustejovsky, J. E. and Tipton, E. (2018). Small-sample methods for cluster-robust variance estimation and hypothesis
+  testing in fixed effects models. *Journal of Business & Economic Statistics* 36(4), 672–683.
+  [doi:10.1080/07350015.2016.1247004](https://doi.org/10.1080/07350015.2016.1247004)
 - Rice, K., Higgins, J. P. T. and Lumley, T. (2018). A re-evaluation of fixed effect(s) meta-analysis. *Journal of
   the Royal Statistical Society, Series A* 181(1), 205–227.
   [doi:10.1111/rssa.12275](https://doi.org/10.1111/rssa.12275)
-- Skellam, J. G. (1948). A probability distribution derived from the binomial distribution by regarding the
-  probability of success as variable between the sets of trials. *Journal of the Royal Statistical Society,
-  Series B* 10(2), 257–261. [doi:10.1111/j.2517-6161.1948.tb00014.x](https://doi.org/10.1111/j.2517-6161.1948.tb00014.x)
-- Sweeting, M. J., Sutton, A. J. and Lambert, P. C. (2004). What to add to nothing? Use and avoidance of continuity
-  corrections in meta-analysis of sparse data. *Statistics in Medicine* 23(9), 1351–1375.
-  [doi:10.1002/sim.1761](https://doi.org/10.1002/sim.1761)
-- Veroniki, A. A., Jackson, D., Viechtbauer, W. et al. (2016). Methods to estimate the between-study variance and its
-  uncertainty in meta-analysis. *Research Synthesis Methods* 7(1), 55–79.
-  [doi:10.1002/jrsm.1164](https://doi.org/10.1002/jrsm.1164)
-- White, H. (1982). Maximum likelihood estimation of misspecified models. *Econometrica* 50(1), 1–25.
-  [doi:10.2307/1912526](https://doi.org/10.2307/1912526)
-- Wilson, E. B. (1927). Probable inference, the law of succession, and statistical inference. *Journal of the
-  American Statistical Association* 22(158), 209–212.
-  [doi:10.1080/01621459.1927.10502953](https://doi.org/10.1080/01621459.1927.10502953)
+- Satterthwaite, F. E. (1946). An approximate distribution of estimates of variance components. *Biometrics Bulletin*
+  2(6), 110–114. [doi:10.2307/3002019](https://doi.org/10.2307/3002019)
+- Welch, B. L. (1947). The generalization of 'Student's' problem when several different population variances are
+  involved. *Biometrika* 34(1–2), 28–35. [doi:10.1093/biomet/34.1-2.28](https://doi.org/10.1093/biomet/34.1-2.28)
 - Woodruff, R. S. (1952). Confidence intervals for medians and other position measures. *Journal of the American
   Statistical Association* 47(260), 635–646.
   [doi:10.1080/01621459.1952.10483443](https://doi.org/10.1080/01621459.1952.10483443)
