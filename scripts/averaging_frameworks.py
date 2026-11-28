@@ -49,7 +49,48 @@ Metrics, per estimator, target, setting and design: coverage of the estimator's 
 mean interval width, bias and RMSE; for paired differences coverage and the rate of intervals excluding 0 under the
 null.
 
+WEIGHTING-EXPONENT SWEEP FOR A (pre-registered 2026-11-28, committed before any sweep run)
+
+  Estimator A exactly as above (stratified variance, collapsed single-problem strata, the pooled variance for a
+  one-problem benchmark, Welch-Satterthwaite df), with the benchmark weights w_b = n_b^q / sum n_b^q,
+  q in SWEEP_Q = (0, 0.25, 0.5, 0.75, 1); every problem counts the same within its benchmark at every q. Target: A's
+  theta_c at the same q, theta_c(q) = sum_b w_b(q) mu_b. Seed SWEEP_SEED = 20261202 (new).
+  Runs: (1) plasmode as above (113 benchmarks / 201 subsets as nest() builds them, public 2026-09 values; log10 FVU,
+  F1, the real paired diff, the null), designs pop and cond, R = 800; (2) synthetic: the 60 settings plus the 15
+  size-correlated ones, designs cond and pop, R = 800, at every q; first a regression check: the sweep code at q = 0.5
+  on the old seed (FRAMEWORKS_SEED) must reproduce A's earlier numbers; (3) the public 2026-09 data (29 benchmarks of
+  one subset each) at every q: every method's average and interval width per continuous metric, Kendall tau of the
+  ranking against q = 0 and against q = 0.5, the method pairs that change order, and the number of significant gaps out
+  of the 66 pairs at 10 s per problem with the pairs that flip significance between q values.
+  Metrics per q: coverage with its MC SE (min, max, number of settings below the floor), mean width, bias, RMSE, the
+  false-significant rate under the null, power on the real diff (share of intervals excluding 0), the largest single
+  benchmark's weight share and the Kish effective number of benchmarks 1 / sum w_b^2 (per structure).
+
+  Decision rule, pre-registered (verbatim):
+    1. If q = 0 holds nominal coverage (no setting or plasmode metric below the floor beyond 2 MC SE, and the null
+       false-significant rate <= 5 % plus 2 MC SE), the rule selects q = 0, each benchmark equal.
+    2. Otherwise it selects the smallest q in the grid that passes the same criteria.
+    3. Also state whether rankings and significant gaps are stable across q. Call it stable if Kendall tau >= 0.9
+       against q = 0.5 on every metric and at most 3 of 66 pairs flip significance.
+    The rule is advisory: the owner decides.
+  How it is computed (fixed with the rule, before any run):
+    - the floor is the earlier gates' 0.95 - 2 sqrt(0.95 x 0.05 / R) (0.9346 at R = 800); a cell fails when its
+      coverage of theta_c(q) is below it. The cells: all 150 synthetic settings (75 x designs cond and pop) and the 8
+      plasmode cells (4 metrics x 2 designs).
+    - the null false-significant rate is the plasmode null's share of intervals excluding 0, in each design; the limit
+      is 0.05 + 2 sqrt(0.05 x 0.95 / R) (0.0654 at R = 800).
+    - no q passing: the rule selects none, and the report says so.
+    - stable: for every q in the grid, tau(q, 0.5) >= 0.9 on every continuous public metric, and on each of the four
+      paired metrics at most 3 of the 66 pairs differ in significance from q = 0.5.
+    - informational only, not part of the rule: the number of cells below the floor by more than 2 of their own MC
+      SE. A calibrated estimator falls below the floor in a cell with probability about 2.3 %, so about 3.6 of the
+      158 cells by chance.
+
 usage: python scripts/averaging_frameworks.py {synthetic,plasmode,validate-data,public} OUT [--workers K] [--reps R]
+       python scripts/averaging_frameworks.py {sweep-synthetic,sweep-plasmode} OUT [--seed S] [--qs 0,0.5]
+       python scripts/averaging_frameworks.py {sweep-public,sweep-weights} OUT
+       python scripts/averaging_frameworks.py sweep-regress OUT --synthetic OLD_SYN --plasmode OLD_PLAS --new-synthetic NEW_SYN --new-plasmode NEW_PLAS
+       python scripts/averaging_frameworks.py sweep-decide OUT --new-synthetic SYN --new-plasmode PLAS --public PUB --weights W
 """
 from __future__ import annotations
 
@@ -69,6 +110,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from srbf import aggregate as ag  # noqa: E402
 
 FRAMEWORKS_SEED = 20261130
+SWEEP_SEED = 20261202
+SWEEP_Q = (0.0, 0.25, 0.5, 0.75, 1.0)
 RELEASE_JSON = os.path.expanduser("~/srbf_eval_local/benchmark_audit_2026-11-27/next_release_catalogs.json")
 
 
@@ -104,14 +147,19 @@ def satterthwaite(terms: list[float], dfs: list[float], fallback: float) -> floa
     return var * var / den if var > 0 and den > 0 else max(1.0, fallback)
 
 
-def design_weights(D: Data) -> np.ndarray:
-    r = np.sqrt(D.nb)
+def size_weights(nb: np.ndarray, q: float = 0.5) -> np.ndarray:
+    """w_b = n_b^q / sum n_b^q (q = 0.5 through sqrt, as the study's A and B2 have it)."""
+    r = np.sqrt(nb) if q == 0.5 else np.power(nb, q)
     return r / r.sum()
 
 
+def design_weights(D: Data, q: float = 0.5) -> np.ndarray:
+    return size_weights(D.nb, q)
+
+
 # ---- A: these benchmarks, stratified -----------------------------------------------------------------------------------
-def est_A(D: Data) -> dict[str, float]:
-    w = design_weights(D)
+def est_A(D: Data, q: float = 0.5) -> dict[str, float]:
+    w = design_weights(D, q)
     ybar_b = np.bincount(D.b, D.s1, minlength=D.B) / D.nb
     theta = float(w @ ybar_b)
     terms: list[float] = []
@@ -142,10 +190,10 @@ def est_A(D: Data) -> dict[str, float]:
     return {"est": theta, "var": var, "df": df, "lo": lo, "hi": hi}
 
 
-def target_cond(D_true_mu: list[list[float]], sizes: list[list[int]]) -> float:
+def target_cond(D_true_mu: list[list[float]], sizes: list[list[int]], q: float = 0.5) -> float:
     """theta_c from the subsets' true means and sizes."""
     nb = np.array([sum(g) for g in sizes], float)
-    w = np.sqrt(nb) / np.sqrt(nb).sum()
+    w = np.sqrt(nb) / np.sqrt(nb).sum() if q == 0.5 else size_weights(nb, q)
     mu_b = np.array([sum(n * m for n, m in zip(g, mus)) / sum(g) for g, mus in zip(sizes, D_true_mu)])
     return float(w @ mu_b)
 
@@ -536,7 +584,7 @@ def synthetic_task(args: Any) -> dict[str, Any]:
             "reps": reps, "b2_estimand_shift": b2_estimand, **rec}
 
 
-def summarize(results: list[dict[str, Any]], keys: tuple[str, ...]) -> list[dict[str, Any]]:
+def summarize(results: list[dict[str, Any]], keys: tuple[str, ...], estimators: tuple[str, ...] = ESTIMATORS) -> list[dict[str, Any]]:
     """Per setting (keys) and estimator: coverage of its own target with the Monte Carlo SE, mean width, bias, RMSE;
     for B1 and B2 also coverage of theta_c, and for B2 of its estimand E[sum w mu_b] (= mu + gamma sum w z)."""
     by: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
@@ -544,7 +592,7 @@ def summarize(results: list[dict[str, Any]], keys: tuple[str, ...]) -> list[dict
         by.setdefault(tuple(r[k] for k in keys), []).append(r)
     rows = []
     for key, rs in sorted(by.items(), key=lambda kv: str(kv[0])):
-        for e in ESTIMATORS:
+        for e in estimators:
             if e not in rs[0] or not rs[0][e]["est"]:
                 continue
             est = np.concatenate([np.asarray(r[e]["est"]) for r in rs])
@@ -729,6 +777,240 @@ def public_effect() -> dict[str, Any]:
     return {"averages": avg, "order": order, "paired": paired, "slot": PUBLIC_SLOT}
 
 
+# ---- the weighting-exponent sweep for A (pre-registered in the module docstring) ---------------------------------------------
+def _qname(q: float) -> str:
+    return f"A@{q:g}"
+
+
+def sweep_synthetic_task(args: Any) -> dict[str, Any]:
+    """synthetic_task's draws exactly (same generator calls, so the old seed reproduces them), A at every q against
+    theta_c at the same q."""
+    design, kind, tb, ts, sd_kind, gamma, draw, reps, seed, qs = args
+    sizes = structure(kind)
+    rng = np.random.default_rng([seed, ("cond", "pop").index(design), KINDS3.index(kind), SPREADS.index((tb, ts)),
+                                 SDS.index(sd_kind), int(gamma > 0), draw])
+    fixed = _truth(sizes, tb, ts, sd_kind, gamma, rng) if design == "cond" else None
+    rec: dict[str, Any] = {_qname(q): {"est": [], "lo": [], "hi": [], "target": []} for q in qs}
+    for _ in range(reps):
+        mus, sds = fixed if fixed is not None else _truth(sizes, tb, ts, sd_kind, gamma, rng)
+        values = [[rng.normal(m, sd, n) for n, m, sd in zip(g, ms, ss)] for g, ms, ss in zip(sizes, mus, sds)]
+        D = Data(groups_from_values(values))
+        for q in qs:
+            a, r = est_A(D, q), rec[_qname(q)]
+            for f_ in ("est", "lo", "hi"):
+                r[f_].append(a[f_])
+            r["target"].append(target_cond(mus, sizes, q))
+    return {"design": design, "kind": kind, "tau_B": tb, "tau_S": ts, "sd": sd_kind, "gamma": gamma, "draw": draw,
+            "reps": reps, **rec}
+
+
+def sweep_plasmode_task(args: Any) -> dict[str, Any]:
+    """plasmode_task's draws exactly, A at every q against theta_c at the same q."""
+    metric, design, draw, reps, seed, qs = args
+    sizes = structure("real")
+    pools = plasmode_pools()[metric]
+    means = np.array([0.0 if metric == "null" else p.mean() for p in pools])
+    rng = np.random.default_rng([seed, 7, ("log10_fvu_val", "f1_score", "diff", "null").index(metric),
+                                 ("cond", "pop").index(design), draw])
+    fixed = rng.integers(len(pools), size=len(sizes)) if design == "cond" else None
+    rec: dict[str, Any] = {_qname(q): {"est": [], "lo": [], "hi": [], "target": []} for q in qs}
+    for _ in range(reps):
+        assign = fixed if fixed is not None else rng.integers(len(pools), size=len(sizes))
+        values = []
+        for g, a_ in zip(sizes, assign):
+            pool = pools[a_]
+            if metric == "null":
+                values.append([pool[rng.integers(pool.size, size=n)] - pool[rng.integers(pool.size, size=n)] for n in g])
+            else:
+                values.append([pool[rng.integers(pool.size, size=n)] for n in g])
+        mus = [[float(means[a_])] * len(g) for g, a_ in zip(sizes, assign)]
+        D = Data(groups_from_values(values))
+        for q in qs:
+            a, r = est_A(D, q), rec[_qname(q)]
+            for f_ in ("est", "lo", "hi"):
+                r[f_].append(a[f_])
+            r["target"].append(target_cond(mus, sizes, q))
+    return {"metric": metric, "design": design, "draw": draw, "reps": reps, **rec}
+
+
+def sweep_tasks(what: str, reps: int, seed: int, qs: tuple[float, ...]) -> list[Any]:
+    if what == "sweep-synthetic":
+        tasks: list[Any] = [(design, k, tb, ts, sd, 0.0, d, reps, seed, qs) for design in ("cond", "pop") for k in KINDS3
+                            for tb, ts in SPREADS for sd in SDS for d in range(4)]
+        return tasks + [(design, k, tb, ts, "equal", GAMMA, d, reps, seed, qs) for design in ("cond", "pop") for k in KINDS3
+                        for tb, ts in SPREADS for d in range(4)]
+    return [(m, design, d, reps, seed, qs) for m in ("log10_fvu_val", "f1_score", "diff", "null") for design in ("cond", "pop")
+            for d in range(4)]
+
+
+def weight_stats(nb: Any, q: float) -> dict[str, float]:
+    w = size_weights(np.asarray(nb, float), q)
+    return {"max_share": float(w.max()), "kish": float(1.0 / (w * w).sum()), "B": int(len(w))}
+
+
+def sweep_weights() -> dict[str, Any]:
+    """The largest benchmark's weight share and Kish's effective number of benchmarks per structure and q."""
+    return {kind: {f"{q:g}": weight_stats([sum(g) for g in structure(kind)], q) for q in SWEEP_Q}
+            for kind in ("release", "small", "tiny", "real")}
+
+
+def _public_groups(cells: dict[str, Any], cats: list[str], r: str, k: str) -> list[list[Any]]:
+    return [[ag.SetStat(t[1], t[2], t[3])] for c in cats if (t := cells[c][r]["m"].get(k)) and t[1] > 0]
+
+
+def sweep_public() -> dict[str, Any]:
+    """A at every q on the public 2026-09 data, as public_effect takes it: every method at its largest budget complete
+    on every set, every continuous metric; order against q = 0 and q = 0.5; the paired contrasts at 10 s per problem."""
+    P = release_payload()
+    cats = [c["key"] for c in P["catalogs"]]
+    metrics = [m["key"] for m in P["metrics"] if m.get("kind") == "cont" and not m.get("median_via")]
+    avg: dict[str, dict[str, Any]] = {}
+    wts: dict[str, list[dict[str, float]]] = {f"{q:g}": [] for q in SWEEP_Q}
+    for method, cells in P["cells"].items():
+        full = [r for r in {r for c in cells.values() for r in c} if all(cells.get(c, {}).get(r, {}).get("state") == "complete" for c in cats)]
+        if not full:
+            continue
+        r = max(full, key=int)
+        for k in metrics:
+            groups = _public_groups(cells, cats, r, k)
+            if len(groups) < 2 or all(g[0].s1 == 0 and g[0].s2 == 0 for g in groups):
+                continue
+            D = Data(groups)
+            row: dict[str, Any] = {"budget": int(r)}
+            for q in SWEEP_Q:
+                a = est_A(D, q)
+                row[f"{q:g}"] = {"est": a["est"], "lo": a["lo"], "hi": a["hi"], "width": a["hi"] - a["lo"]}
+                if k == "log10_fvu_val":
+                    wts[f"{q:g}"].append(weight_stats(D.nb, q))
+            avg.setdefault(k, {})[method] = row
+    order: dict[str, Any] = {}
+    for k, by in avg.items():
+        ms = sorted(by)
+        order[k] = {}
+        for q in SWEEP_Q:
+            e = np.array([by[m][f"{q:g}"]["est"] for m in ms])
+            o: dict[str, Any] = {"order": [ms[i] for i in np.argsort(e, kind="stable")]}
+            for ref in ("0", "0.5"):
+                er = np.array([by[m][ref]["est"] for m in ms])
+                o[f"tau_vs_{ref}"] = float(stats.kendalltau(e, er)[0])
+                o[f"swapped_vs_{ref}"] = [f"{ms[i]}|{ms[j]}" for i in range(len(ms)) for j in range(i + 1, len(ms))
+                                          if np.sign(e[i] - e[j]) != np.sign(er[i] - er[j])]
+            order[k][f"{q:g}"] = o
+    paired: dict[str, Any] = {}
+    for key in PUBLIC_PAIRED:
+        text = open(os.path.join(SITE_DATA, "paired", key + ".js")).read()
+        cells = json.loads(text[text.index("var P=") + 6:text.index(";Object.keys(P)")])[key]
+        sig: dict[str, dict[str, bool]] = {f"{q:g}": {} for q in SWEEP_Q}
+        for pair, per in cells.items():
+            if not all(PUBLIC_SLOT in per.get(c, {}) for c in cats):
+                continue
+            D = Data([[ag.SetStat(per[c][PUBLIC_SLOT][0], per[c][PUBLIC_SLOT][1], per[c][PUBLIC_SLOT][2])] for c in cats
+                      if per[c][PUBLIC_SLOT][0] > 0])
+            for q in SWEEP_Q:
+                a = est_A(D, q)
+                sig[f"{q:g}"][pair] = bool(a["lo"] > 0 or a["hi"] < 0)
+        out: dict[str, Any] = {"pairs": len(sig["0"])}
+        for q in SWEEP_Q:
+            qs_ = f"{q:g}"
+            out[qs_] = {"significant": sum(sig[qs_].values()),
+                        **{f"flips_vs_{ref}": sorted(p_ for p_ in sig[qs_] if sig[qs_][p_] != sig[ref][p_]) for ref in ("0", "0.5")}}
+        paired[key] = out
+    return {"averages": avg, "order": order, "paired": paired, "slot": PUBLIC_SLOT,
+            "weights_log10_fvu_val": {q: {"max_share": [min(x["max_share"] for x in v), max(x["max_share"] for x in v)],
+                                          "kish": [min(x["kish"] for x in v), max(x["kish"] for x in v)], "B": v[0]["B"]}
+                                      for q, v in wts.items()}}
+
+
+def sweep_regress(old_syn: str, old_plas: str, new_syn: str, new_plas: str) -> dict[str, Any]:
+    """The regression check: A at q = 0.5 from the sweep code on the old seed against the study's A, cell by cell."""
+    out: dict[str, Any] = {}
+    for name, old, new, keys in (("synthetic", old_syn, new_syn, ("design", "kind", "tau_B", "tau_S", "sd", "gamma")),
+                                 ("plasmode", old_plas, new_plas, ("metric", "design"))):
+        o = {tuple(r[k] for k in keys): r for r in json.load(open(old))["summary"] if r["estimator"] == "A"}
+        n = {tuple(r[k] for k in keys): r for r in json.load(open(new))["summary"] if r["estimator"] == _qname(0.5)}
+        diff = {f: max(abs(o[c][f] - n[c][f]) for c in o) for f in ("cover", "width", "bias", "rmse", "excludes_0")}
+        out[name] = {"cells": len(o), "matched": len(set(o) & set(n)), "max_abs_diff": diff}
+    return out
+
+
+def sweep_decide(syn: str, plas: str, pub: str, weights: str) -> dict[str, Any]:
+    """The pre-registered rule, applied as the module docstring fixes it."""
+    S = json.load(open(syn))["summary"]
+    L = json.load(open(plas))["summary"]
+    U = json.load(open(pub))
+    W = json.load(open(weights))
+    per: dict[str, Any] = {}
+    for q in SWEEP_Q:
+        e, qs_ = _qname(q), f"{q:g}"
+        cells = [r for r in S if r["estimator"] == e] + [r for r in L if r["estimator"] == e]
+        floor = {id(r): 0.95 - 2 * math.sqrt(0.95 * 0.05 / r["R"]) for r in cells}
+        fails = [r for r in cells if r["cover"] < floor[id(r)]]
+        null = [r for r in L if r["estimator"] == e and r["metric"] == "null"]
+        null_ok = all(r["excludes_0"] <= 0.05 + 2 * math.sqrt(0.05 * 0.95 / r["R"]) for r in null)
+        syn_by = {}
+        for d in ("cond", "pop"):
+            rs = [r for r in S if r["estimator"] == e and r["design"] == d]
+            syn_by[d] = {"min": min(r["cover"] for r in rs), "max": max(r["cover"] for r in rs),
+                         "below_floor": sum(r["cover"] < floor[id(r)] for r in rs),
+                         "below_floor_2se": sum(r["cover"] < floor[id(r)] - 2 * r["se"] for r in rs),
+                         "max_se": max(r["se"] for r in rs), "mean_width": float(np.mean([r["width"] for r in rs])),
+                         "mean_abs_bias": float(np.mean([abs(r["bias"]) for r in rs])),
+                         "mean_rmse": float(np.mean([r["rmse"] for r in rs])), "settings": len(rs)}
+        plas_rows = {f"{r['metric']}|{r['design']}": {k: r[k] for k in ("cover", "se", "width", "bias", "rmse", "excludes_0")}
+                     for r in L if r["estimator"] == e}
+        tau05 = {k: U["order"][k][qs_]["tau_vs_0.5"] for k in U["order"]}
+        flips05 = {k: len(U["paired"][k][qs_]["flips_vs_0.5"]) for k in U["paired"]}
+        per[qs_] = {"passes": not fails and null_ok, "fails": [{k: r.get(k) for k in ("design", "kind", "tau_B", "tau_S", "sd", "gamma", "metric", "cover", "se")} for r in fails],
+                    "null_ok": null_ok, "synthetic": syn_by, "plasmode": plas_rows,
+                    "null_false_significant": {r["design"]: r["excludes_0"] for r in null},
+                    "power_diff": {r["design"]: r["excludes_0"] for r in L if r["estimator"] == e and r["metric"] == "diff"},
+                    "weights": {kind: W[kind][qs_] for kind in W}, "public_weights": U["weights_log10_fvu_val"][qs_],
+                    "tau_vs_0.5": tau05, "tau_vs_0": {k: U["order"][k][qs_]["tau_vs_0"] for k in U["order"]},
+                    "flips_vs_0.5": flips05, "flips_vs_0": {k: len(U["paired"][k][qs_]["flips_vs_0"]) for k in U["paired"]},
+                    "significant": {k: U["paired"][k][qs_]["significant"] for k in U["paired"]},
+                    "stable_vs_0.5": all(t >= 0.9 for t in tau05.values()) and all(f <= 3 for f in flips05.values())}
+    passing = [q for q in SWEEP_Q if per[f"{q:g}"]["passes"]]
+    selected = 0.0 if per["0"]["passes"] else (passing[0] if passing else None)
+    return {"per_q": per, "selected": selected, "passing": passing,
+            "stable": all(per[f"{q:g}"]["stable_vs_0.5"] for q in SWEEP_Q)}
+
+
+def sweep_tables(dec: dict[str, Any]) -> str:
+    P = dec["per_q"]
+    out = ["| q | design | coverage min-max | below floor | below floor by > 2 SE | max MC SE | mean width | mean abs bias | mean RMSE |",
+           "|---|---|---|---|---|---|---|---|---|"]
+    for q, v in P.items():
+        for d, s in v["synthetic"].items():
+            out.append(f"| {q} | {d} | {s['min']:.3f}-{s['max']:.3f} | {s['below_floor']}/{s['settings']} | {s['below_floor_2se']} | "
+                       f"{s['max_se']:.3f} | {s['mean_width']:.4f} | {s['mean_abs_bias']:.4f} | {s['mean_rmse']:.4f} |")
+    out += ["", "| q | metric | cond coverage (SE) | pop coverage (SE) | cond width | pop width | cond excl. 0 | pop excl. 0 |",
+            "|---|---|---|---|---|---|---|---|"]
+    for q, v in P.items():
+        for m in ("log10_fvu_val", "f1_score", "diff", "null"):
+            c, p_ = v["plasmode"][f"{m}|cond"], v["plasmode"][f"{m}|pop"]
+            out.append(f"| {q} | {m} | {c['cover']:.3f} ({c['se']:.3f}) | {p_['cover']:.3f} ({p_['se']:.3f}) | {c['width']:.4f} | "
+                       f"{p_['width']:.4f} | {c['excludes_0']:.3f} | {p_['excludes_0']:.3f} |")
+    out += ["", "| q | passes | null false-sig. cond / pop | power on diff cond / pop | max weight real / small / release / tiny / public | Kish n_eff real (113) / small (29) / release (145) / tiny (145) / public (29) |",
+            "|---|---|---|---|---|---|"]
+    for q, v in P.items():
+        w, pw = v["weights"], v["public_weights"]
+        out.append(f"| {q} | {v['passes']} | {v['null_false_significant']['cond']:.3f} / {v['null_false_significant']['pop']:.3f} | "
+                   f"{v['power_diff']['cond']:.3f} / {v['power_diff']['pop']:.3f} | "
+                   + " / ".join(f"{w[k]['max_share']:.3f}" for k in ("real", "small", "release", "tiny"))
+                   + f" / {pw['max_share'][0]:.3f}-{pw['max_share'][1]:.3f} | "
+                   + " / ".join(f"{w[k]['kish']:.1f}" for k in ("real", "small", "release", "tiny"))
+                   + f" / {pw['kish'][0]:.1f}-{pw['kish'][1]:.1f} |")
+    out += ["", "| q | min tau vs 0.5 | min tau vs 0 | significant (of 66): " + ", ".join(PUBLIC_PAIRED) + " | flips vs 0.5 | flips vs 0 | stable vs 0.5 |",
+            "|---|---|---|---|---|---|---|"]
+    for q, v in P.items():
+        out.append(f"| {q} | {min(v['tau_vs_0.5'].values()):.3f} | {min(v['tau_vs_0'].values()):.3f} | "
+                   + ", ".join(str(v["significant"][k]) for k in PUBLIC_PAIRED) + " | "
+                   + ", ".join(str(v["flips_vs_0.5"][k]) for k in PUBLIC_PAIRED) + " | "
+                   + ", ".join(str(v["flips_vs_0"][k]) for k in PUBLIC_PAIRED) + f" | {v['stable_vs_0.5']} |")
+    out += ["", f"selected: {dec['selected']}; passing: {dec['passing']}; stable across q: {dec['stable']}"]
+    return "\n".join(out)
+
+
 def tables(synthetic: str | None, plasmode: str | None) -> str:
     """Markdown tables of the summaries: per design and kind of within-subset spread (and the size-correlated
     settings), each estimator's coverage range over the settings, its mean width and RMSE; the plasmode per metric."""
@@ -766,9 +1048,17 @@ def tables(synthetic: str | None, plasmode: str | None) -> str:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("what", choices=["synthetic", "plasmode", "validate-data", "validate-compare", "public", "tables"])
+    ap.add_argument("what", choices=["synthetic", "plasmode", "validate-data", "validate-compare", "public", "tables",
+                                     "sweep-synthetic", "sweep-plasmode", "sweep-public", "sweep-weights", "sweep-regress",
+                                     "sweep-decide"])
     ap.add_argument("--synthetic", default=None)
     ap.add_argument("--plasmode", default=None)
+    ap.add_argument("--new-synthetic", default=None)
+    ap.add_argument("--new-plasmode", default=None)
+    ap.add_argument("--public", default=None)
+    ap.add_argument("--weights", default=None)
+    ap.add_argument("--seed", type=int, default=SWEEP_SEED)
+    ap.add_argument("--qs", default=None, help="sweep: comma-separated exponents (default SWEEP_Q)")
     ap.add_argument("out")
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--reps", type=int, default=200)
@@ -788,6 +1078,37 @@ def main() -> None:
     if a.what == "tables":
         with open(a.out, "w") as fh:
             fh.write(tables(a.synthetic, a.plasmode) + "\n")
+        return
+    if a.what == "sweep-weights":
+        json.dump(sweep_weights(), open(a.out, "w"), indent=1)
+        return
+    if a.what == "sweep-public":
+        json.dump(sweep_public(), open(a.out, "w"), indent=1)
+        return
+    if a.what == "sweep-regress":
+        reg = sweep_regress(a.synthetic, a.plasmode, a.new_synthetic, a.new_plasmode)
+        json.dump(reg, open(a.out, "w"), indent=1)
+        print(json.dumps(reg, indent=1))
+        return
+    if a.what == "sweep-decide":
+        dec = sweep_decide(a.new_synthetic, a.new_plasmode, a.public, a.weights)
+        json.dump(dec, open(a.out + ".json", "w"), indent=1)
+        with open(a.out + ".md", "w") as fh:
+            fh.write(sweep_tables(dec) + "\n")
+        print(sweep_tables(dec))
+        return
+    if a.what in ("sweep-synthetic", "sweep-plasmode"):
+        qs = tuple(float(x) for x in a.qs.split(",")) if a.qs else SWEEP_Q
+        tasks_ = sweep_tasks(a.what, a.reps, a.seed, qs)
+        fn_: Any = sweep_synthetic_task if a.what == "sweep-synthetic" else sweep_plasmode_task
+        keys_ = ("design", "kind", "tau_B", "tau_S", "sd", "gamma") if a.what == "sweep-synthetic" else ("metric", "design")
+        with Pool(a.workers) as pool:
+            got: list[dict[str, Any]] = []
+            for i, r in enumerate(pool.imap_unordered(fn_, tasks_)):
+                got.append(r)
+                print(f"{i + 1}/{len(tasks_)}", flush=True)
+        json.dump({"summary": summarize(got, keys_, tuple(_qname(q) for q in qs)), "seed": a.seed, "qs": list(qs)},
+                  open(a.out, "w"), indent=1)
         return
     if a.what == "synthetic":
         tasks: list[Any] = [(design, k, tb, ts, sd, 0.0, d, a.reps) for design in ("cond", "pop") for k in KINDS3
