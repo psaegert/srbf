@@ -109,6 +109,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   its mean over problems is the Mean Improvability.
 
 ### Changed
+- **Documentation: the intervals of means fall short of 95 %.** docs/averaging.md, "Known limitation": measured coverage (75 to 94 %, lowest where subsets' spreads differ a lot), why, the three rejected fixes with their pre-registered criteria, and how to read the intervals; reproduced by `scripts/averaging_simulation.py coverage --seed 13` and `--seed 20261128`; one qualifying sentence in the site's guide.
 - **Runs and `srbf table` write each problem's subset.** A problem names the subset of its benchmark in its catalog
   (the `subset` field of a yaml entry, or of a frozen problem's meta; symbolic-data's catalogs carry it from
   integration/0.19 on): a run stamps it on every row (`subset`, None where the catalog names none), and `srbf table`

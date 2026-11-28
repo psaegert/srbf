@@ -257,6 +257,58 @@ selected: \(\hat{\theta} \pm t_{0.975,\,B-2} \sqrt{\tau_B^2 + \tau_S^2 + 1/\sum_
 kind; a benchmark of several subsets falls closer to the average. It is much wider than the interval: the interval says
 how precisely the average is known, the range how far single benchmarks spread around it.
 
+## Known limitation: the intervals of means
+
+The 95 % interval of a mean (any value that is not a rate) counts one source of uncertainty: the sampling of problems
+within the selected subsets. It is meant to hold the weighted average of these subsets' own values 95 % of the time. In
+simulations it holds it less often, because each subset's spread is estimated from its own problems, and that estimate
+both sets the subset's weight and its share of the error bar. A subset of two to four problems has one to three degrees
+of freedom for its spread, so its spread often comes out too small by chance; it then gets too much weight and too
+narrow an error bar at once, and the interval is too narrow.
+
+Measured over three structures (145 benchmarks of 255 subsets, the size of the next release; 29 benchmarks of 38
+subsets; and 145 benchmarks of 255 subsets of which four in five hold one to four problems), five settings of how much
+benchmarks and subsets differ, and two independent sets of simulated data, 800 redraws per setting, the interval held
+its value:
+
+- 88.5 to 94.3 % of the time where every subset has the same spread within it;
+- 86.6 to 94.1 % where the subsets' spreads differ somewhat (their standard deviations spread log-normally, with a
+  standard deviation of 0.5 on the log scale);
+- 75.2 to 93.2 % where they differ a lot (1 on the log scale);
+- 84.4 to 93.8 % where the spread grows with the subset's mean.
+
+Each range covers all three structures; on each of them the lowest coverage comes where the spreads differ a lot (75 to
+79 %).
+
+Rates are not affected: their intervals come from the beta-binomial model and the binomial variance, not from each
+subset's own spread ([How well it works](#how-well-it-works) has their coverage).
+
+Three changes were tried, each against criteria written down before it was run, on the same settings and paired with
+the average as it is, and all three were rejected:
+
+- **Moderated variances** ([Smyth 2004](https://doi.org/10.2202/1544-6115.1027)): each subset's spread pulled towards a
+  common one by an empirical-Bayes prior, for both its weight and its error bar. Coverage rose where every subset has
+  the same spread and fell where the spreads differ: worse than today beyond the Monte Carlo error in 43 of 60 settings.
+- **Weights from a working model with robust error bars**
+  ([Henmi and Copas 2010](https://doi.org/10.1002/sim.4029);
+  [Hedges, Tipton and Johnson 2010](https://doi.org/10.1002/jrsm.5)): weights as if every subset had the pooled spread,
+  error bars from each subset's own spread with Welch-Satterthwaite degrees of freedom
+  ([Satterthwaite 1946](https://doi.org/10.2307/3002019); [Welch 1947](https://doi.org/10.1093/biomet/34.1-2.28);
+  [Tipton 2015](https://doi.org/10.1037/met0000011)). Coverage was never lower, but stayed short of 95 % in 7 settings, and
+  the mean became less precise in 36, most of all where the spreads differ.
+- **Moderated weights with robust error bars**, tested once on fresh simulated data: weights from the moderated
+  spreads, error bars from each subset's own. It failed all three criteria: coverage worse than today's in 27 settings,
+  short of 95 % in 47, and a less precise mean in 46.
+
+So read the intervals of means as somewhat optimistic, most of all for benchmarks made of many small subsets. They and
+the differences between methods remain meaningful for ranking methods, but a gap that barely clears its interval
+deserves caution. The numbers come from merged code with one command per set of data:
+
+```bash
+python scripts/averaging_simulation.py coverage coverage_13.json --seed 13
+python scripts/averaging_simulation.py coverage coverage_20261128.json --seed 20261128
+```
+
 ## How well it works
 
 A simulation on srbf's own set sizes (the 29 catalogs of the 2026-09 release and the 192 problem sets of the next
@@ -330,7 +382,8 @@ metadata. `srbf analyze` and its views (`leaderboard`, `scaling_table`, `per_ben
 [Results](results.md)) average over the benchmarks of a run with it, a problem's subset from the `subset` column of its
 rows where they have one, so their numbers are the explorer's; `per_benchmark_table(..., by="catalog")` splits by
 catalog instead. The explorer computes the same arithmetic in the browser (`results-site/explorer_v2.js`), and the
-site's test suite checks that the two agree on random structures. `scripts/averaging_simulation.py` runs the
+site's test suite checks that the two agree on random structures ([Known limitation](#known-limitation-the-intervals-of-means)
+says how far the intervals of means fall short of 95 %). `scripts/averaging_simulation.py` runs the
 simulations of [How well it works](#how-well-it-works). `bootstrap_report` remains for a bootstrap over the
 expressions of a single benchmark.
 
@@ -345,6 +398,10 @@ expressions of a single benchmark.
 - Griffiths, D. A. (1973). Maximum likelihood estimation for the beta-binomial distribution and an application to
   the household distribution of the total number of cases of a disease. *Biometrics* 29(4), 637–648.
   [doi:10.2307/2529131](https://doi.org/10.2307/2529131)
+- Hedges, L. V., Tipton, E. and Johnson, M. C. (2010). Robust variance estimation in meta-regression with dependent
+  effect size estimates. *Research Synthesis Methods* 1(1), 39–65. [doi:10.1002/jrsm.5](https://doi.org/10.1002/jrsm.5)
+- Henmi, M. and Copas, J. B. (2010). Confidence intervals for random effects meta-analysis and robustness to
+  publication bias. *Statistics in Medicine* 29(29), 2969–2983. [doi:10.1002/sim.4029](https://doi.org/10.1002/sim.4029)
 - Higgins, J. P. T., Thompson, S. G. and Spiegelhalter, D. J. (2009). A re-evaluation of random-effects
   meta-analysis. *Journal of the Royal Statistical Society, Series A* 172(1), 137–159.
   [doi:10.1111/j.1467-985X.2008.00552.x](https://doi.org/10.1111/j.1467-985X.2008.00552.x)
@@ -366,18 +423,27 @@ expressions of a single benchmark.
 - Rice, K., Higgins, J. P. T. and Lumley, T. (2018). A re-evaluation of fixed effect(s) meta-analysis. *Journal of
   the Royal Statistical Society, Series A* 181(1), 205–227.
   [doi:10.1111/rssa.12275](https://doi.org/10.1111/rssa.12275)
+- Satterthwaite, F. E. (1946). An approximate distribution of estimates of variance components. *Biometrics Bulletin*
+  2(6), 110–114. [doi:10.2307/3002019](https://doi.org/10.2307/3002019)
 - Skellam, J. G. (1948). A probability distribution derived from the binomial distribution by regarding the
   probability of success as variable between the sets of trials. *Journal of the Royal Statistical Society,
   Series B* 10(2), 257–261. [doi:10.1111/j.2517-6161.1948.tb00014.x](https://doi.org/10.1111/j.2517-6161.1948.tb00014.x)
+- Smyth, G. K. (2004). Linear models and empirical Bayes methods for assessing differential expression in microarray
+  experiments. *Statistical Applications in Genetics and Molecular Biology* 3(1), Article 3.
+  [doi:10.2202/1544-6115.1027](https://doi.org/10.2202/1544-6115.1027)
 - Sweeting, M. J., Sutton, A. J. and Lambert, P. C. (2004). What to add to nothing? Use and avoidance of continuity
   corrections in meta-analysis of sparse data. *Statistics in Medicine* 23(9), 1351–1375.
   [doi:10.1002/sim.1761](https://doi.org/10.1002/sim.1761)
+- Tipton, E. (2015). Small sample adjustments for robust variance estimation with meta-regression. *Psychological
+  Methods* 20(3), 375–393. [doi:10.1037/met0000011](https://doi.org/10.1037/met0000011)
 - Van den Noortgate, W., López-López, J. A., Marín-Martínez, F. and Sánchez-Meca, J. (2013). Three-level
   meta-analysis of dependent effect sizes. *Behavior Research Methods* 45(2), 576–594.
   [doi:10.3758/s13428-012-0261-6](https://doi.org/10.3758/s13428-012-0261-6)
 - Veroniki, A. A., Jackson, D., Viechtbauer, W. et al. (2016). Methods to estimate the between-study variance and its
   uncertainty in meta-analysis. *Research Synthesis Methods* 7(1), 55–79.
   [doi:10.1002/jrsm.1164](https://doi.org/10.1002/jrsm.1164)
+- Welch, B. L. (1947). The generalization of 'Student's' problem when several different population variances are
+  involved. *Biometrika* 34(1–2), 28–35. [doi:10.1093/biomet/34.1-2.28](https://doi.org/10.1093/biomet/34.1-2.28)
 - White, H. (1982). Maximum likelihood estimation of misspecified models. *Econometrica* 50(1), 1–25.
   [doi:10.2307/1912526](https://doi.org/10.2307/1912526)
 - Williams, D. A. (1982). Extra-binomial variation in logistic linear models. *Applied Statistics* 31(2), 144–148.
