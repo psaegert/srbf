@@ -1,6 +1,6 @@
 """The simulations behind docs/averaging.md, "How well it works": the three-level averaging of srbf.aggregate
 (benchmarks > subsets > problems, combine_nested) on two structures of subset sizes, "release" (145 benchmarks of 255
-subsets, the next release's size before sibling sets were merged into their benchmarks; 113 benchmarks of 224 subsets
+subsets, the next release's size before sibling sets were merged into their benchmarks; 113 benchmarks of 201 subsets
 after) and "small" (29 benchmarks of 38 subsets).
 
   means      coverage of the interval for these subsets (the weighted average of the subsets' true means, with the

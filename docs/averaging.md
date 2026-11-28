@@ -267,7 +267,7 @@ of freedom for its spread, so its spread often comes out too small by chance; it
 narrow an error bar at once, and the interval is too narrow.
 
 Measured over three structures (145 benchmarks of 255 subsets, the next release's size before sibling sets were merged
-into their benchmarks, which leaves it at 113 benchmarks of 224 subsets; 29 benchmarks of 38
+into their benchmarks, which leaves it at 113 benchmarks of 201 subsets; 29 benchmarks of 38
 subsets; and 145 benchmarks of 255 subsets of which four in five hold one to four problems), five settings of how much
 benchmarks and subsets differ, and two independent sets of simulated data, 800 redraws per setting, the interval held
 its value:
@@ -336,7 +336,7 @@ too narrow.
 The three-level average was simulated on two structures of subsets: 145 benchmarks of 255 subsets (95 benchmarks of
 one subset, 25 of two, 12 of three, 8 of four, 3 of six and 2 of twelve; subsets of 1 to 1,000 problems, evenly spread
 on a log scale, and one of 5,301), the next release's size before sibling sets were merged into their benchmarks
-(113 benchmarks of 224 subsets after the merge), and 29 benchmarks of 38 subsets. Each setting fixed the
+(113 benchmarks of 201 subsets after the merge), and 29 benchmarks of 38 subsets. Each setting fixed the
 subsets' true values in several draws and redrew the problems many times in each, and each interval was scored
 against what it covers: the weighted average of these subsets' true values, with the weights the interval used, for
 means, and for rates what the average estimates for these subsets, the beta-binomial fit to the effective counts of
