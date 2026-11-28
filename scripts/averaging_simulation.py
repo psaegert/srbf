@@ -1,6 +1,7 @@
 """The simulations behind docs/averaging.md, "How well it works": the three-level averaging of srbf.aggregate
 (benchmarks > subsets > problems, combine_nested) on two structures of subset sizes, "release" (145 benchmarks of 255
-subsets) and "small" (29 benchmarks of 38 subsets).
+subsets, the next release's size before sibling sets were merged into their benchmarks; 113 benchmarks of 224 subsets
+after) and "small" (29 benchmarks of 38 subsets).
 
   means      coverage of the interval for these subsets (the weighted average of the subsets' true means, with the
              weights the interval used), and agreement of the mean and both variances with three-level REML
@@ -44,7 +45,8 @@ from srbf import aggregate as ag  # noqa: E402
 
 # ---- structures -------------------------------------------------------------------------------------------------------
 def structure(kind: str) -> list[list[int]]:
-    """Subset sizes per benchmark. "release": 145 benchmarks, 255 subsets; "small": 29 benchmarks, 38 subsets;
+    """Subset sizes per benchmark. "release": 145 benchmarks, 255 subsets (the next release before sibling sets were
+    merged into their benchmarks); "small": 29 benchmarks, 38 subsets;
     "tiny": the release's nesting with four subsets in five of 1 to 4 problems, the rest of 10 to 1,000."""
     if kind == "tiny":
         rng = np.random.default_rng(20261128)
