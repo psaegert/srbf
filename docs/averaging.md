@@ -165,14 +165,28 @@ rate the test is on the difference itself; for other metrics it is on each probl
 pairs one method wins minus the share it loses), so a few very large differences cannot decide it. Rankings test every
 pair this way and correct for the number of pairs with Holm's method.
 
-## How much a result depends on the weights
+## Weighting sensitivity (separate analysis)
 
-Every table that shows averages also shows them with every benchmark equal and with every problem equal, in the
-explorer's table and in `srbf analyze`'s report. A comparison whose direction (which method does better, or more
-often) or whose verdict (whether the test tells the two apart) is not the same under all three weightings is marked
-"depends on weighting" (⚖ in the explorer). Such a result says as much about how large benchmarks should count as
-about the methods; on the public 2026-09 results, between 8 and 30 of the 66 pairs at 10 s per problem carry the mark,
-depending on the metric.
+The main results, in the explorer and in `srbf analyze`'s report, use the square-root weights and nothing else. How
+much a result depends on that choice is a separate analysis that has to be asked for:
+
+```bash
+srbf analyze -c configs/mymethod.yaml -o report --weighting-sensitivity
+```
+
+It appends a section to `results.md` after the main results. Its table repeats every model's averages with the
+square-root weights of the main results, with every benchmark equal and with every problem equal. A second table lists,
+per metric, the pairs of models whose order is not the same under the three weightings, and the pairs whose difference
+is significant under some of them and not under others: each problem's difference between the two, averaged with each
+weighting's weights, significant where its 95 % interval excludes 0. In Python it is
+`srbf.analysis.weighting_sensitivity_lines`, or `build_report(..., weighting_sensitivity=True)`.
+
+A pair whose order changes says as much about how much large benchmarks should count as about the methods. A flip in
+significance needs more care: with every benchmark equal, a few small benchmarks carry the interval, and on srbf's
+structure a true difference of zero comes out significant 7.6 % of the time at a nominal 5 % (the weighting sweep,
+above), so a gap that is significant only with every benchmark equal is weak evidence. On the public 2026-09 results,
+between 8 and 30 of the 66 pairs of methods at 10 s per problem change order or verdict between the weightings,
+depending on the metric (`scripts/averaging_frameworks.py before-after`).
 
 ## The evidence
 
@@ -236,11 +250,12 @@ The averaging is `srbf.aggregate`. `average(problems, kind, benchmarks=..., subs
 catalog, the values of each problem's runs, each catalog's benchmark (`{catalog: benchmark}`; a catalog it does not
 name is a benchmark of its own) and each problem's subset (`{catalog: [subset of each problem]}`; by default its
 catalog), and a kind (`"mean"`, `"rate"`, `"ratio"` or `"median"`). It returns the average with its interval, each
-benchmark's weight and each subset's; `q` is the weights' power (0 and 1 for the sensitivity rows). `nest` builds the
+benchmark's weight and each subset's; `q` is the weights' power (0 and 1 for the
+[weighting sensitivity](#weighting-sensitivity-separate-analysis)). `nest` builds the
 benchmarks > subsets > problems structure, `combine_nested` works from per-subset sums grouped by benchmark (with each
 benchmark's number of problems, which sets its weight; `nest_sets` groups per-catalog sums), and `combine` from per-set
 sums, each set a benchmark of one subset. `design_weights`, `strata`, `stratified` and `rate_interval` are the steps
-above, and `depends_on_weighting` marks the comparisons that change between weightings.
+above, and `depends_on_weighting` finds the comparisons that change between weightings.
 `srbf.suites.catalog_benchmarks` reads each catalog's benchmark from its metadata. `srbf analyze` and its views
 (`leaderboard`, `scaling_table`, `per_benchmark_table`, `export_data`, [Results](results.md)) average over the
 benchmarks of a run with it, a problem's subset from the `subset` column of its rows where they have one, so their
