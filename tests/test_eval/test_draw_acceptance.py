@@ -11,8 +11,8 @@ import numpy as np
 import pytest
 import yaml
 
-from srbf.draw_acceptance import (ACCEPTED, RULE, TIME, OracleCheck, accept_draws, cpu_time_cap, merge_journals,
-                                  oracle_adapter_config, oracle_check)
+from srbf.draw_acceptance import (ACCEPTED, RULE, TIME, OracleCheck, accept_draws, choice_outcome, cpu_time_cap,
+                                  merge_journals, oracle_adapter_config, oracle_check, problem_choice, unusable_drops)
 
 ROOT = Path(__file__).resolve().parents[2]
 ORACLE_CONFIG = ROOT / "configs/evaluation/scaling/oracle_srbf.yaml"
@@ -151,9 +151,10 @@ def test_the_first_accepted_attempt_is_kept_and_none_is_flagged(tmp_path):
     doc = json.loads(out.read_text())
     chosen = doc["catalogs"]["toy"]["attempts"]["1"]
     assert list(chosen) == ["a", "b", "c"]                                       # the constant formula is not checked
-    assert chosen["a"] == {"attempt": 3, "formula_inherent": False, "failures": ["numeric", "numeric"]}
-    assert chosen["b"] == {"attempt": 1, "formula_inherent": True, "failures": ["symbolic"] * 4}   # max_trials attempts
-    assert chosen["c"] == {"attempt": 1, "formula_inherent": False, "failures": []}
+    assert chosen["a"] == {"attempt": 3, "formula_inherent": False, "failures": ["numeric", "numeric"], "outcome": "accepted"}
+    assert chosen["b"] == {"attempt": 1, "formula_inherent": True, "failures": ["symbolic"] * 4,       # max_trials attempts
+                           "outcome": "formula_inherent"}
+    assert chosen["c"] == {"attempt": 1, "formula_inherent": False, "failures": [], "outcome": "accepted"}
     assert summary["checked"] == 3 and summary["later_attempt"] == 1 and summary["formula_inherent"] == 1
     assert set(summary["seconds"]["toy"]) == {"a", "b", "c", "k"}
     # symbolic-data renders the attempts it was handed
@@ -376,7 +377,7 @@ def test_an_attempt_that_reaches_the_cap_fails_with_time_and_the_next_one_runs(t
                            check_factory=functools.partial(_SlowFirstAttempt, str(catalog), settings, 0.3, capped),
                            log=lambda _: None)
     chosen = json.loads((tmp_path / "attempts.json").read_text())["catalogs"]["toy"]["attempts"]["1"]
-    assert all(c == {"attempt": 2, "formula_inherent": False, "failures": [TIME]} for c in chosen.values())
+    assert all(c == {"attempt": 2, "formula_inherent": False, "failures": [TIME], "outcome": "accepted"} for c in chosen.values())
     assert summary["time"] == 4
     # the cap stops an attempt once the profiling clock reaches it; that clock samples whole ticks and runs ahead of
     # process_time under load, so the floor is read on it, with one tick of tolerance (its resolution)
@@ -447,3 +448,65 @@ def test_the_oracle_check_runs_from_the_oracle_config_and_counts_its_restarts(tm
     assert {eq_id: c["attempt"] for eq_id, c in chosen.items()} == {"a": 1, "b": 1, "c": 1, "d": 1}
     assert all(not c["formula_inherent"] for c in chosen.values())
     assert all(1 <= summary["seconds"]["toy"][eq_id]["restarts"] <= 16 for eq_id in chosen)
+
+
+# ------------------------------------------------------------------------------------------------ outcomes and drops
+def _attempts(*verdicts):
+    return {k: {"verdict": v} for k, v in enumerate(verdicts, start=1)}
+
+
+def test_a_problem_is_accepted_formula_inherent_or_unusable():
+    """No accepted attempt: the problem keeps attempt 1 and its flag either way, as before; it is unusable only when no
+    attempt had usable data (every one failed (a)), and formula-inherent when some attempt did. An unusable problem's
+    attempt 1 failed (a) too, by construction; a formula-inherent problem's attempt 1 may have (it is kept as before)."""
+    assert problem_choice(_attempts("not_finite", ACCEPTED), 3)[1] == {
+        "attempt": 2, "formula_inherent": False, "failures": ["not_finite"], "outcome": "accepted"}
+    assert problem_choice(_attempts("not_finite", "numeric", "symbolic"), 3)[1] == {
+        "attempt": 1, "formula_inherent": True, "failures": ["not_finite", "numeric", "symbolic"], "outcome": "formula_inherent"}
+    assert problem_choice(_attempts(TIME, TIME), 2)[1]["outcome"] == "formula_inherent"     # the cap is not (a)
+    assert problem_choice(_attempts("placeholder", "not_finite", "fvu_undefined"), 3)[1] == {
+        "attempt": 1, "formula_inherent": True, "failures": ["placeholder", "not_finite", "fvu_undefined"], "outcome": "unusable"}
+    assert problem_choice(_attempts(None), 3) == (True, None, 1)                               # not checked: no outcome
+    # a document written before the field: the outcome is derived from the flag and the failures
+    assert [choice_outcome({k: v for k, v in problem_choice(_attempts(*v), 3)[1].items() if k != "outcome"}) for v in (
+        (ACCEPTED,), ("numeric", "not_finite", "fvu_undefined"), ("not_finite",) * 3)] == ["accepted", "formula_inherent", "unusable"]
+
+
+def test_the_unusable_problems_become_drop_list_rows(tmp_path):
+    from symbolic_data.draws import ATTEMPTS_FORMAT
+
+    doc = {"format": ATTEMPTS_FORMAT, "format_version": 1, "repeats": [1], "catalogs": {"toy": {"attempts": {"1": {
+        "a": {"attempt": 1, "formula_inherent": False, "failures": [], "outcome": "accepted"},
+        "u": {"attempt": 1, "formula_inherent": True, "failures": ["not_finite", "fvu_undefined", "not_finite"]},
+        "h": {"attempt": 1, "formula_inherent": True, "failures": ["numeric", "not_finite", "numeric"]}}}}}}
+    (tmp_path / "attempts.json").write_text(json.dumps(doc))
+    rows = [{"catalog": "toy", "eq_id": "u", "kind": "removed",
+             "reason": "no usable data in any of 3 attempts: not_finite (2), fvu_undefined (1)"}]
+    assert unusable_drops(doc) == rows and unusable_drops(tmp_path / "attempts.json") == rows
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("acceptance_drops", ROOT / "scripts/acceptance_drops.py")
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    import sys
+    argv, sys.argv = sys.argv, ["acceptance_drops.py", str(tmp_path / "attempts.json"), "--out", str(tmp_path / "drops.json")]
+    try:
+        script.main()
+    finally:
+        sys.argv = argv
+    assert json.loads((tmp_path / "drops.json").read_text()) == rows
+
+
+def test_a_check_without_evidence_writes_the_journal_lines_it_always_wrote(tmp_path):
+    """A check that gives no evidence (the scripted one; any check without ``evidence``) journals exactly the keys it
+    journaled before, and a journal whose lines hold no evidence resumes and merges as before."""
+    draws = pytest.importorskip("symbolic_data.draws")
+    catalog = _toy(tmp_path)
+    settings = draws.DrawsSettings(n_support=16, n_validation=8, max_trials=4, simplipy_engine="acj2-4-llm")
+    journal = tmp_path / "journal.jsonl"
+    kwargs = dict(rule="r", settings=settings, log=lambda _: None)
+    accept_draws([str(catalog)], tmp_path / "first.json", check_factory=_script(catalog, settings), journal=journal, **kwargs)
+    lines = [json.loads(line) for line in journal.read_text().splitlines()[1:]]
+    assert all(set(e) == {"catalog", "eq_id", "repeat", "attempt", "verdict", "timing"} for e in lines)
+    assert set(json.loads(journal.read_text().splitlines()[0])) == {"journal", "settings", "repeats", "rule", "catalogs", "problems"}
+    merge_journals([str(catalog)], tmp_path / "merged.json", [journal], rule="r", settings=settings)
+    assert json.loads((tmp_path / "merged.json").read_text()) == json.loads((tmp_path / "first.json").read_text())

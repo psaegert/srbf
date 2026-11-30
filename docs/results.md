@@ -176,8 +176,8 @@ is the catalog, its benchmark comes from the `benchmark` field of the catalog's 
 catalog is a benchmark of its own), a numeric sweep label is the budget, and the method's name comes
 from `--model` or from the adapter block. `report/results.md` holds one row per method at its largest budget,
 each cell the average over the benchmarks with its 95 % interval, as the results explorer averages
-([How results are averaged](averaging.md)): a benchmark weighs the square root of its number of problems, with
-the same averages with every benchmark equal and every problem equal beneath, for numeric recovery, symbolic recovery, skeleton F1, the MDL ratio, log10 FVU and R². `report/figures/` holds the
+([How results are averaged](averaging.md)): a benchmark weighs the square root of its number of problems, for
+numeric recovery, symbolic recovery, skeleton F1, the MDL ratio, log10 FVU and R². `report/figures/` holds the
 metric along the budget, per benchmark, and as a distribution over expressions.
 
 ### From Python

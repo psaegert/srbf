@@ -45,6 +45,8 @@ def build_parser() -> argparse.ArgumentParser:
     analyze_parser.add_argument('-o', '--out-dir', type=str, required=True, help='Output directory for results.md + figures/')
     analyze_parser.add_argument('--engine', type=str, default='acj2-5-4-llm', help='SimpliPy engine used for skeleton simplification + operator arities')
     analyze_parser.add_argument('--title', type=str, default='Results', help='Title of the rendered results page')
+    analyze_parser.add_argument('--weighting-sensitivity', action='store_true',
+                                help='Append the separate weighting analysis: the averages with each benchmark equal and each problem equal, and the pairs whose order or significance changes')
 
     table_parser = subparsers.add_parser("table", help="Judge result trees into one table: a row per problem and rung, every metric")
     table_parser.add_argument('--tree', action='append', required=True, metavar='METHOD:DRAW:PATH',
@@ -201,7 +203,7 @@ def main(argv: list[str] | None = None) -> None:
             if not runs:
                 sys.exit("analyze: no run outputs found")
             engine = SimpliPyEngine.load(args.engine, install=True)
-            out = build_report(runs, args.out_dir, engine=engine, title=args.title)
+            out = build_report(runs, args.out_dir, engine=engine, title=args.title, weighting_sensitivity=args.weighting_sensitivity)
             print(f"Wrote {out}")
         case 'table':
             from srbf.suites import UnreadableCatalogs, catalog_structure

@@ -2,9 +2,8 @@
 sets, each a benchmark of its own) and averaging_nested_cases.json (benchmarks > subsets).
 
 A case lists the subsets of each benchmark ("groups": {n, s1, s2}: problems with a value, sum, sum of squares), each
-benchmark's problems ("sizes", which set the weights; absent: its problems with a value), the scale ("normal", or
-"rate" for a rate's interval) and the weights' power q (1/2, and 0 and 1 for the sensitivity rows). Each comes with the
-reference's result (scripts/site_averaging.py, which loads src/srbf/aggregate.py). tests/test_site_averaging.py checks
+benchmark's problems ("sizes", which set the weights; absent: its problems with a value) and the scale ("normal", or
+"rate" for a rate's interval); the weights are the square roots the site uses. Each comes with the reference's result (scripts/site_averaging.py, which loads src/srbf/aggregate.py). tests/test_site_averaging.py checks
 that the files are current; results-site/tests/site_v2.spec.mjs runs the explorer's own functions on the same cases and
 compares.
 
@@ -37,7 +36,7 @@ def _out(r: av.Combined | None) -> dict | None:
 
 def _run(c: dict) -> dict:
     groups = [[av.SetStat(s["n"], s["s1"], s["s2"]) for s in g] for g in c["groups"]]
-    c["out"] = _out(av.combine_nested(groups, c["scale"], sizes=c.get("sizes"), q=c["q"]))
+    c["out"] = _out(av.combine_nested(groups, c["scale"], sizes=c.get("sizes")))
     return c
 
 
@@ -57,16 +56,16 @@ def cases() -> list[dict]:
                 mu = rng.gauss(-6, 3)
                 vals = [rng.gauss(mu, 2.5) for _ in range(n)]
             groups.append([{"n": n, "s1": sum(vals), "s2": sum(v * v for v in vals)}])
-        c = {"scale": scale, "q": [0.5, 0.5, 0.0, 1.0][i % 4], "groups": groups}
+        c: dict = {"scale": scale, "groups": groups}
         if i % 3 == 0:   # problems without a value: the weights come from all of them
             c["sizes"] = [g[0]["n"] + rng.choice([0, 0, 1, 7]) for g in groups]
         out.append(c)
     # the edges: every problem the same value, one problem per set, a single set, all at 0 % or 100 %
-    out.append({"scale": "rate", "q": 0.5, "groups": [[{"n": 10, "s1": 10.0, "s2": 10.0}], [{"n": 30, "s1": 30.0, "s2": 30.0}], [{"n": 1, "s1": 1.0, "s2": 1.0}]]})
-    out.append({"scale": "rate", "q": 0.5, "groups": [[{"n": 20, "s1": 0.0, "s2": 0.0}], [{"n": 3, "s1": 0.0, "s2": 0.0}]]})
-    out.append({"scale": "normal", "q": 0.5, "groups": [[{"n": 1, "s1": 3.0, "s2": 9.0}], [{"n": 3, "s1": 3.0, "s2": 5.0}]]})
-    out.append({"scale": "normal", "q": 0.5, "groups": [[{"n": 25, "s1": 12.5, "s2": 9.0}]]})
-    out.append({"scale": "normal", "q": 0.5, "groups": [[{"n": 1, "s1": 3.0, "s2": 9.0}], [{"n": 1, "s1": 4.0, "s2": 16.0}]]})
+    out.append({"scale": "rate", "groups": [[{"n": 10, "s1": 10.0, "s2": 10.0}], [{"n": 30, "s1": 30.0, "s2": 30.0}], [{"n": 1, "s1": 1.0, "s2": 1.0}]]})
+    out.append({"scale": "rate", "groups": [[{"n": 20, "s1": 0.0, "s2": 0.0}], [{"n": 3, "s1": 0.0, "s2": 0.0}]]})
+    out.append({"scale": "normal", "groups": [[{"n": 1, "s1": 3.0, "s2": 9.0}], [{"n": 3, "s1": 3.0, "s2": 5.0}]]})
+    out.append({"scale": "normal", "groups": [[{"n": 25, "s1": 12.5, "s2": 9.0}]]})
+    out.append({"scale": "normal", "groups": [[{"n": 1, "s1": 3.0, "s2": 9.0}], [{"n": 1, "s1": 4.0, "s2": 16.0}]]})
     return [_run(c) for c in out]
 
 
@@ -92,16 +91,16 @@ def nested_cases() -> list[dict]:
                     vals = [rng.gauss(base + u, 1.5) for _ in range(n)]
                 g.append({"n": n, "s1": sum(vals), "s2": sum(v * v for v in vals)})
             groups.append(g)
-        c = {"scale": scale, "q": [0.5, 0.0, 0.5, 1.0][i % 4], "groups": groups}
+        c: dict = {"scale": scale, "groups": groups}
         if i % 3 == 1:
             c["sizes"] = [sum(s["n"] for s in g) + rng.choice([0, 2, 30]) for g in groups]
         out.append(c)
-    out.append({"scale": "rate", "q": 0.5, "groups": [[{"n": 10, "s1": 0.0, "s2": 0.0}, {"n": 4, "s1": 0.0, "s2": 0.0}], [{"n": 3, "s1": 1.0, "s2": 1.0}]]})
-    out.append({"scale": "rate", "q": 0.5, "groups": [[{"n": 50, "s1": 0.0, "s2": 0.0}, {"n": 50, "s1": 50.0, "s2": 50.0}], [{"n": 20, "s1": 9.0, "s2": 9.0}]]})
-    out.append({"scale": "rate", "q": 0.5, "groups": [[{"n": 30, "s1": 6.0, "s2": 6.0}, {"n": 12, "s1": 7.0, "s2": 7.0}, {"n": 1, "s1": 1.0, "s2": 1.0}]]})
-    out.append({"scale": "normal", "q": 0.5, "groups": [[{"n": 10, "s1": 10.0, "s2": 19.0}, {"n": 10, "s1": 30.0, "s2": 99.0}], [{"n": 5, "s1": 25.0, "s2": 129.0}]]})
-    out.append({"scale": "normal", "q": 0.5, "groups": [[{"n": 1, "s1": 3.0, "s2": 9.0}, {"n": 1, "s1": 5.0, "s2": 25.0}], [{"n": 4, "s1": 4.0, "s2": 6.0}]]})
-    out.append({"scale": "normal", "q": 0.5, "groups": [[{"n": 1, "s1": 3.0, "s2": 9.0}, {"n": 6, "s1": 5.0, "s2": 25.0}], [{"n": 1, "s1": 4.0, "s2": 16.0}]]})
+    out.append({"scale": "rate", "groups": [[{"n": 10, "s1": 0.0, "s2": 0.0}, {"n": 4, "s1": 0.0, "s2": 0.0}], [{"n": 3, "s1": 1.0, "s2": 1.0}]]})
+    out.append({"scale": "rate", "groups": [[{"n": 50, "s1": 0.0, "s2": 0.0}, {"n": 50, "s1": 50.0, "s2": 50.0}], [{"n": 20, "s1": 9.0, "s2": 9.0}]]})
+    out.append({"scale": "rate", "groups": [[{"n": 30, "s1": 6.0, "s2": 6.0}, {"n": 12, "s1": 7.0, "s2": 7.0}, {"n": 1, "s1": 1.0, "s2": 1.0}]]})
+    out.append({"scale": "normal", "groups": [[{"n": 10, "s1": 10.0, "s2": 19.0}, {"n": 10, "s1": 30.0, "s2": 99.0}], [{"n": 5, "s1": 25.0, "s2": 129.0}]]})
+    out.append({"scale": "normal", "groups": [[{"n": 1, "s1": 3.0, "s2": 9.0}, {"n": 1, "s1": 5.0, "s2": 25.0}], [{"n": 4, "s1": 4.0, "s2": 6.0}]]})
+    out.append({"scale": "normal", "groups": [[{"n": 1, "s1": 3.0, "s2": 9.0}, {"n": 6, "s1": 5.0, "s2": 25.0}], [{"n": 1, "s1": 4.0, "s2": 16.0}]]})
     return [_run(c) for c in out]
 
 

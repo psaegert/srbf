@@ -17,8 +17,9 @@ within-subset variance, and t with the Welch-Satterthwaite degrees of freedom. A
 (1998) modified Clopper-Pearson interval on the same variance, as R survey's svyciprop computes it ("beta"). Ratios are
 averaged in log2 (geometric means). Medians and distributions weigh every problem as the mean does (w_b / n_b), with
 Woodruff's (1952) interval from the same stratified variance. Paired comparisons average per-problem differences the
-same way, with the same weights. The same average with every benchmark equal (q = 0) and every problem equal (q = 1)
-shows how much a result depends on the weighting (``q``).
+same way, with the same weights. The main results use the square-root weights only; the same average with every
+benchmark equal (q = 0) and every problem equal (q = 1) is a separate analysis of how much a result depends on the
+weighting (``q``; srbf analyze --weighting-sensitivity).
 
 docs/averaging.md has the formulas, the reasons, the evidence and the sources. results-site/explorer_v2.js implements
 the same arithmetic step for step (the t distribution and the beta quantile below are the same continued fraction and
