@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **Weighting sensitivity is a separate analysis.** The main results, in the explorer and in `srbf analyze`'s report,
+  show the square-root weights only: no rows with every benchmark equal or every problem equal, and no "depends on
+  weighting" marks. `srbf analyze --weighting-sensitivity` (`build_report(..., weighting_sensitivity=True)`,
+  `srbf.analysis.weighting_sensitivity_lines`) appends the averages with every benchmark equal and with every problem
+  equal next to the square-root ones, the pairs of models whose order differs between the three weightings, and, in a
+  column of its own, the pairs whose significance flips, with a note that every benchmark equal over-reports gaps on
+  srbf's structure (7.6 % at a nominal 5 % in the weighting sweep). `srbf.aggregate` keeps the weights' power `q` for
+  it; the explorer computes the square-root weights only. docs/averaging.md, "Weighting sensitivity (separate
+  analysis)", says how to run and read it.
 - **Every average is the design-based average: benchmarks weighted by the square root of their size.** This changes
   every published average at the 0.22 switch. A benchmark weighs \(\sqrt{n_b} / \sum \sqrt{n_b}\), from its numbers
   of problems alone (the same for every method and metric of a selection), and every problem in it the same; the
@@ -14,9 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   their benchmark, the pooled within-subset variance for a one-problem benchmark) with Welch-Satterthwaite degrees of
   freedom, and a rate's interval is Korn and Graubard's modified Clopper-Pearson interval as R survey's `svyciprop`
   computes it. Medians, distributions, correlations, paired comparisons, rankings and the time axis use the same
-  weights; Holm's correction is unchanged. The explorer's table and `srbf analyze` add the averages with every
-  benchmark equal and every problem equal, and pairs whose order or verdict changes between the three weightings are
-  marked "depends on weighting". The random-effects weights, the nested Paule-Mandel fit, the beta-binomial rates, the
+  weights; Holm's correction is unchanged. The random-effects weights, the nested Paule-Mandel fit, the beta-binomial rates, the
   n0 weights of medians and the range for one more benchmark are retired. On the public 2026-09 results the intervals
   are 0.4 to 0.7 times as wide as before, the methods' order changes by a Kendall tau of 0.80 to 1.00 per metric, and
   the significant gaps at 10 s per problem move from 59 to 64 of 66 (Numeric Recovery), 61 to 63 (log10 FVU) and 65 to

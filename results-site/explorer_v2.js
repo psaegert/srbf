@@ -114,8 +114,7 @@
     between: "\u2248 marks a number read between two budgets a method was run at. Every sum over the problems is blended from the two budgets, in proportion to where the position lies between them on a logarithmic scale: a mean is the mean of the blended problems, and an interval is, if anything, a little too wide.",
     complete: "Each point is one method at one budget. Each method is run over its own range of budgets, and some runs are still in progress. A point appears only once the method has at least one finished run on every problem of the problem sets you selected (in the headline charts: all 29), so every point covers the same problems. Every problem is run twice, and its value is the average of its finished runs, so a point can rest partly on problems with one run so far. The page \u201cHow to read the results\u201d explains more, and how to see partial results by selecting fewer problem sets.",
     interval: "The 95 % interval shows how precisely a value is known on the problem sets you selected, from how much the problems within each set vary. It is about these benchmarks, not about benchmarks in general. Bands shade the interval around each point and between neighbouring points; crosses draw it as bars through each point. You can show either, both or neither.",
-    average: "First each problem's runs are averaged, then the problems of each benchmark, every problem in it counting the same. A benchmark published as several problem sets, for licence or format reasons, counts as one, so the way it is published cannot change its weight. Then the benchmarks are averaged, each weighted by the square root of its number of problems: a benchmark four times larger counts twice as much. This sits between counting every benchmark the same and counting every problem the same, and the weights are the same for every method and every metric. The table shows both of those weightings too.",
-    weighting: "The averages weigh each benchmark by the square root of its number of problems. The same averages with each benchmark counting the same, and with each problem counting the same, show how much a result depends on that choice. A comparison marked \u2696 changes between these weightings: the order of the two methods, or whether a test tells them apart, is not the same under all three, so it depends on how much the large benchmarks count.",
+    average: "First each problem's runs are averaged, then the problems of each benchmark, every problem in it counting the same. A benchmark published as several problem sets, for licence or format reasons, counts as one, so the way it is published cannot change its weight. Then the benchmarks are averaged, each weighted by the square root of its number of problems: a benchmark four times larger counts twice as much. This sits between counting every benchmark the same and counting every problem the same, and the weights are the same for every method and every metric.",
     median: "The median is read from a histogram with 128 bins, so it is accurate to the width of one bin (for log10 FVU, about 0.16). Each problem weighs in the histogram as it does in an average, and a problem's runs share its weight.",
     mean: "The mean averages over the problems where the value is finite; a problem's value is the average of its runs. log10 FVU stops at -15.65, the precision of a 64-bit float, so an exact fit counts there like any other fit. A formula that blows up has an infinite value: the mean leaves it out, while the median counts it as the worst. Ratios, such as the MDL ratio, are averaged as geometric means, so a ratio of 2 and one of 0.5 average to 1. The tooltip of each point shows how many problems it averages.",
     regime: "How a problem without a usable formula counts. In a rate, such as Numeric Recovery, it counts as a miss. In the overlap metrics (Token Overlap, Variable Overlap) it counts as 0, unless you leave such problems out with the switch that appears in the side panel for these metrics. In log10 FVU and R\u00b2 it counts as the worst value in medians, distributions, places and comparisons, and means leave it out. All other metrics are measured only over the problems where the method returned a usable formula; most of them have no worst value, since a formula can always be worse.",
@@ -567,9 +566,8 @@
   // subsets: the stratified variance with the subsets as strata (single-problem subsets together, joining the largest
   // other subset when they are one problem; a benchmark of one problem takes the pooled within-subset variance), t on its
   // Welch-Satterthwaite degrees of freedom. A rate's interval is Korn and Graubard's modified Clopper-Pearson interval on
-  // the same variance, as R survey's svyciprop computes it. q = 0 (every benchmark equal) and q = 1 (every problem
-  // equal) give the sensitivity rows. src/srbf/aggregate.py is the reference: the same arithmetic, step for step, and
-  // the site suite checks that the two agree.
+  // the same variance, as R survey's svyciprop computes it. src/srbf/aggregate.py is the reference: the same
+  // arithmetic, step for step, and the site suite checks that the two agree.
   function lgamma(x) { var g = 7, c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7]; if (x < 0.5) { return Math.log(Math.PI / Math.sin(Math.PI * x)) - lgamma(1 - x); } x -= 1; var a = c[0], t = x + g + 0.5; for (var i = 1; i < g + 2; i++) { a += c[i] / (x + i); } return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a); }
   function betacf(a, b, x) {
     var qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap, h, aa, del, m, m2;
@@ -598,10 +596,9 @@
   }
   function tP(t, df) { return Math.min(1, 2 * (1 - tCdf(Math.abs(t), df))); }
   function betaPpf(q, a, b) { var lo = 0, hi = 1, i, mid; for (i = 0; i < 100; i++) { mid = 0.5 * (lo + hi); if (betai(a, b, mid) < q) { lo = mid; } else { hi = mid; } } return 0.5 * (lo + hi); }
-  var Q_DESIGN = 0.5, Q_SENSITIVITY = [0, 1];
-  // the benchmark weights N_b^q / sum N_b^q (the reference's design_weights)
-  function designWeights(sizes, q) {
-    var r = sizes.map(function (n) { return q === 0.5 ? Math.sqrt(n) : q === 0 ? 1 : Math.pow(n, q); }), t = 0;
+  // the benchmark weights sqrt(N_b) / sum sqrt(N_b) (the reference's design_weights)
+  function designWeights(sizes) {
+    var r = sizes.map(function (n) { return Math.sqrt(n); }), t = 0;
     r.forEach(function (x) { t += x; });
     return r.map(function (x) { return x / t; });
   }
@@ -643,13 +640,12 @@
   // groups: [[{n, s1, s2}, ...], ...], the subsets of each benchmark (byBench, which gives each group its benchmark's
   // problems as N), or [{n, s1, s2, N?}, ...], each set a benchmark of its own; scale "normal", or "rate" (a rate's
   // interval). Also: the problems behind it (n), the benchmarks (S) and subsets (U), the weights (w, sw).
-  function reCombine(sets, scale, q) {
-    q = q === undefined ? Q_DESIGN : q;
+  function reCombine(sets, scale) {
     var groups = (sets.length && Array.isArray(sets[0]) ? sets : sets.map(function (st) { var g = [st]; g.N = st.N; return g; }))
       .map(function (g) { var h = g.filter(function (st) { return st.n > 0; }); h.N = g.N; return h; }).filter(function (g) { return g.length; });
     if (!groups.length) { return null; }
     var nbs = groups.map(function (g) { var nb = 0; g.forEach(function (st) { nb += st.n; }); return nb; });
-    var w = designWeights(groups.map(function (g, b) { return g.N > 0 ? g.N : nbs[b]; }), q), mu = 0, n = 0, U = 0;
+    var w = designWeights(groups.map(function (g, b) { return g.N > 0 ? g.N : nbs[b]; })), mu = 0, n = 0, U = 0;
     groups.forEach(function (g, b) { var s = 0; g.forEach(function (st) { s += st.s1; }); mu += w[b] * s / nbs[b]; n += nbs[b]; U += g.length; });
     var st = stratified(groups, w), se = Math.sqrt(st.v), c;
     var sw = groups.map(function (g, b) { return g.map(function (x) { return w[b] * x.n / nbs[b]; }); });
@@ -662,7 +658,7 @@
       var half = tq975(st.df) * se;
       c = { mu: mu, lo: mu - half, hi: mu + half, p: se > 0 ? (isFinite(se) ? tP(mu / se, st.df) : 1) : (mu !== 0 ? 0 : 1) };
     }
-    c.se = se; c.df = st.df; c.w = w; c.sw = sw; c.S = groups.length; c.U = U; c.n = n; c.sets = groups; c.q = q;
+    c.se = se; c.df = st.df; c.w = w; c.sw = sw; c.S = groups.length; c.U = U; c.n = n; c.sets = groups;
     return c;
   }
   function holm(ps) {
@@ -683,10 +679,9 @@
   // (its problems in the selection set it, designWeights), shared equally by its problems with a value; within a subset
   // every problem weighs 1 (the exporter shares it among its runs). benchSizes(cs): each benchmark's problems among cs.
   function benchSizes(cs) { var size = {}; cs.forEach(function (c) { var b = benchOf(c); size[b] = (size[b] || 0) + ((CAT[c] && CAT[c].laws) || 0); }); return size; }
-  function pooledHist(k, m, r, cs, q) {
+  function pooledHist(k, m, r, cs) {
     var H = histOf(histKey(k)); if (!H || !H.cells[m]) { return null; }
     var acc = new Array(H.nb).fill(0), N = 0, parts = [], at = {}, order = [];
-    q = q === undefined ? Q_DESIGN : q;
     cs.forEach(function (c) {   // one histogram per subset of a benchmark (a subset in two sets of one benchmark: one)
       var units = unitsOf(c), hcs = units.map(function (u) { return histCell(H, m, u[0], r); });
       if (units.length > 1 && !hcs.some(function (h) { return h; })) { units = [[c, c]]; hcs = [histCell(H, m, c, r)]; }
@@ -698,10 +693,10 @@
     order.forEach(function (pt) { var tot = pt.h.reduce(function (a, b) { return a + b; }, 0); if (tot > 0) { pt.tot = tot; N += tot; if (!byB[pt.b]) { byB[pt.b] = []; bs.push(pt.b); } byB[pt.b].push(pt); parts.push(pt); } });
     if (!N) { return null; }
     var size = benchSizes(cs), nbs = bs.map(function (b) { var nb = 0; byB[b].forEach(function (pt) { nb += pt.tot; }); return nb; });
-    var w = designWeights(bs.map(function (b, i) { return size[b] > 0 ? size[b] : nbs[i]; }), q);
+    var w = designWeights(bs.map(function (b, i) { return size[b] > 0 ? size[b] : nbs[i]; }));
     bs.forEach(function (b, i) { byB[b].forEach(function (pt) { pt.w = w[i] * pt.tot / nbs[i]; pt.N = size[b]; }); });
     parts.forEach(function (pt) { for (var i = 0; i < H.nb; i++) { acc[i] += pt.w * pt.h[i] / pt.tot * N; } });
-    return { h: acc, n: N, lo: H.lo, hi: H.hi, nb: H.nb, parts: parts, S: bs.length, q: q };
+    return { h: acc, n: N, lo: H.lo, hi: H.hi, nb: H.nb, parts: parts, S: bs.length };
   }
   // The interval of a median (Woodruff): each subset's share of its problems at or below the pooled median, averaged
   // over the benchmarks like any value, gives an interval for the share at the median; the pooled distribution maps it
@@ -710,7 +705,7 @@
     var idx = {}, groups = [];
     ph.parts.forEach(function (pt) { var below = 0; for (var i = 0; i <= mid; i++) { below += pt.h[i]; } var p = Math.min(1, below / pt.tot), k = Math.max(1, Math.round(pt.tot));
       if (!(pt.b in idx)) { idx[pt.b] = groups.length; var g = []; g.N = pt.N; groups.push(g); } groups[idx[pt.b]].push({ n: k, s1: p * k, s2: p * k }); });
-    var c = reCombine(groups, "normal", ph.q); return c ? Math.max(0, tq975(c.df) * c.se) : 0;
+    var c = reCombine(groups, "normal"); return c ? Math.max(0, tq975(c.df) * c.se) : 0;
   }
   function quantileBin(h, kth) { var cum = 0; for (var i = 0; i < h.nb; i++) { cum += h.h[i]; if (cum >= kth) { return i; } } return h.nb - 1; }
   function tfOf(metric) { return metric.hist && metric.hist.tf; }
@@ -749,32 +744,31 @@
     var j = quantileBin(fvu, Math.min(fvu.n, Math.max(1, fvu.n + 1 - kth)));
     return { v: j === 0 ? 1 : 1 - Math.pow(10, binVal(fvu, j)), edge: j === fvu.nb - 1 ? -1 : 0 };
   }
-  // a cell reports the fewest runs any of its problems has (c.d); a pooled statistic reports the fewest among its cells.
-  // q: the benchmark weights' power (Q_DESIGN; 0 and 1 for the sensitivity rows)
-  function stat(metric, m, r, cs, q) {
-    var out = stat0(metric, m, r, cs, q);
+  // a cell reports the fewest runs any of its problems has (c.d); a pooled statistic reports the fewest among its cells
+  function stat(metric, m, r, cs) {
+    var out = stat0(metric, m, r, cs);
     if (out && !out.pending) { var used = cs.map(function (c) { return cell(m, c, r); }).filter(Boolean), ds = used.map(function (c) { return c.d || 1; }); out.d = ds.length ? Math.min.apply(null, ds) : 1;
       var tween = used.filter(function (c) { return c.between; }); if (tween.length) { out.between = tween[0].between; } }
     return out;
   }
-  function stat0(metric, m, r, cs, q) {
+  function stat0(metric, m, r, cs) {
     var cells = cs.map(function (c) { return cell(m, c, r); }).filter(Boolean); if (!cells.length) { return null; }
     var fit, out;
     if (metric.kind === "rate") {
-      fit = reCombine(byBench(cs, function (c) { var x = cell(m, c, r), t = x && x.m[metric.key]; return t ? { n: t[0], s1: t[1], s2: t[2] } : null; }), "rate", q);
+      fit = reCombine(byBench(cs, function (c) { var x = cell(m, c, r), t = x && x.m[metric.key]; return t ? { n: t[0], s1: t[1], s2: t[2] } : null; }), "rate");
       return fit ? { v: fit.mu, lo: fit.lo, hi: fit.hi, n: fit.n, S: fit.S, U: fit.U, share: 1 } : null;
     }
     var share = validShare(metric, cells);
     if (statOf(metric) === "mean") {
-      fit = reCombine(byBench(cs, function (c) { var t = reading(cell(m, c, r), metric.key); return t ? { n: t[1], s1: t[2], s2: t[3] } : null; }), "normal", q);
+      fit = reCombine(byBench(cs, function (c) { var t = reading(cell(m, c, r), metric.key); return t ? { n: t[1], s1: t[2], s2: t[3] } : null; }), "normal");
       if (!fit) { return null; }
       var nd = cells.reduce(function (a, c) { var t = reading(c, metric.key); return a + (t ? t[0] : 0); }, 0);
       return { v: fit.mu, lo: fit.lo, hi: fit.hi, n: fit.n, ndef: nd, S: fit.S, U: fit.U, share: share };
     }
     if (!histKeys(metric).every(function (k) { return ready(histFile(k)); })) { return { pending: true }; }
-    var ph = pooledHist(metric.key, m, r, cs, q); if (!ph) { return null; }
+    var ph = pooledHist(metric.key, m, r, cs); if (!ph) { return null; }
     if (metric.median_via) {
-      var pf = pooledHist(metric.median_via, m, r, cs, q); if (!pf) { return null; }
+      var pf = pooledHist(metric.median_via, m, r, cs); if (!pf) { return null; }
       var qf = function (share_) { return r2Quantile(ph, pf, Math.max(1e-9, Math.min(ph.n, share_ * ph.n))); }, half0 = medianShareHalf(pf, quantileBin(pf, pf.n / 2)), qm = qf(0.5);
       out = { v: qm.v, lo: qf(Math.max(0, 0.5 - half0)).v, hi: qf(Math.min(1, 0.5 + half0)).v, n: ph.n, S: ph.S, U: ph.parts.length, edge: qm.edge, share: share };
       return out;
@@ -1230,28 +1224,16 @@
 
   // ---- Table -----------------------------------------------------------------------------------------------------
   var lastTable = null;
-  var tweenShown = false, weighShown = false;   // tweenShown: a table cell held a number between two budgets; weighShown: a cell is marked as depending on the weighting
-  var WEIGH_MARK = '<span class="v2weigh" aria-hidden="true">\u2696</span>';
-  function cellText(st, p, dep) { if (!st) { return ""; } if (st.pending) { return "…"; } if (thin(st)) { thinDrawn = true; }
-    if (st.between) { tweenShown = true; } if (dep) { weighShown = true; }
-    return (st.between ? '<span class="v2tween" title="' + esc(tweenText(st.between)) + '">\u2248</span>' : "") + (thin(st) ? '<span title="' + esc(shareText(st)) + '">' + THIN_MARK + "</span>" : "") + fmt(p, st.v, st.edge) + (anyCI() ? ' <span class="v2ci-txt">[' + fmt(p, st.lo) + ", " + fmt(p, st.hi) + "]</span>" : "") + (dep ? ' <span title="' + esc(dep) + '">' + WEIGH_MARK + "</span>" : ""); }
-  // The sensitivity rows: the same averages with each benchmark equal (q = 0) and each problem equal (q = 1). A method
-  // whose order against another shown method on a metric is not the same at q = 0, 1/2 and 1 is marked: its place
-  // depends on the weighting. weighOrder(vals): vals[q][i] each method's value, the marks' texts (or "").
-  var SENS_LABEL = { 0: "each benchmark equal", 1: "each problem equal" };
-  function weighOrder(vals, labels) {
-    var qs = Object.keys(vals), out = labels.map(function () { return []; });
-    labels.forEach(function (_a, i) { labels.forEach(function (_b, j) { if (j <= i) { return; }
-      var signs = {}, ok = true; qs.forEach(function (q) { var a = vals[q][i], b = vals[q][j]; if (!isFinite(a) || !isFinite(b)) { ok = false; return; } signs[Math.sign(a - b)] = 1; });
-      if (ok && Object.keys(signs).length > 1) { out[i].push(labels[j]); out[j].push(labels[i]); } }); });
-    return out.map(function (xs) { return xs.length ? "Depends on weighting: the order against " + xs.join(", ") + " changes between each benchmark equal, the weighting shown, and each problem equal" : ""; });
-  }
+  var tweenShown = false;   // a table cell held a number between two budgets
+  function cellText(st, p) { if (!st) { return ""; } if (st.pending) { return "…"; } if (thin(st)) { thinDrawn = true; }
+    if (st.between) { tweenShown = true; }
+    return (st.between ? '<span class="v2tween" title="' + esc(tweenText(st.between)) + '">\u2248</span>' : "") + (thin(st) ? '<span title="' + esc(shareText(st)) + '">' + THIN_MARK + "</span>" : "") + fmt(p, st.v, st.edge) + (anyCI() ? ' <span class="v2ci-txt">[' + fmt(p, st.lo) + ", " + fmt(p, st.hi) + "]</span>" : ""); }
   function renderTable(shown) {
     var plots = plotMetrics().map(function (k) { return METRIC[k]; }); var keys = shown.map(function (m) { return m.key; });
     if (!plots.length || !shown.length) { return '<p class="v2hint">Select at least one method and one metric.</p>'; }
     var head = '<tr><th>' + (state.rows === "cats" ? "problem set" : "budget") + '</th><th>problems</th>' + shown.map(function (m) { return '<th colspan="' + plots.length + '"><span class="v2sw" style="background:' + colorOf(m) + '"></span>' + esc(m.label) + '</th>'; }).join("") + '</tr>' +
       '<tr><th></th><th></th>' + shown.map(function () { return plots.map(function (p) { return '<th>' + esc(mname(p)) + " " + mhelp(p) + '</th>'; }).join(""); }).join("") + '</tr>';
-    var body = "", rowsOut = []; thinDrawn = false; tweenShown = false; weighShown = false;
+    var body = "", rowsOut = []; thinDrawn = false; tweenShown = false;
     var emit = function (label, nl, tds) { body += '<tr><td>' + esc(label) + '</td><td>' + esc(nl) + '</td>' + tds.map(function (x) { return '<td>' + x.t + '</td>'; }).join("") + '</tr>'; rowsOut.push([label, nl].concat(tds.map(function (x) { return x.raw; }))); };
     if (state.rows === "rungs") {
       D.rungs.forEach(function (r) { var cells = shown.map(function (m) { return { m: m, use: poolCats(m.key, r, keys) }; }); if (!cells.some(function (c) { return c.use.length; })) { return; }
@@ -1263,22 +1245,14 @@
       state.cats.slice().sort(function (a, b) { return CAT[b].laws - CAT[a].laws; }).forEach(function (c) { if (!shown.some(function (m) { return cell(m.key, c, r); })) { return; }
         var tds = []; shown.forEach(function (m) { plots.forEach(function (p) { if (!cell(m.key, c, r)) { tds.push({ t: "", raw: "" }); return; } var st = stat(p, m.key, r, [c]); tds.push({ t: cellText(st, p), raw: st && !st.pending ? fmt(p, st.v, st.edge) : "" }); }); });
         emit(c, String(CAT[c].laws), tds); });
-      // the total over the selection, and the same with each benchmark equal and each problem equal
-      var at = {}; [Q_DESIGN].concat(Q_SENSITIVITY).forEach(function (q) { at[q] = shown.map(function (m) { var use = poolCats(m.key, r); return plots.map(function (p) { return use.length ? stat(p, m.key, r, use, q) : null; }); }); });
-      var dep = plots.map(function (_p, k) { var vals = {}; Object.keys(at).forEach(function (q) { vals[q] = at[q].map(function (row) { var st = row[k]; return st && !st.pending ? st.v : NaN; }); });
-        return weighOrder(vals, shown.map(function (m) { return m.label; })); });
-      var row = function (q) { var tds = []; shown.forEach(function (m, i) { plots.forEach(function (p, k) { var st = at[q][i][k]; tds.push({ t: cellText(st, p, q === Q_DESIGN ? dep[k][i] : ""), raw: st && !st.pending ? fmt(p, st.v, st.edge) : "" }); }); }); return tds; };
-      var tds2 = row(Q_DESIGN);
+      var tds2 = []; shown.forEach(function (m) { plots.forEach(function (p) { var use = poolCats(m.key, r); var st = use.length ? stat(p, m.key, r, use) : null; tds2.push({ t: cellText(st, p), raw: st && !st.pending ? fmt(p, st.v, st.edge) : "" }); }); });
       body += '<tr class="v2total"><td>all selected</td><td>' + laws(state.cats) + '</td>' + tds2.map(function (x) { return '<td>' + x.t + '</td>'; }).join("") + '</tr>';
       rowsOut.push(["all selected", String(laws(state.cats))].concat(tds2.map(function (x) { return x.raw; })));
-      Q_SENSITIVITY.forEach(function (q) { var tds3 = row(q);
-        body += '<tr class="v2sens"><td>' + esc(SENS_LABEL[q]) + '</td><td></td>' + tds3.map(function (x) { return '<td>' + x.t + '</td>'; }).join("") + '</tr>';
-        rowsOut.push(["all selected, " + SENS_LABEL[q], ""].concat(tds3.map(function (x) { return x.raw; }))); });
     }
     lastTable = { header: [state.rows === "cats" ? "problem set" : "budget", "problems"].concat(shown.reduce(function (a, m) { return a.concat(plots.map(function (p) { return m.label + " · " + mname(p); })); }, [])), rows: rowsOut };
     var ctl = '<div class="v2row v2tablectl"><span class="v2lab">rows</span><label><input type="radio" name="v2rows" value="rungs"' + (state.rows === "rungs" ? " checked" : "") + '> every budget</label><label><input type="radio" name="v2rows" value="cats"' + (state.rows === "cats" ? " checked" : "") + '> problem sets at one budget or time</label>' + (state.rows === "cats" ? posControl(shown) : "") +
       '<span class="v2spacer"></span><button type="button" class="v2btn" data-act="copy-tsv">copy as TSV</button><button type="button" class="v2btn" data-act="csv">download CSV</button></div>';
-    return ctl + '<div class="v2table-wrap"><table class="v2table"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>' + (state.rows === "cats" ? tweenNote(shown, curPos()) : "") + '<p class="v2hint">' + (anyCI() ? "Brackets: the " + term("interval", "95 % interval") + ". " : "") + (state.rows === "cats" ? "The last two rows: the same averages with " + term("weighting", "each benchmark equal and each problem equal") + ". " : "") + (weighShown ? WEIGH_MARK + " " + term("weighting", "depends on weighting") + ": the order against another method changes between the weightings. " : "") + term("regime", "How problems without a usable formula count") + ". " + (thinDrawn ? term("valid", "\u25cb marks a number based on fewer than " + state.valid + " % of the problems") + ". " : "") + term("complete", "A value appears once a method has results for all selected problem sets at that budget") + ".</p>";
+    return ctl + '<div class="v2table-wrap"><table class="v2table"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>' + (state.rows === "cats" ? tweenNote(shown, curPos()) : "") + '<p class="v2hint">' + (anyCI() ? "Brackets: the " + term("interval", "95 % interval") + ". " : "") + term("regime", "How problems without a usable formula count") + ". " + (thinDrawn ? term("valid", "\u25cb marks a number based on fewer than " + state.valid + " % of the problems") + ". " : "") + term("complete", "A value appears once a method has results for all selected problem sets at that budget") + ".</p>";
   }
 
   // ---- Catalog matrix --------------------------------------------------------------------------------------------
@@ -1590,7 +1564,7 @@
   }
   // a contrast pooled over the problem sets cs from their cells (cellOf(c): paired_cell's {n, m}), flipped when the
   // cells hold the other method first
-  function pairedPool(metric, cellOf, cs, flip, q) {
+  function pairedPool(metric, cellOf, cs, flip) {
     var pk = metric.key + (leftOut(metric.key) ? "@answered" : ""), sgn = flip ? -1 : 1, rate = metric.kind === "rate", dsets = {}, ssets = {}, has = [], wins = 0, losses = 0;
     cs.forEach(function (c) { var pc = cellOf(c), t = pc && pc.m[pk]; if (!t) { return; }
       has.push(c); dsets[c] = { n: t[0], s1: sgn * t[1], s2: t[2] };
@@ -1598,8 +1572,8 @@
       else { ssets[c] = { n: t[3], s1: sgn * t[4], s2: t[5] }; wins += flip ? t[7] : t[6]; losses += flip ? t[6] : t[7]; } });
     var dOf = function (key) { if (key in dsets) { return dsets[key]; } var pc = cellOf(key), t = pc && pc.m[pk]; return t ? { n: t[0], s1: sgn * t[1], s2: t[2] } : null; };
     var sOf = function (key) { if (key in ssets) { return ssets[key]; } var pc = cellOf(key), t = pc && pc.m[pk]; return t ? { n: t[3], s1: sgn * t[4], s2: t[5] } : null; };
-    var fd = reCombine(byBench(has, dOf), "normal", q); if (!fd) { return null; }   // a set's subsets: their own cells
-    var ft = rate ? fd : reCombine(byBench(has, sOf), "normal", q);
+    var fd = reCombine(byBench(has, dOf), "normal"); if (!fd) { return null; }   // a set's subsets: their own cells
+    var ft = rate ? fd : reCombine(byBench(has, sOf), "normal");
     return { v: fd.mu, lo: fd.lo, hi: fd.hi, n: ft ? ft.n : fd.n, S: fd.S, U: fd.U, p: ft ? ft.p : null, wins: wins, losses: losses };
   }
   function fmtDelta(metric, d) { if (!isFinite(d)) { return "–"; } var tf = tfOf(metric); if (metric.kind === "rate" || metric.fmt === "pct") { return (d >= 0 ? "+" : "") + (100 * d).toFixed(1) + " pp"; } if (tf === "log2") { return "× " + Math.pow(2, d).toFixed(2); } if (tf === "log10") { return "× " + Math.pow(10, d).toFixed(2); } return (d >= 0 ? "+" : "") + d.toFixed(metric.fmt === "num3" ? 3 : 2); }
@@ -1627,19 +1601,19 @@
       var ptf = tfOf(p), dticks = ptf === "log2" ? logTicks(ymin, ymax, 2) : ptf === "log10" ? logTicks(ymin, ymax, 10) : linearTicks(ymin, ymax);
       var dtick = function (g) { return p.kind === "rate" ? (g > 0 ? "+" : "") + roundNum(100 * g) + " pp" : ptf === "log2" ? "× " + roundNum(Math.pow(2, g)) : ptf === "log10" ? "× " + roundNum(Math.pow(10, g)) : (g > 0 ? "+" : "") + roundNum(g); };
       return chartSVG({ title: title, aria: title, series: series, ymin: ymin, ymax: ymax, ticks: dticks, tick: dtick, ylabel: "", timeAxis: time, timeSource: "ref", tmin: tr[0], tmax: tr[1], zero: 0 }); }); });
-    var pos = curPos(), rows = "", pend = false, anyRow = false, depRow = false;
+    var pos = curPos(), rows = "", pend = false, anyRow = false;
     others.forEach(function (m) { rows += '<tr><td><span class="v2sw" style="background:' + colorOf(m) + '"></span>' + esc(m.label) + '</td>' + plots.map(function (p) {
       var st = pairedAt(p, m, base, pos);
       if (st && st.wait) { pend = true; return '<td class="v2na">…</td><td class="v2na">…</td><td class="v2na">…</td>'; }
       if (!st) { return '<td class="v2na">–</td><td class="v2na">–</td><td class="v2na">–</td>'; }
-      anyRow = true; var sig = st.p !== null && st.p < 0.05; if (st.dep) { depRow = true; }
-      return '<td' + (sig ? ' class="v2sig"' : "") + '>' + fmtDelta(p, st.v) + ' <span class="v2ci-txt">[' + fmtDelta(p, st.lo) + ", " + fmtDelta(p, st.hi) + ']</span>' + (st.dep ? ' <span title="Depends on weighting: the sign of the difference, or whether p is below 0.05, changes between each benchmark equal, the weighting shown, and each problem equal">' + WEIGH_MARK + "</span>" : "") + '</td><td>' + fmtP(st.p) + '</td><td class="v2hint">' + st.wins.toLocaleString() + " / " + st.losses.toLocaleString() + " of " + st.n.toLocaleString() + '</td>'; }).join("") + '</tr>'; });
+      anyRow = true; var sig = st.p !== null && st.p < 0.05;
+      return '<td' + (sig ? ' class="v2sig"' : "") + '>' + fmtDelta(p, st.v) + ' <span class="v2ci-txt">[' + fmtDelta(p, st.lo) + ", " + fmtDelta(p, st.hi) + ']</span></td><td>' + fmtP(st.p) + '</td><td class="v2hint">' + st.wins.toLocaleString() + " / " + st.losses.toLocaleString() + " of " + st.n.toLocaleString() + '</td>'; }).join("") + '</tr>'; });
     var gone = others.concat([base]).filter(function (m) { return !pvPlaces(m, pos); });
     var table = '<h3 class="v2h">At ' + esc(posText(pos)) + "</h3>" +
       (pend ? '<p class="v2hint">Loading the values problem by problem…</p>' : anyRow ? "" : '<p class="v2hint">No method has a value at ' + esc(posText(pos)) + " on every selected problem set together with the baseline. Move the position above, or select fewer problem sets.</p>") +
       (gone.length ? '<p class="v2hint">' + gone.map(function (m) { return !(D.pv || {})[m.key] ? esc(m.label) + ": its values per problem are not published in this release." : outside(m, pos) ? outsideText(m, pos) : esc(m.label) + " has not finished all selected problem sets at the budgets around " + esc(posText(pos)) + "."; }).join(" ") + "</p>" : "") +
       '<div class="v2table-wrap"><table class="v2table"><thead><tr><th>method − ' + esc(base.label) + ", at " + esc(posText(pos)) + '</th>' + plots.map(function (p) { return '<th colspan="3">' + esc(mname(p)) + " " + mhelp(p) + '</th>'; }).join("") + '</tr><tr><th></th>' + plots.map(function () { return '<th>Δ [95 %]</th><th>p</th><th>better / worse</th>'; }).join("") + '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
-      '<p class="v2hint">\u0394: the method\u2019s value minus the baseline\u2019s, with its 95 % interval; pp are percentage points, and ratios are compared as factors (\u00d7 0.5 means half). p: the probability of a difference at least this large if both methods were equally good, from ' + term("pairdiff", "a test over the problem sets") + '; for metrics other than rates it tests how often the method does better, not \u0394. Bold: p below 0.05, so the direction of the difference is unlikely to be chance; the \u0394 column shows its size. Better / worse: on how many problems the method does better or worse than the baseline on that metric; for a ratio, these counts say which is closer to 1. Between two budgets, a method is read problem by problem from both. Choose the baseline above. <a href="paired.html">How paired comparisons work</a></p>' + (depRow ? '<p class="v2hint">' + WEIGH_MARK + " " + term("weighting", "Depends on weighting") + ": the sign of the difference, or whether p is below 0.05, changes between each benchmark equal, the weighting shown, and each problem equal.</p>" : "");
+      '<p class="v2hint">\u0394: the method\u2019s value minus the baseline\u2019s, with its 95 % interval; pp are percentage points, and ratios are compared as factors (\u00d7 0.5 means half). p: the probability of a difference at least this large if both methods were equally good, from ' + term("pairdiff", "a test over the problem sets") + '; for metrics other than rates it tests how often the method does better, not \u0394. Bold: p below 0.05, so the direction of the difference is unlikely to be chance; the \u0394 column shows its size. Better / worse: on how many problems the method does better or worse than the baseline on that metric; for a ratio, these counts say which is closer to 1. Between two budgets, a method is read problem by problem from both. Choose the baseline above. <a href="paired.html">How paired comparisons work</a></p>';
     return ctl + '<div class="v2viewbar">' + posControl(shown) + "</div>" + '<div class="v2charts">' + charts.join("") + "</div>" + table;
   }
 
@@ -1834,18 +1808,8 @@
     var pa = pvPlaces(a, pos), pb = pvPlaces(b, pos); if (!pa || !pb) { return null; }
     var key = p.key, files = pvNeed(a.key, pa, [key]).concat(pvNeed(b.key, pb, [key]));
     if (!filesReady(files)) { return { wait: true }; }
-    var read = pvReader(), xa = { m: a, places: pa }, xb = { m: b, places: pb }, memo = {};
-    var cellOf = function (c) { if (!(c in memo)) { var A = read(xa, c), B = read(xb, c); memo[c] = A && B ? PAIRSTATS.pairedCell(A, B, { keys: [key] }) : null; } return memo[c]; };
-    var st = pairedPool(p, cellOf, state.cats, false);
-    if (st) { st.dep = pairDepends(Q_SENSITIVITY.map(function (q) { return pairedPool(p, cellOf, state.cats, false, q); }).concat([st])); }
-    return st;
-  }
-  // a contrast depends on the weighting when the sign of its difference, or whether p is below 0.05, is not the same
-  // at q = 0, 1/2 and 1
-  function pairDepends(sts) {
-    var signs = {}, sig = {};
-    sts.forEach(function (x) { if (!x) { return; } signs[Math.sign(x.v)] = 1; sig[x.p !== null && x.p < 0.05] = 1; });
-    return Object.keys(signs).length > 1 || Object.keys(sig).length > 1;
+    var read = pvReader(), xa = { m: a, places: pa }, xb = { m: b, places: pb };
+    return pairedPool(p, function (c) { var A = read(xa, c), B = read(xb, c); return A && B ? PAIRSTATS.pairedCell(A, B, { keys: [key] }) : null; }, state.cats, false);
   }
 
   // ---- Ranks -----------------------------------------------------------------------------------------------------
@@ -1908,23 +1872,21 @@
     }
     out.roster = ro; if (ro.length < 2) { return out; }
     out.cats = shared(ro); if (!out.cats.length) { return out; }
-    return rankStats(out, pair, function (x) { x.blank = 0; x.capped = false; }, true);   // the chart along the slots shows no marks
+    return rankStats(out, pair, function (x) { x.blank = 0; x.capped = false; });
   }
   // The statistics of a ranking, whatever the outcomes per problem set come from: out.roster the methods (two or more),
   // out.cats the problem sets, pair(x, z, c) the problems x and z share on c with the sum and the sum of squares of x's
   // superiority over z (or null), more(x) whatever else a method's entry carries.
-  function rankStats(out, pair, more, noMarks) {
+  function rankStats(out, pair, more) {
     var ro = out.roster, k = ro.length;
     // On a problem, the chance that one method beats another is (1 + its superiority) / 2 (ties count half); averaged
     // over the problem sets like any value. A method's average place is 1 + the chances that each other method beats it.
-    // Every pair also at q = 0 and q = 1 (alt), for the marks of the pairs whose order or verdict depends on the weighting.
-    var beat = ro.map(function () { return ro.map(function () { return null; }); }), pairs = [], alt = [];
+    var beat = ro.map(function () { return ro.map(function () { return null; }); }), pairs = [];
     ro.forEach(function (x, i) { ro.forEach(function (z, j) { if (j <= i) { return; }
-      var groups = byBench(out.cats, function (c) { return pair(x, z, c); }), none = { mu: 0, lo: 0, hi: 0, p: 1, n: 0, S: 0 };
-      var f = reCombine(groups, "normal") || none;
+      var f = reCombine(byBench(out.cats, function (c) { return pair(x, z, c); }), "normal");
+      if (!f) { f = { mu: 0, lo: 0, hi: 0, p: 1, n: 0, S: 0 }; }
       beat[i][j] = { p: (1 + f.mu) / 2, lo: (1 + f.lo) / 2, hi: (1 + f.hi) / 2, pv: f.p, n: f.n, S: f.S, U: f.U };
       beat[j][i] = { p: (1 - f.mu) / 2, lo: (1 - f.hi) / 2, hi: (1 - f.lo) / 2, pv: f.p, n: f.n, S: f.S, U: f.U };
-      alt.push(noMarks ? [] : Q_SENSITIVITY.map(function (q) { return reCombine(groups, "normal", q) || none; }));
       pairs.push([i, j]); }); });
     out.n = beat[0][1].n; out.beat = beat; out.k = k;
     ro.forEach(function (x, i) { var lost = 0; ro.forEach(function (_z, j) { if (j !== i) { lost += beat[j][i].p; } });
@@ -1933,16 +1895,7 @@
     // limit; a method added with a key is tested in a family of its own, so it never changes a verdict between the others.
     var pub = pairs.filter(function (pr) { return !ro[pr[0]].m.overlay && !ro[pr[1]].m.overlay; }), own = pairs.filter(function (pr) { return ro[pr[0]].m.overlay || ro[pr[1]].m.overlay; });
     [pub, own].forEach(function (fam) { var adj = holm(fam.map(function (pr) { return beat[pr[0]][pr[1]].pv; }));
-      fam.forEach(function (pr, t) { [beat[pr[0]][pr[1]], beat[pr[1]][pr[0]]].forEach(function (e) { e.padj = adj[t]; e.sep = adj[t] < 0.05; }); });
-      // the same tests at q = 0 and q = 1, each Holm-corrected in its own family: a pair whose order (who wins more
-      // often) or verdict is not the same at q = 0, 1/2 and 1 depends on the weighting
-      if (noMarks) { return; }
-      var at = fam.map(function (pr) { return alt[pairs.indexOf(pr)]; });
-      var adjq = Q_SENSITIVITY.map(function (_q, qi) { return holm(at.map(function (fs) { return fs[qi].p; })); });
-      fam.forEach(function (pr, t) { var e = beat[pr[0]][pr[1]], signs = {}, seps = {}; signs[Math.sign(e.p - 0.5)] = 1; seps[e.sep] = 1;
-        at[t].forEach(function (f, qi) { signs[Math.sign(f.mu)] = 1; seps[adjq[qi][t] < 0.05] = 1; });
-        var dep = Object.keys(signs).length > 1 || Object.keys(seps).length > 1; e.dep = dep; beat[pr[1]][pr[0]].dep = dep; }); });
-    out.depends = pairs.filter(function (pr) { return beat[pr[0]][pr[1]].dep; }).length;
+      fam.forEach(function (pr, t) { [beat[pr[0]][pr[1]], beat[pr[1]][pr[0]]].forEach(function (e) { e.padj = adj[t]; e.sep = adj[t] < 0.05; }); }); });
     out.pairs = pairs.length; out.separated = pairs.filter(function (pr) { return beat[pr[0]][pr[1]].sep; }).length;
     out.order = ro.slice().sort(function (a, b) { return a.rank - b.rank; });
     // bands: runs of neighbours in the order that no test separates
@@ -1996,8 +1949,8 @@
       ord.map(function (x) { return '<tr><td><span class="v2sw" style="background:' + colorOf(x.m) + '"></span>' + esc(x.m.label) + "</td><td>" + placeText(x.m, x.places, time) + "</td><td><b>" + x.rank.toFixed(2) + "</b></td><td>" + (100 * x.share).toFixed(1) + " %</td><td>" + Math.round(x.blank).toLocaleString() + ' <span class="v2ci-txt">of ' + lg.n.toLocaleString() + "</span></td></tr>"; }).join("") + "</tbody></table></div>";
     var t2 = '<h3 class="v2h">Head to head</h3><div class="v2table-wrap"><table class="v2table v2matrix v2h2h"><thead><tr><th>row beats column on</th>' + ord.map(function (x) { return '<th><span class="v2sw" style="background:' + colorOf(x.m) + '"></span>' + esc(x.m.label) + "</th>"; }).join("") + "</tr></thead><tbody>" +
       ord.map(function (x, a) { return '<tr><td><span class="v2sw" style="background:' + colorOf(x.m) + '"></span>' + esc(x.m.label) + "</td>" + ord.map(function (z, b) { if (a === b) { return '<td class="v2na">·</td>'; } var e = lg.beat[idx[a]][idx[b]], w = e.p, rgb = accentRGB();
-        return '<td style="background:rgba(' + rgb.join(",") + "," + (0.04 + 0.5 * w).toFixed(2) + ')" title="' + esc(x.m.label + " does better than " + z.m.label + " on " + (100 * e.p).toFixed(1) + " % of the problems (95 % interval " + (100 * e.lo).toFixed(1) + " to " + (100 * e.hi).toFixed(1) + " %), ties counting half, averaged over " + benchText(e.S, e.U) + "; " + (e.sep ? "the pairwise test tells them apart" : "the pairwise test does not tell them apart") + " (p = " + fmtP(e.padj) + ")" + (e.dep ? "; depends on weighting: who does better more often, or the verdict, changes between each benchmark equal, the weighting shown, and each problem equal" : "")) + '">' + (w > 0.5 && e.sep ? "<b>" : "") + (100 * w).toFixed(1) + " %" + (w > 0.5 && e.sep ? "</b>" : "") + ' <span class="v2ci-txt">[' + (100 * e.lo).toFixed(0) + ", " + (100 * e.hi).toFixed(0) + "]</span>" + (e.dep ? " " + WEIGH_MARK : "") + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>" +
-      '<p class="v2hint">Each cell: the share of problems on which the row\u2019s method does better than the column\u2019s on ' + esc(p.label) + ", ties counting half, averaged over the problem sets, with its 95 % interval. Bold: the row\u2019s method does better, and the " + term("pairtest", "pairwise test") + " tells the two apart." + (lg.depends ? " " + WEIGH_MARK + " " + term("weighting", "Depends on weighting") + ": who does better more often, or the verdict of the test, changes between each benchmark equal, the weighting shown, and each problem equal." : "") + "</p>";
+        return '<td style="background:rgba(' + rgb.join(",") + "," + (0.04 + 0.5 * w).toFixed(2) + ')" title="' + esc(x.m.label + " does better than " + z.m.label + " on " + (100 * e.p).toFixed(1) + " % of the problems (95 % interval " + (100 * e.lo).toFixed(1) + " to " + (100 * e.hi).toFixed(1) + " %), ties counting half, averaged over " + benchText(e.S, e.U) + "; " + (e.sep ? "the pairwise test tells them apart" : "the pairwise test does not tell them apart") + " (p = " + fmtP(e.padj) + ")") + '">' + (w > 0.5 && e.sep ? "<b>" : "") + (100 * w).toFixed(1) + " %" + (w > 0.5 && e.sep ? "</b>" : "") + ' <span class="v2ci-txt">[' + (100 * e.lo).toFixed(0) + ", " + (100 * e.hi).toFixed(0) + "]</span></td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>" +
+      '<p class="v2hint">Each cell: the share of problems on which the row\u2019s method does better than the column\u2019s on ' + esc(p.label) + ", ties counting half, averaged over the problem sets, with its 95 % interval. Bold: the row\u2019s method does better, and the " + term("pairtest", "pairwise test") + " tells the two apart.</p>";
     return t1 + t2;
   }
   function rankLadder(shown, p, ki) {
@@ -2127,7 +2080,7 @@
     var size = benchSizes(cl.cs), byB = {}, bs = [];
     units.forEach(function (u) { if (u.cnt > 0) { if (!byB[u.b]) { byB[u.b] = []; bs.push(u.b); } byB[u.b].push(u); } });
     var nbs = bs.map(function (b) { var nb = 0; byB[b].forEach(function (u) { nb += u.cnt; }); return nb; });
-    var wb = designWeights(bs.map(function (b, k) { return size[b] > 0 ? size[b] : nbs[k]; }), Q_DESIGN);
+    var wb = designWeights(bs.map(function (b, k) { return size[b] > 0 ? size[b] : nbs[k]; }));
     bs.forEach(function (b, k) { byB[b].forEach(function (u) { u.W = wb[k] * u.cnt / nbs[k]; }); });
     var tot = units.reduce(function (a, u) { return a + u.W; }, 0), q = 0;
     units.forEach(function (u) { if (u.cnt > 0) { q += u.W * u.W / u.cnt; } });

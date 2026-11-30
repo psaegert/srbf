@@ -862,12 +862,12 @@ function againstReference(file) {
   const off = [];
   cases.forEach((c, i) => {
     const groups = c.groups.map((g, b) => { const h = g.map((st) => Object.assign({}, st)); if (c.sizes) { h.N = c.sizes[b]; } return h; });
-    const got = core.reCombine(groups, c.scale, c.q);
+    const got = core.reCombine(groups, c.scale);
     if (c.out === null) { if (got !== null) { off.push(i + ': expected nothing'); } return; }
     for (const k of ['S', 'U', 'n']) { if (got[k] !== c.out[k]) { off.push(i + ': ' + k + ' ' + got[k] + ' vs ' + c.out[k]); } }
     for (const k of ['mu', 'lo', 'hi', 'se', 'df', 'p']) {
       const want = num(c.out[k]), have = got[k];
-      if (want === null ? have !== null : !close(have, want)) { off.push(i + ' ' + c.scale + ' q=' + c.q + ': ' + k + ' ' + have + ' vs ' + want); }
+      if (want === null ? have !== null : !close(have, want)) { off.push(i + ' ' + c.scale + ': ' + k + ' ' + have + ' vs ' + want); }
     }
     got.w.forEach((x, j) => { if (!close(x, c.out.w[j])) { off.push(i + ': weight of benchmark ' + j); } });
     const sw = got.sw.flat(), want = c.out.sw.flat();
@@ -880,7 +880,7 @@ test('the explorer averages over problem sets exactly as the reference does', ()
   expect(r.cases.length).toBeGreaterThan(40);
   expect(r.off).toEqual([]);
   expect(r.core.holm([0.01, 0.04, 0.03]).map((x) => +x.toFixed(6))).toEqual([0.03, 0.06, 0.06]);
-  expect(r.core.designWeights([100, 25, 1], 0.5).map((x) => +x.toFixed(12))).toEqual([0.625, 0.3125, 0.0625]);
+  expect(r.core.designWeights([100, 25, 1]).map((x) => +x.toFixed(12))).toEqual([0.625, 0.3125, 0.0625]);
 });
 
 test('the explorer averages over benchmarks and their subsets exactly as the reference does', () => {
@@ -890,7 +890,7 @@ test('the explorer averages over benchmarks and their subsets exactly as the ref
 });
 
 // The average at the next release's size (113 benchmarks of 201 subsets, scripts/averaging_structure.json): a mean
-// and a rate, each with the two sensitivity weightings, well within a drawing's budget.
+// and a rate, well within a drawing's budget.
 test('an average over the release\'s benchmarks and subsets is quick enough to draw', () => {
   const core = averagingCore();
   const sizes = JSON.parse(readFileSync(new URL('../../scripts/averaging_structure.json', import.meta.url), 'utf8')).real;
@@ -900,31 +900,27 @@ test('an average over the release\'s benchmarks and subsets is quick enough to d
     const groups = sizes.map((g) => g.map((n) => { let k = 0; for (let i = 0; i < n; i++) { if (rnd() < m) { k++; } } return { n: n, s1: k, s2: k }; }));
     const means = groups.map((g) => g.map((st) => ({ n: st.n, s1: 1.3 * st.s1, s2: 2 * st.s1 + st.n })));
     const t0 = performance.now();
-    const done = core.reCombine(groups, 'rate'); [0, 1].forEach((q) => core.reCombine(groups, 'rate', q));
+    const done = core.reCombine(groups, 'rate');
     const t1 = performance.now();
-    core.reCombine(means, 'normal'); [0, 1].forEach((q) => core.reCombine(means, 'normal', q));
+    core.reCombine(means, 'normal');
     const t2 = performance.now();
     expect(done.lo).toBeLessThanOrEqual(done.mu); expect(done.hi).toBeGreaterThanOrEqual(done.mu);
     expect(t1 - t0).toBeLessThan(50); expect(t2 - t1).toBeLessThan(20);
   }
 });
 
-// The table shows each total with each benchmark equal and each problem equal beneath it, and marks a method whose
-// order against another changes between the three weightings (2026-09: on Numeric Recovery at budget 4096, PySR and
-// T8-120M swap, PySR and T8-20M do not).
-test('the table shows the sensitivity rows and marks what depends on the weighting', async ({ page }) => {
+// The main results use the square-root weights only: the weighting sensitivity is a separate analysis (srbf analyze
+// --weighting-sensitivity), so no view shows other weightings or marks what depends on them.
+test('the main results show no weighting sensitivity', async ({ page }) => {
   const errors = collectErrors(page);
-  await page.goto('/explorer.html?release=2026-09&v=table&rows=cats&p=numeric_recovery_val&pm=budget&r=4096&c=all&m=PySR,T8-20M,T8-120M');
-  const sens = page.locator(V2 + ' .v2table tbody tr.v2sens');
-  await expect(sens).toHaveCount(2, { timeout: 15000 });
-  await expect(sens.nth(0).locator('td').first()).toHaveText('each benchmark equal');
-  await expect(sens.nth(1).locator('td').first()).toHaveText('each problem equal');
-  const total = page.locator(V2 + ' .v2table tbody tr.v2total td');
-  await expect(total.nth(2).locator('.v2weigh')).toHaveCount(1);    // PySR
-  await expect(total.nth(3).locator('.v2weigh')).toHaveCount(0);    // T8-20M keeps its place
-  await expect(total.nth(4).locator('.v2weigh')).toHaveCount(1);    // T8-120M
-  await expect(total.nth(2).locator('span[title]').last()).toHaveAttribute('title', /T8-120M/);
-  await expect(page.locator(V2 + ' .v2hint').last()).toContainText('depends on weighting');
+  for (const view of ['table&rows=cats&pm=budget&r=4096', 'table&rows=rungs', 'ranks', 'paired']) {
+    await page.goto('/explorer.html?release=2026-09&v=' + view + '&p=numeric_recovery_val&c=all&m=PySR,T8-20M,T8-120M');
+    await expect(page.locator(V2 + ' .v2view')).toBeVisible({ timeout: 15000 });
+    await expect(page.locator(V2 + ' tr.v2sens, ' + V2 + ' .v2weigh')).toHaveCount(0);
+    expect(await page.locator(V2).innerText()).not.toMatch(/each benchmark equal|each problem equal|depends on weighting/i);
+  }
+  const src = readFileSync(new URL('../explorer_v2.js', import.meta.url), 'utf8');
+  expect(src).not.toMatch(/Q_SENSITIVITY|depends on weighting|each benchmark equal/);
   expect(errors).toEqual([]);
 });
 

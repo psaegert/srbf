@@ -207,18 +207,6 @@ def test_the_sites_scripts_use_the_package_averaging():
     assert (a.mu, a.lo, a.hi, a.se, a.df) == (b.mu, b.lo, b.hi, b.se, b.df)
 
 
-def test_the_report_shows_the_sensitivity_rows():
-    from srbf.analysis import sensitivity_lines
-    big, small = [i % 10 == 0 for i in range(500)], [i != 0 for i in range(10)]
-    runs = [RunResult(model=m, benchmark=b, snapshot=_fixed(x)) for m, (b1, b2) in (("m", (big, small)), ("n", (small[:5] * 100, big[:10])))
-            for b, x in (("big", b1), ("small", b2))]
-    lb = leaderboard(runs, metrics=["numeric_recovery_val"], operator_arity=ARITY)
-    lines = sensitivity_lines(runs, lb, [DEFAULT_METRICS[0]], operator_arity=ARITY)
-    text = "\n".join(lines)
-    assert "each benchmark equal" in text and "each problem equal" in text
-    assert sum(1 for line in lines if line.startswith("| m |") or line.startswith("| n |")) == 4
-
-
 # ---- benchmarks > subsets: the catalogs of one benchmark are its subsets ------------------------------------------
 _B, _B_POINTS, _C = [True] * 7 + [False], [False] * 4, [i % 3 == 0 for i in range(12)]
 

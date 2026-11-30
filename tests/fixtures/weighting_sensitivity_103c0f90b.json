@@ -1,0 +1,21 @@
+{
+ "what": "srbf.analysis.sensitivity_lines at 103c0f90b on tests/test_eval/test_weighting_sensitivity.py's sensitivity_runs(): the sensitivity rows and the pairs whose order depends on the weighting",
+ "commit": "103c0f90b",
+ "lines": [
+  "### Sensitivity to the weights",
+  "",
+  "The same averages with each benchmark equal and with each problem equal, for comparison.",
+  "",
+  "| Model | Weights | Numeric recovery (val) | Symbolic recovery | Skeleton F1 | MDL ratio | log10 FVU (val) | Median R\u00b2 (val) |",
+  "|---|---|---|---|---|---|---|---|",
+  "| even | each benchmark equal | 0.644 [0.342, 0.879] | 0.644 [0.342, 0.879] | 0.949 [0.796, 1.102] | -- | -10.114 [-26.767, 6.539] | 1.000 [1.000, 1.000] |",
+  "| even | each problem equal | 0.579 [0.439, 0.711] | 0.579 [0.439, 0.711] | 0.940 [0.921, 0.959] | -- | -9.122 [-11.195, -7.048] | 1.000 [1.000, 1.000] |",
+  "| narrow | each benchmark equal | 0.777 [0.704, 0.840] | 0.777 [0.704, 0.840] | 0.968 [0.958, 0.978] | -- | -12.185 [-13.269, -11.100] | 1.000 [1.000, 1.000] |",
+  "| narrow | each problem equal | 0.456 [0.345, 0.571] | 0.456 [0.345, 0.571] | 0.922 [0.906, 0.938] | -- | -7.201 [-8.935, -5.467] | 0.622 [0.326, 1.000] |",
+  "| wide | each benchmark equal | 0.275 [0.207, 0.352] | 0.275 [0.207, 0.352] | 0.896 [0.886, 0.907] | -- | -4.413 [-5.586, -3.240] | 0.412 [0.083, 1.000] |",
+  "| wide | each problem equal | 0.649 [0.545, 0.744] | 0.649 [0.545, 0.744] | 0.950 [0.936, 0.964] | -- | -10.224 [-11.738, -8.709] | 1.000 [1.000, 1.000] |",
+  "",
+  "Depends on weighting (the order differs between the weightings): even and narrow on Numeric recovery (val); even and wide on Numeric recovery (val); narrow and wide on Numeric recovery (val); even and narrow on Symbolic recovery; even and wide on Symbolic recovery; narrow and wide on Symbolic recovery; even and narrow on Skeleton F1; even and wide on Skeleton F1; narrow and wide on Skeleton F1; even and narrow on log10 FVU (val); even and wide on log10 FVU (val); narrow and wide on log10 FVU (val); even and narrow on Median R\u00b2 (val); even and wide on Median R\u00b2 (val); narrow and wide on Median R\u00b2 (val).",
+  ""
+ ]
+}

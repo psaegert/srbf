@@ -90,6 +90,7 @@ files of one or several configs.
 | `-o`, `--out-dir` | the output directory (required) |
 | `--engine` | the SimpliPy engine the expressions are judged with; by default `acj-5-4-llm` |
 | `--title` | the title of the report |
+| `--weighting-sensitivity` | append the separate weighting analysis: the averages with every benchmark equal and every problem equal, and the pairs whose order or significance changes ([How results are averaged](averaging.md#weighting-sensitivity-separate-analysis)) |
 
 Instead of `-c`, a manifest file can list the runs by hand:
 
