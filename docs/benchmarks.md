@@ -211,6 +211,36 @@ symbolic-data renders with. Every problem is an independent task: `--shard K/N` 
 with a journal of its own, one line per attempt, from which a restarted shard resumes, in the middle of a problem if
 it stopped there, and `--merge` writes the document from the shards' journals.
 
+The document gives every checked problem one of three outcomes: `accepted`; `formula_inherent` when some attempt had
+usable data (it passed (a)) but none could be recovered; `unusable` when no attempt had usable data (every attempt
+failed (a)). An unusable problem is dropped from the release and listed with its reason in the drop list;
+`scripts/acceptance_drops.py` writes those rows from the document, for example "no usable data in any of 100
+attempts: not_finite (100)".
+
+**Checking the draws again under a new engine.** The judge, the oracle and the compiled formulas all depend on the
+SimpliPy engine, so a new engine (new rule files) can change which attempt a problem keeps. The acceptance journal
+keeps, for every attempt, what is needed to check that without running the oracle again: the canonical forms the
+engine gave the true formula, every refitted formula the judge read with its verdict on it (up to 16 it did not
+recognize, and the one it did), and the identity of the judge (the engine's name, a fingerprint of its rule sets and
+srbf's judge fingerprint). Keeping it changes no verdict and no choice. `scripts/recheck_acceptance.py` reads the
+journals with the new engine:
+
+1. Each attempt is drawn again and the true formula's canonical forms are compared. Where they differ, the oracle
+   would fit a different formula, so the problem is listed for the oracle again (`rerun`, reason `truth`).
+2. Otherwise the stored refits are judged again with the new engine and each attempt's verdict is recomputed.
+3. The choice is made again from those verdicts: it stands (`unchanged`), it changes (`changes`, with the new
+   choice), or the journal cannot settle it (`rerun`, reason `undetermined`, with the attempt to start from), for
+   example when the new engine does not recognize the refit that was accepted and the restarts after it never ran.
+
+The report lists every problem with its old and new choice and the reason, plus counts; the script exits with status 1
+when any choice moves. With the engine the run used, it reports no change. Only the problems it lists need their
+acceptance run again and their draws rendered again; the journals, the attempts document and the rendered draws are
+not touched.
+
+```
+python scripts/recheck_acceptance.py --plan plan.json --journal journals/*.jsonl --engine NEW_ENGINE --out recheck.json
+```
+
 A run is refused, before the model loads, when:
 
 - `root` has no `manifest.json`, or `manifest_sha256` is given and differs;
