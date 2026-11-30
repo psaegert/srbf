@@ -2,8 +2,10 @@
 
 The journal keeps, per attempt, the ground truth's canonical forms and the refits the judge read, so that a later
 engine is checked without the oracle: a problem whose truth canonicalizes differently needs the oracle again, every
-other one is judged again from its kept refits. Every run here is real: the oracle, the judge and the engines (acj-4,
-and ``base``: the same operators without rules), on a toy catalog with every outcome.
+other one is judged again from its kept refits. Every run here is real (the oracle, the judge, the engine) on a toy
+catalog with every outcome. The new engine whose canonical form of one ground truth differs is the run's engine with
+its ``simplify`` respelling exactly one formula of the catalog (:func:`_respelling_engine`), so that the case holds by
+construction on any SimpliPy.
 
 Run: PYTHONPATH=src:<symbolic-data with symbolic_data.draws>/src pytest tests/test_eval/test_acceptance_recheck.py
 """
@@ -25,13 +27,12 @@ pytest.importorskip("flash_ansr", reason="the oracle fits with flash-ansr's refi
 from srbf.draw_acceptance import (ACCEPTED, KEPT_RECOVERIES, RULE, TRUTH_FORMS, OracleCheck, accept_draws,  # noqa: E402
                                   engine_fingerprint, merge_journals, oracle_check, recheck_acceptance)
 
-#: ``base`` has no rules by design, and says so when it loads
-pytestmark = pytest.mark.filterwarnings("ignore:the engine built from .* has NO simplification rules:UserWarning")
 ROOT = Path(__file__).resolve().parents[2]
 UNIT = {"sample_range": [1.0, 2.0], "sample_type": ["uni", "pos"]}
 WIDE = {"sample_range": [-3.0, 3.0], "sample_type": ["uni", "pos"]}
-#: Every outcome, and two problems the engine ``base`` (acj-4's operators, no rules) treats differently: it compiles
-#: ``g``'s ground truth to another canonical form than acj-4 does, and ``c``'s to the same one.
+#: Every outcome, and the two problems the respelling engine (:func:`_respelling_engine`) tells apart: g, the one formula
+#: with ``exp`` and without ``sin``, whose canonical form it writes otherwise, and c, which it compiles as the run's
+#: engine does.
 EXPRESSIONS = {
     "c": {"prepared": "1.5 * v1", "vars": {"v1": UNIT}},
     "p": {"prepared": "1.5 * v1", "vars": {"v1": UNIT}, "per_run": {"params": {"c1": UNIT}, "prepared": "c1 * v1"}},
@@ -95,10 +96,34 @@ def acj4():
     return SimpliPyEngine.load("acj-4", install=True)
 
 
-@pytest.fixture(scope="module")
-def base():
+#: The name the re-checks give the respelling engine: it names the judge in the report, so the judge's identity differs.
+RESPELLED = "g-respelled"
+
+
+def _respelling_engine():
+    """The run's engine, loaded afresh, that writes the canonical form of every expression with ``exp`` and without
+    ``sin`` as ``1 * <form>``; every other expression it canonicalizes as the run's engine does. In the toy catalog that
+    is g's ground truth and its refits (h, the other formula with ``exp``, has ``sin``): the same function, the same
+    rule sets, another canonical form of exactly one formula, which is what a new rule set may do to one formula. A
+    real engine whose ``simplify`` (the method symbolic-data compiles with and the judge reads with) is wrapped."""
     from simplipy import SimpliPyEngine
-    return SimpliPyEngine.load("base", install=True)
+
+    engine = SimpliPyEngine.load(_settings().simplipy_engine, install=True)
+    simplify = engine.simplify
+
+    def respelled(expression, *args, **kwargs):
+        form = simplify(expression, *args, **kwargs)
+        if isinstance(form, (list, tuple)) and "exp" in form and "sin" not in form:
+            return type(form)(["*", "1", *form])
+        return form
+
+    engine.simplify = respelled
+    return engine
+
+
+@pytest.fixture(scope="module")
+def respelled():
+    return _respelling_engine()
 
 
 @pytest.fixture(scope="module")
@@ -196,21 +221,23 @@ def test_the_same_judge_reproduces_the_refits_it_did_not_recognize(tmp_path, acj
 
 
 # ------------------------------------------------------------------------------------------------ another engine
-def test_an_engine_that_canonicalizes_a_truth_differently_selects_exactly_that_problem(run, acj4, base):
-    """Overseer check 3: ``base`` compiles g's ground truth to another canonical form than acj-4 does (case 1: g is
-    selected for an oracle re-run, from attempt 1) and c's to the same one (case 2: c is not selected; its kept refit
-    is judged again, and its choice stands)."""
+def test_an_engine_that_canonicalizes_a_truth_differently_selects_exactly_that_problem(run, acj4, respelled):
+    """Overseer check 3, by construction on any SimpliPy: the respelling engine compiles g's ground truth to another
+    canonical form than the run's engine does (case 1: g is selected for an oracle re-run, from attempt 1; the formula
+    as written is the same, its compiled skeleton and the judge's canonical form of it are not) and c's to the same one
+    (case 2: c is not selected; its kept refit is judged again, and its choice stands)."""
     from symbolic_data._evaluation import compile_expression
 
     def skeleton(engine, eq_id):
         return compile_expression(engine, eq_id, EXPRESSIONS[eq_id]["prepared"], EXPRESSIONS[eq_id]["vars"])["prefix"]
 
-    assert skeleton(acj4, "g") == ("*", "exp", "v1", "exp", "neg", "v2") and skeleton(base, "g") == ("/", "exp", "v1", "exp", "v2")
-    assert skeleton(acj4, "c") == skeleton(base, "c") == ("*", "<constant>", "v1")
-    problems = _by_id(_recheck(run, base, "base"))
+    assert skeleton(respelled, "g") != skeleton(acj4, "g") and skeleton(respelled, "c") == skeleton(acj4, "c")
+    problems = _by_id(_recheck(run, respelled, RESPELLED))
     assert {i for i, p in problems.items() if p["status"] != "unchanged"} == {"g"}
-    assert problems["g"] == {**problems["g"], "status": "rerun", "reason": "truth", "new": None, "resume_at": 1,
-                             "detail": {"truth": {"1": ["skeleton", "judged"]}}, "rejudged_restarts": 0}
+    g = problems["g"]
+    assert (g["status"], g["reason"], g["new"], g["resume_at"], g["rejudged_restarts"]) == ("rerun", "truth", None, 1, 0)
+    assert list(g["detail"]["truth"]) == ["1"] and {"skeleton", "judged"} <= set(g["detail"]["truth"]["1"])
+    assert "expression" not in g["detail"]["truth"]["1"]
     assert problems["c"]["status"] == "unchanged" and problems["c"]["rejudged_restarts"] == 1
     assert problems["c"]["new"] == problems["c"]["old"] == {"attempt": 1, "formula_inherent": False, "failures": [],
                                                             "outcome": "accepted"}
@@ -243,15 +270,15 @@ def test_a_judge_that_no_longer_recognizes_the_accepted_refit_needs_the_oracle_a
     assert c["detail"]["verdicts"]["1"] == {"old": ACCEPTED, "new": "undetermined", "flipped_restarts": [0]}
 
 
-def test_kept_refits_that_are_not_all_of_them_settle_an_attempt_only_under_the_same_judge(tmp_path, acj4, base, monkeypatch):
+def test_kept_refits_that_are_not_all_of_them_settle_an_attempt_only_under_the_same_judge(tmp_path, acj4, respelled, monkeypatch):
     """With one unrecognized refit kept per attempt, an attempt that failed on (c) stands under the same judge (the
     others would get their verdicts back too) and is undetermined under another one (they might not)."""
     _rejecting(monkeypatch, "c")
     run = _accept(tmp_path / "kept1", ids={"toy": ["c"]}, kept=1)
     lines = _lines(run["journal"])
     assert all(e["evidence"]["n_judged"] == N_RESTARTS and len(e["evidence"]["recoveries"]) == 1 for e in lines)
-    assert _by_id(_recheck(run, acj4, "acj-4"))["c"]["status"] == "unchanged"
-    c = _by_id(_recheck(run, base, "base"))["c"]                     # c's truth is the same under base
+    assert _by_id(_recheck(run, acj4, _settings().simplipy_engine))["c"]["status"] == "unchanged"
+    c = _by_id(_recheck(run, respelled, RESPELLED))["c"]             # c's truth is the same; the judge's identity is not
     assert (c["status"], c["reason"], c["resume_at"]) == ("rerun", "undetermined", 1)
 
 
@@ -277,18 +304,24 @@ def test_a_journal_written_before_the_evidence_still_resumes_and_merges_and_is_r
     assert _by_id(report)["c"]["detail"] == {"attempts": [1]}
 
 
-def test_the_recheck_script_writes_the_report_and_fails_when_a_choice_moves(run, tmp_path, monkeypatch, capsys):
+def test_the_recheck_script_writes_the_report_and_fails_when_a_choice_moves(run, respelled, tmp_path, monkeypatch, capsys):
+    from simplipy import SimpliPyEngine
+
     spec = importlib.util.spec_from_file_location("recheck_acceptance", ROOT / "scripts/recheck_acceptance.py")
     script = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(script)
     monkeypatch.chdir(tmp_path)                                     # an engine name resolves as a path first
+    load = SimpliPyEngine.load                                      # the script loads its engine by name: here the
+    monkeypatch.setattr(SimpliPyEngine, "load", staticmethod(       # respelling engine answers to RESPELLED
+        lambda engine=None, *args, **kwargs: respelled if engine == RESPELLED else load(engine, *args, **kwargs)))
+    same = _settings().simplipy_engine
     statuses = {}
-    for engine, jobs in (("acj-4", "1"), ("base", "2")):                  # with workers too: each loads the engine
+    for engine, jobs in ((same, "2"), (RESPELLED, "1")):               # with workers too: each loads the engine by name
         out = tmp_path / f"{engine}.json"
         monkeypatch.setattr(sys, "argv", ["recheck_acceptance.py", str(run["catalog"]), "--journal", str(run["journal"]),
                                           "--attempts", str(run["attempts"]), "--engine", engine, "--out", str(out),
                                           "--jobs", jobs])
         statuses[engine] = (script.main(), {p["eq_id"]: p["status"] for p in json.loads(out.read_text())["problems"]})
-    assert statuses["acj-4"] == (0, dict.fromkeys("cpghuk", "unchanged"))
-    assert statuses["base"] == (1, {**dict.fromkeys("cphuk", "unchanged"), "g": "rerun"})
+    assert statuses[same] == (0, dict.fromkeys("cpghuk", "unchanged"))
+    assert statuses[RESPELLED] == (1, {**dict.fromkeys("cphuk", "unchanged"), "g": "rerun"})
     assert "rerun   toy/g (repeat 1): truth; attempt 1 accepted -> run again from attempt 1" in capsys.readouterr().out

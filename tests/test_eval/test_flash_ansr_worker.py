@@ -231,18 +231,51 @@ def test_the_seed_reaches_the_fit(worker_env):
     assert worker_env["model"].calls[-1]["seed"] == 11
 
 
-def test_the_precision_follows_flash_ansr_0_20s_rule_on_the_cpu(worker_env):
+def _flash_ansr_generation(monkeypatch, model, precision_key: bool) -> None:
+    """Make the worker meet a flash-ansr with (0.20) or without (before 0.20) ``ComputeConfig.precision``, whichever is
+    installed. The worker tells them apart by that field alone, so it reads a ComputeConfig with the installed one's
+    fields, ``precision`` among them or not. A flash-ansr with the key resolves it itself and reports the arithmetic in
+    force as ``model.precision``; the stand-in model does so by flash-ansr 0.20's rule (the installed ComputeConfig's,
+    where it has the key, else the worker's copy of the rule)."""
+    import dataclasses
+
+    import flash_ansr.estimator_config as estimator_config
+
+    installed = estimator_config.ComputeConfig
+    has_key = "precision" in {f.name for f in dataclasses.fields(installed)}
+    names = [f.name for f in dataclasses.fields(installed) if f.name != "precision"] + (["precision"] if precision_key else [])
+    monkeypatch.setattr(estimator_config, "ComputeConfig",
+                        dataclasses.make_dataclass("ComputeConfig", [(name, object, dataclasses.field(default=None)) for name in names]))
+    if precision_key:
+        def resolved(self):
+            asked = (self.kwargs.get("compute") or {}).get("precision", "auto")     # 0.20's default is auto
+            if has_key:
+                return installed(device=self.device, precision=asked).resolved_precision
+            return w.resolve_precision(asked, self.device)
+
+        monkeypatch.setattr(model, "precision", property(resolved), raising=False)
+
+
+@pytest.mark.parametrize("precision_key", [False, True], ids=["flash-ansr-before-0.20", "flash-ansr-0.20"])
+def test_the_precision_follows_flash_ansr_0_20s_rule_on_the_cpu(worker_env, monkeypatch, precision_key):
+    """Both flash-ansr generations, whichever is installed. Without the key the worker resolves the setting itself
+    (and reports None when none is given: the installed flash-ansr's own default holds); with it, the key reaches
+    flash-ansr, and the worker reports what the model says is in force. On the CPU that is fp32, and nothing autocasts."""
     assert w.resolve_precision(None, "cpu") is None
     assert w.resolve_precision("auto", "cpu") == "fp32" and w.resolve_precision("fp32", "cpu") == "fp32"
     with pytest.raises(ValueError, match="native bf16"):
         w.resolve_precision("bf16", "cpu")
     with pytest.raises(ValueError, match="must be one of"):
         w.resolve_precision("fp16", "cpu")
-    options = {**worker_env["options"], "compute": {"device": "cpu", "workers": 0, "precision": "auto"}}
-    state = w.load(options)
-    assert state["precision"] == "fp32" and state["autocast"] is False
-    assert "precision" not in worker_env["model"].last.kwargs["compute"]      # this flash-ansr has no such key
-    assert w.info(state)["inference_precision"] == "fp32"
+    _flash_ansr_generation(monkeypatch, worker_env["model"], precision_key)
+    for asked in (None, "auto", "fp32"):
+        compute = {"device": "cpu", "workers": 0, **({} if asked is None else {"precision": asked})}
+        state = w.load({**worker_env["options"], "compute": compute})
+        expected = "fp32" if precision_key or asked is not None else None
+        assert state["precision"] == expected and state["autocast"] is False
+        assert w.info(state)["inference_precision"] == expected
+        # the key reaches flash-ansr only where it knows it
+        assert worker_env["model"].last.kwargs["compute"].get("precision") == (asked if precision_key else None)
 
 
 # -- the real environment -------------------------------------------------------------------------------------------
