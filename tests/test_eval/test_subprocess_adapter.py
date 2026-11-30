@@ -161,8 +161,10 @@ class TestAdapterEndToEnd:
             adapter.close()
 
     def test_a_square_root_written_as_sqrt_is_read(self, engine, tmp_path) -> None:
-        """SymPy, and with it most methods, print the square root as sqrt(...). The engine's vocabulary spells it
-        rootn(u, 2); an answer must not fail because of the spelling."""
+        """SymPy, and with it most methods, print the square root as sqrt(...); an answer must not fail because of the
+        spelling. An engine whose config defines ``sqrt`` (SimpliPy 0.15's ``defined_functions:``) reads it at its own
+        head, and the prediction keeps it as written, priced as written; an engine without the definition (SimpliPy
+        0.14) has no such head, and the root is written with the operator it has, rootn(u, 2)."""
         worker = _write_worker(tmp_path, '''
             def fit(x, y, *, x_val, variables, meta, options, state):
                 return {"expression": "sqrt(%s**2) + sqrt(4)*%s" % (variables[0], variables[1])}
@@ -173,7 +175,11 @@ class TestAdapterEndToEnd:
             sample = _sample()
             record = adapter.evaluate_sample(sample).to_mapping()
             assert record["prediction_success"] is True, record.get("error")
-            assert "sqrt" not in record["predicted_expression_prefix"] and record["predicted_expression_prefix"].count("rootn") == 2
+            prefix = record["predicted_expression_prefix"]
+            if "sqrt" in (getattr(engine, "defined_functions", None) or {}):
+                assert prefix.count("sqrt") == 2 and "rootn" not in prefix, prefix
+            else:
+                assert "sqrt" not in prefix and prefix.count("rootn") == 2, prefix
             np.testing.assert_allclose(record["y_pred"], np.abs(sample.x_support[:, :1]) + 2 * sample.x_support[:, 1:2], atol=1e-9)
         finally:
             adapter.close()
