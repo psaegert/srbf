@@ -15,7 +15,7 @@ _SPEC = importlib.util.spec_from_file_location(
 rekey = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(rekey)
 
-ENGINE = "acj2-4-llm"
+ENGINE = "acj-4-llm_0.15"
 
 
 def _write(root, catalog, name, predictions):

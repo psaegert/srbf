@@ -32,7 +32,7 @@ PRIOR_ARMS = {
 # restarts, not draws. It needs no checkpoint, tokenizer or vocabulary, only the engine (the judge's, which the T8
 # checkpoints were trained with).
 ORACLE = 'oracle'
-ORACLE_ENGINE = 'acj2-5-4-llm'
+ORACLE_ENGINE = 'acj-4-llm_0.15'
 # A checkpoint run by the flash-ansr and SimpliPy it was trained with, in an environment of its own (the adapter type
 # flash_ansr_worker, docs/models.md): the same harness, its answers judged by srbf's engine. The precision is flash-ansr's
 # default from 0.20 on, `auto`: bf16 where the GPU has it natively.
@@ -40,7 +40,7 @@ WORKER_ARMS = {
     'flash-ansr-v25.0-T8-3M-worker': 'psaegert/flash-ansr-v25.0-T8-3M',
 }
 WORKER_PYTHON = '{{ROOT}}/envs/flash-ansr-0.19/bin/python'
-WORKER_ENGINE = 'acj2-5-4-llm'
+WORKER_ENGINE = 'acj-4-llm_0.15'
 RESTART_LADDER = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024]
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 

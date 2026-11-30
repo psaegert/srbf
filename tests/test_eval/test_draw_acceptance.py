@@ -21,7 +21,7 @@ ORACLE_CONFIG = ROOT / "configs/evaluation/scaling/oracle_srbf.yaml"
 @pytest.fixture(scope="module")
 def engine():
     from simplipy import SimpliPyEngine
-    return SimpliPyEngine.load("acj2-4-llm", install=True)
+    return SimpliPyEngine.load("acj-4-llm_0.15", install=True)
 
 
 def _problem(y_val_constant: bool = False, finite: bool = True, expression=("*", "2", "x1"), skeleton=("*", "<constant>", "x1"),
@@ -144,7 +144,7 @@ def test_the_first_accepted_attempt_is_kept_and_none_is_flagged(tmp_path):
         "b": {"prepared": "sin(v1)", "vars": {"v1": dict(unit)}},
         "c": {"prepared": "1.5 * v1", "vars": {"v1": dict(unit)}, "per_run": {"params": {"c1": dict(unit)}, "prepared": "c1 * v1"}},
         "k": {"prepared": "2.5", "vars": {"v1": dict(unit)}}}}))
-    settings = draws.DrawsSettings(n_support=16, n_validation=8, max_trials=4, simplipy_engine="acj2-4-llm")
+    settings = draws.DrawsSettings(n_support=16, n_validation=8, max_trials=4, simplipy_engine="acj-4-llm_0.15")
     out = tmp_path / "attempts.json"
     summary = accept_draws([str(catalog)], out, check_factory=_script(catalog, settings), rule=RULE.format(n_restarts=8, time_cap=1000),
                            settings=settings, log=lambda _: None)
@@ -171,7 +171,7 @@ def test_the_first_accepted_attempt_is_kept_and_none_is_flagged(tmp_path):
 def test_the_oracle_block_comes_from_the_oracle_config():
     block = oracle_adapter_config(ORACLE_CONFIG, n_restarts=1024, seed=7)
     assert block["type"] == "oracle" and block["seed"] == 7 and block["n_restarts"] == 1024
-    assert block["simplipy_engine"] == "acj2-5-4-llm" and "model_path" not in block
+    assert block["simplipy_engine"] == "acj-4-llm_0.15" and "model_path" not in block
     with pytest.raises(ValueError, match="not an oracle config"):
         oracle_adapter_config(ROOT / "configs/evaluation/scaling/flash-ansr-v25.0-T8-3M_srbf.yaml", n_restarts=8, seed=0)
 
@@ -213,7 +213,7 @@ def test_a_run_resumes_from_its_journal_in_the_middle_of_a_problem(tmp_path):
         "a": {"prepared": "v1 * v2 + 2.5", "vars": {"v1": dict(unit), "v2": dict(unit)}},
         "b": {"prepared": "sin(v1)", "vars": {"v1": dict(unit)}},
         "c": {"prepared": "1.5 * v1", "vars": {"v1": dict(unit)}}}}))
-    settings = draws.DrawsSettings(n_support=16, n_validation=8, max_trials=4, simplipy_engine="acj2-4-llm")
+    settings = draws.DrawsSettings(n_support=16, n_validation=8, max_trials=4, simplipy_engine="acj-4-llm_0.15")
     journal, out = tmp_path / "journal.jsonl", tmp_path / "attempts.json"
     kwargs = dict(rule="r", settings=settings, journal=journal, log=lambda _: None)
     accept_draws([str(catalog)], out, check_factory=_script(catalog, settings), **kwargs)
@@ -247,7 +247,7 @@ def _toy(tmp_path):
 def test_shards_are_independent_runs_whose_journals_merge_into_the_whole_document(tmp_path):
     draws = pytest.importorskip("symbolic_data.draws")
     catalog = _toy(tmp_path)
-    settings = draws.DrawsSettings(n_support=16, n_validation=8, max_trials=4, simplipy_engine="acj2-4-llm")
+    settings = draws.DrawsSettings(n_support=16, n_validation=8, max_trials=4, simplipy_engine="acj-4-llm_0.15")
     kwargs = dict(rule="r", settings=settings, log=lambda _: None)
     accept_draws([str(catalog)], tmp_path / "whole.json", check_factory=_script(catalog, settings), **kwargs)
     for k in range(3):
@@ -273,7 +273,7 @@ def test_worker_processes_judge_attempt_by_attempt_and_leave_nothing_behind(tmp_
     document and the journal hold what a serial run writes, and the workers are gone afterwards."""
     draws = pytest.importorskip("symbolic_data.draws")
     catalog = _toy(tmp_path)
-    settings = draws.DrawsSettings(n_support=16, n_validation=8, max_trials=4, simplipy_engine="acj2-4-llm")
+    settings = draws.DrawsSettings(n_support=16, n_validation=8, max_trials=4, simplipy_engine="acj-4-llm_0.15")
     kwargs = dict(rule="r", settings=settings, log=lambda _: None)
     accept_draws([str(catalog)], tmp_path / "serial.json", check_factory=_script(catalog, settings), **kwargs)
     before = _children()
@@ -289,7 +289,7 @@ def test_worker_processes_judge_attempt_by_attempt_and_leave_nothing_behind(tmp_
 def test_a_journal_cut_mid_line_is_repaired_before_it_grows(tmp_path):
     draws = pytest.importorskip("symbolic_data.draws")
     catalog = _toy(tmp_path)
-    settings = draws.DrawsSettings(n_support=16, n_validation=8, max_trials=4, simplipy_engine="acj2-4-llm")
+    settings = draws.DrawsSettings(n_support=16, n_validation=8, max_trials=4, simplipy_engine="acj-4-llm_0.15")
     journal = tmp_path / "journal.jsonl"
     kwargs = dict(rule="r", settings=settings, journal=journal, log=lambda _: None)
     accept_draws([str(catalog)], tmp_path / "first.json", check_factory=_script(catalog, settings), **kwargs)
@@ -369,7 +369,7 @@ def test_an_attempt_that_reaches_the_cap_fails_with_time_and_the_next_one_runs(t
 
     draws = pytest.importorskip("symbolic_data.draws")
     catalog = _toy(tmp_path)
-    settings = draws.DrawsSettings(n_support=16, n_validation=8, max_trials=4, simplipy_engine="acj2-4-llm")
+    settings = draws.DrawsSettings(n_support=16, n_validation=8, max_trials=4, simplipy_engine="acj-4-llm_0.15")
     before, handler = _children(), signal.getsignal(signal.SIGPROF)
     journal = tmp_path / "journal.jsonl"
     capped: list[float] = []
@@ -436,12 +436,12 @@ def test_the_oracle_check_runs_from_the_oracle_config_and_counts_its_restarts(tm
     config = tmp_path / "oracle.yaml"
     config.write_text(yaml.safe_dump({"experiments": {"toy": {
         "data_source": {"catalog": "toy", "sampling": {"n_support": 16, "n_validation": 8, "problems_per_expression": 1}},
-        "model_adapter": {"type": "oracle", "config_provenance": "author_blessed", "simplipy_engine": "acj2-4-llm",
+        "model_adapter": {"type": "oracle", "config_provenance": "author_blessed", "simplipy_engine": "acj-4-llm_0.15",
                           "ranking": {"mode": "mdl"}, "n_restarts": 8},
         "runner": {"output": str(tmp_path / "out.pkl")}}}}))
     catalog = _toy(tmp_path)
-    settings = draws.DrawsSettings(n_support=32, n_validation=16, max_trials=2, simplipy_engine="acj2-4-llm")
-    factory = functools.partial(oracle_check, str(config), 16, 0, "acj2-4-llm")
+    settings = draws.DrawsSettings(n_support=32, n_validation=16, max_trials=2, simplipy_engine="acj-4-llm_0.15")
+    factory = functools.partial(oracle_check, str(config), 16, 0, "acj-4-llm_0.15")
     summary = accept_draws([str(catalog)], tmp_path / "attempts.json", check_factory=factory, rule=RULE.format(n_restarts=16, time_cap=1000),
                            settings=settings, log=lambda _: None)
     chosen = json.loads((tmp_path / "attempts.json").read_text())["catalogs"]["toy"]["attempts"]["1"]
@@ -501,7 +501,7 @@ def test_a_check_without_evidence_writes_the_journal_lines_it_always_wrote(tmp_p
     journaled before, and a journal whose lines hold no evidence resumes and merges as before."""
     draws = pytest.importorskip("symbolic_data.draws")
     catalog = _toy(tmp_path)
-    settings = draws.DrawsSettings(n_support=16, n_validation=8, max_trials=4, simplipy_engine="acj2-4-llm")
+    settings = draws.DrawsSettings(n_support=16, n_validation=8, max_trials=4, simplipy_engine="acj-4-llm_0.15")
     journal = tmp_path / "journal.jsonl"
     kwargs = dict(rule="r", settings=settings, log=lambda _: None)
     accept_draws([str(catalog)], tmp_path / "first.json", check_factory=_script(catalog, settings), journal=journal, **kwargs)

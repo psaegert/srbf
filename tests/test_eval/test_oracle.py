@@ -14,7 +14,7 @@ from srbf.model_adapters import FlashANSRAdapter, OracleAdapter  # noqa: E402
 from srbf.oracle import first_recovery, oracle_candidate, refine_config, refit_formula  # noqa: E402
 from srbf.warmup import warmup_sample  # noqa: E402
 
-ENGINE = "acj2-5-4-llm"
+ENGINE = "acj-4-llm_0.15"
 #: 2.5 * x1^2 + sin(x2): one fittable constant, one structural exponent
 LAW = ["+", "*", "2.5", "pow", "x1", "2", "sin", "x2"]
 #: 0.7 * x18 + 1.3 / (x19 * x20) over 20 columns: variables beyond any Flash-ANSR checkpoint's vocabulary

@@ -28,7 +28,7 @@ from srbf.worker import runner
 
 @pytest.fixture(scope="module")
 def engine() -> SimpliPyEngine:
-    return SimpliPyEngine.load("acj2-4-llm", install=True)
+    return SimpliPyEngine.load("acj-4-llm_0.15", install=True)
 
 
 EXACT = "2.0*v1 - 0.5*v2 + 1.0"     # toy_sample's law in the catalog's column names
@@ -449,7 +449,7 @@ class TestRun:
     def test_the_run_judges_and_stores_every_problem_outside_the_fit_time(self, engine, tmp_path):
         out = tmp_path / "fastsrb" / "choices_000004.pkl"
         bench = Benchmark(_ListSource([_toy(0), _toy(1)]), _HandingAdapter(engine), result_store=ResultStore(),
-                          engine_name="acj2-4-llm", label={"ladder": 4})
+                          engine_name="acj-4-llm_0.15", label={"ladder": 4})
         bench.run(output_path=str(out), progress=False, verbose=False, summary_interval=None)
         with open(out, "rb") as fh:
             snapshot = pickle.load(fh)
@@ -464,7 +464,7 @@ class TestRun:
         assert problems[1].predicted == 1 and problems[1].fvu_val[1] == 0.0 and problems[1].current
         assert problems[1].meta["prediction_success"] is True
         manifest = read_manifests(out)["choices_000004"]
-        assert manifest["judge"]["engine"] == "acj2-4-llm" and manifest["judge"]["fingerprint"] == cand.candidate_judge_fingerprint()
+        assert manifest["judge"]["engine"] == "acj-4-llm_0.15" and manifest["judge"]["fingerprint"] == cand.candidate_judge_fingerprint()
         assert manifest["run_meta"]["ladder"] == 4 and manifest["problems"] == 2
 
     def test_an_adapter_that_hands_nothing_over_has_its_prediction_as_its_only_candidate(self, engine, tmp_path):
@@ -588,7 +588,7 @@ class TestRun:
         before = load_candidates(out)
         monkeypatch.setattr(cand, "pricer", lambda e: (lambda prefix, refusals=None: 42.0))
         monkeypatch.setattr(cand, "_FINGERPRINT", "another-judge")
-        assert rejudge_candidates(out, engine=engine, engine_name="acj2-4-llm") == 2
+        assert rejudge_candidates(out, engine=engine, engine_name="acj-4-llm_0.15") == 2
         after = load_candidates(out)
         for row in (0, 1):
             assert (after[row].bits == 42.0).all() and after[row].expressions == before[row].expressions
@@ -612,7 +612,7 @@ class TestRun:
 # ---- srbf rejudge ---------------------------------------------------------------------------------------------------
 class TestRejudgeCommand:
     @staticmethod
-    def _stored_run(engine, out, engine_name="acj2-4-llm"):
+    def _stored_run(engine, out, engine_name="acj-4-llm_0.15"):
         Benchmark(_ListSource([_toy(0), _toy(1)]), _HandingAdapter(engine), engine_name=engine_name).run(
             output_path=str(out), progress=False, verbose=False, summary_interval=None)
 
@@ -627,12 +627,12 @@ class TestRejudgeCommand:
         monkeypatch.setattr(cand, "pricer", lambda e: (lambda prefix, refusals=None: 42.0))
         monkeypatch.setattr(cand, "_FINGERPRINT", "another-judge")
         main(["rejudge", str(out)])
-        assert loaded == ["acj2-4-llm"]
-        assert f"{out}: judged the candidates of 2 problem(s) again with acj2-4-llm" in capsys.readouterr().out
+        assert loaded == ["acj-4-llm_0.15"]
+        assert f"{out}: judged the candidates of 2 problem(s) again with acj-4-llm_0.15" in capsys.readouterr().out
         after = load_candidates(out)
         assert all((c.bits == 42.0).all() and c.header["judge"] == "another-judge" for c in after.values())
         main(["rejudge", str(out), "--engine", "another-engine"])            # --engine chooses another
-        assert loaded == ["acj2-4-llm", "another-engine"]
+        assert loaded == ["acj-4-llm_0.15", "another-engine"]
         assert read_manifests(out)["choices_000002"]["judge"]["engine"] == "another-engine"
 
     def test_a_store_naming_no_engine_needs_one_and_a_file_without_candidates_fails(self, engine, tmp_path,
@@ -644,12 +644,12 @@ class TestRejudgeCommand:
         self._stored_run(engine, out, engine_name=None)
         with pytest.raises(SystemExit, match="names no engine; choose one with --engine"):
             main(["rejudge", str(out)])
-        main(["rejudge", str(out), "--engine", "acj2-4-llm"])
+        main(["rejudge", str(out), "--engine", "acj-4-llm_0.15"])
         bare = tmp_path / "bare" / "choices_000002.pkl"
         Benchmark(_ListSource([_toy(0)]), _HandingAdapter(engine), candidates=False).run(
             output_path=str(bare), progress=False, verbose=False, summary_interval=None)
         with pytest.raises(SystemExit) as exit_info:
-            main(["rejudge", str(out), str(bare), "--engine", "acj2-4-llm"])
+            main(["rejudge", str(out), str(bare), "--engine", "acj-4-llm_0.15"])
         assert exit_info.value.code == 1 and f"{bare}: no stored candidates" in capsys.readouterr().out
         with pytest.raises(SystemExit, match="no result file"):
             main(["rejudge", str(tmp_path / "nothing.pkl")])
@@ -703,4 +703,4 @@ def test_the_judge_fingerprint_names_the_candidate_judge_and_not_the_table():
     candidate_sources = {p.name for p in judge_dependencies(root, entry="srbf.candidates")[0]}
     assert "candidates.py" not in table_sources and {"candidates.py", "pricing.py", "numeric.py"} <= candidate_sources
     assert len(cand.candidate_judge_fingerprint()) == 16
-    json.dumps(cand.judge_identity("acj2-4-llm"))
+    json.dumps(cand.judge_identity("acj-4-llm_0.15"))

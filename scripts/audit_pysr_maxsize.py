@@ -18,7 +18,7 @@ import argparse
 import sys
 from typing import Any
 
-ENGINE = "acj2-5-4-llm"
+ENGINE = "acj-4-llm_0.15"
 
 
 def installed_default_maxsize() -> int | None:

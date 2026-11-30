@@ -23,7 +23,7 @@ def _block(**extra):
     """A flash_ansr block as the scaling configs write it."""
     block = {
         "type": "flash_ansr_worker", "config_provenance": "author_blessed",
-        "python": "{{ROOT}}/envs/flash-ansr-0.19/bin/python", "simplipy_engine": "acj2-5-4-llm",
+        "python": "{{ROOT}}/envs/flash-ansr-0.19/bin/python", "simplipy_engine": "acj-4-llm_0.15",
         "model_path": "{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-3M",
         "emission": "fittable", "refine_scope": "fittable", "constant_ladder": True, "complexity": "none", "device": "cuda",
         "evaluation_config": {
@@ -125,7 +125,7 @@ def test_prefix_to_infix_renames_leaves_and_spells_constants_and_signs():
 
 def test_prefix_to_infix_round_trips_through_the_judge():
     from simplipy import SimpliPyEngine
-    engine = SimpliPyEngine.load("acj2-5-4-llm", install=True)
+    engine = SimpliPyEngine.load("acj-4-llm_0.15", install=True)
     for tokens in (["+", "*", "-1.5", "x1", "-", "pow", "x2", "-0.5", "*", "np.pi", "sin", "x1"],
                    ["rootn", "abs", "neg", "x1", "3"], ["/", "inv", "x2", "-", "x1", "-2.5e-17"],
                    ["exp", "*", "np.e", "atanh", "tanh", "x1"]):
@@ -143,7 +143,7 @@ def worker_env(monkeypatch, tmp_path):
     from flash_ansr.scoring import resolve_ranking
 
     monkeypatch.syspath_prepend(str(RUNNER_PATH.parent))        # where the runner puts srbf_worker_helpers
-    (tmp_path / "model.yaml").write_text("simplipy_engine: acj2-5-4-llm\n")
+    (tmp_path / "model.yaml").write_text("simplipy_engine: acj-4-llm_0.15\n")
     (tmp_path / "model.safetensors").write_bytes(b"weights")
 
     def candidate(prefix, constants, rank, mdl=32170.0):
@@ -212,7 +212,7 @@ def test_the_worker_returns_the_answer_and_every_candidate(worker_env):
     assert extra["predicted_mdl"] == pytest.approx(32.17) and extra["ranking"]["mode"] == "mdl"
     assert extra["generation_time"] == 0.25 and extra["refinement_time"] == 0.5 and extra["predicted_n_nodes"] == 8
     info = w.info(state)
-    assert info["simplipy_engine"] == "acj2-5-4-llm" and info["model_sha256"] and info["inference_precision"] is None
+    assert info["simplipy_engine"] == "acj-4-llm_0.15" and info["model_sha256"] and info["inference_precision"] is None
     json.dumps({**out, "info": info})
 
 
@@ -272,7 +272,7 @@ def test_the_real_checkpoint_answers_in_its_own_interpreter():
     block = _block(model_path=model, device="cpu", refiner_workers=2,
                    evaluation_config={**_block()["evaluation_config"], "device": "cpu"})
     options = run_config.flash_ansr_settings(block)
-    adapter = SubprocessAdapter(worker="flash_ansr", python=python, simplipy_engine=SimpliPyEngine.load("acj2-5-4-llm", install=True),
+    adapter = SubprocessAdapter(worker="flash_ansr", python=python, simplipy_engine=SimpliPyEngine.load("acj-4-llm_0.15", install=True),
                                 options={k: options[k] for k in ("model_path", "generation", "refine", "ranking", "compute",
                                                                  "complexity", "device")} | {"seed": 0},
                                 env={"CUDA_VISIBLE_DEVICES": ""})

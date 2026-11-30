@@ -50,7 +50,7 @@ by a choice of weights: the box contains no exchange rate between length and err
 The simplest formula is a constant, and the constant that fits the support points best is their mean, whose FVU is 1
 by definition. \(L_{\mathrm{lo}}\) is the price of that formula: the mean of the support targets written as the
 shortest decimal that reads back as the same float64 number, priced as written by the same function as every
-prediction, every digit of that decimal paid for. With the suite's engine `acj2-5-4-llm`, a mean of `3.5` costs 5.6
+prediction, every digit of that decimal paid for. With the suite's engine `acj-4-llm_0.15`, a mean of `3.5` costs 5.6
 bits and a mean of `2.3333333333333335` costs 59.5 bits.
 
 ### The right edge: writing the targets out

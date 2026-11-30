@@ -53,11 +53,11 @@ DEFINED_FUNCTIONS = {
 
 
 def _small_engine_with(tmp_path_factory, defined: bool):
-    """The small test engine (acj2-4-llm, its rules unchanged), its config with or without ``defined_functions:``."""
+    """The small test engine (acj-4-llm_0.15, its rules unchanged), its config with or without ``defined_functions:``."""
     import yaml
     from simplipy import SimpliPyEngine, asset_manager
 
-    source = Path(asset_manager.get_path("acj2-4-llm", install=True)).parent
+    source = Path(asset_manager.get_path("acj-4-llm_0.15", install=True)).parent
     target = tmp_path_factory.mktemp("defined" if defined else "undefined") / "engine"
     shutil.copytree(source, target)
     config = yaml.safe_load((target / "config.yaml").read_text())

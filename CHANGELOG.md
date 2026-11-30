@@ -9,9 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed (SimpliPy 0.15)
 
 - **Requires SimpliPy 0.15, symbolic-data 0.19 and, for the flash-ansr adapters, flash-ansr 0.20.** SimpliPy 0.15
-  refuses every pre-0.15 rule file, so the judge's engine moves from `acj-5-4-llm` to `acj2-5-4-llm` (0.15's default,
-  rules to length 5) everywhere: `srbf table`, `srbf analyze`, the scaffold, `srbf check`, the shipped configs and the
-  docs. The test helper's small engine moves from `acj-4-3` to `acj2-4-llm`.
+  refuses every pre-0.15 rule file, so the judge's engine moves from `acj-5-4-llm` to `acj-4-llm_0.15` (0.15's default
+  rule set, rules to length 4; the length-5 rule set follows in SimpliPy 0.15.1, and results are then judged again)
+  everywhere: `srbf table`, `srbf analyze`, the scaffold, `srbf check`, draw acceptance, the shipped configs and the
+  docs. The test helper's small engine moves from `acj-4-3` to `acj-4-llm_0.15`.
 - **The description length is the price of the formula as written** (`srbf.pricing.price_bits` calls SimpliPy 0.15's
   `engine.written_complexity`: the engine's code book applied to the expression without simplifying it). MDL is
   measured on the form exactly as written, for both sides: a ground truth as its catalog writes it (the prepared

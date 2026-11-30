@@ -42,7 +42,7 @@ def main() -> None:
     ap.add_argument("--config", default=str(DEFAULT_CONFIG), help="the oracle's scaling config")
     ap.add_argument("--n-restarts", type=int, default=1024, help="the most restarts the oracle gets on one attempt")
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--judge-engine", default="acj2-5-4-llm")
+    ap.add_argument("--judge-engine", default="acj-4-llm_0.15")
     ap.add_argument("--out", required=True, help="the attempts document to write")
     ap.add_argument("--timing", help="write each problem's seconds here")
     ap.add_argument("--journal", help="append each problem's result here; a run started again on it resumes")

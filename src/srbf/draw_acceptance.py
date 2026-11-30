@@ -183,7 +183,7 @@ class OracleCheck:
 
     ``adapter`` is an ``oracle`` adapter (:class:`srbf.model_adapters.OracleAdapter`): its engine, its refinement
     settings (whose ``n_restarts`` is the most restarts an attempt gets), its ranking and its seed. ``judge_engine`` is the
-    engine srbf's judge runs with (``srbf table``'s default, ``acj2-5-4-llm``). Every restart whose answer recovers the
+    engine srbf's judge runs with (``srbf table``'s default, ``acj-4-llm_0.15``). Every restart whose answer recovers the
     held-out points numerically is judged; the first one the judge recognizes accepts the attempt. ``time_cap`` is the
     most CPU seconds an attempt gets (:data:`srbf.headline.T_MAX`; None: no cap): at the cap the restart in flight is
     abandoned and the attempt fails with :data:`TIME`. ``spent`` holds the restarts the last attempt took.
@@ -374,7 +374,7 @@ def oracle_adapter_config(config: str | os.PathLike[str], *, n_restarts: int, se
     return adapter
 
 
-def oracle_check(config: str, n_restarts: int = 1024, seed: int = 0, judge_engine: str = "acj2-5-4-llm",
+def oracle_check(config: str, n_restarts: int = 1024, seed: int = 0, judge_engine: str = "acj-4-llm_0.15",
                  experiment: str | None = None, time_cap: float | None = T_MAX,
                  kept_recoveries: int = KEPT_RECOVERIES) -> OracleCheck:
     """An :class:`OracleCheck` built from the oracle's reference config (picklable through ``functools.partial``)."""

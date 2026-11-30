@@ -30,7 +30,7 @@ class _Engine:
 def engine():
     from simplipy import SimpliPyEngine
 
-    return SimpliPyEngine.load("acj2-4-llm", install=True)
+    return SimpliPyEngine.load("acj-4-llm_0.15", install=True)
 
 
 def test_the_price_is_the_engines_written_complexity_in_bits():

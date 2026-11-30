@@ -253,7 +253,7 @@ one the ground truth needs.
 
 The description length of an expression exactly as it is written, with its constants, in bits: the SimpliPy
 engine's written price (`engine.written_complexity`), its code book applied to the expression without simplifying
-it. Unlike a token count it charges a long constant more than a short one: with `acj2-5-4-llm`, `x1` costs 6 bits,
+it. Unlike a token count it charges a long constant more than a short one: with `acj-4-llm_0.15`, `x1` costs 6 bits,
 `sin(x1)` 12 bits, `x1 + 1.5` 13.6 bits and `x1 + 3.14159` 30.8 bits. Since nothing is simplified, a longer way of
 writing the same function costs more: `-x1 - x2` costs 17 bits and `-(x1 + x2)` 16, `x1 * x1` 15 bits and `x1 ** 2`
 11.6, `2*x1 + 3*x1` 26.6 bits and `5*x1` 12.6. The canonical form is not always the shorter one:

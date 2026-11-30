@@ -453,7 +453,7 @@ class TestBaselineVariableDialect:
             def retrieve_tree(self, with_infos=True):  # noqa: D401 - simple stub
                 return {"predicted_tree": _Tree()}
 
-        engine = SimpliPyEngine.load("acj2-4-llm", install=True)
+        engine = SimpliPyEngine.load("acj-4-llm_0.15", install=True)
         adapter = model_adapters.E2EAdapter(model_path="unused", simplipy_engine=engine)
         adapter._estimator = _Estimator()
         sample = EvaluationSample(

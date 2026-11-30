@@ -535,7 +535,7 @@ class TableReport:
     seconds: float
 
 
-def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj2-5-4-llm", workers: int = 4,
+def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-4-llm_0.15", workers: int = 4,
                 cache_dir: str | None = None, max_rung: int | None = None, stall_timeout: float = 1800.0,
                 progress_path: str | None = None, log: Callable[[str], None] | None = print,
                 benchmarks: Mapping[str, str] | None = None, subsets: Mapping[str, Sequence[str] | None] | None = None,

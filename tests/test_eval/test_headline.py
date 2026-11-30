@@ -52,7 +52,7 @@ def test_the_box_through_the_engine():
 
     from srbf.pricing import price_bits
 
-    engine = SimpliPyEngine.load("acj2-4-llm", install=True)
+    engine = SimpliPyEngine.load("acj-4-llm_0.15", install=True)
     l_lo, l_hi = hl.box_edges(np.array([3.0, 4.0]), engine)
     assert l_lo == price_bits(engine, ["3.5"]) == pytest.approx(5.585) and l_hi == 52.0
 
