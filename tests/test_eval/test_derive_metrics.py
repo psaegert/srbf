@@ -289,15 +289,11 @@ def test_a_match_in_either_form_is_a_match():
     assert masked[0] != masked[1]                                           # A's canonical forms differ
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "SimpliPy FX-76: under strict, the domain rule does not use the confinement a sibling term of a sum gives, so "
-    "x1^(3/2)*x1^(3/2) stays a product next to x1^(5/2) once the canonical form multiplies x1^(3/2) out over the sum: "
-    "the law reads x1^(5/2) + x1^(3/2)*x1^(3/2), the prediction x1^(5/2) + x1^3, and neither form agrees (permissive "
-    "matches)"))
-def test_a_known_miss_one_function_whose_strict_forms_do_not_meet():
-    """``x1 ** 1.5 * (x1 ** 1.5 + x1)`` and ``x1 * x1 * (x1 ** 0.5 + x1)`` are one function where both are defined,
-    but under the strict mode neither their canonical forms nor their skeletons as written agree. Kept as a known miss:
-    the test passes, and so fails here, once the strict simplifier uses the confinement by a sibling term."""
+def test_one_function_whose_strict_forms_meet_through_a_siblings_confinement():
+    """``x1 ** 1.5 * (x1 ** 1.5 + x1)`` and ``x1 * x1 * (x1 ** 0.5 + x1)`` are one function where both are defined.
+    Under SimpliPy 0.14 the strict mode missed it (FX-76: x1^(3/2)*x1^(3/2) stayed a product next to x1^(5/2), because
+    the domain rule did not use the confinement a sibling term of a sum gives); SimpliPy 0.15's strict reads a
+    sibling's confinement, so the forms meet and the prediction recovers the law."""
     from simplipy import SimpliPyEngine
     from symbolic_data.token_ops import normalize_skeleton
     engine = SimpliPyEngine.load('acj-4-llm_0.15', install=True)
