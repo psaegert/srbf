@@ -34,6 +34,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `scripts/site_averaging.py`; `scripts/averaging_simulation.py` is removed.
 
 ### Added
+- **The acceptance of frozen draws can be checked again under a new engine without the oracle.** Every journal line
+  of `scripts/accept_frozen_draws.py` now keeps an `evidence` field: the judge's identity (the engine's name, a
+  fingerprint of the rule sets it serves, srbf's judge fingerprint), the ground truth's canonical forms (the compiled
+  skeleton and formula, the judge's canonical skeleton, the oracle's candidate) and every restart the judge read, with
+  its refit as the judge read it and its two verdicts (up to 16 it did not recognize, the one it recognized, and a
+  count of all of them). It is collected after the attempt's timing; no verdict, choice or timing changes, and
+  journals without it still resume and merge. `scripts/recheck_acceptance.py` (`srbf.draw_acceptance.recheck_acceptance`)
+  reads the journals with a new engine and lists, per problem, whether its choice stands, changes (and to what), or
+  needs the oracle again: because the true formula's canonical form changed (`truth`), or because the kept refits
+  cannot settle it (`undetermined`). It writes only its report. docs/benchmarks.md describes the procedure.
+- **Each checked problem has an outcome: `accepted`, `formula_inherent` or `unusable`.** The attempts document records
+  it per problem (`outcome`). A problem none of whose attempts had usable data (every attempt failed check (a):
+  `placeholder`, `not_finite` or `fvu_undefined`) is `unusable` and is dropped from the release;
+  `scripts/acceptance_drops.py` (`srbf.draw_acceptance.unusable_drops`) writes the drop-list rows ("no usable data in
+  any of N attempts: ..."). The kept attempt and the `formula_inherent` flag stay as before for all three, so a render
+  reads the document as it did.
 - **Setup before the clock, one rule for every method.** Anything that does not depend on the data may happen before
   the clock starts: loading weights, compiling, warming up on a fixed synthetic problem. This happens once per worker
   process and again after every worker restart. Everything after the problem's data arrives counts toward fit time.
