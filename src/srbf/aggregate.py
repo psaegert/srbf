@@ -31,10 +31,18 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
-from typing import Iterable, Mapping, Sequence, TypeVar
+from typing import Any, Iterable, Mapping, Sequence, TypeVar
 
 Q_DESIGN = 0.5            # the benchmark weights' power: w_b proportional to n_b ** Q_DESIGN
 Q_SENSITIVITY = (0.0, 1.0)  # the same average with every benchmark equal and with every problem equal
+#: The problem types the average counts equally (each problem's ``problem_type``, symbolic-data's list).
+PROBLEM_TYPES = ("synthetic", "scientific", "handcrafted", "measured")
+#: The type of a problem whose type is missing: such problems form one group of their own.
+UNTYPED = "untyped"
+#: How a benchmark split across types weighs within a type: "total", its budget n_b ** q shared among its types by
+#: problem share (a split earns no influence; the headline); "part", each part a benchmark of its own size.
+SPLIT_RULES = ("total", "part")
+SPLIT_DEFAULT = "total"
 
 
 # ---- the t distribution: regularised incomplete beta by its continued fraction ----------------------------------------
@@ -133,11 +141,32 @@ def design_weights(sizes: Sequence[float], q: float = Q_DESIGN) -> list[float]:
     return [x / total for x in r]
 
 
+def type_weights(units: Sequence[tuple[Any, str, float, float]], q: float = Q_DESIGN,
+                 split: str = SPLIT_DEFAULT) -> list[float]:
+    """The weights of the units (benchmark, type, n_bt, n_b): every type present weighs 1/C; within type t, the part
+    of benchmark b holding n_bt of its n_b problems weighs n_bt n_b ** (q - 1) (``split`` "total": the benchmark's
+    budget n_b ** q shared among its types by problem share, so splitting a benchmark earns it nothing; at q = 1/2,
+    n_bt / sqrt(n_b)) or n_bt ** q ("part": every part a benchmark of its own size), normalised within the type."""
+    if split not in SPLIT_RULES:
+        raise ValueError(f"split must be one of {SPLIT_RULES}, not {split!r}")
+
+    def raw(nbt: float, nb: float) -> float:
+        if split == "part":
+            return math.sqrt(nbt) if q == 0.5 else (1.0 if q == 0 else float(nbt) ** q)
+        return nbt / math.sqrt(nb) if q == 0.5 else (nbt / nb if q == 0 else nbt * float(nb) ** (q - 1))
+
+    r = [raw(nbt, nb) for _, _, nbt, nb in units]
+    kinds = list(dict.fromkeys(t for _, t, _, _ in units))
+    total = {t: sum(x for x, u in zip(r, units) if u[1] == t) for t in kinds}
+    return [x / total[u[1]] / len(kinds) for x, u in zip(r, units)]
+
+
 @dataclass
 class Combined:
     """The average and its 95 % interval, its standard error and degrees of freedom, the two-sided p-value of
     mu = 0 (for differences; None for a rate), each benchmark's weight, each subset's (per benchmark, summing to its
-    benchmark's), the numbers of benchmarks, subsets and problems with a value, and the weights' power ``q``."""
+    benchmark's), the numbers of benchmarks, subsets and problems with a value, the weights' power ``q``, and with
+    problem types each type's share (None without)."""
     mu: float
     lo: float
     hi: float
@@ -150,6 +179,7 @@ class Combined:
     U: int
     n: float
     q: float = Q_DESIGN
+    type_shares: dict[str, float] | None = None
 
 
 def strata(group: Sequence[SetStat]) -> list[tuple[float, float, float]]:
@@ -167,25 +197,36 @@ def strata(group: Sequence[SetStat]) -> list[tuple[float, float, float]]:
     return out
 
 
-def stratified(groups: Sequence[Sequence[SetStat]], w: Sequence[float]) -> tuple[float, float, int]:
+def stratified(groups: Sequence[Sequence[SetStat]], w: Sequence[float],
+               labels: Sequence[str] | None = None) -> tuple[float, float, int]:
     """The stratified variance of sum_b w_b ybar_b, its Welch-Satterthwaite degrees of freedom and the number of
     strata: per benchmark sum_h w_b^2 (n_h / n_b)^2 s_h^2 / n_h on n_h - 1 degrees of freedom (:func:`strata`); a
     benchmark of one problem w_b^2 times the pooled within-subset variance, sum (n - 1) s^2 / sum (n - 1) over every
-    subset, on its sum (n - 1) degrees of freedom. Degrees of freedom sum (n - 1) where Welch-Satterthwaite's are
-    undefined (a variance of 0), and at least 1. Without any subset of two problems the within-subset variance is
-    unknown, and so is a one-problem benchmark's term: the variance is then infinite."""
+    subset, on its sum (n - 1) degrees of freedom. With ``labels`` (a group's problem type), a one-problem group takes
+    the pooled variance of the groups of its label, or the overall one when they have none. Degrees of freedom sum
+    (n - 1) where Welch-Satterthwaite's are undefined (a variance of 0), and at least 1. Without any subset of two
+    problems the within-subset variance is unknown, and so is a one-problem benchmark's term: the variance is then
+    infinite."""
     flat = [s for g in groups for s in g]
     dfp = float(sum(s.n - 1 for s in flat))
     ss = sum(max(0.0, s.s2 - s.s1 * s.s1 / s.n) for s in flat if s.n >= 2)
     pooled = ss / dfp if dfp > 0 else math.inf
+    by_label: dict[str, tuple[float, float]] = {}
+    if labels is not None:
+        for lab in set(labels):
+            own = [s for g, la in zip(groups, labels) if la == lab for s in g]
+            d = float(sum(s.n - 1 for s in own))
+            if d > 0:
+                by_label[lab] = (sum(max(0.0, s.s2 - s.s1 * s.s1 / s.n) for s in own if s.n >= 2) / d, d)
     terms: list[float] = []
     dfs: list[float] = []
     H = 0
-    for g, wb in zip(groups, w):
+    for b, (g, wb) in enumerate(zip(groups, w)):
         nb = float(sum(s.n for s in g))
         if nb == 1:
-            terms.append(wb ** 2 * pooled)
-            dfs.append(dfp)
+            pv, pd = by_label.get(labels[b], (pooled, dfp)) if labels is not None else (pooled, dfp)
+            terms.append(wb ** 2 * pv)
+            dfs.append(pd)
             H += 1
             continue
         for nh, s1, s2 in strata(g):
@@ -217,16 +258,28 @@ def rate_interval(p: float, var: float, n: float, n_strata: int, kish: float) ->
 
 
 def combine_nested(groups: Sequence[Sequence[SetStat]], scale: str = "normal", *, sizes: Sequence[float] | None = None,
-                   q: float = Q_DESIGN) -> Combined | None:
+                   q: float = Q_DESIGN, types: Sequence[Sequence[str | None]] | None = None,
+                   part_sizes: Sequence[Sequence[float]] | None = None, split: str = SPLIT_DEFAULT) -> Combined | None:
     """The design-based average over benchmarks made of subsets: ``groups[b]`` holds the subsets of benchmark b,
     ``sizes[b]`` its number of problems in the average, which alone sets its weight (default: its problems with a
     value). mu = sum_b w_b ybar_b with w_b = sizes_b ** q / sum (:func:`design_weights`), ybar_b the mean of the
     benchmark's problems with a value; the interval from the stratified variance (:func:`stratified`), t on its
     Welch-Satterthwaite degrees of freedom, or for a rate (scale "rate") Korn and Graubard's (:func:`rate_interval`).
     A subset without problems is left out, and so is a benchmark without subsets (the others' weights are
-    renormalised). None when nothing is left."""
+    renormalised). None when nothing is left.
+
+    With problem types (``types[b][k]``: the type of subset k of benchmark b, None for a missing one, which joins the
+    group :data:`UNTYPED`; ``part_sizes[b][k]``: its problems in the average, with a value or not), every type present
+    counts 1/C and the units (benchmark, type) weigh within their type as :func:`type_weights` says (``split``); the
+    strata are the subsets within their unit, and a one-problem unit takes its type's pooled variance. With one type
+    (or none) present this is the average above, to the last bit."""
     if scale not in ("normal", "rate"):
         raise ValueError(f"scale must be 'normal' or 'rate', not {scale!r}")
+    if types is not None and len({t or UNTYPED for b, (g, ts) in enumerate(zip(groups, types)) for k, (st, t) in enumerate(zip(g, ts))
+                                  if (part_sizes[b][k] if part_sizes is not None else st.n) > 0}) > 1:
+        return _combine_typed(groups, scale, sizes, q, types, part_sizes, split)
+    if sizes is None and part_sizes is not None:
+        sizes = [float(sum(z)) for z in part_sizes]
     kept = [(g2, sizes[b] if sizes is not None else None) for b, g in enumerate(groups)
             if (g2 := [s for s in g if s.n > 0])]
     if not kept:
@@ -246,6 +299,50 @@ def combine_nested(groups: Sequence[Sequence[SetStat]], scale: str = "normal", *
     half = t_ppf(0.975, df) * se
     p = (1.0 if math.isinf(se) else t_two_sided_p(mu / se, df)) if se > 0 else (0.0 if mu != 0 else 1.0)
     return Combined(mu, mu - half, mu + half, se, df, p, w, subset_w, len(gs), sum(len(g) for g in gs), n, q)
+
+
+def _combine_typed(groups: Sequence[Sequence[SetStat]], scale: str, sizes: Sequence[float] | None, q: float,
+                   types: Sequence[Sequence[str | None]], part_sizes: Sequence[Sequence[float]] | None,
+                   split: str) -> Combined | None:
+    """:func:`combine_nested` with two or more problem types present."""
+    units: dict[tuple[int, str], list[tuple[int, SetStat, float]]] = {}
+    for b, (g, ts) in enumerate(zip(groups, types)):
+        for k, (st, t) in enumerate(zip(g, ts)):
+            z = float(part_sizes[b][k]) if part_sizes is not None else float(st.n)
+            units.setdefault((b, t or UNTYPED), []).append((k, st, z))
+    total = [float(sizes[b]) if sizes is not None else
+             float(sum(z for (bb, _), parts in units.items() if bb == b for _, _, z in parts)) for b in range(len(groups))]
+    kept = [key for key, parts in units.items() if any(st.n > 0 for _, st, _ in parts)]
+    if not kept:
+        return None
+    w = type_weights([(b, t, sum(z for _, _, z in units[(b, t)]), total[b]) for b, t in kept], q, split)
+    ugroups = [[st for _, st, _ in units[key] if st.n > 0] for key in kept]
+    nus = [float(sum(st.n for st in g)) for g in ugroups]
+    mu = sum(wu * sum(st.s1 for st in g) / nu for wu, g, nu in zip(w, ugroups, nus))
+    var, df, H = stratified(ugroups, w, [t for _, t in kept])
+    se = math.sqrt(var)
+    n = float(sum(nus))
+    benches = sorted({b for b, _ in kept})
+    bw = {b: 0.0 for b in benches}
+    share: dict[tuple[int, int], float] = {}
+    for (b, t), wu, nu in zip(kept, w, nus):
+        bw[b] += wu
+        for k, st, _ in units[(b, t)]:
+            if st.n > 0:
+                share[(b, k)] = wu * st.n / nu
+    subset_w = [[share[(b, k)] for k, st in enumerate(groups[b]) if st.n > 0] for b in benches]
+    kinds: dict[str, float] = {}
+    for (_, t), wu in zip(kept, w):
+        kinds[t] = kinds.get(t, 0.0) + wu
+    weights = [bw[b] for b in benches]
+    U = sum(len(g) for g in subset_w)
+    if scale == "rate":
+        mu = min(1.0, max(0.0, mu))
+        lo, hi = rate_interval(mu, var, n, H, 1.0 / sum(wu * wu / nu for wu, nu in zip(w, nus)))
+        return Combined(mu, lo, hi, se, df, None, weights, subset_w, len(benches), U, n, q, kinds)
+    half = t_ppf(0.975, df) * se
+    p = (1.0 if math.isinf(se) else t_two_sided_p(mu / se, df)) if se > 0 else (0.0 if mu != 0 else 1.0)
+    return Combined(mu, mu - half, mu + half, se, df, p, weights, subset_w, len(benches), U, n, q, kinds)
 
 
 def combine(sets: Sequence[SetStat], scale: str = "normal", *, sizes: Sequence[float] | None = None,
@@ -302,6 +399,27 @@ def nest(problems: Mapping[str, Sequence[_T]], benchmarks: Mapping[str, str] | N
     return out
 
 
+def nest_typed(problems: Mapping[str, Sequence[_T]], benchmarks: Mapping[str, str] | None = None,
+               subsets: Mapping[str, Sequence[str | None]] | None = None,
+               types: Mapping[str, Sequence[str | None]] | None = None) -> dict[str, dict[tuple[str, str], list[_T]]]:
+    """:func:`nest` with each problem's type: {benchmark: {(subset, type): problems}}, a subset that holds problems of
+    several types split into its parts of each. A problem's type is ``types[catalog][i]``; a catalog ``types`` does not
+    name, or an empty type, is :data:`UNTYPED`."""
+    out: dict[str, dict[tuple[str, str], list[_T]]] = {}
+    for catalog, values in problems.items():
+        subs = out.setdefault((benchmarks or {}).get(catalog, catalog), {})
+        labels = (subsets or {}).get(catalog)
+        kinds = (types or {}).get(catalog)
+        for name, given in (("subsets", labels), ("types", kinds)):
+            if given is not None and len(given) != len(values):
+                raise ValueError(f"catalog {catalog!r}: {len(given)} {name} for {len(values)} problems")
+        for i, value in enumerate(values):
+            label = labels[i] if labels is not None else None
+            kind = kinds[i] if kinds is not None else None
+            subs.setdefault((label if label else catalog, kind if kind else UNTYPED), []).append(value)
+    return out
+
+
 def nest_sets(sets: Mapping[str, SetStat], benchmarks: Mapping[str, str] | None = None) -> list[list[SetStat]]:
     """Per-catalog summaries grouped by benchmark, each catalog a subset of it (for :func:`combine_nested`); a
     catalog ``benchmarks`` does not name is a benchmark of its own."""
@@ -340,7 +458,7 @@ KINDS = ("mean", "rate", "ratio", "median")
 class Average:
     """An average over benchmarks: the value and its 95 % interval over these benchmarks, the problems, benchmarks and
     subsets behind it, each benchmark's share of the weight and each subset's ({benchmark: {subset: share}}, summing
-    to its benchmark's), and the weights' power ``q``."""
+    to its benchmark's), the weights' power ``q``, and with problem types each type's share (None without)."""
     value: float
     lo: float
     hi: float
@@ -350,6 +468,7 @@ class Average:
     n_subsets: int = 0
     subset_weights: dict[str, dict[str, float]] = field(default_factory=dict)
     q: float = Q_DESIGN
+    type_shares: dict[str, float] | None = None
 
 
 def _number(v: object) -> float | None:
@@ -458,9 +577,69 @@ def _median(nested: Mapping[str, Mapping[str, Sequence[Sequence[object]]]], q: f
                    {b: {s: wb * n / nb for s, n, _ in units} for (b, _, units), wb, nb in zip(benches, w, nbs)}, q)
 
 
+def _median_typed(nested: Mapping[str, Mapping[tuple[str, str], Sequence[Sequence[object]]]], q: float,
+                  split: str) -> Average | None:
+    """:func:`_median` with two or more problem types: the units (benchmark, type) weigh as in the typed mean
+    (:func:`type_weights`), every problem of a unit with a value the same; Woodruff's interval from the typed
+    stratified variance."""
+    units: list[tuple[str, str, float, list[tuple[str, int, list[tuple[float, float]]]]]] = []
+    total: dict[str, float] = {}
+    for bench, parts in nested.items():
+        per: dict[str, list[tuple[str, int, list[tuple[float, float]]]]] = {}
+        size: dict[str, float] = {}
+        for (sub, kind), runs_of in parts.items():
+            pts: list[tuple[float, float]] = []
+            n = 0
+            for runs in runs_of:
+                if len(runs):
+                    size[kind] = size.get(kind, 0.0) + 1
+                vals = [x for x in (_number(v) for v in runs) if x is not None]
+                if vals:
+                    n += 1
+                    pts += [(x, 1.0 / len(vals)) for x in vals]
+            size.setdefault(kind, 0.0)
+            if n:
+                per.setdefault(kind, []).append((sub, n, pts))
+        total[bench] = float(sum(size.values()))
+        for kind, subs in per.items():
+            units.append((bench, kind, size[kind], subs))
+    if not units:
+        return None
+    w = type_weights([(b, t, z, total[b]) for b, t, z, _ in units], q, split)
+    nus = [float(sum(n for _, n, _ in subs)) for _, _, _, subs in units]
+    points = sorted((x, wu / nu * pw) for (_, _, _, subs), wu, nu in zip(units, w, nus) for (_, _, pts) in subs for x, pw in pts)
+    med = _weighted_quantile(points, 0.5)
+    shares = [[SetStat(n, p * n, p * n) for _, n, pts in subs for p in [min(1.0, sum(pw for x, pw in pts if x <= med) / n)]]
+              for _, _, _, subs in units]
+    var, df, _ = stratified(shares, w, [t for _, t, _, _ in units])
+    half = t_ppf(0.975, df) * math.sqrt(var)
+    lo = _weighted_quantile(points, max(0.0, 0.5 - half))
+    hi = _weighted_quantile(points, min(1.0, 0.5 + half))
+    bench_w: dict[str, float] = {}
+    sub_w: dict[str, dict[str, float]] = {}
+    kinds: dict[str, float] = {}
+    for (b, t, _, subs), wu, nu in zip(units, w, nus):
+        bench_w[b] = bench_w.get(b, 0.0) + wu
+        kinds[t] = kinds.get(t, 0.0) + wu
+        for sub, n, _ in subs:
+            sub_w.setdefault(b, {})[sub] = sub_w.get(b, {}).get(sub, 0.0) + wu * n / nu
+    return Average(med, lo, hi, int(sum(nus)), len(bench_w), bench_w, sum(len(subs) for _, _, _, subs in units), sub_w, q, kinds)
+
+
+def _untyped(nested: Mapping[str, Mapping[tuple[str, str], Sequence[_T]]]) -> dict[str, dict[str, list[_T]]]:
+    """A typed nesting as :func:`nest` gives it: the subsets keyed by name, a subset's parts joined."""
+    out: dict[str, dict[str, list[_T]]] = {}
+    for b, parts in nested.items():
+        subs = out.setdefault(b, {})
+        for (sub, _), runs in parts.items():
+            subs.setdefault(sub, []).extend(runs)
+    return out
+
+
 def average(problems: Mapping[str, Sequence[Sequence[object]]], kind: str = "mean", *,
             benchmarks: Mapping[str, str] | None = None,
-            subsets: Mapping[str, Sequence[str | None]] | None = None, q: float = Q_DESIGN) -> Average | None:
+            subsets: Mapping[str, Sequence[str | None]] | None = None, q: float = Q_DESIGN,
+            types: Mapping[str, Sequence[str | None]] | None = None, split: str = SPLIT_DEFAULT) -> Average | None:
     """The average over benchmarks of per-problem run values: ``problems[catalog]`` lists, for each problem of the
     catalog, the values of its runs. ``benchmarks`` ({catalog: benchmark}) names each catalog's benchmark (a catalog it
     does not name is a benchmark of its own), and ``subsets`` ({catalog: [subset of each problem]}) each problem's
@@ -475,10 +654,58 @@ def average(problems: Mapping[str, Sequence[Sequence[object]]], kind: str = "mea
     * ``"ratio"``: the mean in log2, shown back on the ratio's scale (a geometric mean);
     * ``"median"``: the weighted median with Woodruff's interval.
 
-    None when nothing has a value."""
+    ``types`` ({catalog: [problem type of each problem]}) counts the problem types equally (:func:`combine_nested`,
+    ``split`` the rule for a benchmark split across types); a missing type is :data:`UNTYPED`. With one type (or none)
+    present the average is the untyped one, to the last bit. None when nothing has a value."""
     if kind not in KINDS:
         raise ValueError(f"kind must be one of {KINDS}, not {kind!r}")
-    nested = nest(problems, benchmarks, subsets)
+    if types is not None:
+        typed = nest_typed(problems, benchmarks, subsets, types)
+        if len({t for parts in typed.values() for (_, t), runs_of in parts.items() if any(len(r) for r in runs_of)}) > 1:
+            return _average_typed(typed, kind, q, split)
+        return _average_nested(_untyped(typed), kind, q)
+    return _average_nested(nest(problems, benchmarks, subsets), kind, q)
+
+
+def _average_typed(typed: Mapping[str, Mapping[tuple[str, str], Sequence[Sequence[object]]]], kind: str, q: float,
+                   split: str) -> Average | None:
+    """:func:`average` with two or more problem types present."""
+    if kind == "median":
+        return _median_typed(typed, q, split)
+    names: list[tuple[str, list[str]]] = []
+    groups: list[list[SetStat]] = []
+    kinds: list[list[str | None]] = []
+    psizes: list[list[float]] = []
+    for bench, parts in typed.items():
+        sub_names, stats = [], []
+        kk: list[str | None] = []
+        zz: list[float] = []
+        for (sub, t), runs_of in parts.items():
+            vals = [v for v in (problem_value(runs, kind) for runs in runs_of if len(runs)) if v is not None]
+            z = float(sum(1 for runs in runs_of if len(runs)))
+            sub_names.append(sub)
+            stats.append(SetStat(len(vals), float(sum(vals)), float(sum(v * v for v in vals))))
+            kk.append(t)
+            zz.append(z)
+        names.append((bench, sub_names))
+        groups.append(stats)
+        kinds.append(kk)
+        psizes.append(zz)
+    c = combine_nested(groups, "rate" if kind == "rate" else "normal", q=q, types=kinds, part_sizes=psizes, split=split)
+    if c is None:
+        return None
+    kept = [(b, subs, g) for (b, subs), g in zip(names, groups) if any(st.n > 0 for st in g)]
+    back = (lambda x: 2.0 ** x) if kind == "ratio" else (lambda x: x)
+    sub_w: dict[str, dict[str, float]] = {}
+    for (b, subs, g), ws in zip(kept, c.subset_weights):
+        for sub, wv in zip([s for s, st in zip(subs, g) if st.n > 0], ws):
+            sub_w.setdefault(b, {})[sub] = sub_w.get(b, {}).get(sub, 0.0) + wv
+    return Average(back(c.mu), back(c.lo), back(c.hi), int(c.n), len(kept), {b: w for (b, _, _), w in zip(kept, c.weights)},
+                   c.U, sub_w, q, c.type_shares)
+
+
+def _average_nested(nested: Mapping[str, Mapping[str, Sequence[Sequence[object]]]], kind: str, q: float) -> Average | None:
+    """:func:`average` over a nesting without types (:func:`nest`)."""
     if kind == "median":
         return _median(nested, q)
     names, groups, sizes = _nested_stats(nested, kind)

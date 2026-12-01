@@ -114,7 +114,7 @@
     between: "\u2248 marks a number read between two budgets a method was run at. Every sum over the problems is blended from the two budgets, in proportion to where the position lies between them on a logarithmic scale: a mean is the mean of the blended problems, and an interval is, if anything, a little too wide.",
     complete: "Each point is one method at one budget. Each method is run over its own range of budgets, and some runs are still in progress. A point appears only once the method has at least one finished run on every problem of the problem sets you selected (in the headline charts: all 29), so every point covers the same problems. Every problem is run twice, and its value is the average of its finished runs, so a point can rest partly on problems with one run so far. The page \u201cHow to read the results\u201d explains more, and how to see partial results by selecting fewer problem sets.",
     interval: "The 95 % interval shows how precisely a value is known on the problem sets you selected, from how much the problems within each set vary. It is about these benchmarks, not about benchmarks in general. Bands shade the interval around each point and between neighbouring points; crosses draw it as bars through each point. You can show either, both or neither.",
-    average: "First each problem's runs are averaged, then the problems of each benchmark, every problem in it counting the same. A benchmark published as several problem sets, for licence or format reasons, counts as one, so the way it is published cannot change its weight. Then the benchmarks are averaged, each weighted by the square root of its number of problems: a benchmark four times larger counts twice as much. This sits between counting every benchmark the same and counting every problem the same, and the weights are the same for every method and every metric.",
+    average: "First each problem's runs are averaged, then the problems. Every problem has one of four types: synthetic (formulas produced by a procedure, such as a generator), scientific (known laws and formulas), handcrafted (functions designed by hand to test methods) or measured (data without a known formula). The types present count the same, so the type with the most problems cannot decide every average. Within a type, each benchmark is weighted by the square root of its number of problems, every problem in it counting the same: a benchmark four times larger counts twice as much. A benchmark with problems of several types brings to each type the square root of all its problems times its share of problems there, so splitting a benchmark across types cannot raise its weight, and a benchmark published as several problem sets, for licence or format reasons, counts as one. The weights come from the numbers of problems alone and are the same for every method and every metric. A release that names no types (2026-09) weighs each benchmark by the square root of its number of problems.",
     median: "The median is read from a histogram with 128 bins, so it is accurate to the width of one bin (for log10 FVU, about 0.16). Each problem weighs in the histogram as it does in an average, and a problem's runs share its weight.",
     mean: "The mean averages over the problems where the value is finite; a problem's value is the average of its runs. log10 FVU stops at -15.65, the precision of a 64-bit float, so an exact fit counts there like any other fit. A formula that blows up has an infinite value: the mean leaves it out, while the median counts it as the worst. Ratios, such as the MDL ratio, are averaged as geometric means, so a ratio of 2 and one of 0.5 average to 1. The tooltip of each point shows how many problems it averages.",
     regime: "How a problem without a usable formula counts. In a rate, such as Numeric Recovery, it counts as a miss. In the overlap metrics (Token Overlap, Variable Overlap) it counts as 0, unless you leave such problems out with the switch that appears in the side panel for these metrics. In log10 FVU and R\u00b2 it counts as the worst value in medians, distributions, places and comparisons, and means leave it out. All other metrics are measured only over the problems where the method returned a usable formula; most of them have no worst value, since a formula can always be worse.",
@@ -524,51 +524,93 @@
     return state.cats.length && state.cats.every(function (c) { return cell(m, c, r); }) ? state.cats.slice() : [];
   }
   function laws(cs) { return cs.reduce(function (a, c) { return a + CAT[c].laws; }, 0); }
-  // ---- benchmarks > subsets, the units of every average (2026-11-27) -------------------------------------------------
+  // ---- benchmarks > types > subsets, the units of every average (2026-11-27, 2026-12-01) ----------------------------
   // Every average is over benchmarks, and within a benchmark over its subsets: the parts its authors published it in,
   // or the problem sets it is stored in (a licence, fixed points, its formulas and its data). A problem set is one
   // subset of its benchmark (named by the release, CAT[c].subset, else after itself), unless the release splits it
-  // into several (CAT[c].subsets), whose cells are keyed c + "/" + subset. A problem set the release names no benchmark
-  // for is a benchmark of its own. The problem-set picker, the per-set rows and the matrix stay per set: a selection is
-  // a view, never an averaging unit.
+  // into several parts (CAT[c].subsets), whose cells are keyed c + "/" + part. Every problem has a problem type
+  // (synthetic, scientific, handcrafted or measured: CAT[c].type, or per part CAT[c].subset_types; a part is the
+  // problems of one subset and one type, CAT[c].subset_names its subset where the two names differ); a problem without
+  // one is untyped. A problem set the release names no benchmark for is a benchmark of its own. The problem-set picker,
+  // the per-set rows and the matrix stay per set: a selection is a view, never an averaging unit.
   function benchOf(c) { return (CAT[c] && CAT[c].benchmark) || c; }
+  // [cell key, subset, type] of each part of the set c
   function unitsOf(c) {
     var C = CAT[c];
-    return C && C.subsets && C.subsets.length > 1 ? C.subsets.map(function (u) { return [c + "/" + u, u]; }) : [[c, (C && C.subset) || c]];
+    if (C && C.subsets && C.subsets.length > 1) {
+      return C.subsets.map(function (u, i) { return [c + "/" + u, C.subset_names ? C.subset_names[i] : u, (C.subset_types && C.subset_types[i]) || UNTYPED]; });
+    }
+    return [[c, (C && C.subset) || c, wholeType(c)]];
   }
-  // setOf(key) -> {n, s1, s2} or null for each subset of the sets cs (key: a set, or one of its subsets): the subsets of
-  // each benchmark, [[{b, u, n, s1, s2}, ...], ...], those of one name in one benchmark added up, in the order they first
-  // appear. A set split into subsets whose subsets have no cells is taken whole. Each benchmark's list carries N, its
-  // problems among the sets cs, with a value or not: they alone set its weight.
+  // the type of the set c read whole: its one type, else untyped
+  function wholeType(c) {
+    var C = CAT[c] || {}, ts = C.subset_types;
+    if (C.type) { return C.type; }
+    return ts && ts.length && ts.every(function (t) { return t === ts[0]; }) ? ts[0] || UNTYPED : UNTYPED;
+  }
+  // {type: problems} of the set c (counted once per release entry)
+  var TYPE_SIZES = typeof WeakMap === "function" ? new WeakMap() : null;
+  function typeSizes(c) {
+    var C = CAT[c] || {}, out = TYPE_SIZES && CAT[c] ? TYPE_SIZES.get(C) : null;
+    if (out) { return out; }
+    out = {};
+    if (C.subsets && C.subsets.length > 1 && C.subset_types && C.subset_rows && C.subset_rows.length) {
+      C.subset_rows.forEach(function (i) { var t = C.subset_types[i] || UNTYPED; out[t] = (out[t] || 0) + 1; });
+    } else { out[wholeType(c)] = C.laws || 0; }
+    if (TYPE_SIZES && CAT[c]) { TYPE_SIZES.set(C, out); }
+    return out;
+  }
+  // The sets cs as the average sees them: each benchmark's problems (size, with a value or not: they alone set its
+  // weight), its problems of each type (tsize), and how many types have problems among them (T: with two or more, the
+  // types count equally).
+  function benchTypes(cs) {
+    var size = {}, tsize = {}, kinds = {};
+    cs.forEach(function (c) {
+      var b = benchOf(c), tz = typeSizes(c), tb = tsize[b] || (tsize[b] = {});
+      size[b] = (size[b] || 0) + ((CAT[c] && CAT[c].laws) || 0);
+      Object.keys(tz).forEach(function (t) { tb[t] = (tb[t] || 0) + tz[t]; if (tz[t] > 0) { kinds[t] = 1; } });
+    });
+    return { size: size, tsize: tsize, T: Object.keys(kinds).length };
+  }
+  // setOf(key) -> {n, s1, s2} or null for each part of the sets cs (key: a set, or one of its parts): the subsets of
+  // each benchmark, [[{b, u, t, n, s1, s2}, ...], ...], those of one subset and type in one benchmark added up, in the
+  // order they first appear. A set split into parts whose parts have no cells is taken whole. Each benchmark's list
+  // carries N, its problems among the sets cs, with a value or not, and NT, those of each type: they alone set its
+  // weight; the list carries T, the number of types among the sets.
   function byBench(cs, setOf) {
-    var at = {}, out = [], idx = {}, size = {};
+    var at = {}, out = [], idx = {}, bt = benchTypes(cs);
     cs.forEach(function (c) {
       var units = unitsOf(c), sts = units.map(function (u) { return setOf(u[0]); });
-      if (units.length > 1 && !sts.some(function (st) { return st; })) { units = [[c, c]]; sts = [setOf(c)]; }
+      if (units.length > 1 && !sts.some(function (st) { return st; })) { units = [[c, c, wholeType(c)]]; sts = [setOf(c)]; }
       var b = benchOf(c);
-      size[b] = (size[b] || 0) + ((CAT[c] && CAT[c].laws) || 0);
       units.forEach(function (u, i) { var st = sts[i]; if (!st || !(st.n > 0)) { return; }
         if (!(b in idx)) { idx[b] = out.length; out.push([]); at[b] = {}; }
-        var q = at[b][u[1]]; if (!q) { q = at[b][u[1]] = { b: b, u: u[1], n: 0, s1: 0, s2: 0 }; out[idx[b]].push(q); }
+        var id = u[1] + "\u0000" + u[2], q = at[b][id];
+        if (!q) { q = at[b][id] = { b: b, u: u[1], t: u[2], n: 0, s1: 0, s2: 0 }; out[idx[b]].push(q); }
         q.n += st.n; q.s1 += st.s1 || 0; q.s2 += st.s2 || 0; });
     });
-    out.forEach(function (g) { g.N = size[g[0].b]; });
+    out.forEach(function (g) { g.N = bt.size[g[0].b]; g.NT = bt.tsize[g[0].b]; });
+    out.T = bt.T;
     return out;
   }
   // "B benchmarks", and ", U subsets" where some benchmark has more than one
   function benchText(S, U) { return S + (S === 1 ? " benchmark" : " benchmarks") + (U > S ? ", " + U + " subsets" : ""); }
-  // ---- the design-based average (owner 2026-11-28) -----------------------------------------------------------------
-  // The results are benchmarks > subsets > problems > runs. A problem's value is the mean of its runs; a subset is its
-  // number of problems with a value, their sum and their sum of squares (the exporter's cells). The average says how a
-  // method does on these benchmarks: benchmark b weighs w_b = sqrt(N_b) / sum sqrt(N_b), N_b its problems in the
-  // selection (fixed by the problem counts alone, the same for every method and metric), and within a benchmark every
-  // problem with a value weighs the same: mu = sum_b w_b ybar_b. The interval counts the sampling of problems within the
-  // subsets: the stratified variance with the subsets as strata (single-problem subsets together, joining the largest
-  // other subset when they are one problem; a benchmark of one problem takes the pooled within-subset variance), t on its
-  // Welch-Satterthwaite degrees of freedom. A rate's interval is Korn and Graubard's modified Clopper-Pearson interval on
-  // the same variance, as R survey's svyciprop computes it. src/srbf/aggregate.py is the reference: the same
-  // arithmetic, step for step, and the site suite checks that the two agree.
+  // ---- the design-based average (owner 2026-11-28, 2026-12-01) -----------------------------------------------------
+  // The results are benchmarks > types > subsets > problems > runs. A problem's value is the mean of its runs; a subset
+  // is its number of problems with a value, their sum and their sum of squares (the exporter's cells). The average says
+  // how a method does on these benchmarks: every problem type present weighs 1/C, and within type t the problems of
+  // benchmark b weigh N_bt / sqrt(N_b), normalised within the type (N_b its problems in the selection, N_bt those of
+  // type t: fixed by the problem counts alone, the same for every method and metric, and a benchmark split across types
+  // keeps its sqrt(N_b) in all); every problem of a (benchmark, type) unit with a value weighs the same. With one type
+  // (or none) this is benchmark b weighing w_b = sqrt(N_b) / sum sqrt(N_b). The interval counts the sampling of
+  // problems within the subsets: the stratified variance with the subsets of each unit as strata (single-problem
+  // subsets together, joining the largest other subset when they are one problem; a unit of one problem takes the
+  // pooled within-subset variance of its type), t on its Welch-Satterthwaite degrees of freedom. A rate's interval is
+  // Korn and Graubard's modified Clopper-Pearson interval on the same variance, as R survey's svyciprop computes it.
+  // src/srbf/aggregate.py is the reference: the same arithmetic, step for step, and the site suite checks that the two
+  // agree.
   function lgamma(x) { var g = 7, c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7]; if (x < 0.5) { return Math.log(Math.PI / Math.sin(Math.PI * x)) - lgamma(1 - x); } x -= 1; var a = c[0], t = x + g + 0.5; for (var i = 1; i < g + 2; i++) { a += c[i] / (x + i); } return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a); }
+  var UNTYPED = "untyped";   // the group of a problem without a type (here, inside the code the site suite cuts out)
   function betacf(a, b, x) {
     var qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap, h, aa, del, m, m2;
     d = 1 / (Math.abs(d) > 1e-300 ? d : 1e-300); h = d;
@@ -613,14 +655,27 @@
     }
     return out;
   }
-  // the stratified variance, its Welch-Satterthwaite degrees of freedom and the number of strata (the reference's stratified)
-  function stratified(groups, w) {
-    var dfp = 0, ss = 0, terms = [], dfs = [], H = 0;
+  // the type weights of the units [{t, nbt, nb}]: N_bt / sqrt(N_b), normalised within each type to 1/C (the
+  // reference's type_weights, split rule "total")
+  function typeWeights(units) {
+    var r = units.map(function (u) { return u.nbt / Math.sqrt(u.nb); }), tot = {}, kinds = 0;
+    units.forEach(function (u, i) { if (!(u.t in tot)) { tot[u.t] = 0; kinds += 1; } tot[u.t] += r[i]; });
+    return r.map(function (x, i) { return x / tot[units[i].t] / kinds; });
+  }
+  // the stratified variance, its Welch-Satterthwaite degrees of freedom and the number of strata (the reference's
+  // stratified); with labels (each group's type), a one-problem group takes its type's pooled variance
+  function stratified(groups, w, labels) {
+    var dfp = 0, ss = 0, terms = [], dfs = [], H = 0, byLab = {};
     groups.forEach(function (g) { g.forEach(function (st) { dfp += st.n - 1; if (st.n >= 2) { ss += Math.max(0, st.s2 - st.s1 * st.s1 / st.n); } }); });
     var pooled = dfp > 0 ? ss / dfp : Infinity;   // without any subset of two problems the variance is unknown
+    if (labels) {
+      groups.forEach(function (g, b) { var e = byLab[labels[b]] || (byLab[labels[b]] = [0, 0]);
+        g.forEach(function (st) { e[1] += st.n - 1; if (st.n >= 2) { e[0] += Math.max(0, st.s2 - st.s1 * st.s1 / st.n); } }); });
+    }
     groups.forEach(function (g, b) {
       var nb = 0; g.forEach(function (st) { nb += st.n; });
-      if (nb === 1) { terms.push(w[b] * w[b] * pooled); dfs.push(dfp); H += 1; return; }
+      if (nb === 1) { var e = labels && byLab[labels[b]], own = e && e[1] > 0;
+        terms.push(w[b] * w[b] * (own ? e[0] / e[1] : pooled)); dfs.push(own ? e[1] : dfp); H += 1; return; }
       strataOf(g).forEach(function (h) { var vh = Math.max(0, h[2] - h[1] * h[1] / h[0]) / (h[0] - 1); terms.push(w[b] * w[b] * (h[0] / nb) * (h[0] / nb) * vh / h[0]); dfs.push(h[0] - 1); H += 1; });
     });
     var v = 0, den = 0, i;
@@ -637,13 +692,17 @@
     neff *= f * f;
     return [p <= 0 ? 0 : betaPpf(0.025, neff * p, neff * (1 - p) + 1), p >= 1 ? 1 : betaPpf(0.975, neff * p + 1, neff * (1 - p))];
   }
-  // groups: [[{n, s1, s2}, ...], ...], the subsets of each benchmark (byBench, which gives each group its benchmark's
-  // problems as N), or [{n, s1, s2, N?}, ...], each set a benchmark of its own; scale "normal", or "rate" (a rate's
-  // interval). Also: the problems behind it (n), the benchmarks (S) and subsets (U), the weights (w, sw).
+  // groups: [[{n, s1, s2, t?}, ...], ...], the subsets of each benchmark (byBench, which gives each group its
+  // benchmark's problems as N, those of each type as NT, and the list the number of types as T), or
+  // [{n, s1, s2, N?}, ...], each set a benchmark of its own; scale "normal", or "rate" (a rate's interval). Also: the
+  // problems behind it (n), the benchmarks (S) and subsets (U), the weights (w, sw), and with two or more types each
+  // type's share (types).
   function reCombine(sets, scale) {
+    var T = sets.T !== undefined ? sets.T : typesIn(sets);
     var groups = (sets.length && Array.isArray(sets[0]) ? sets : sets.map(function (st) { var g = [st]; g.N = st.N; return g; }))
-      .map(function (g) { var h = g.filter(function (st) { return st.n > 0; }); h.N = g.N; return h; }).filter(function (g) { return g.length; });
+      .map(function (g) { var h = g.filter(function (st) { return st.n > 0; }); h.N = g.N; h.NT = g.NT; return h; }).filter(function (g) { return g.length; });
     if (!groups.length) { return null; }
+    if (T > 1) { return reCombineTyped(groups, scale); }
     var nbs = groups.map(function (g) { var nb = 0; g.forEach(function (st) { nb += st.n; }); return nb; });
     var w = designWeights(groups.map(function (g, b) { return g.N > 0 ? g.N : nbs[b]; })), mu = 0, n = 0, U = 0;
     groups.forEach(function (g, b) { var s = 0; g.forEach(function (st) { s += st.s1; }); mu += w[b] * s / nbs[b]; n += nbs[b]; U += g.length; });
@@ -661,6 +720,53 @@
     c.se = se; c.df = st.df; c.w = w; c.sw = sw; c.S = groups.length; c.U = U; c.n = n; c.sets = groups;
     return c;
   }
+  // the number of types with problems among groups that carry NT (0 without)
+  function typesIn(sets) {
+    var kinds = {};
+    sets.forEach(function (g) { var nt = g && g.NT; if (nt) { Object.keys(nt).forEach(function (t) { if (nt[t] > 0) { kinds[t] = 1; } }); } });
+    return Object.keys(kinds).length;
+  }
+  // reCombine with two or more types (the reference's _combine_typed): the units (benchmark, type) weigh as
+  // typeWeights says, the strata are the subsets within their unit
+  function reCombineTyped(groups, scale) {
+    var units = [], at = {};
+    groups.forEach(function (g, b) { g.forEach(function (st, k) { var t = st.t || UNTYPED, id = b + "\u0000" + t, un = at[id];
+      if (!un) { un = at[id] = { b: b, t: t, items: [], ks: [] }; units.push(un); } un.items.push(st); un.ks.push(k); }); });
+    var nus = units.map(function (un) { var nu = 0; un.items.forEach(function (st) { nu += st.n; }); return nu; });
+    var w = typeWeights(units.map(function (un, i) { var g = groups[un.b], nbt = g.NT && g.NT[un.t] > 0 ? g.NT[un.t] : nus[i];
+      var nb = g.N > 0 ? g.N : 0; if (!(nb > 0)) { units.forEach(function (v, j) { if (v.b === un.b) { nb += nus[j]; } }); }
+      return { t: un.t, nbt: nbt, nb: nb }; }));
+    var mu = 0, n = 0, U = 0;
+    units.forEach(function (un, i) { var s = 0; un.items.forEach(function (st) { s += st.s1; }); mu += w[i] * s / nus[i]; n += nus[i]; U += un.items.length; });
+    var st = stratified(units.map(function (un) { return un.items; }), w, units.map(function (un) { return un.t; })), se = Math.sqrt(st.v), c;
+    var bw = groups.map(function () { return 0; }), sw = groups.map(function (g) { return g.map(function () { return 0; }); }), types = {};
+    units.forEach(function (un, i) { bw[un.b] += w[i]; types[un.t] = (types[un.t] || 0) + w[i];
+      un.items.forEach(function (x, j) { sw[un.b][un.ks[j]] = w[i] * x.n / nus[i]; }); });
+    if (scale === "rate") {
+      mu = Math.min(1, Math.max(0, mu));
+      var kq = 0; units.forEach(function (_u, i) { kq += w[i] * w[i] / nus[i]; });
+      var ci = rateInterval(mu, st.v, n, st.H, 1 / kq);
+      c = { mu: mu, lo: ci[0], hi: ci[1], p: null };
+    } else {
+      var half = tq975(st.df) * se;
+      c = { mu: mu, lo: mu - half, hi: mu + half, p: se > 0 ? (isFinite(se) ? tP(mu / se, st.df) : 1) : (mu !== 0 ? 0 : 1) };
+    }
+    c.se = se; c.df = st.df; c.w = bw; c.sw = sw; c.S = groups.length; c.U = U; c.n = n; c.sets = groups; c.types = types;
+    return c;
+  }
+  // The weight of each part [{b, t, tot}] of a distribution (tot: its problems with a value, > 0), as in an average:
+  // with two or more types (bt.T) its unit (benchmark, type) weighs as typeWeights says, else its benchmark as
+  // designWeights says, shared by the unit's problems with a value (bt: benchTypes of the selection).
+  function partWeights(parts, bt) {
+    var idx = {}, units = [];
+    parts.forEach(function (pt) { var id = bt.T > 1 ? pt.b + "\u0000" + (pt.t || UNTYPED) : pt.b;
+      if (!(id in idx)) { idx[id] = units.length; units.push({ b: pt.b, t: pt.t || UNTYPED, nu: 0 }); } units[idx[id]].nu += pt.tot; pt.ui = idx[id]; });
+    var w = bt.T > 1
+      ? typeWeights(units.map(function (u) { var z = bt.tsize[u.b] && bt.tsize[u.b][u.t]; return { t: u.t, nbt: z > 0 ? z : u.nu, nb: bt.size[u.b] > 0 ? bt.size[u.b] : u.nu }; }))
+      : designWeights(units.map(function (u) { return bt.size[u.b] > 0 ? bt.size[u.b] : u.nu; }));
+    parts.forEach(function (pt) { var u = units[pt.ui]; pt.w = w[pt.ui] * pt.tot / u.nu; });
+    return parts;
+  }
   function holm(ps) {
     var order = ps.map(function (_p, i) { return i; }).sort(function (a, b) { return ps[a] - ps[b]; }), out = ps.slice(), run = 0;
     order.forEach(function (i, rank) { run = Math.max(run, Math.min(1, (ps.length - rank) * ps[i])); out[i] = run; });
@@ -675,28 +781,25 @@
   function reading(c, k) { return c ? (leftOut(k) ? c.a && c.a[k] : c.m[k]) : null; }   // [problems with a value, with a finite one, sum, sum of squares]
   function histKey(k) { return leftOut(k) ? k + "@answered" : k; }
   function histFile(k) { return "hist/" + histKey(k).replace("@answered", "_answered") + ".js"; }
-  // A distribution over the selected problem sets weighs every problem as the average does: benchmark b weighs w_b
-  // (its problems in the selection set it, designWeights), shared equally by its problems with a value; within a subset
-  // every problem weighs 1 (the exporter shares it among its runs). benchSizes(cs): each benchmark's problems among cs.
-  function benchSizes(cs) { var size = {}; cs.forEach(function (c) { var b = benchOf(c); size[b] = (size[b] || 0) + ((CAT[c] && CAT[c].laws) || 0); }); return size; }
+  // A distribution over the selected problem sets weighs every problem as the average does (partWeights: the units'
+  // weights from their problems in the selection, shared equally by their problems with a value); within a subset every
+  // problem weighs 1 (the exporter shares it among its runs).
   function pooledHist(k, m, r, cs) {
     var H = histOf(histKey(k)); if (!H || !H.cells[m]) { return null; }
-    var acc = new Array(H.nb).fill(0), N = 0, parts = [], at = {}, order = [];
-    cs.forEach(function (c) {   // one histogram per subset of a benchmark (a subset in two sets of one benchmark: one)
+    var acc = new Array(H.nb).fill(0), N = 0, parts = [], at = {}, order = [], bs = {};
+    cs.forEach(function (c) {   // one histogram per subset and type of a benchmark (a subset in two sets of one benchmark: one)
       var units = unitsOf(c), hcs = units.map(function (u) { return histCell(H, m, u[0], r); });
-      if (units.length > 1 && !hcs.some(function (h) { return h; })) { units = [[c, c]]; hcs = [histCell(H, m, c, r)]; }
+      if (units.length > 1 && !hcs.some(function (h) { return h; })) { units = [[c, c, wholeType(c)]]; hcs = [histCell(H, m, c, r)]; }
       var b = benchOf(c);
-      units.forEach(function (u, i) { var hc = hcs[i]; if (!hc) { return; } var id = b + "\u0000" + u[1], pt = at[id];
-        if (!pt) { pt = at[id] = { c: b, b: b, u: u[1], h: new Array(H.nb).fill(0) }; order.push(pt); } addHist(pt.h, hc, H.nb); });
+      units.forEach(function (u, i) { var hc = hcs[i]; if (!hc) { return; } var id = b + "\u0000" + u[1] + "\u0000" + u[2], pt = at[id];
+        if (!pt) { pt = at[id] = { c: b, b: b, u: u[1], t: u[2], h: new Array(H.nb).fill(0) }; order.push(pt); } addHist(pt.h, hc, H.nb); });
     });
-    var byB = {}, bs = [];
-    order.forEach(function (pt) { var tot = pt.h.reduce(function (a, b) { return a + b; }, 0); if (tot > 0) { pt.tot = tot; N += tot; if (!byB[pt.b]) { byB[pt.b] = []; bs.push(pt.b); } byB[pt.b].push(pt); parts.push(pt); } });
+    order.forEach(function (pt) { var tot = pt.h.reduce(function (a, b) { return a + b; }, 0); if (tot > 0) { pt.tot = tot; N += tot; bs[pt.b] = 1; parts.push(pt); } });
     if (!N) { return null; }
-    var size = benchSizes(cs), nbs = bs.map(function (b) { var nb = 0; byB[b].forEach(function (pt) { nb += pt.tot; }); return nb; });
-    var w = designWeights(bs.map(function (b, i) { return size[b] > 0 ? size[b] : nbs[i]; }));
-    bs.forEach(function (b, i) { byB[b].forEach(function (pt) { pt.w = w[i] * pt.tot / nbs[i]; pt.N = size[b]; }); });
+    var bt = benchTypes(cs);
+    partWeights(parts, bt).forEach(function (pt) { pt.N = bt.size[pt.b]; pt.NT = bt.tsize[pt.b]; });
     parts.forEach(function (pt) { for (var i = 0; i < H.nb; i++) { acc[i] += pt.w * pt.h[i] / pt.tot * N; } });
-    return { h: acc, n: N, lo: H.lo, hi: H.hi, nb: H.nb, parts: parts, S: bs.length };
+    return { h: acc, n: N, lo: H.lo, hi: H.hi, nb: H.nb, parts: parts, S: Object.keys(bs).length, T: bt.T };
   }
   // The interval of a median (Woodruff): each subset's share of its problems at or below the pooled median, averaged
   // over the benchmarks like any value, gives an interval for the share at the median; the pooled distribution maps it
@@ -704,7 +807,8 @@
   function medianShareHalf(ph, mid) {
     var idx = {}, groups = [];
     ph.parts.forEach(function (pt) { var below = 0; for (var i = 0; i <= mid; i++) { below += pt.h[i]; } var p = Math.min(1, below / pt.tot), k = Math.max(1, Math.round(pt.tot));
-      if (!(pt.b in idx)) { idx[pt.b] = groups.length; var g = []; g.N = pt.N; groups.push(g); } groups[idx[pt.b]].push({ n: k, s1: p * k, s2: p * k }); });
+      if (!(pt.b in idx)) { idx[pt.b] = groups.length; var g = []; g.N = pt.N; g.NT = pt.NT; groups.push(g); } groups[idx[pt.b]].push({ n: k, s1: p * k, s2: p * k, t: pt.t }); });
+    groups.T = ph.T;
     var c = reCombine(groups, "normal"); return c ? Math.max(0, tq975(c.df) * c.se) : 0;
   }
   function quantileBin(h, kth) { var cum = 0; for (var i = 0; i < h.nb; i++) { cum += h.h[i]; if (cum >= kth) { return i; } } return h.nb - 1; }
@@ -1990,7 +2094,7 @@
     ["matrix", "all pairs", "The rank correlation of every pair of metrics, for two methods at once", "pairs"],
     ["vs", "method vs method", "One metric with one method on each axis, problem by problem", "A vs B"]];
   var CTERMS = {
-    weights: "Each point is one run of a method on one problem. A run weighs what it weighs in a distribution: every problem set counts as it does in an average of log10 FVU (each about once, whatever its size, and a set of a few problems less), every problem of a set the same, and a problem's two runs share its weight. Without this, the largest problem set would make up four fifths of every chart.",
+    weights: "Each point is one run of a method on one problem. A run weighs what it weighs in a distribution: every problem as it counts in an average (the problem types the same, within a type each benchmark by the square root of its number of problems, every problem of a benchmark the same), and a problem's two runs share its weight. Without this, the largest problem set would make up four fifths of every chart.",
     strips: "Values that pile up at a bound of their metric, such as the log10 FVU of an exact fit or an overlap of exactly 0 or 1, and values beyond the range on screen, are drawn in a strip along the frame instead of inside it. Inside, a smoothed region or a colour scale would turn a pile-up into a blob, or wash out everything else. The table below the chart gives the share of each method's runs in every strip.",
     rho: "Spearman's rank correlation over the runs, weighted as in the charts: 1 when the two metrics put the runs in the same order, -1 in the opposite order, and near 0 when the order on one does not follow the order on the other. Ties share a rank, and a value in a strip counts as lower or higher than every value inside the frame. The 95 % interval treats each problem as one observation.",
     cbetween: "Between two budgets a method was run at, its runs at both are drawn: each run of the lower budget weighs (1 \u2212 w) of its usual weight and each run of the upper one w, where w is how far the position lies from the lower budget towards the upper one on a logarithmic scale. Every point is a run the method made, as in a distribution that blends the two budgets' histograms. The legend names the two budgets (\u2248). Slide to any time or budget, or type one into the box; the arrows step to the next time limit or budget.",
@@ -2067,21 +2171,19 @@
   // Every run's weight (0 where a metric of ks has no value), summing to 1; n: the problems behind them; neff: the number
   // of equally weighted problems that would be as precise (Kish), for the intervals.
   function ppWeights(cl, ks) {
-    // a run counts in its subset of its benchmark (ui): the benchmark weighs as in an average, its problems share it
+    // a run counts in its part of its benchmark (ui: its subset and its type): the part weighs as in an average
+    // (partWeights), its problems share it
     var idx = {}, units = [], ui = new Int32Array(cl.n), i, j;
-    var subOf = cl.cs.map(function (c) { var C = CAT[c] || {}; return function (row) { return C.subsets && C.subset_rows ? C.subsets[C.subset_rows[row]] : (C.subset || c); }; });
+    var partOf = cl.cs.map(function (c) { var C = CAT[c] || {}, us = unitsOf(c); return function (row) { return C.subsets && C.subsets.length > 1 && C.subset_rows ? us[C.subset_rows[row]] : us[0]; }; });
     for (i = 0; i < cl.n; i++) {
-      var c = cl.cs[cl.cat[i]], b = benchOf(c), id = b + "\u0000" + subOf[cl.cat[i]](cl.row[i]);
-      if (!(id in idx)) { idx[id] = units.length; units.push({ b: b, cnt: 0, W: 0 }); }
+      var c = cl.cs[cl.cat[i]], b = benchOf(c), part = partOf[cl.cat[i]](cl.row[i]) || [c, c, wholeType(c)], id = b + "\u0000" + part[1] + "\u0000" + part[2];
+      if (!(id in idx)) { idx[id] = units.length; units.push({ b: b, t: part[2], cnt: 0, W: 0 }); }
       ui[i] = idx[id];
     }
     var w = new Float64Array(cl.n), ok = new Uint8Array(cl.n);
     for (i = 0; i < cl.n; i++) { var good = true; for (j = 0; j < ks.length; j++) { if (!ppOk(cl, ks[j], i)) { good = false; break; } } if (good) { ok[i] = 1; units[ui[i]].cnt += cl.share[i]; } }
-    var size = benchSizes(cl.cs), byB = {}, bs = [];
-    units.forEach(function (u) { if (u.cnt > 0) { if (!byB[u.b]) { byB[u.b] = []; bs.push(u.b); } byB[u.b].push(u); } });
-    var nbs = bs.map(function (b) { var nb = 0; byB[b].forEach(function (u) { nb += u.cnt; }); return nb; });
-    var wb = designWeights(bs.map(function (b, k) { return size[b] > 0 ? size[b] : nbs[k]; }));
-    bs.forEach(function (b, k) { byB[b].forEach(function (u) { u.W = wb[k] * u.cnt / nbs[k]; }); });
+    var have0 = units.filter(function (u) { return u.cnt > 0; }).map(function (u) { return { b: u.b, t: u.t, tot: u.cnt, src: u }; });
+    partWeights(have0, benchTypes(cl.cs)).forEach(function (pt) { pt.src.W = pt.w; });
     var tot = units.reduce(function (a, u) { return a + u.W; }, 0), q = 0;
     units.forEach(function (u) { if (u.cnt > 0) { q += u.W * u.W / u.cnt; } });
     for (i = 0; i < cl.n; i++) { if (ok[i] && tot > 0) { var un = units[ui[i]]; w[i] = un.W * cl.share[i] / un.cnt / tot; } }

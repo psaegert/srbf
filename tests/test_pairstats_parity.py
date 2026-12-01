@@ -423,7 +423,7 @@ def test_a_subsets_cells_are_its_sets_cut_by_row(tmp_path: Path) -> None:
     labels = {"big": {i: "hard" if i % 3 == 0 else "easy" for i in range(300)}, "small": {i: "x" for i in range(5)}}
     parts = sx.catalog_subsets(labels, sizes)
     assert parts["big"]["subsets"] == ["hard", "easy"] and parts["big"]["rows"][:4] == [0, 1, 1, 0]
-    assert parts["small"] == {"subsets": ["x", "small"], "rows": [0] * 5 + [1] * 7}   # a problem without one: its set's
+    assert parts["small"] == {"subsets": ["x", "small"], "rows": [0] * 5 + [1] * 7, "types": [None, None]}   # a problem without one: its set's
     pdata, psizes = sx.part_cells(data, parts)
     assert psizes == {"big/hard": 100, "big/easy": 200, "small/x": 5, "small/small": 7}
     jobs, expect = [], []

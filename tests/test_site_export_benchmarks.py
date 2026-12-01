@@ -54,9 +54,9 @@ def test_a_catalog_in_two_benchmarks_is_an_error(tmp_path):
 
 
 # ---- subsets: the level between a benchmark and its problems -------------------------------------------------------
-def _sub_row(catalog, row, subset, success=1, draw=1, rung=1):
+def _sub_row(catalog, row, subset, success=1, draw=1, rung=1, problem_type="scientific"):
     return {"model": "m", "draw": draw, "catalog": catalog, "benchmark": "srsd", "rung": rung, "row": row,
-            "subset": subset, "success": success}
+            "subset": subset, "problem_type": problem_type, "success": success}
 
 
 def test_the_rows_subsets_split_a_catalog_into_cells_per_subset(tmp_path):
@@ -71,7 +71,8 @@ def test_the_rows_subsets_split_a_catalog_into_cells_per_subset(tmp_path):
     data = export.load_rows(root, benchmarks, subsets)
     assert subsets == {"srsd": {0: "easy", 1: "easy", 2: "easy", 3: "hard", 4: "hard"}, "srsd-points": {0: "points", 1: "points"}}
     parts = export.catalog_subsets(subsets, {"srsd": 6, "srsd-points": 2, "nguyen": 1})
-    assert parts == {"srsd": {"subsets": ["easy", "hard", "srsd"], "rows": [0, 0, 0, 1, 1, 2]}, "srsd-points": {"subset": "points"}}
+    assert parts == {"srsd": {"subsets": ["easy", "hard", "srsd"], "rows": [0, 0, 0, 1, 1, 2], "types": [None, None, None]},
+                     "srsd-points": {"subset": "points"}}
     cats = {c["key"]: c for c in export.catalog_meta(None, {"srsd": 6, "srsd-points": 2, "nguyen": 1}, benchmarks, parts)}
     assert (cats["srsd"]["subsets"], cats["srsd"]["subset_rows"]) == (["easy", "hard", "srsd"], [0, 0, 0, 1, 1, 2])
     assert cats["srsd-points"]["subset"] == "points" and "subsets" not in cats["nguyen"] and "subset" not in cats["nguyen"]
@@ -99,7 +100,7 @@ def test_the_release_carries_a_split_catalogs_subsets_and_their_cells(tmp_path, 
     import sys
     root, site = tmp_path / "root", tmp_path / "site"
     root.mkdir()
-    head = ["model", "draw", "catalog", "benchmark", "subset", "rung", "row", "success", "numeric_recovery_val",
+    head = ["model", "draw", "catalog", "benchmark", "subset", "problem_type", "rung", "row", "success", "numeric_recovery_val",
             "symbolic_recovery", "log10_fvu_val", "skeleton_length"]
     with open(root / "rows_full_all.csv", "w", newline="") as fh:
         w = csv.writer(fh)
@@ -107,7 +108,7 @@ def test_the_release_carries_a_split_catalogs_subsets_and_their_cells(tmp_path, 
         for m in ("pa", "pb"):
             for i in range(4):
                 ok = int(m == "pa" or i < 2)
-                w.writerow([m, 1, "toy", "toy", "easy" if i < 2 else "hard", 8, i, 1, ok, ok, -3.0 + i, 3])
+                w.writerow([m, 1, "toy", "toy", "easy" if i < 2 else "hard", "scientific", 8, i, 1, ok, ok, -3.0 + i, 3])
     (root / "methods.json").write_text(json.dumps([[k, k.upper(), "draws", "#000", "other", "harness_tuned", None, None]
                                                    for k in ("pa", "pb")]))
     monkeypatch.setattr(export, "METHODS", list(export.METHODS))
@@ -119,7 +120,7 @@ def test_the_release_carries_a_split_catalogs_subsets_and_their_cells(tmp_path, 
     out = site / "data" / "rel"
     release = json.loads((out / "results.js").read_text()[len("window.RESULTS_V2 = "):-2])
     toy = next(c for c in release["catalogs"] if c["key"] == "toy")
-    assert (toy["subsets"], toy["subset_rows"]) == (["easy", "hard"], [0, 0, 1, 1])
+    assert (toy["subsets"], toy["subset_rows"], toy["subset_types"]) == (["easy", "hard"], [0, 0, 1, 1], ["scientific"] * 2)
     assert [c["key"] for c in release["catalogs"]] == ["toy"]                    # a subset is no problem set of the picker
     cells = release["cells"]["pb"]
     assert sorted(cells) == ["toy", "toy/easy", "toy/hard"]
@@ -146,13 +147,48 @@ def test_a_release_refuses_rows_that_name_no_benchmark_or_subset(tmp_path):
     rows = [_sub_row("srsd", 0, "easy"), _sub_row("srsd", 1, "hard"), _sub_row("gone", 0, ""),
             {**_sub_row("lost", 0, "x"), "benchmark": ""}]
     root = _rows(tmp_path, rows, columns=COLUMNS)
-    with pytest.raises(ValueError, match=r"2 catalog\(s\) name no benchmark or subset: gone \(no subset\); lost \(no benchmark\)"):
+    with pytest.raises(ValueError, match=r"2 catalog\(s\) name no benchmark, subset or problem type: gone \(no subset\); "
+                                         r"lost \(no benchmark\)"):
         export.load_rows(root, {}, {}, strict=True)
     benchmarks: dict[str, str] = {}
     subsets: dict[str, dict[int, str]] = {}
     export.load_rows(root, benchmarks, subsets)                      # lenient: the catalog's own name
     assert benchmarks["lost"] == "lost" and "gone" not in subsets
     (tmp_path / "old").mkdir()
-    old = _rows(tmp_path / "old", [_row("feynman", 0, "feynman")], columns=[c for c in COLUMNS if c != "subset"])
-    with pytest.raises(ValueError, match="feynman \\(no subset\\)"):
+    old = _rows(tmp_path / "old", [_row("feynman", 0, "feynman")], columns=[c for c in COLUMNS if c not in ("subset", "problem_type")])
+    with pytest.raises(ValueError, match="feynman \\(no problem_type and no subset\\)"):
         export.load_rows(old, {}, {}, strict=True)                   # a table written before the subset column
+
+
+def test_a_release_refuses_rows_that_name_no_problem_type(tmp_path):
+    """The averages count the problem types equally: a release refuses a row without one; lenient loading counts it
+    untyped."""
+    root = _rows(tmp_path, [_sub_row("srsd", 0, "easy"), _sub_row("srsd", 1, "easy", problem_type="")], columns=COLUMNS)
+    with pytest.raises(ValueError, match="srsd \\(no problem_type\\)"):
+        export.load_rows(root, {}, {}, strict=True, types={})
+    types: dict[str, dict[int, str]] = {}
+    export.load_rows(root, {}, {}, types=types)
+    assert types == {"srsd": {0: "scientific"}}
+    assert export.catalog_subsets({"srsd": {0: "easy", 1: "easy"}}, {"srsd": 2}, types) == {
+        "srsd": {"subsets": ["easy:scientific", "easy:untyped"], "rows": [0, 1], "types": ["scientific", None],
+                 "names": ["easy", "easy"]}}
+
+
+def test_the_parts_are_subsets_and_types():
+    """A catalog's parts are its problems of one subset and one type: named after the subset, or "<subset>:<type>"
+    where a subset spans two types; a catalog of one part names its subset and its type."""
+    subsets = {"a": {0: "easy", 1: "easy", 2: "hard", 3: "hard"}, "b": {0: "x", 1: "x"}}
+    types = {"a": {0: "synthetic", 1: "measured", 2: "measured", 3: "measured"}, "b": {0: "handcrafted", 1: "handcrafted"},
+             "c": {0: "scientific"}}
+    parts = export.catalog_subsets(subsets, {"a": 4, "b": 2, "c": 1, "d": 3}, types)
+    assert parts == {"a": {"subsets": ["easy:synthetic", "easy:measured", "hard"], "rows": [0, 1, 2, 2],
+                           "types": ["synthetic", "measured", "measured"], "names": ["easy", "easy", "hard"]},
+                     "b": {"subset": "x", "type": "handcrafted"}, "c": {"type": "scientific"}}
+    two = export.catalog_subsets({}, {"t": 3}, {"t": {0: "synthetic", 1: "measured", 2: "measured"}})
+    assert two == {"t": {"subsets": ["t:synthetic", "t:measured"], "rows": [0, 1, 1], "types": ["synthetic", "measured"],
+                         "names": ["t", "t"]}}
+    cats = {c["key"]: c for c in export.catalog_meta(None, {"a": 4, "b": 2, "c": 1}, None, parts)}
+    assert cats["a"]["subset_types"] == ["synthetic", "measured", "measured"] and cats["a"]["subset_names"] == ["easy", "easy", "hard"]
+    assert (cats["b"]["subset"], cats["b"]["type"], cats["c"]["type"]) == ("x", "handcrafted", "scientific")
+    with pytest.raises(ValueError, match="must be among"):
+        export.catalog_subsets({}, {"t": 1}, {"t": {0: "physics"}})
