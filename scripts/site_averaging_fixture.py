@@ -1,5 +1,7 @@
 """Write the cases the results site's averaging must reproduce: results-site/tests/fixtures/averaging_cases.json (problem
-sets, each a benchmark of its own) and averaging_nested_cases.json (benchmarks > subsets).
+sets, each a benchmark of its own), averaging_nested_cases.json (benchmarks > subsets) and averaging_typed_cases.json
+(benchmarks > types > subsets: the four problem types counted equally, benchmarks split across types, missing types,
+a single type; and the weights a distribution gives its parts).
 
 A case lists the subsets of each benchmark ("groups": {n, s1, s2}: problems with a value, sum, sum of squares), each
 benchmark's problems ("sizes", which set the weights; absent: its problems with a value) and the scale ("normal", or
@@ -22,6 +24,7 @@ import site_averaging as av  # noqa: E402
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "results-site", "tests", "fixtures", "averaging_cases.json")
 OUT_NESTED = os.path.join(os.path.dirname(__file__), "..", "results-site", "tests", "fixtures", "averaging_nested_cases.json")
+OUT_TYPED = os.path.join(os.path.dirname(__file__), "..", "results-site", "tests", "fixtures", "averaging_typed_cases.json")
 
 
 def _num(x: float | None) -> float | str | None:
@@ -104,9 +107,103 @@ def nested_cases() -> list[dict]:
     return [_run(c) for c in out]
 
 
+def _run_typed(c: dict) -> dict:
+    """A typed case: each subset part carries its type ("t", None for a missing one) and its problems in the average
+    ("z", with a value or not); "N" and "NT" are each benchmark's problems and those of each type, as the page's
+    grouping gives them."""
+    groups = [[av.SetStat(s["n"], s["s1"], s["s2"]) for s in g] for g in c["groups"]]
+    types = [[s["t"] for s in g] for g in c["groups"]]
+    psizes = [[s["z"] for s in g] for g in c["groups"]]
+    c["N"] = [sum(z) for z in psizes]
+    c["NT"] = [{} for _ in psizes]
+    for nt, g in zip(c["NT"], c["groups"]):
+        for s in g:
+            nt[s["t"] or av.UNTYPED] = nt.get(s["t"] or av.UNTYPED, 0) + s["z"]
+    out = av.combine_nested(groups, c["scale"], types=types, part_sizes=psizes)
+    c["out"] = _out(out)
+    if out is not None:
+        c["out"]["types"] = out.type_shares
+    return c
+
+
+def _median_weights(rng: random.Random) -> dict:
+    """A distribution's weights: random benchmarks of typed subsets, each problem with a value or none; the reference's
+    median (srbf.aggregate.average, "median") gives each benchmark's and each subset's weight, which the page's
+    partWeights must give its parts."""
+    problems: dict[str, list[list[float | None]]] = {}
+    benchmarks: dict[str, str] = {}
+    subsets: dict[str, list[str]] = {}
+    types: dict[str, list[str | None]] = {}
+    kinds = rng.choice([av.PROBLEM_TYPES, av.PROBLEM_TYPES[:2], ("measured",), ("scientific", None)])
+    for i in range(rng.choice([2, 5, 12])):
+        n = rng.choice([1, 2, 6, 30])
+        name = f"c{i}"
+        benchmarks[name] = f"b{rng.randrange(4)}"
+        problems[name] = [[rng.gauss(0, 1)] if rng.random() < 0.85 else [None] for _ in range(n)]
+        subsets[name] = [rng.choice(["x", "y"]) for _ in range(n)]
+        types[name] = [rng.choice(kinds) for _ in range(n)]
+    got = av.average(problems, "median", benchmarks=benchmarks, subsets=subsets, types=types)
+    parts: dict[tuple[str, str, str], int] = {}
+    size: dict[str, int] = {}
+    tsize: dict[str, dict[str, int]] = {}
+    for c, rows in problems.items():
+        b = benchmarks[c]
+        for runs, u, kind in zip(rows, subsets[c], types[c]):
+            t = kind or av.UNTYPED
+            size[b] = size.get(b, 0) + 1
+            tsize.setdefault(b, {})[t] = tsize.setdefault(b, {}).get(t, 0) + 1
+            if runs[0] is not None:
+                parts[(b, u, t)] = parts.get((b, u, t), 0) + 1
+    T = len({t for tz in tsize.values() for t, n in tz.items() if n > 0})
+    return {"parts": [{"b": b, "u": u, "t": t, "tot": n} for (b, u, t), n in parts.items()], "size": size, "tsize": tsize,
+            "T": T, "weights": None if got is None else got.weights, "subset_weights": None if got is None else got.subset_weights}
+
+
+def typed_cases() -> dict:
+    """Benchmarks > types > subsets: up to 40 benchmarks, each part of a subset one of the four types or none, benchmarks
+    split across two or more types, parts whose problems have no value, the four types, two, one; and the edges (one
+    problem in a type, a type whose problems have no value, every rate at 0 or 100 %)."""
+    rng = random.Random(20261201)
+    out: list[dict] = []
+    for i in range(60):
+        scale = "rate" if i % 2 == 0 else "normal"
+        kinds = [av.PROBLEM_TYPES, av.PROBLEM_TYPES, av.PROBLEM_TYPES[:2], ("measured",), ("synthetic", None), (None,)][i % 6]
+        base = rng.choice([0.01, 0.2, 0.6, 0.95]) if scale == "rate" else rng.gauss(-3, 2)
+        groups = []
+        for _ in range(rng.choice([1, 2, 4, 9, 23, 40])):
+            spread = rng.gauss(0, 1.0)
+            own = rng.sample(list(kinds), k=min(len(kinds), rng.choice([1, 1, 1, 2, 3])))
+            g = []
+            for _ in range(rng.choice([1, 1, 2, 3, 6])):
+                for t in own if rng.random() < 0.5 else own[:1]:
+                    n = rng.choice([0, 1, 1, 2, 3, 8, 40, 300])
+                    u = spread + rng.gauss(0, 0.8) + (PROBLEM_SHIFT.get(t, 0.0))
+                    if scale == "rate":
+                        p = 1 / (1 + math.exp(-(math.log(base / (1 - base)) + u)))
+                        vals = [1.0 if rng.random() < p else (0.5 if rng.random() < 0.05 else 0.0) for _ in range(n)]
+                    else:
+                        vals = [rng.gauss(base + u, 1.2) for _ in range(n)]
+                    g.append({"n": n, "s1": sum(vals), "s2": sum(v * v for v in vals), "t": t, "z": n + rng.choice([0, 0, 1, 5])})
+            groups.append(g)
+        out.append({"scale": scale, "groups": groups})
+    T = lambda n, s1, t, z=None: {"n": n, "s1": float(s1), "s2": float(s1) if n and s1 in (0, n) else float(s1) * 1.5, "t": t, "z": z if z is not None else n}   # noqa: E731
+    out.append({"scale": "rate", "groups": [[T(10, 10, "synthetic"), T(4, 0, "measured")], [T(1, 1, "measured")], [T(3, 3, "scientific")]]})
+    out.append({"scale": "rate", "groups": [[T(20, 0, "synthetic")], [T(5, 0, "handcrafted"), T(0, 0, "measured", 7)]]})
+    out.append({"scale": "normal", "groups": [[T(1, 3, "measured")], [T(4, 4, "measured"), T(9, 2, "synthetic")], [T(1, 2, "scientific")]]})
+    out.append({"scale": "normal", "groups": [[T(1, 3, "measured")], [T(1, 4, "scientific")]]})
+    out.append({"scale": "normal", "groups": [[T(6, 3, None), T(6, 5, "synthetic")], [T(2, 1, None)]]})
+    out.append({"scale": "normal", "groups": [[T(0, 0, "synthetic", 4)], [T(0, 0, "measured", 2)]]})
+    rng2 = random.Random(20261202)
+    return {"cases": [_run_typed(c) for c in out], "weights": [_median_weights(rng2) for _ in range(30)]}
+
+
+#: A type's shift in the typed cases' values, so that the types differ.
+PROBLEM_SHIFT = {"synthetic": 0.0, "scientific": 1.0, "handcrafted": -1.0, "measured": 2.0}
+
+
 if __name__ == "__main__":
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    for path, make in ((OUT, cases), (OUT_NESTED, nested_cases)):
+    for path, make in ((OUT, cases), (OUT_NESTED, nested_cases), (OUT_TYPED, typed_cases)):
         with open(path, "w") as fh:
             json.dump(make(), fh, indent=1)
             fh.write("\n")

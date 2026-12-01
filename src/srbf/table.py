@@ -8,13 +8,14 @@ expressions), each file possibly split into shards
 site is built from this table.
 
 Every row names its catalog (the directory the result file is in), the catalog's benchmark, the unit results are
-averaged over (docs/averaging.md), and the problem's subset within it: the ``benchmarks`` and ``subsets`` mappings
-:func:`build_table` is given, which ``srbf table`` reads from the catalogs (:func:`srbf.suites.catalog_benchmarks`, the
-``benchmark`` field of a catalog's metadata; :func:`srbf.suites.catalog_subsets`, the ``subset`` field of each of its
-problems). A catalog the mappings do not name is a benchmark of its own and one subset, named after itself. Both are
-properties of the catalog, not of the result file, so the judge's rows and the per-file cache do not hold them
-(:data:`JUDGED_COLUMNS`): they are added when the table is written, and a catalog whose benchmark or subsets change
-needs no file judged again.
+averaged over (docs/averaging.md), the problem's subset within it and its problem type: the ``benchmarks``,
+``subsets`` and ``types`` mappings :func:`build_table` is given, which ``srbf table`` reads from the catalogs
+(:func:`srbf.suites.catalog_benchmarks`, the ``benchmark`` field of a catalog's metadata;
+:func:`srbf.suites.catalog_subsets`, the ``subset`` field of each of its problems;
+:func:`srbf.suites.catalog_problem_types`, the ``problem_type`` field). A catalog the mappings do not name is a
+benchmark of its own and one subset, named after itself, its type empty. All three are properties of the catalog, not
+of the result file, so the judge's rows and the per-file cache do not hold them (:data:`JUDGED_COLUMNS`): they are added
+when the table is written, and a catalog whose benchmark, subsets or types change needs no file judged again.
 
 Row semantics:
 
@@ -56,7 +57,7 @@ from typing import Any, Mapping
 from srbf.rungs import RESULT_FILE, RUNG_PREFIXES  # a result file's name: the rung and, for a shard, its index and count
 
 
-ID_COLUMNS = ["model", "draw", "catalog", "benchmark", "subset", "rung", "shard", "row", "sha"]
+ID_COLUMNS = ["model", "draw", "catalog", "benchmark", "subset", "problem_type", "rung", "shard", "row", "sha"]
 RATE_COLUMNS = ["success", "numeric_recovery_val", "numeric_recovery_fit", "numeric_recovery_relative_val",
                 "numeric_recovery_relative_fit", "symbolic_recovery", "symbolic_recovery_mask_fittable",
                 "symbolic_recovery_mask_none", "skeleton_match_raw"]
@@ -75,9 +76,9 @@ EXPRESSION_COLUMNS = ["predicted_expression", "ground_truth_expression"]
 #: The table's columns, in order.
 COLUMNS = ID_COLUMNS + RATE_COLUMNS + ANALYSIS_COLUMNS + GROUND_TRUTH_COLUMNS + EXPRESSION_COLUMNS
 #: The columns :func:`build_table` adds from the catalogs when it writes the table.
-CATALOG_COLUMNS = ["benchmark", "subset"]
+CATALOG_COLUMNS = ["benchmark", "subset", "problem_type"]
 #: The columns of the judge's rows (:func:`judge_result_file`, the per-file cache), in order: every column but the
-#: benchmark and the subset, which :func:`build_table` adds from the catalog when it writes the table.
+#: benchmark, the subset and the problem type, which :func:`build_table` adds from the catalog when it writes the table.
 JUDGED_COLUMNS = [c for c in COLUMNS if c not in CATALOG_COLUMNS]
 #: Bumped whenever a row's content changes without a change to srbf's source (it is part of the cache key).
 TABLE_VERSION = 2   # 2: n_validation, constant targets, and empty rates where they are not defined
@@ -322,23 +323,28 @@ def judge_result_file(path: str, *, method: str, draw: int = 1, engine: Any, fir
 _CATALOG_AT = JUDGED_COLUMNS.index("catalog")
 _ROW_AT = JUDGED_COLUMNS.index("row")
 _BENCHMARK_AT = COLUMNS.index("benchmark")
-assert COLUMNS[_BENCHMARK_AT:_BENCHMARK_AT + 2] == CATALOG_COLUMNS
+assert COLUMNS[_BENCHMARK_AT:_BENCHMARK_AT + 3] == CATALOG_COLUMNS
 
 
 def with_benchmark(row: Sequence[Any], benchmarks: Mapping[str, str],
-                   subsets: Mapping[str, Sequence[str] | None] | None = None) -> list[Any]:
-    """A judged row (:data:`JUDGED_COLUMNS`) as a table row (:data:`COLUMNS`): its catalog's benchmark and its
-    problem's subset put in, from ``benchmarks`` ({catalog: benchmark}) and ``subsets`` ({catalog: the subset of each
-    problem, in row order}), or the catalog itself where they do not name it. A catalog ``subsets`` maps to None, or a
-    benchmark mapped to "", was not read: its cells stay empty, which the site export refuses unless told to fall back."""
+                   subsets: Mapping[str, Sequence[str] | None] | None = None,
+                   types: Mapping[str, Sequence[str | None] | str | None] | None = None) -> list[Any]:
+    """A judged row (:data:`JUDGED_COLUMNS`) as a table row (:data:`COLUMNS`): its catalog's benchmark, its problem's
+    subset and its problem type put in, from ``benchmarks`` ({catalog: benchmark}), ``subsets`` ({catalog: the subset
+    of each problem, in row order}) and ``types`` ({catalog: the type of each problem, in row order, or one type for
+    every row}), or the catalog itself where they do not name it (the type empty). A catalog ``subsets`` maps to None,
+    or a benchmark mapped to "", was not read: its cells stay empty, which the site export refuses unless told to fall
+    back; so is a type that is None or missing."""
     catalog = row[_CATALOG_AT]
     labels = (subsets or {}).get(catalog, ())
+    index = int(row[_ROW_AT])
     if labels is None:
         subset = ""
     else:
-        index = int(row[_ROW_AT])
         subset = labels[index] if 0 <= index < len(labels) else catalog
-    return [*row[:_BENCHMARK_AT], benchmarks.get(catalog, catalog), subset, *row[_BENCHMARK_AT:]]
+    kinds = (types or {}).get(catalog)
+    kind = kinds if isinstance(kinds, str) else ((kinds[index] if 0 <= index < len(kinds) else None) if kinds else None)
+    return [*row[:_BENCHMARK_AT], benchmarks.get(catalog, catalog), subset, kind or "", *row[_BENCHMARK_AT:]]
 
 
 # ---- the judge's fingerprint and the per-file cache ---------------------------------------------------------------
@@ -539,12 +545,14 @@ def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-4-l
                 cache_dir: str | None = None, max_rung: int | None = None, stall_timeout: float = 1800.0,
                 progress_path: str | None = None, log: Callable[[str], None] | None = print,
                 benchmarks: Mapping[str, str] | None = None, subsets: Mapping[str, Sequence[str] | None] | None = None,
+                types: Mapping[str, Sequence[str | None] | str | None] | None = None,
                 _judge: Callable[..., tuple[int, list[list[Any]], str | None]] = _judge_job) -> TableReport:
     """Judge every result file of ``trees`` and write the table to ``out`` (CSV, written atomically).
 
-    ``benchmarks`` maps a catalog to the benchmark it belongs to, the table's ``benchmark`` column, and ``subsets`` a
-    catalog to the subset of each of its problems (in row order), the ``subset`` column; a catalog they do not name
-    (every catalog, without them) is a benchmark of its own and one subset named after itself (:func:`with_benchmark`).
+    ``benchmarks`` maps a catalog to the benchmark it belongs to, the table's ``benchmark`` column, ``subsets`` a
+    catalog to the subset of each of its problems (in row order), the ``subset`` column, and ``types`` to the problem
+    type of each, the ``problem_type`` column; a catalog they do not name (every catalog, without them) is a benchmark
+    of its own and one subset named after itself, its type empty (:func:`with_benchmark`).
 
     Files are judged by ``workers`` processes, largest first, and taken as they finish. A file still running
     ``stall_timeout`` seconds after it started is stopped with its pool and judged once more in a fresh one; a file
@@ -680,7 +688,7 @@ def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-4-l
                     judged += 1
                     if err:
                         continue
-                writer.writerows(with_benchmark(row, benchmarks or {}, subsets) for row in stored)
+                writer.writerows(with_benchmark(row, benchmarks or {}, subsets, types) for row in stored)
                 n_rows += len(stored)
         os.replace(tmp, out)
     finally:

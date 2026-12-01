@@ -236,6 +236,9 @@ class CatalogSource(EvaluationDataSource):
             # the subset of its benchmark the problem belongs to, as its catalog names it (None where it names none:
             # readers then take the catalog's name, srbf.suites.catalog_subset_rows)
             "subset": (getattr(problem, "meta", None) or {}).get("subset"),
+            # its problem type (synthetic, scientific, handcrafted, measured; symbolic-data's problem_type), None where
+            # its catalog names none: the averages count such problems as untyped (srbf.aggregate)
+            "problem_type": (getattr(problem, "meta", None) or {}).get("problem_type"),
             # exact | reference | none (symbolic-data 0.11.0); "exact" for older releases.
             # Metric regimes key on this: never pool reference/none FVU with exact-GT rows.
             "gt_kind": getattr(problem, "gt_kind", "exact"),

@@ -187,3 +187,50 @@ def test_strict_reading_names_every_catalog_it_cannot_read(tmp_path):
                           warn=said.append, strict=True)
     assert said == []
     assert catalog_structure({"srsd": ok}, strict=True) == ({"srsd": "srsd"}, {"srsd": ["easy"]})
+
+
+# ---- the problem type of each problem: the problem's `problem_type` (symbolic-data's four types) --------------------
+def _typed_catalog(tmp_path, name, kinds, **meta):
+    import yaml
+
+    expressions = {f"P{i}": ({"problem_type": t} if t is not None else {}) | {"raw": "x1", "prepared": "v1"}
+                   for i, t in enumerate(kinds)}
+    path = tmp_path / f"{name}.yaml"
+    path.write_text(yaml.safe_dump({"metadata": {"name": name, **meta}, "expressions": expressions}, sort_keys=False))
+    return str(path)
+
+
+def test_every_problem_names_its_problem_type(tmp_path):
+    from srbf.suites import UntypedCatalogs, catalog_default_type, catalog_problem_types, catalog_type_rows
+
+    typed = _typed_catalog(tmp_path, "typed", ["scientific", "measured"])
+    half = _typed_catalog(tmp_path, "half", ["handcrafted", None])
+    assert catalog_type_rows(typed) == ["scientific", "measured"]
+    said = []
+    got = catalog_problem_types({"typed": typed, "half": half, "gone": str(tmp_path / "gone.yaml")}, warn=said.append)
+    assert got == {"typed": ["scientific", "measured"], "half": ["handcrafted", None], "gone": None}
+    assert len(said) == 2 and "untyped" in said[0] and "untyped" in said[1]
+    with pytest.raises(UntypedCatalogs, match=r"2 catalog\(s\).*'half' \(1 problem\(s\).*'gone'"):
+        catalog_problem_types({"typed": typed, "half": half, "gone": str(tmp_path / "gone.yaml")}, strict=True)
+    assert catalog_problem_types({"typed": typed}, strict=True) == {"typed": ["scientific", "measured"]}
+    # a catalog that lists no problems (a generative one) takes the one type its metadata counts
+    gen = {"type": "generative"}
+    assert catalog_default_type(gen) is None
+    with pytest.raises(ValueError, match="must be one of"):
+        catalog_type_rows(_typed_catalog(tmp_path, "bad", ["physics"]))
+
+
+def test_a_frozen_catalog_names_its_problems_types_in_their_meta(tmp_path):
+    import numpy as np
+    from symbolic_data import Problem
+    from symbolic_data.catalog import ProblemCatalog
+
+    from srbf.suites import catalog_type_rows
+
+    def problem(meta):
+        x, y = np.zeros((4, 1)), np.zeros((4, 1))
+        return Problem(x_support=x, y_support=y, y_support_noisy=y, x_validation=x, y_validation=y, y_validation_noisy=y,
+                       skeleton=None, expression=None, constants=[], variables=["x1"], complexity=None, meta=meta)
+    path = ProblemCatalog.from_problems([problem({"problem_type": "measured"}), problem({})],
+                                        name="data-points").save(tmp_path / "data-points.npz")
+    assert catalog_type_rows(str(path)) == ["measured", None]

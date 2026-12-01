@@ -13,10 +13,11 @@ catalog, which samples new support points for the same laws.
 
 The manifest ``<out-dir>/timing_subset.json`` records the rule, every catalog's full size (the stratum weight the
 read-out uses), shard, count and source rows, the benchmark the catalog belongs to (its metadata's ``benchmark``, else
-its own name) and the subset of each of its problems (``subsets``: ``names`` and, for more than one, ``rows``, each
-row's index into the names; a problem's ``subset`` field, else the catalog's name), which scripts/site_timing.py
-averages over. Existing files are never overwritten: they are verified instead; a kept catalog's benchmark and subsets
-are read again.
+its own name), the subset of each of its problems (``subsets``: ``names`` and, for more than one, ``rows``, each
+row's index into the names; a problem's ``subset`` field, else the catalog's name) and its problem type (``types``,
+recorded the same way from a problem's ``problem_type`` field; ``[null]`` where the catalog names none), which
+scripts/site_timing.py averages over. Existing files are never overwritten: they are verified instead; a kept catalog's
+benchmark, subsets and types are read again.
 """
 from __future__ import annotations
 
@@ -39,6 +40,16 @@ def subset_record(labels: list[str] | None, catalog: str) -> dict[str, Any]:
     index into the names, in row order); a catalog that could not be read is one subset, named after itself."""
     names = list(dict.fromkeys(labels or [catalog]))
     return {"names": names} if len(names) == 1 else {"names": names, "rows": [names.index(x) for x in labels or []]}
+
+
+def type_record(kinds: Any) -> dict[str, Any]:
+    """A catalog's problem types as the manifest records them (srbf.suites.catalog_problem_types: a type per problem,
+    one type for every problem, or None): {"names": [...]} and, for more than one, "rows", as :func:`subset_record`;
+    {"names": [None]} where the catalog names none."""
+    if kinds is None or isinstance(kinds, str):
+        return {"names": [kinds]}
+    names = list(dict.fromkeys(kinds or [None]))
+    return {"names": names} if len(names) == 1 else {"names": names, "rows": [names.index(x) for x in kinds]}
 
 
 def _rows(problems: Any) -> list[int]:
@@ -143,7 +154,7 @@ def main() -> int:
     if not a.config:
         sys.exit("-c/--config is required to freeze (catalog sizes)")
     from srbf.config import load_run_config, select_experiment
-    from srbf.suites import catalog_structure
+    from srbf.suites import catalog_problem_types, catalog_structure
 
     cfg = load_run_config(a.config)
     experiments = list(cfg["experiments"])
@@ -152,8 +163,9 @@ def main() -> int:
         experiments = [e for e in experiments if e in wanted]
     rule = parse_rule(a.subset_rule)
     sizes = {e: catalog_size(select_experiment(cfg, e)) for e in experiments}
-    benchmarks, subsets = catalog_structure({e: (select_experiment(cfg, e).get("data_source") or {}).get("catalog", e)
-                                             for e in experiments}, warn=lambda text: print(f"  WARN {text}", flush=True))
+    refs = {e: (select_experiment(cfg, e).get("data_source") or {}).get("catalog", e) for e in experiments}
+    benchmarks, subsets = catalog_structure(refs, warn=lambda text: print(f"  WARN {text}", flush=True))
+    kinds = catalog_problem_types(refs, warn=lambda text: print(f"  WARN {text}", flush=True))
     suite = sum(sizes.values())
     existing = json.loads(manifest_path.read_text()) if manifest_path.exists() else None
     catalogs = dict(existing["catalogs"]) if existing else {}
@@ -165,6 +177,7 @@ def main() -> int:
             if e not in catalogs:
                 raise RuntimeError(f"{out} exists without a manifest entry; remove it or restore the manifest")
             catalogs[e]["benchmark"], catalogs[e]["subsets"] = benchmarks[e], subset_record(subsets[e], e)
+            catalogs[e]["types"] = type_record(kinds[e])
             print(f"  kept   {e}: {catalogs[e]['count']} problems (1 in {catalogs[e]['shard']} of {sizes[e]})", flush=True)
             continue
         sampling = dict(select_experiment(cfg, e)["data_source"].get("sampling") or {})
@@ -173,7 +186,7 @@ def main() -> int:
         else:
             rows = freeze_from_source(cfg, e, n, out, a.engine)
         catalogs[e] = {"size": sizes[e], "shard": n, "count": len(rows), "weight": sizes[e] / suite, "benchmark": benchmarks[e],
-                       "subsets": subset_record(subsets[e], e),
+                       "subsets": subset_record(subsets[e], e), "types": type_record(kinds[e]),
                        "nested_in": str(Path(a.from_frozen) / f"{e}.npz") if a.from_frozen else None,
                        "source_row_index": rows}
         print(f"  frozen {e}: {len(rows)} problems (1 in {n} of {sizes[e]}) {time.time() - t0:.1f}s", flush=True)

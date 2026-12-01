@@ -223,14 +223,25 @@
         <h3>How values are averaged</h3>
         <div>
           <p>
-            The problems come in problem sets, and the sets differ a lot, in difficulty and in size:
-            the largest holds 5,301 of the 6,660 problems. A plain average over all problems would
-            mostly describe that one set, and an average in which every set counts the same would let a
-            set of three problems count as much as that one. Every value is therefore averaged in three
-            steps: each problem's runs, then each problem set's problems, every problem counting the same,
-            then the problem sets, each weighted by the square root of its number of problems. A set four
-            times larger counts twice as much. The weights come from the numbers of problems alone, so
-            they are the same for every method and every metric.
+            The problems come from benchmarks, and the benchmarks differ a lot, in difficulty, in size and
+            in kind: some hold thousands of formulas produced by a generator, others a handful of
+            measurements. A plain average over all problems would mostly describe the largest benchmark,
+            and an average in which every benchmark counts the same would let a benchmark of three problems
+            count as much as one of thousands. Every value is therefore averaged in steps: each problem's
+            runs, then the problems, every problem of a benchmark counting the same.
+          </p>
+          <p>
+            Every problem has one of four types: <em>synthetic</em> (formulas produced by a procedure,
+            such as a generator or a grammar), <em>scientific</em> (known laws and formulas from science,
+            engineering or mathematics), <em>handcrafted</em> (functions designed by hand to test
+            methods) and <em>measured</em> (data without a known formula). The types present count the
+            same, so the type with the most problems cannot decide every average. Within a type, each
+            benchmark is weighted by the square root of its number of problems: a benchmark four times
+            larger counts twice as much. A benchmark with problems of several types brings to each type
+            the square root of all its problems times its share of problems there, so splitting a benchmark
+            across types cannot raise its weight. The weights come from the numbers of problems alone, so
+            they are the same for every method and every metric. A release that names no types (2026-09)
+            weighs each benchmark by the square root of its number of problems.
           </p>
           <p>
             Rates, the share of problems a method solves, are averaged the same way. Ratios, such as the

@@ -44,6 +44,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the SimpliPy version and the engine).
 
 ### Changed
+- **The four problem types count the same in every average.** This changes every published average at the 0.22
+  switch. Every problem has a type, synthetic, scientific, handcrafted or measured (symbolic-data's problem types, the
+  problem's `problem_type` field); the types present weigh \(1/C\) each, and within a type every problem of benchmark
+  \(b\) weighs \(1/\sqrt{n_b}\), \(n_b\) all of the benchmark's problems in the average, scaled to its type's
+  \(1/C\). A benchmark split across types brings each type \(\sqrt{n_b}\) times its share of problems there, so
+  splitting cannot raise its weight. The interval is the stratified variance over the units (benchmark, type) with
+  their subsets as strata, a one-problem unit taking its type's pooled within-subset variance; rates keep Korn and
+  Graubard's interval with Kish's effective size of these weights, and medians, distributions, correlations, paired
+  comparisons, rankings and the time axis use the same weights (Holm unchanged). With one type, or none, the average is
+  the square-root average, to the last bit. `srbf table` writes a `problem_type` column next to `subset` and refuses a
+  problem without one unless `--lenient-metadata`; run snapshots carry it; the site's export refuses an untyped row
+  unless `--lenient-metadata`, which counts it untyped. `srbf.aggregate.average(..., types=...)`, `type_weights`,
+  `nest_typed`, `PROBLEM_TYPES`; `srbf.suites.catalog_problem_types`. `srbf analyze --weighting-sensitivity` compares
+  the main results with a split benchmark's parts on their own, no types, and within each type every benchmark equal and
+  every problem equal. Because `srbf table` changes, the judge's fingerprint changes: every table is judged again. On
+  the public 2026-09 results, typed by the type audit (no measured problems there, so three types), the methods' order
+  per metric keeps a Kendall tau of 0.82 to 1.00, the intervals are 0.8 to 1.8 times as wide (median about 1.6), and the
+significant gaps at 10 s per problem move from 64 to 61 of 66 (Numeric Recovery), 63 to 65 (log10 FVU) and 63 to 64
+(MDL ratio). docs/averaging.md has
+  the method, why the types and why a split benchmark shares its weight, and the three studies behind it (seeds
+  20261205, 20261206 and 20261207), with the commands that reproduce them.
 - **Weighting sensitivity is a separate analysis.** The main results, in the explorer and in `srbf analyze`'s report,
   show the square-root weights only: no rows with every benchmark equal or every problem equal, and no "depends on
   weighting" marks. `srbf analyze --weighting-sensitivity` (`build_report(..., weighting_sensitivity=True)`,

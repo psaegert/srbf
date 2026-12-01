@@ -147,8 +147,9 @@ srbf table --tree mymethod:1:results/evaluation/scaling/mymethod -o table.csv
 | columns | meaning |
 |---|---|
 | `model`, `draw`, `catalog`, `rung`, `shard`, `row` | where the row comes from: the method and draw named in `--tree`, the catalog directory, the rung and shard of the file, and the problem's `eval_row_index` |
-| `benchmark` | the benchmark the catalog belongs to, from the `benchmark` field of the catalog's metadata, else the catalog itself: the unit results are averaged over ([How results are averaged](averaging.md#benchmarks-their-subsets-and-their-problems)) |
+| `benchmark` | the benchmark the catalog belongs to, from the `benchmark` field of the catalog's metadata, else the catalog itself: the unit results are averaged over ([How results are averaged](averaging.md#benchmarks-problem-types-subsets-and-problems)) |
 | `subset` | the subset of its benchmark the problem belongs to, from the problem's `subset` field in its catalog, else the catalog itself; empty for a catalog that could not be read |
+| `problem_type` | the problem's type (synthetic, scientific, handcrafted or measured), from the problem's `problem_type` field in its catalog; empty where it names none (only with `--lenient-metadata`) |
 | `sha` | the first 8 hex digits of the model weights' sha256, when the run recorded one |
 | `success`, the recoveries, `skeleton_match_raw` | rates: 1 or 0 for every problem, a failed prediction is 0 |
 | the analysis columns (`log10_fvu_val`, `r2_val`, `mdl_ratio`, `f1_score`, the edit distances, ...) | about the prediction; empty for a failed one, except the metrics with a worst value (token and variable F1, precision, recall), which a failed prediction takes |
@@ -176,7 +177,8 @@ is the catalog, its benchmark comes from the `benchmark` field of the catalog's 
 catalog is a benchmark of its own), a numeric sweep label is the budget, and the method's name comes
 from `--model` or from the adapter block. `report/results.md` holds one row per method at its largest budget,
 each cell the average over the benchmarks with its 95 % interval, as the results explorer averages
-([How results are averaged](averaging.md)): a benchmark weighs the square root of its number of problems, for
+([How results are averaged](averaging.md)): the problem types count the same, and within a type a benchmark weighs the
+square root of its number of problems, for
 numeric recovery, symbolic recovery, skeleton F1, the MDL ratio, log10 FVU and R². `report/figures/` holds the
 metric along the budget, per benchmark, and as a distribution over expressions.
 
@@ -195,7 +197,8 @@ build_report(runs, "report", engine=engine)                    # results.md and 
 
 A metric is named by its column. A run is a `RunResult(model, benchmark, snapshot, scaling=None, catalog="")`,
 so results from anywhere can be put into the same tables: the catalogs of one benchmark (`catalog` names each, by
-default the benchmark itself) are its subsets, and a snapshot's `subset` column, where it has one, places each problem
-in a subset of its benchmark instead. `scaling_figure`, `per_benchmark_figure` and `distribution_figure` return
+default the benchmark itself) are its subsets, a snapshot's `subset` column, where it has one, places each problem
+in a subset of its benchmark instead, and its `problem_type` column gives each problem's type (a run writes both from
+its catalog; a problem without a type is untyped, a group of its own). `scaling_figure`, `per_benchmark_figure` and `distribution_figure` return
 matplotlib figures, and `export_data(runs, "data.json", engine=engine)` writes the summaries as
 JSON. Figures need `pip install "srbf[analysis]"`.

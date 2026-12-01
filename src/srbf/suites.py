@@ -95,17 +95,23 @@ BENCHMARK_FIELD = "benchmark"
 #: The field of a catalog's problem (a yaml entry, a frozen problem's meta) that names the subset of its benchmark the
 #: problem belongs to: the part of the benchmark its authors published it in, or the part one catalog holds.
 SUBSET_FIELD = "subset"
+#: The field of a catalog's problem that names its problem type (synthetic, scientific, handcrafted or measured;
+#: symbolic-data's list), and the catalog metadata field that counts them.
+PROBLEM_TYPE_FIELD = "problem_type"
+PROBLEM_TYPES_FIELD = "problem_types"
 
 
 @functools.lru_cache(maxsize=None)
-def _read_catalog(ref: str) -> tuple[Mapping[str, Any], tuple[Any, ...]]:
-    """A catalog's metadata block and the subset field of each of its problems, in row order; read once per process."""
+def _read_catalog(ref: str) -> tuple[Mapping[str, Any], tuple[Any, ...], tuple[Any, ...]]:
+    """A catalog's metadata block and the subset and the problem type field of each of its problems, in row order;
+    read once per process."""
     from symbolic_data import load_catalog
 
     from srbf.paths import substitute_root_path
 
     catalog = load_catalog(os.path.expanduser(substitute_root_path(ref)))
-    return types.MappingProxyType(dict(catalog.meta or {})), tuple(_problem_subsets(catalog))
+    return (types.MappingProxyType(dict(catalog.meta or {})), tuple(_problem_subsets(catalog)),
+            tuple(_problem_fields(catalog, PROBLEM_TYPE_FIELD)))
 
 
 def _read_metadata(ref: str) -> Mapping[str, Any]:
@@ -113,12 +119,17 @@ def _read_metadata(ref: str) -> Mapping[str, Any]:
 
 
 def _problem_subsets(catalog: Any) -> list[Any]:
-    """The subset field of each problem of a loaded catalog, in row order: a frozen catalog's problems' meta, a
-    declarative catalog's entries (None where a problem names none)."""
+    """The subset field of each problem of a loaded catalog, in row order (:func:`_problem_fields`)."""
+    return _problem_fields(catalog, SUBSET_FIELD)
+
+
+def _problem_fields(catalog: Any, field: str) -> list[Any]:
+    """A field of each problem of a loaded catalog, in row order: a frozen catalog's problems' meta, a declarative
+    catalog's entries (None where a problem names none)."""
     if getattr(catalog, "frozen", False):
-        return [(getattr(p, "meta", None) or {}).get(SUBSET_FIELD) for p in getattr(catalog, "problems", None) or []]
+        return [(getattr(p, "meta", None) or {}).get(field) for p in getattr(catalog, "problems", None) or []]
     entries = getattr(catalog, "entries", None)
-    return [(getattr(e, "meta", None) or {}).get(SUBSET_FIELD) for e in entries.values()] if isinstance(entries, Mapping) else []
+    return [(getattr(e, "meta", None) or {}).get(field) for e in entries.values()] if isinstance(entries, Mapping) else []
 
 
 def _metadata(catalog: Any) -> Mapping[str, Any]:
@@ -136,6 +147,80 @@ def _subset_fields(catalog: Any) -> tuple[Any, ...]:
     if isinstance(catalog, str):
         return _read_catalog(catalog)[1]
     return tuple(_problem_subsets(catalog))
+
+
+def _type_fields(catalog: Any) -> tuple[Any, ...]:
+    """The problem type field of each problem of ``catalog`` (as :func:`_subset_fields`)."""
+    if isinstance(catalog, str):
+        return _read_catalog(catalog)[2]
+    return tuple(_problem_fields(catalog, PROBLEM_TYPE_FIELD))
+
+
+def _named_type(value: Any, catalog: Any) -> str | None:
+    """A problem's type: one of :data:`srbf.aggregate.PROBLEM_TYPES`, or None where the problem names none."""
+    from srbf.aggregate import PROBLEM_TYPES
+
+    if value is None:
+        return None
+    if value not in PROBLEM_TYPES:
+        raise ValueError(f"catalog {catalog!r}: a problem's {PROBLEM_TYPE_FIELD!r} must be one of {PROBLEM_TYPES}, not {value!r}")
+    return str(value)
+
+
+def catalog_type_rows(catalog: Any) -> list[str | None]:
+    """The problem type of each problem of ``catalog``, in row order (a run's ``eval_row_index``): the problem's
+    ``problem_type`` field, None where it names none. A catalog that lists no problems (a generative one) has none,
+    unless its metadata's ``problem_types`` counts name one type, which every row then has (:func:`catalog_default_type`).
+    Raises when the catalog cannot be read, or when a field is not one of the four types."""
+    return [_named_type(v, catalog) for v in _type_fields(catalog)]
+
+
+def catalog_default_type(catalog: Any) -> str | None:
+    """The type of every problem of ``catalog`` when its metadata's ``problem_types`` counts name exactly one type
+    (what a catalog that lists no problems, a generative one, can say), else None."""
+    counts = _metadata(catalog).get(PROBLEM_TYPES_FIELD)
+    if isinstance(counts, Mapping) and len([k for k, v in counts.items() if v]) == 1:
+        return _named_type(next(k for k, v in counts.items() if v), catalog)
+    return None
+
+
+class UntypedCatalogs(ValueError):
+    """Catalogs with problems that name no problem type, where an untyped group is not allowed (what publishes)."""
+
+
+def catalog_problem_types(catalogs: Mapping[str, Any] | Iterable[str], *, warn: Callable[[str], None] | None = None,
+                          strict: bool = False) -> dict[str, list[str | None] | str | None]:
+    """{catalog: the problem type of each of its problems} for ``catalogs`` (as :func:`catalog_benchmarks` takes
+    them; :func:`catalog_type_rows`); a catalog that lists no problems (a generative one) maps to the one type its
+    metadata counts (:func:`catalog_default_type`), a string that every row takes. A catalog that cannot be read maps
+    to None, reported through ``warn``, and so is a problem without a type: such problems form the untyped group of the
+    averages. With ``strict``, :class:`UntypedCatalogs` names every catalog that cannot be read or has a problem
+    without a type instead (what publishes must not leave untyped)."""
+    refs = dict(catalogs) if isinstance(catalogs, Mapping) else {name: name for name in catalogs}
+    out: dict[str, list[str | None] | str | None] = {}
+    missing: list[str] = []
+    for name, ref in refs.items():
+        try:
+            rows = catalog_type_rows(ref)
+            default = catalog_default_type(ref) if not rows else None
+        except Exception as exc:  # noqa: BLE001 - an unreadable catalog is untyped, and says so
+            missing.append(f"{name!r} ({type(exc).__name__}: {exc})")
+            if warn is not None and not strict:
+                warn(f"cannot read the problem types of catalog {name!r} ({type(exc).__name__}: {exc}); its problems are untyped")
+            out[name] = None
+            continue
+        if not rows and default is not None:
+            out[name] = default
+            continue
+        untyped = sum(t is None for t in rows) if rows else "every"
+        if untyped:
+            missing.append(f"{name!r} ({untyped} problem(s) without a {PROBLEM_TYPE_FIELD!r})")
+            if warn is not None and not strict:
+                warn(f"catalog {name!r}: {untyped} problem(s) name no {PROBLEM_TYPE_FIELD!r}; they are untyped")
+        out[name] = rows
+    if strict and missing:
+        raise UntypedCatalogs(f"{len(missing)} catalog(s) without a problem type for every problem: " + "; ".join(missing))
+    return out
 
 
 def _named_benchmark(meta: Mapping[str, Any], catalog: Any) -> str | None:
@@ -246,6 +331,7 @@ def catalog_subsets(catalogs: Mapping[str, Any] | Iterable[str], *,
     return out
 
 
-__all__ = ["BENCHMARK_FIELD", "SRBF_CATALOGS", "SUBSET_FIELD", "SUITES", "catalog_benchmark", "catalog_benchmarks",
-           "catalog_structure", "catalog_subset_rows", "catalog_subsets", "expand_suite", "suite_catalogs",
-           "UnreadableCatalogs"]
+__all__ = ["BENCHMARK_FIELD", "PROBLEM_TYPE_FIELD", "PROBLEM_TYPES_FIELD", "SRBF_CATALOGS", "SUBSET_FIELD", "SUITES",
+           "catalog_benchmark", "catalog_benchmarks", "catalog_default_type", "catalog_problem_types", "catalog_structure",
+           "catalog_subset_rows", "catalog_subsets", "catalog_type_rows", "expand_suite", "suite_catalogs",
+           "UnreadableCatalogs", "UntypedCatalogs"]

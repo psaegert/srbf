@@ -174,7 +174,7 @@ def test_srbf_table_refuses_a_catalog_it_cannot_read_unless_told_to_leave_its_ce
     def read(ref):
         if ref == "gone":
             raise FileNotFoundError("no such catalog")
-        return types.MappingProxyType({"benchmark": "srsd-benchmark"}), ("easy", "hard")
+        return types.MappingProxyType({"benchmark": "srsd-benchmark"}), ("easy", "hard"), ("scientific", "synthetic")
     monkeypatch.setattr(suites, "_read_catalog", read)
     out = tmp_path / "t.csv"
     argv = ["table", "--tree", f"m:1:{tmp_path / 'tree'}", "-o", str(out), "--engine", ENGINE, "--workers", "1"]
@@ -183,10 +183,30 @@ def test_srbf_table_refuses_a_catalog_it_cannot_read_unless_told_to_leave_its_ce
     assert "'gone'" in str(stop.value.code) and "--lenient-metadata" in str(stop.value.code) and not out.exists()
     cli.main(argv + ["--lenient-metadata"])
     header, *rows = _read(str(out))
-    got = {(r[header.index("catalog")], r[header.index("row")]): (r[header.index("benchmark")], r[header.index("subset")])
-           for r in rows}
-    assert got == {("srsd", "0"): ("srsd-benchmark", "easy"), ("srsd", "1"): ("srsd-benchmark", "hard"),
-                   ("gone", "0"): ("", ""), ("gone", "1"): ("", "")}
+    got = {(r[header.index("catalog")], r[header.index("row")]): (r[header.index("benchmark")], r[header.index("subset")],
+                                                                  r[header.index("problem_type")]) for r in rows}
+    assert got == {("srsd", "0"): ("srsd-benchmark", "easy", "scientific"), ("srsd", "1"): ("srsd-benchmark", "hard", "synthetic"),
+                   ("gone", "0"): ("", "", ""), ("gone", "1"): ("", "", "")}
+
+
+def test_srbf_table_refuses_a_problem_without_a_type_unless_told_to_leave_its_cell_empty(tmp_path, monkeypatch):
+    """The averages count the problem types equally, so a published table must type every problem: by default srbf
+    table stops when a catalog's problems name no problem_type; with --lenient-metadata that cell stays empty."""
+    import types
+
+    from srbf import __main__ as cli
+    from srbf import suites
+
+    _write(tmp_path, "srsd", "choices_000001.pkl", _snapshot([["+", "x1", "x2"], ["*", "x1", "x2"]]))
+    monkeypatch.setattr(suites, "_read_catalog", lambda ref: (types.MappingProxyType({}), ("easy", "hard"), ("measured", None)))
+    out = tmp_path / "t.csv"
+    argv = ["table", "--tree", f"m:1:{tmp_path / 'tree'}", "-o", str(out), "--engine", ENGINE, "--workers", "1"]
+    with pytest.raises(SystemExit) as stop:
+        cli.main(argv)
+    assert "'srsd' (1 problem(s) without a 'problem_type')" in str(stop.value.code) and not out.exists()
+    cli.main(argv + ["--lenient-metadata"])
+    header, *rows = _read(str(out))
+    assert sorted(r[header.index("problem_type")] for r in rows) == ["", "measured"]
 
 
 def test_the_catalogs_of_the_trees_are_their_directories(tmp_path):

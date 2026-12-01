@@ -1,12 +1,15 @@
-"""srbf analyze --weighting-sensitivity: the separate analysis of how much the averages depend on the benchmark
-weights (docs/averaging.md, "Weighting sensitivity (separate analysis)"). The main results show the square-root
-weights only; the opt-in report adds each model's averages with every benchmark equal (q = 0) and every problem equal
-(q = 1), the pairs whose order changes and the pairs whose significance flips. Its rows are pinned against the
-sensitivity rows srbf analyze wrote at 103c0f90b (tests/fixtures/weighting_sensitivity_103c0f90b.json)."""
+"""srbf analyze --weighting-sensitivity: the separate analysis of how much the averages depend on the weights
+(docs/averaging.md, "Weighting sensitivity (separate analysis)"). The main results count the four problem types
+equally with square-root weights within a type, split benchmarks sharing theirs; the opt-in report adds each model's
+averages with a split benchmark's parts on their own, without types, and within each type every benchmark equal (q = 0)
+and every problem equal (q = 1), the pairs whose order changes and the pairs whose significance flips. Without problem
+types its q = 0 and q = 1 rows are the sensitivity rows srbf analyze wrote at 103c0f90b
+(tests/fixtures/weighting_sensitivity_103c0f90b.json), pinned to the character but for their labels."""
 import json
 import os
 
 import numpy as np
+import pytest
 
 from srbf.analysis import DEFAULT_METRICS, RunResult, leaderboard
 
@@ -68,17 +71,29 @@ def _order_pairs_of(sentence):
     return out
 
 
+def _numbers(row):
+    """A sensitivity row's model and its cells, without its weighting's label."""
+    cells = [c.strip() for c in row.strip("|").split("|")]
+    return [cells[0]] + cells[2:]
+
+
 def test_the_opt_in_rows_are_103c0f90b_s_sensitivity_rows():
-    """The averages, intervals and order pairs of --weighting-sensitivity are the rows srbf analyze showed by default
-    at 103c0f90b, to the character; the square-root row and the significance column are added."""
+    """Without problem types, the averages, intervals and order pairs of --weighting-sensitivity are the rows srbf
+    analyze showed at 103c0f90b, cell for cell (only their weighting's label is new); the other rows and the
+    significance column are added."""
     from srbf.analysis import weighting_sensitivity_lines
     want = json.load(open(FIXTURE))["lines"]
     runs = sensitivity_runs()
     lines = weighting_sensitivity_lines(runs, leaderboard_of(runs), metrics(), operator_arity=ARITY)
-    old_rows = [x for x in want if x.startswith("| ") and ("each benchmark equal" in x or "each problem equal" in x)]
-    new_rows = [x for x in lines if x.startswith("| ") and ("each benchmark equal" in x or "each problem equal" in x)]
+    old_rows = [_numbers(x) for x in want if x.startswith("| ") and ("each benchmark equal" in x or "each problem equal" in x)]
+    new_rows = [_numbers(x) for x in lines if x.startswith("| ") and ("each benchmark equal" in x or "each problem equal" in x)]
     assert len(old_rows) == 6 and new_rows == old_rows
     assert [x for x in want if x.startswith("| Model")] == [x for x in lines if x.startswith("| Model |")]
+    # without types every other weighting is the main results' square root
+    main = {_numbers(x)[0]: _numbers(x)[1:] for x in lines if x.startswith("| ") and "(main results)" in x}
+    for x in lines:
+        if x.startswith("| ") and ("parts on their own" in x or "no types" in x):
+            assert _numbers(x)[1:] == main[_numbers(x)[0]]
     order = _order_pairs_of(next(x for x in want if x.startswith("Depends on weighting")))
     table = {}
     for x in lines:
@@ -91,7 +106,8 @@ def test_the_opt_in_rows_are_103c0f90b_s_sensitivity_rows():
 
 
 def test_the_opt_in_adds_the_main_rows_and_the_significance_column():
-    from srbf.analysis import DESIGN_LABEL, weighting_sensitivity_lines
+    from srbf.analysis import HEADLINE, weighting_sensitivity_lines
+    DESIGN_LABEL = HEADLINE.label
     runs = sensitivity_runs()
     lb = leaderboard_of(runs)
     lines = weighting_sensitivity_lines(runs, lb, metrics(), operator_arity=ARITY)
@@ -108,11 +124,11 @@ def test_the_opt_in_adds_the_main_rows_and_the_significance_column():
 def test_significance_is_a_paired_test_at_each_weighting():
     """A pair's verdict at each q is the interval of the per-problem differences, averaged with that q's weights."""
     from srbf.aggregate import average, problem_value
-    from srbf.analysis import _paired_significant
+    from srbf.analysis import HEADLINE, Weighting, _paired_significant
     runs = sensitivity_runs()
     m = metrics()[0]
     for q in (0.0, 0.5, 1.0):
-        got = _paired_significant(runs, "wide", "narrow", m, q, engine=None, operator_arity=ARITY)
+        got = _paired_significant(runs, "wide", "narrow", m, Weighting(HEADLINE.label, q=q), engine=None, operator_arity=ARITY)
         diffs = {}
         for bench in SIZES:
             a = [r for r in runs if r.model == "wide" and r.benchmark == bench][0]
@@ -133,3 +149,29 @@ def test_the_main_report_shows_no_weighting_sensitivity(tmp_path):
         assert word not in plain
     opted = open(build_report(runs, str(tmp_path / "opted"), operator_arity=ARITY, weighting_sensitivity=True)).read()
     assert "## Weighting sensitivity (separate analysis)" in opted and opted.startswith(plain.rstrip("\n").split("## Scaling")[0][:200])
+
+
+def _typed(snapshot, kind):
+    out = dict(snapshot)
+    out["problem_type"] = [kind] * len(snapshot["y"])
+    return out
+
+
+def test_the_main_results_count_the_problem_types_equally_and_the_opt_in_compares_the_rest():
+    from srbf.analysis import HEADLINE, SENSITIVITY, leaderboard, weighting_sensitivity_lines
+    rng = np.random.default_rng(1)
+    runs = [RunResult(model=m, benchmark=b, snapshot=_typed(_snapshot(n, 2, rate, rng), kind))
+            for m, rates in (("a", (0.9, 0.1)), ("b", (0.2, 0.8)))
+            for (b, n, kind), rate in zip((("gen", 40, "synthetic"), ("lab", 4, "measured")), rates)]
+    lb = leaderboard(runs, metrics=metrics()[:1], operator_arity=ARITY)
+    label = metrics()[0].label
+    untyped = leaderboard(runs, metrics=metrics()[:1], operator_arity=ARITY, weighting=SENSITIVITY[1])
+    for model in ("a", "b"):
+        rows = {r.benchmark: r for r in runs if r.model == model}
+        share = {b: float(np.mean([v for v in (np.asarray(rows[b].scored[metrics()[0].key], float))])) for b in rows}
+        assert lb.set_index("model").loc[model, label] == pytest.approx(0.5 * share["gen"] + 0.5 * share["lab"])
+        assert untyped.set_index("model").loc[model, label] == pytest.approx((np.sqrt(40) * share["gen"] + 2 * share["lab"]) / (np.sqrt(40) + 2))
+    lines = weighting_sensitivity_lines(runs, lb, metrics()[:1], operator_arity=ARITY)
+    assert sum(HEADLINE.label in x for x in lines) == 2 and all(sum(w.label in x for x in lines) == 2 for w in SENSITIVITY)
+    row = next(x for x in lines if x.startswith(f"| {label} |"))
+    assert "a and b" in row.split("|")[2] or "b and a" in row.split("|")[2], lines   # the order depends on the weighting
