@@ -30,8 +30,8 @@ Seconds depend on the machine, its GPU and whatever shares it. Published times t
 one reference machine that runs one problem at a time with nothing else on it, on a fixed subset of
 the suite: 262 problems, stratified by catalog, the same instances for every method and every
 budget. The results explorer averages each benchmark's mean time over the benchmarks like every other
-number it shows (each weighing the square root of its number of problems in the sample, see
-[How results are averaged](averaging.md)). A fit that returns no prediction does not enter the mean time; how often that happens
+number it shows (the problem types the same, and within a type each benchmark weighing the square root of its number
+of problems in the sample, see [How results are averaged](averaging.md)). A fit that returns no prediction does not enter the mean time; how often that happens
 is a metric of its own, the success rate. A fit's time includes producing every expression the
 method returns, its front with its answer, and leaves out srbf's judging of them
 ([Candidates](adapters.md#candidates)).

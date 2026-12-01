@@ -50,3 +50,35 @@ def test_the_catalogs_of_one_benchmark_are_its_subsets():
     assert apart == pytest.approx(combine([SetStat(2, 3.0, 5.0), SetStat(3, 12.0, 50.0), SetStat(2, 1.2, 0.74)], "normal").mu)
     assert apart != pytest.approx(want, abs=1e-6)     # feynman's two catalogs differ: close to apart, not equal
     assert site_timing.over_sets(times, {c: c for c in times}) == apart
+
+
+def test_the_time_axis_counts_the_problem_types_equally():
+    """With problem types the seconds average like every other number: the types present count equally, a benchmark's
+    problems weigh 1 / sqrt(its problems in the sample) within each, unanswered problems count in the weights; with
+    one type the seconds are the square-root average's."""
+    from site_averaging import average
+
+    times = {"a": np.array([1.0, 2.0, 3.0]), "b": np.array([10.0, 20.0]), "c": np.array([5.0])}
+    kinds = {"a": ["synthetic", "synthetic", "measured"], "b": ["measured", "measured"], "c": ["scientific"]}
+    sizes = {"a": 4, "b": 2, "c": 1}
+    kind_sizes = {"a": {"synthetic": 3, "measured": 1}, "b": {"measured": 2}, "c": {"scientific": 1}}   # a: one synthetic unanswered
+    got = site_timing.over_sets(times, None, None, sizes, kinds, kind_sizes)
+    # synthetic: a alone; measured: a 1 / sqrt(4) against b 2 / sqrt(2); scientific: c alone
+    wa, wb = 1 / 2, 2 / np.sqrt(2)
+    assert got == pytest.approx((1.5 + (wa * 3.0 + wb * 15.0) / (wa + wb) + 5.0) / 3)
+    problems = {"a": [[1.0], [2.0], [None], [3.0]], "b": [[10.0], [20.0]], "c": [[5.0]]}
+    ref = average(problems, "mean", types={"a": ["synthetic", "synthetic", "synthetic", "measured"], "b": kinds["b"], "c": kinds["c"]})
+    assert got == pytest.approx(ref.value, rel=1e-12)
+    one = {c: ["measured"] * len(t) for c, t in times.items()}
+    assert site_timing.over_sets(times, None, None, sizes, one) == site_timing.over_sets(times, None, None, sizes)
+
+
+def test_the_manifest_records_each_problems_type():
+    import freeze_timing_subset as freeze
+
+    assert freeze.type_record(["measured", "synthetic", "measured"]) == {"names": ["measured", "synthetic"], "rows": [0, 1, 0]}
+    assert freeze.type_record("scientific") == {"names": ["scientific"]} and freeze.type_record(None) == {"names": [None]}
+    meta = {"types": freeze.type_record(["measured", "synthetic"])}
+    assert [site_timing.type_of_row("x", meta)(r) for r in (0, 1)] == ["measured", "synthetic"]
+    assert site_timing.type_of_row("x", {})(5) is None
+    assert site_timing.typed({"x": meta}) and not site_timing.typed({"x": {"types": {"names": [None]}}, "y": {}})

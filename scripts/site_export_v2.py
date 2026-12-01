@@ -5,9 +5,11 @@ Reads the per-problem judged rows of a campaign root (rows_full_<name>.csv or <n
 
   <out.js>                       window.RESULTS_V2: release, catalogs (each with the benchmark it belongs to, from the
                                  rows' benchmark column: the unit the page averages over, and its subsets within it, from
-                                 the rows' subset column: a catalog of several has "subsets" and "subset_rows", and its
-                                 cells, histograms and pair cells are also written per subset, keyed
-                                 "<catalog>/<subset>"; part_cells), rungs, methods, the METRIC
+                                 the rows' subset column, and the problem type of its problems, from the rows'
+                                 problem_type column: a catalog of several subsets or types has "subsets" (its parts,
+                                 one per subset and type), "subset_rows" and "subset_types", and its cells, histograms
+                                 and pair cells are also written per part, keyed "<catalog>/<part>"; part_cells), rungs,
+                                 methods, the METRIC
                                  REGISTRY, and per method x catalog x rung cell: n problems, n successful, and for every metric
                                  [n defined, n finite, sum, sum of squares] (rates: [hits, n]); "e": the problems a
                                  metric can be defined for, where that is not every problem; "w": how many values of a
@@ -47,9 +49,9 @@ method's. unit.js pushes the overlay onto window.RESULTS_V2_PRIVATE_UNITS, so an
 usage: site_export_v2.py <root> <release id> <out.js> [--title ...] [--notes ...] [--sizes catalog_mu.json]
        [--public e2e,nesymres-100M,...] [--private KEY[,KEY] --private-dir DIR --methods-file FILE] [--lenient-metadata]
 
-STRICT BY DEFAULT. Every row must name its benchmark and its subset (srbf table reads both from the catalogs, and refuses
-a catalog it cannot read); a table whose rows leave them empty is refused unless --lenient-metadata says to take each
-catalog's name instead."""
+STRICT BY DEFAULT. Every row must name its benchmark, its subset and its problem type (srbf table reads them from the
+catalogs, and refuses a catalog it cannot read or a problem without a type); a table whose rows leave them empty is
+refused unless --lenient-metadata says to take each catalog's name instead and count an untyped problem as untyped."""
 import argparse
 import csv
 import datetime as dt
@@ -530,7 +532,8 @@ Rows = dict[tuple[int, int], Row]   # (draw, row) -> {metric: value}
 
 
 def load_rows(root: str, benchmarks: dict[str, str] | None = None,
-              subsets: dict[str, dict[int, str]] | None = None, strict: bool = False) -> dict[str, dict[tuple[str, int], Rows]]:
+              subsets: dict[str, dict[int, str]] | None = None, strict: bool = False,
+              types: dict[str, dict[int, str]] | None = None) -> dict[str, dict[tuple[str, int], Rows]]:
     """{method: {(catalog, rung): {(draw, row): {metric: value}}}}: every draw the rows carry (a model is run twice
     with different seeds; a cell averages each problem's runs, see problems_of).
 
@@ -539,9 +542,11 @@ def load_rows(root: str, benchmarks: dict[str, str] | None = None,
     before the column) is a benchmark of its own; a catalog the rows place in two benchmarks is an error.
     ``subsets``, when given, is filled with {catalog: {row: subset}} from the rows' subset column, where they name one:
     the subset of its benchmark a problem belongs to (problems within subsets within benchmarks); a problem the rows
-    place in two subsets is an error. With ``strict`` (the release's default), a row that names no benchmark or no
-    subset is refused: its catalog was not read when the table was written (an older table, or srbf table
-    --lenient-metadata), and what publishes must not fall back to the catalog's name."""
+    place in two subsets is an error. ``types``, when given, is filled the same way from the rows' problem_type column
+    (the problem's type: synthetic, scientific, handcrafted or measured), where they name one. With ``strict`` (the
+    release's default), a row that names no benchmark, no subset or no problem type is refused: its catalog was not
+    read when the table was written (an older table, or srbf table --lenient-metadata), and what publishes must not
+    fall back to the catalog's name, nor count a problem as untyped."""
     data: dict[str, dict[tuple[str, int], Rows]] = defaultdict(lambda: defaultdict(dict))
     files = sorted(set(glob.glob(os.path.join(root, "rows_full_*.csv")) + glob.glob(os.path.join(root, "*_rows_full.csv"))))
     unnamed: dict[str, set[str]] = defaultdict(set)   # catalog -> the columns its rows leave empty
@@ -549,7 +554,7 @@ def load_rows(root: str, benchmarks: dict[str, str] | None = None,
         with open(path) as fh:
             for r in csv.DictReader(fh):
                 if strict:
-                    for column in ("benchmark", "subset"):
+                    for column in ("benchmark", "subset", "problem_type"):
                         if not r.get(column):
                             unnamed[r["catalog"]].add(column)
                 vals: dict[str, float | None] = {}
@@ -575,38 +580,70 @@ def load_rows(root: str, benchmarks: dict[str, str] | None = None,
                     if subsets.setdefault(r["catalog"], {}).setdefault(row, r["subset"]) != r["subset"]:
                         raise ValueError(f"{path}: problem {row} of catalog {r['catalog']!r} is in two subsets, "
                                          f"{subsets[r['catalog']][row]!r} and {r['subset']!r}")
+                if types is not None and r.get("problem_type"):
+                    row = int(r["row"])
+                    if types.setdefault(r["catalog"], {}).setdefault(row, r["problem_type"]) != r["problem_type"]:
+                        raise ValueError(f"{path}: problem {row} of catalog {r['catalog']!r} has two problem types, "
+                                         f"{types[r['catalog']][row]!r} and {r['problem_type']!r}")
     if unnamed:
         listed = "; ".join(f"{c} (no {' and no '.join(sorted(cols))})" for c, cols in sorted(unnamed.items()))
-        raise ValueError(f"the rows of {len(unnamed)} catalog(s) name no benchmark or subset: {listed}. Write the table "
-                         "with srbf table, which reads them from the catalogs, or pass --lenient-metadata to take each "
-                         "catalog's name instead")
+        raise ValueError(f"the rows of {len(unnamed)} catalog(s) name no benchmark, subset or problem type: {listed}. "
+                         "Write the table with srbf table, which reads them from the catalogs, or pass "
+                         "--lenient-metadata to take each catalog's name instead and count its problems as untyped")
     return data
 
 
-# ---- subsets: the level between a benchmark and its problems -------------------------------------------------------
-# A catalog whose problems lie in several subsets of their benchmark (the authors' parts of it) is averaged subset by
-# subset (benchmarks > subsets > problems, srbf.aggregate). Its cells, histograms and pair cells are written once more
-# per subset under "<catalog>/<subset>", from its rows restricted to that subset, so the page combines them like any
-# cell; its pv/ and pp/ files stay per catalog, and the page picks a subset's problems out of them by "subset_rows".
+# ---- subsets and problem types: the levels between a benchmark and its problems -------------------------------------
+# A catalog whose problems lie in several subsets of their benchmark (the authors' parts of it), or in several problem
+# types, is averaged part by part, a part being the problems of one subset and one type (benchmarks > types > subsets >
+# problems, srbf.aggregate). Its cells, histograms and pair cells are written once more per part under
+# "<catalog>/<part>", from its rows restricted to that part, so the page combines them like any cell; its pv/ and pp/
+# files stay per catalog, and the page picks a part's problems out of them by "subset_rows".
 PART_SEP = "/"
+#: Between a subset's name and its type's in the name of a part, where one subset of a catalog spans two types.
+TYPE_SEP = ":"
+#: The problem types (srbf.aggregate.PROBLEM_TYPES), and the group of a problem without one.
+PROBLEM_TYPES = ("synthetic", "scientific", "handcrafted", "measured")
+UNTYPED = "untyped"
 
 
-def catalog_subsets(subsets: Mapping[str, Mapping[int, str]], sizes: Mapping[str, int]) -> dict[str, dict[str, Any]]:
-    """{catalog: {"subsets": [names], "rows": [each row's index into names]}} for the catalogs of several subsets (a
-    problem the rows name no subset for is in the subset named after its catalog), and {catalog: {"subset": name}} for
-    a catalog all of whose problems lie in one subset named otherwise."""
+def catalog_subsets(subsets: Mapping[str, Mapping[int, str]], sizes: Mapping[str, int],
+                    types: Mapping[str, Mapping[int, str]] | None = None) -> dict[str, dict[str, Any]]:
+    """{catalog: {"subsets": [part names], "rows": [each row's index into them], "types": [each part's problem type]}}
+    for the catalogs of several parts, a part being the problems of one subset and one problem type (a problem the
+    rows name no subset for is in the subset named after its catalog; one they name no type for is untyped, None),
+    named after its subset, or "<subset>:<type>" where its subset spans two types ("names": each part's subset, then);
+    and {catalog: {"subset": name, "type": type}} for a catalog all of whose problems lie in one part (each key only
+    where it names something: a subset named otherwise than its catalog, a type)."""
     out: dict[str, dict[str, Any]] = {}
-    for c, by_row in subsets.items():
+    for c in sorted(set(subsets) | set(types or {})):
+        by_row = subsets.get(c, {})
+        kinds = (types or {}).get(c, {})
         slashed = sorted({x for x in by_row.values() if PART_SEP in x})
-        if slashed:   # the page keys a subset's cells "<catalog>/<subset>"
+        if slashed:   # the page keys a part's cells "<catalog>/<part>"
             raise ValueError(f"catalog {c!r}: subsets may not contain {PART_SEP!r}: {slashed}")
-        n = max(sizes.get(c, 0), max(by_row, default=-1) + 1)
-        labels = [by_row.get(i, c) for i in range(n)]
-        names = list(dict.fromkeys(labels))
-        if len(names) > 1:
-            out[c] = {"subsets": names, "rows": [names.index(x) for x in labels]}
-        elif names and names[0] != c:
-            out[c] = {"subset": names[0]}
+        odd = sorted({t for t in kinds.values() if t not in PROBLEM_TYPES})
+        if odd:
+            raise ValueError(f"catalog {c!r}: problem types must be among {PROBLEM_TYPES}, not {odd}")
+        n = max(sizes.get(c, 0), max(by_row, default=-1) + 1, max(kinds, default=-1) + 1)
+        labels = [(by_row.get(i, c), kinds.get(i)) for i in range(n)]
+        combos = list(dict.fromkeys(labels))
+        if len(combos) > 1:
+            spans = {u for u in {u for u, _ in combos} if sum(1 for v, _ in combos if v == u) > 1}
+            names = [f"{u}{TYPE_SEP}{t or UNTYPED}" if u in spans else u for u, t in combos]
+            if len(set(names)) < len(names):
+                raise ValueError(f"catalog {c!r}: its parts' names collide: {names}")
+            out[c] = {"subsets": names, "rows": [combos.index(x) for x in labels], "types": [t for _, t in combos]}
+            if spans:
+                out[c]["names"] = [u for u, _ in combos]
+        elif combos:
+            one: dict[str, Any] = {}
+            if combos[0][0] != c:
+                one["subset"] = combos[0][0]
+            if combos[0][1]:
+                one["type"] = combos[0][1]
+            if one:
+                out[c] = one
     return out
 
 
@@ -1757,8 +1794,9 @@ def catalog_meta(sizes_path: str | None, present: dict[str, int], benchmarks: Ma
                  parts: Mapping[str, Mapping[str, Any]] | None = None) -> list[dict[str, Any]]:
     """Every catalog the page lists: its problems ("laws"), its group, its ground truths' description lengths, the
     benchmark it belongs to (``benchmarks``; a catalog it does not name is a benchmark of its own), the unit the page
-    averages over, and its subsets within that benchmark (``parts``, catalog_subsets: "subsets" and "subset_rows", or
-    one "subset"; by default the catalog is one subset named after itself)."""
+    averages over, and its parts within that benchmark (``parts``, catalog_subsets: "subsets", "subset_rows" and
+    "subset_types", with "subset_names" where a part's name is not its subset's; or one "subset" and one "type"; by
+    default the catalog is one subset named after itself, untyped)."""
     groups = {c: g for g, cs in CATALOG_GROUPS.items() for c in cs}
     per = json.load(open(sizes_path)).get("per_catalog", {}) if sizes_path and os.path.exists(sizes_path) else {}
     cats: list[dict[str, Any]] = []
@@ -1769,9 +1807,11 @@ def catalog_meta(sizes_path: str | None, present: dict[str, int], benchmarks: Ma
                      "mu": [round(float(np.percentile(mu, q)), 1) for q in (25, 50, 75)] if mu.size else None})
         p = (parts or {}).get(c, {})
         if "subsets" in p:
-            cats[-1].update(subsets=p["subsets"], subset_rows=p["rows"])
-        elif "subset" in p:
-            cats[-1]["subset"] = p["subset"]
+            cats[-1].update(subsets=p["subsets"], subset_rows=p["rows"], subset_types=p["types"])
+            if "names" in p:
+                cats[-1]["subset_names"] = p["names"]
+        else:
+            cats[-1].update({k: p[k] for k in ("subset", "type") if k in p})
     return cats
 
 
@@ -1818,8 +1858,9 @@ def main() -> None:
     ap.add_argument("--private", default="")
     ap.add_argument("--private-dir", default=None)
     ap.add_argument("--lenient-metadata", action="store_true",
-                    help="take a catalog's own name for a row that names no benchmark or subset (local builds); by default "
-                         "such rows are refused, since a release must not guess them")
+                    help="take a catalog's own name for a row that names no benchmark or subset, and count a row that names "
+                         "no problem type as untyped (local builds); by default such rows are refused, since a release "
+                         "must not guess them")
     ap.add_argument("--methods-file", default=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "results-site", "private", "methods.json"),
                     help="JSON list of local-only method entries, shaped like METHODS (default: results-site/private/methods.json, if it exists)")
     a = ap.parse_args()
@@ -1842,17 +1883,18 @@ def main() -> None:
         DNF.update({k: int(v["rung"]) for k, v in json.load(open(dpath)).items() if isinstance(v, dict) and "rung" in v})
     benchmarks: dict[str, str] = {}
     row_subsets: dict[str, dict[int, str]] = {}
-    data = load_rows(a.root, benchmarks, row_subsets, strict=not a.lenient_metadata)
+    row_types: dict[str, dict[int, str]] = {}
+    data = load_rows(a.root, benchmarks, row_subsets, strict=not a.lenient_metadata, types=row_types)
     derive_improvability(data, improvability_pool(public), usable)
     present: dict[str, int] = defaultdict(int)
     for mk in data:
         for (c, r), rows in data[mk].items():
             present[c] = max([present[c]] + [len(rs) for rs in by_draw(rows).values()])
     sizes0 = {c["key"]: c["laws"] for c in catalog_meta(a.sizes, present, benchmarks)}
-    parts = catalog_subsets(row_subsets, sizes0)
+    parts = catalog_subsets(row_subsets, sizes0, row_types)
     cats = catalog_meta(a.sizes, present, benchmarks, parts)
     sizes = {c["key"]: c["laws"] for c in cats}
-    pdata, psizes = part_cells(data, parts)   # the catalogs of several subsets, cut by subset
+    pdata, psizes = part_cells(data, parts)   # the catalogs of several parts, cut by part
     data_all = {m: {**data.get(m, {}), **pdata.get(m, {})} for m in set(data) | set(pdata)}
     sizes_all = {**sizes, **psizes}
 

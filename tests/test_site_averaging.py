@@ -131,3 +131,5 @@ def test_the_sites_parity_cases_are_current():
         assert json.load(fh) == json.loads(json.dumps(fixture.cases())), "regenerate: python scripts/site_averaging_fixture.py"
     with open(fixture.OUT_NESTED) as fh:
         assert json.load(fh) == json.loads(json.dumps(fixture.nested_cases())), "regenerate: python scripts/site_averaging_fixture.py"
+    with open(fixture.OUT_TYPED) as fh:
+        assert json.load(fh) == json.loads(json.dumps(fixture.typed_cases())), "regenerate: python scripts/site_averaging_fixture.py"

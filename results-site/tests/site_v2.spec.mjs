@@ -852,7 +852,7 @@ function averagingCore() {
   const src = readFileSync(new URL('../explorer_v2.js', import.meta.url), 'utf8');
   const a = src.indexOf('  function lgamma('), b = src.indexOf('  function binVal(');
   expect(a).toBeGreaterThan(0); expect(b).toBeGreaterThan(a);
-  return new Function(src.slice(a, b) + '\nreturn { reCombine: reCombine, holm: holm, designWeights: designWeights };')();
+  return new Function(src.slice(a, b) + '\nreturn { reCombine: reCombine, holm: holm, designWeights: designWeights, partWeights: partWeights };')();
 }
 function againstReference(file) {
   const core = averagingCore();
@@ -860,8 +860,9 @@ function againstReference(file) {
   const num = (x) => (x === 'inf' ? Infinity : x === '-inf' ? -Infinity : x);
   const close = (x, y) => (x === y) || Math.abs(x - y) <= 1e-9 * Math.max(1, Math.abs(y));
   const off = [];
-  cases.forEach((c, i) => {
-    const groups = c.groups.map((g, b) => { const h = g.map((st) => Object.assign({}, st)); if (c.sizes) { h.N = c.sizes[b]; } return h; });
+  (cases.cases || cases).forEach((c, i) => {
+    const groups = c.groups.map((g, b) => { const h = g.map((st) => Object.assign({}, st)); if (c.sizes) { h.N = c.sizes[b]; }
+      if (c.NT) { h.N = c.N[b]; h.NT = c.NT[b]; } return h; });
     const got = core.reCombine(groups, c.scale);
     if (c.out === null) { if (got !== null) { off.push(i + ': expected nothing'); } return; }
     for (const k of ['S', 'U', 'n']) { if (got[k] !== c.out[k]) { off.push(i + ': ' + k + ' ' + got[k] + ' vs ' + c.out[k]); } }
@@ -871,7 +872,13 @@ function againstReference(file) {
     }
     got.w.forEach((x, j) => { if (!close(x, c.out.w[j])) { off.push(i + ': weight of benchmark ' + j); } });
     const sw = got.sw.flat(), want = c.out.sw.flat();
+    if (sw.length !== want.length) { off.push(i + ': ' + sw.length + ' subset weights vs ' + want.length); }
     sw.forEach((x, j) => { if (!close(x, want[j])) { off.push(i + ': weight of subset ' + j); } });
+    if (c.out.types !== undefined) {
+      const have = got.types || null, wantT = c.out.types;
+      if ((have === null) !== (wantT === null)) { off.push(i + ': type shares ' + JSON.stringify(have) + ' vs ' + JSON.stringify(wantT)); }
+      else if (wantT) { Object.keys(wantT).forEach((t) => { if (!close(have[t], wantT[t])) { off.push(i + ': share of ' + t); } }); }
+    }
   });
   return { core: core, cases: cases, off: off };
 }
@@ -887,6 +894,32 @@ test('the explorer averages over benchmarks and their subsets exactly as the ref
   const r = againstReference('averaging_nested_cases.json');
   expect(r.cases.length).toBeGreaterThan(50);
   expect(r.off).toEqual([]);
+});
+
+// The four problem types counted equally (owner 2026-12-01): within a type a benchmark's problems weigh 1 / sqrt(N_b),
+// N_b all its problems, so a benchmark split across types gains nothing; a missing type is one untyped group, and with
+// one type the average is the square-root one. The cases hold split benchmarks, missing types, parts without a value
+// and a single type (scripts/site_averaging_fixture.py).
+test('the explorer averages over problem types exactly as the reference does', () => {
+  const r = againstReference('averaging_typed_cases.json');
+  expect(r.cases.cases.length).toBeGreaterThan(60);
+  expect(r.cases.cases.filter((c) => c.out && c.out.types).length).toBeGreaterThan(30);   // typed: the four, two, or with untyped
+  expect(r.cases.cases.filter((c) => c.out && !c.out.types).length).toBeGreaterThan(10);  // one type: the square-root average
+  expect(r.off).toEqual([]);
+  // a distribution weighs its parts as the reference's median does: each benchmark's weight and each subset's
+  const close = (x, y) => Math.abs(x - y) <= 1e-9 * Math.max(1, Math.abs(y));
+  const off = [];
+  r.cases.weights.forEach((c, i) => {
+    if (c.weights === null) { return; }
+    const parts = r.core.partWeights(c.parts.map((pt) => Object.assign({}, pt)), { size: c.size, tsize: c.tsize, T: c.T });
+    const bw = {}, sw = {};
+    parts.forEach((pt) => { bw[pt.b] = (bw[pt.b] || 0) + pt.w; sw[pt.b + '/' + pt.u] = (sw[pt.b + '/' + pt.u] || 0) + pt.w; });
+    Object.keys(c.weights).forEach((b) => { if (!close(bw[b], c.weights[b])) { off.push(i + ': benchmark ' + b + ' ' + bw[b] + ' vs ' + c.weights[b]); } });
+    Object.keys(c.subset_weights).forEach((b) => Object.keys(c.subset_weights[b]).forEach((u) => {
+      if (!close(sw[b + '/' + u], c.subset_weights[b][u])) { off.push(i + ': subset ' + b + '/' + u); } }));
+  });
+  expect(r.cases.weights.filter((c) => c.T > 1).length).toBeGreaterThan(10);
+  expect(off).toEqual([]);
 });
 
 // The average at the next release's size (113 benchmarks of 201 subsets, scripts/averaging_structure.json): a mean
@@ -907,6 +940,45 @@ test('an average over the release\'s benchmarks and subsets is quick enough to d
     expect(done.lo).toBeLessThanOrEqual(done.mu); expect(done.hi).toBeGreaterThanOrEqual(done.mu);
     expect(t1 - t0).toBeLessThan(50); expect(t2 - t1).toBeLessThan(20);
   }
+});
+
+// The same at the next release's size with its problem types (112 benchmarks, 196 subsets, 207 parts of a subset and a
+// type, scripts/averaging_structure_types.json): the typed average is as quick to draw.
+test('an average over the release\'s problem types is quick enough to draw', () => {
+  const core = averagingCore();
+  const real = JSON.parse(readFileSync(new URL('../../scripts/averaging_structure_types.json', import.meta.url), 'utf8')).real;
+  expect([real.length, real.reduce((x, g) => x + new Set(g.map((p) => p[0])).size, 0), real.reduce((x, g) => x + g.length, 0)]).toEqual([112, 196, 207]);
+  let seed = 11; const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const shape = (groups) => { groups.forEach((g, b) => { g.N = real[b].reduce((x, p) => x + p[2], 0); g.NT = {}; real[b].forEach((p) => { g.NT[p[1]] = (g.NT[p[1]] || 0) + p[2]; }); }); groups.T = 4; return groups; };
+  for (const m of [0.005, 0.3, 0.995]) {
+    const groups = shape(real.map((g) => g.map((p) => { let k = 0; for (let i = 0; i < p[2]; i++) { if (rnd() < m) { k++; } } return { n: p[2], s1: k, s2: k, t: p[1] }; })));
+    const means = shape(groups.map((g) => g.map((st) => ({ n: st.n, s1: 1.3 * st.s1, s2: 2 * st.s1 + st.n, t: st.t }))));
+    const t0 = performance.now();
+    const done = core.reCombine(groups, 'rate');
+    const t1 = performance.now();
+    const mean = core.reCombine(means, 'normal');
+    const t2 = performance.now();
+    expect(Object.keys(done.types).sort()).toEqual(['handcrafted', 'measured', 'scientific', 'synthetic']);
+    Object.values(mean.types).forEach((x) => expect(Math.abs(x - 0.25)).toBeLessThan(1e-12));
+    expect(done.lo).toBeLessThanOrEqual(done.mu); expect(done.hi).toBeGreaterThanOrEqual(done.mu);
+    expect(t1 - t0).toBeLessThan(50); expect(t2 - t1).toBeLessThan(20);
+  }
+  // and the page's grouping of a selection of the whole release, one set per benchmark split into its parts
+  const CAT = {}, cells = {};
+  real.forEach((g, b) => {
+    const rows = []; g.forEach((p, i) => { for (let k = 0; k < p[2]; k++) { rows.push(i); } });
+    CAT['s' + b] = g.length > 1 ? { laws: rows.length, subsets: g.map((p) => p[0] + ':' + p[1]), subset_names: g.map((p) => String(p[0])), subset_types: g.map((p) => p[1]), subset_rows: rows }
+      : { laws: rows.length, type: g[0][1] };
+    g.forEach((p) => { const k = Math.round(p[2] * 0.3); cells[g.length > 1 ? 's' + b + '/' + p[0] + ':' + p[1] : 's' + b] = { n: p[2], s1: k, s2: k }; });
+  });
+  const page = benchCore(CAT), cs = Object.keys(CAT), of = (c) => cells[c] || null;
+  page.reCombine(page.byBench(cs, of), 'rate');   // the first call counts each set's types
+  const t3 = performance.now();
+  const whole = page.reCombine(page.byBench(cs, of), 'rate');
+  const t4 = performance.now();
+  expect([whole.S, whole.U, whole.n]).toEqual([112, 207, 14261]);
+  Object.values(whole.types).forEach((x) => expect(Math.abs(x - 0.25)).toBeLessThan(1e-12));
+  expect(t4 - t3).toBeLessThan(50);
 });
 
 // The main results use the square-root weights only: the weighting sensitivity is a separate analysis (srbf analyze
@@ -932,7 +1004,7 @@ function benchCore(CAT) {
   const src = readFileSync(new URL('../explorer_v2.js', import.meta.url), 'utf8');
   const a = src.indexOf('  function benchOf('), b = src.indexOf('  function binVal(');
   expect(a).toBeGreaterThan(0); expect(b).toBeGreaterThan(a);
-  return new Function('CAT', src.slice(a, b) + '\nreturn { byBench: byBench, reCombine: reCombine, benchText: benchText, unitsOf: unitsOf };')(CAT);
+  return new Function('CAT', src.slice(a, b) + '\nreturn { byBench: byBench, reCombine: reCombine, benchText: benchText, unitsOf: unitsOf, benchTypes: benchTypes };')(CAT);
 }
 
 test('the problem sets of one benchmark are its subsets, and a set split into subsets is read subset by subset', () => {
@@ -945,7 +1017,7 @@ test('the problem sets of one benchmark are its subsets, and a set split into su
   expect(split.byBench(cs, of).map((g) => g.map((q) => [q.b, q.u, q.n, q.s1]))).toEqual([
     [['feynman', 'feynman', 100, 40], ['feynman', 'feynman-points', 20, 2]], [['nguyen', 'nguyen', 12, 9]], [['keijzer', 'keijzer', 15, 3]],
     [['srsd', 'easy', 30, 20], ['srsd', 'hard', 30, 4]]]);
-  expect(split.unitsOf('srsd')).toEqual([['srsd/easy', 'easy'], ['srsd/hard', 'hard']]);
+  expect(split.unitsOf('srsd')).toEqual([['srsd/easy', 'easy', 'untyped'], ['srsd/hard', 'hard', 'untyped']]);
   for (const scale of ['rate', 'normal']) {
     const got = split.reCombine(split.byBench(cs, of), scale);
     const want = split.reCombine([[sets.feynman, sets['feynman-points']], [sets.nguyen], [sets.keijzer], [sets['srsd/easy'], sets['srsd/hard']]], scale);   // nested by hand
@@ -960,6 +1032,33 @@ test('the problem sets of one benchmark are its subsets, and a set split into su
   expect(whole.byBench(['srsd'], (c) => (c === 'srsd' ? sets.srsd : null)).map((g) => g.map((q) => [q.u, q.n]))).toEqual([[['srsd', 60]]]);
   expect([own.benchText(1), own.benchText(29), own.benchText(29, 29), own.benchText(3, 5)]).toEqual(['1 benchmark', '29 benchmarks', '29 benchmarks', '3 benchmarks, 5 subsets']);
   expect(split.reCombine(split.byBench(cs, of), 'normal').U).toBe(6);   // feynman's two, nguyen, keijzer, srsd's two
+});
+
+test('the problem types count equally, a set split by type is read part by part, and one type is the square-root average', () => {
+  // srsd: 60 problems in two subsets, its easy half scientific and its hard half measured, hard in two parts by type;
+  // nguyen handcrafted, keijzer measured
+  const sets = { 'srsd/easy': { n: 30, s1: 20, s2: 20 }, 'srsd/hard:scientific': { n: 10, s1: 4, s2: 4 }, 'srsd/hard:measured': { n: 20, s1: 1, s2: 1 },
+    nguyen: { n: 12, s1: 9, s2: 9 }, keijzer: { n: 15, s1: 3, s2: 3 } };
+  const rows = [].concat(Array(30).fill(0), Array(10).fill(1), Array(20).fill(2));
+  const CAT = { srsd: { laws: 60, subsets: ['easy', 'hard:scientific', 'hard:measured'], subset_names: ['easy', 'hard', 'hard'],
+    subset_types: ['scientific', 'scientific', 'measured'], subset_rows: rows }, nguyen: { laws: 12, type: 'handcrafted' }, keijzer: { laws: 15, type: 'measured' } };
+  const core = benchCore(CAT), cs = ['srsd', 'nguyen', 'keijzer'], of = (c) => sets[c] || null;
+  expect(core.unitsOf('srsd')).toEqual([['srsd/easy', 'easy', 'scientific'], ['srsd/hard:scientific', 'hard', 'scientific'], ['srsd/hard:measured', 'hard', 'measured']]);
+  const bt = core.benchTypes(cs);
+  expect([bt.T, bt.tsize.srsd]).toEqual([3, { scientific: 40, measured: 20 }]);
+  const g = core.byBench(cs, of);
+  expect(g.map((x) => x.map((q) => [q.b, q.u, q.t, q.n]))).toEqual([[['srsd', 'easy', 'scientific', 30], ['srsd', 'hard', 'scientific', 10], ['srsd', 'hard', 'measured', 20]],
+    [['nguyen', 'nguyen', 'handcrafted', 12]], [['keijzer', 'keijzer', 'measured', 15]]]);
+  const f = core.reCombine(g, 'rate');
+  // scientific: srsd alone, 1/3; handcrafted: nguyen alone, 1/3; measured: srsd 20 / sqrt(60) against keijzer 15 / sqrt(15)
+  const a = 20 / Math.sqrt(60), b = 15 / Math.sqrt(15), want = (24 / 40 + 9 / 12 + (a * 1 / 20 + b * 3 / 15) / (a + b)) / 3;
+  expect(Math.abs(f.mu - want)).toBeLessThan(1e-12);
+  expect(Math.abs(f.w[0] - (1 / 3 + a / (a + b) / 3))).toBeLessThan(1e-12);
+  expect(Object.keys(f.types).sort()).toEqual(['handcrafted', 'measured', 'scientific']);
+  // one type among the selection: the square-root average over the benchmarks, whatever the types are called
+  const one = benchCore({ nguyen: { laws: 12, type: 'measured' }, keijzer: { laws: 15, type: 'measured' } }), plain = benchCore({ nguyen: { laws: 12 }, keijzer: { laws: 15 } });
+  const x = one.reCombine(one.byBench(['nguyen', 'keijzer'], of), 'rate'), y = plain.reCombine(plain.byBench(['nguyen', 'keijzer'], of), 'rate');
+  expect([x.mu, x.lo, x.hi, x.types]).toEqual([y.mu, y.lo, y.hi, undefined]);
 });
 
 test('two problem sets declared one benchmark are its subsets in the explorer\'s averages, and keep their own rows', async ({ page }) => {
@@ -986,6 +1085,37 @@ test('two problem sets declared one benchmark are its subsets in the explorer\'s
   // the per-set rows stay one per problem set: a split benchmark's sets are shown on their own
   await page.goto(`/explorer.html?release=2026-09&v=table&rows=cats&p=${key}&pm=budget&r=${r}&m=${m}&c=all`);
   for (const c of pair) { await expect(page.locator(V2 + ' .v2table tbody td:first-child', { hasText: new RegExp('^' + c + '$') })).toHaveCount(1); }
+  expect(errors).toEqual([]);
+});
+
+test('a release that types its problems counts the types the same in the explorer\'s averages', async ({ page }) => {
+  const errors = collectErrors(page);
+  const text = readFileSync(new URL('../data/2026-09/results.js', import.meta.url), 'utf8');
+  const D = new Function('window', text + '\nreturn window.RESULTS_V2;')({});
+  const m = 'e2e', r = '16', key = 'numeric_recovery_val';
+  const kindOf = { physics: 'scientific', classical: 'handcrafted', synthetic: 'synthetic' };
+  const cs = D.catalogs.map((c) => c.key), of = (c) => { const t = D.cells[m][c][r].m[key]; return { n: t[0], s1: t[1], s2: t[2] }; };
+  const typedCat = {}, plainCat = {};
+  D.catalogs.forEach((c) => { typedCat[c.key] = { laws: c.laws, type: kindOf[c.group] }; plainCat[c.key] = { laws: c.laws }; });
+  const typed = benchCore(typedCat), plain = benchCore(plainCat);
+  const want = typed.reCombine(typed.byBench(cs, of), 'rate'), base = plain.reCombine(plain.byBench(cs, of), 'rate');
+  const pct = (x) => (100 * x).toFixed(1) + ' %';
+  expect(Object.keys(want.types).sort()).toEqual(['handcrafted', 'scientific', 'synthetic']);
+  expect(pct(want.mu)).not.toBe(pct(base.mu));   // the types move the shown number, so this test can fail
+  await page.route('**/data/2026-09/results.js', async (route) => {
+    const res = await route.fetch();
+    const add = `;window.RESULTS_V2.catalogs.forEach(function (c) { c.type = ${JSON.stringify(kindOf)}[c.group]; });`;
+    await route.fulfill({ response: res, body: (await res.text()) + add });
+  });
+  await page.goto(`/explorer.html?release=2026-09&v=table&rows=rungs&p=${key}&x=rung&m=${m}&c=all`);
+  const row = page.locator(V2 + ' .v2table tbody tr').filter({ has: page.locator('td:first-child', { hasText: new RegExp('^' + r + '$') }) });
+  await expect(row).toBeVisible({ timeout: 15000 });
+  await expect(row.locator('td').nth(2)).toContainText(pct(want.mu));
+  // the curves and the distributions draw with the typed weights too, without errors
+  for (const view of ['curves', 'dist', 'ranks', 'paired', 'corr']) {
+    await page.goto(`/explorer.html?release=2026-09&v=${view}&p=log10_fvu_val&x=rung&m=${m},PySR&c=all`);
+    await expect(page.locator(V2 + ' .v2view')).toBeVisible({ timeout: 15000 });
+  }
   expect(errors).toEqual([]);
 });
 

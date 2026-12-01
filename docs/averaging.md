@@ -1,14 +1,19 @@
 # How results are averaged
 
-The [results explorer](https://psaegert.github.io/srbf/) reports every value as an average over problem sets
-(benchmarks), with a 95 % interval. This page describes how, why, and what the method rests on.
+The [results explorer](https://psaegert.github.io/srbf/) reports every value as an average over the problems of its
+benchmarks, with a 95 % interval. This page describes how, why, and what the method rests on.
 `srbf analyze` ([Results](results.md)) averages the same way; [In the package](#in-the-package) says where the code is.
 
-## Benchmarks, their subsets and their problems
+## Benchmarks, problem types, subsets and problems
 
-Results are organised in three levels: benchmarks, the subsets of each benchmark, and the problems of each subset.
+Results are organised in four levels: benchmarks, the problem types, the subsets of each benchmark, and the problems.
 
-- A **benchmark** is a problem set as its authors published it, the unit every average is over.
+- A **benchmark** is a problem set as its authors published it.
+- A **problem type** is the kind of problem, one of four ([Problem types](#problem-types)): *synthetic* (formulas
+  produced by a procedure, such as a generator or a grammar), *scientific* (known laws and formulas from science,
+  engineering or mathematics), *handcrafted* (functions designed by hand to test symbolic regression or learning
+  methods) and *measured* (data without a known closed-form target, measurements or simulator output). A benchmark
+  can hold problems of several types.
 - A **subset** is a part of a benchmark: a part its authors published it in (SRSD's easy, medium and hard formulas,
   for instance), or the part of it that one catalog holds. srbf stores some benchmarks in several catalogs, for
   reasons that have nothing to do with the problems: data that may only be shared under other terms lives in its own
@@ -17,59 +22,81 @@ Results are organised in three levels: benchmarks, the subsets of each benchmark
 - A **problem** is one formula with its data; its value is the mean of its runs.
 
 Each catalog names its benchmark in the `benchmark` field of its metadata
-([Benchmarks](benchmarks.md#benchmarks-and-catalogs)), and each problem names its subset in its own `subset` field;
-a problem without it is in the subset named after its catalog. A catalog without the `benchmark` field is a benchmark
-of its own. srbf guesses neither from names. A run writes each problem's subset into its rows, `srbf table` writes the
-benchmark and the subset of every row next to its catalog, and `srbf analyze` reads both from the catalogs (the subset
-from the rows where they have it), so the site and the package average over the same structure.
+([Benchmarks](benchmarks.md#benchmarks-and-catalogs)), and each problem names its subset in its own `subset` field and
+its type in its `problem_type` field; a problem without a subset is in the subset named after its catalog. A catalog
+without the `benchmark` field is a benchmark of its own. srbf guesses none of them from names. A run writes each
+problem's subset and type into its rows, `srbf table` writes the benchmark, the subset and the type of every row next
+to its catalog, and `srbf analyze` reads them from the catalogs (the subset and the type from the rows where they have
+them), so the site and the package average over the same structure. A published table must type every problem:
+`srbf table` and the site's export refuse a problem without one. Elsewhere (`srbf table --lenient-metadata`, `srbf
+analyze` on a run whose catalogs name no type) the problems without a type form one more group, *untyped*, that counts
+like a type.
 
-The structure is fixed before any result is looked at: it comes from how the authors split their benchmark, or from
-how srbf stores it, and never from how different the parts turn out to be. Choosing it by measuring would let the
-results decide which problems count how much, and a split that depends on the data being averaged makes the
-average's interval wrong.
+The structure is fixed before any result is looked at: it comes from how the authors split and described their
+benchmark, or from how srbf stores it, and never from how different the parts turn out to be. Choosing it by measuring
+would let the results decide which problems count how much, and a split that depends on the data being averaged makes
+the average's interval wrong.
 
 A benchmark's weight comes from all its problems, whichever catalogs and subsets hold them, so the way a benchmark is
-published cannot change how much it counts. Its subsets are the strata of its interval (below): they set how precisely
+stored cannot change how much it counts. Its subsets are the strata of its interval (below): they set how precisely
 its value is known, not its value.
 
 A selection of problem sets in the explorer is a view: it narrows what is averaged, and the average is still over
-benchmarks and their subsets. The explorer still shows each catalog on its own where it lists problem sets one by one,
-and a catalog split into subsets as one row, the average over its subsets.
+the types, benchmarks and subsets of the selection. The explorer still shows each catalog on its own where it lists
+problem sets one by one, and a catalog split into subsets or types as one row, the average over its parts.
 
 ## What the average means
 
-The problem sets differ a lot, in difficulty and in size. In srbf's suite one benchmark, `erbench-syneq`, holds 5,301
-of the 6,660 problems, so an average over all problems is mostly an average over that one benchmark, and an average
-in which every benchmark counts the same lets a benchmark of three problems count as much as one of 5,301.
+The average answers one question: how a method does on **these benchmarks, with the four kinds of problem counting
+the same**. Each subset's problems are taken as a sample of the problems it stands for, and the average is a weighted
+mean of the benchmarks' values within each type, with weights fixed in advance. Its 95 % interval says how precisely
+that weighted mean is known from the problems: it counts the sampling of problems within the subsets and nothing else.
+It does not say how a method would do on benchmarks outside the suite; a model of benchmarks drawn from a population of
+benchmarks would answer that, with intervals about four to five times wider on srbf's structure
+([The evidence](#the-evidence)), and srbf does not report it.
 
-The average answers one question: how a method does on **these benchmarks**. Each subset's problems are taken as a
-sample of the problems it stands for, and the average is a weighted mean of the benchmarks' own values with weights
-fixed in advance. Its 95 % interval says how precisely that weighted mean is known from the problems: it counts the
-sampling of problems within the subsets and nothing else. It does not say how a method would do on benchmarks outside
-the suite; a model of benchmarks drawn from a population of benchmarks would answer that, with intervals about four to
-five times wider on srbf's structure ([The evidence](#the-evidence)), and srbf does not report it.
+## Why problem types
 
-## The weights: the square root of a benchmark's size
+The benchmarks differ a lot, in difficulty, in size and in kind, and the kinds are far from balanced. Of the 14,261
+problems of the next release, 10,164 are synthetic, in 21 benchmarks; 3,087 scientific, in 32; 696 handcrafted, in 50;
+and 314 measured, in 46. A generator produces formulas by the thousand, while measured data come a few problems at a
+time. Weighting the benchmarks by the square root of their size alone, the synthetic benchmarks would carry 48 % of
+every average, the scientific 23 %, the handcrafted 18 % and the measured 11 %: the headline would mostly say how a
+method does on generated formulas, because generated formulas are cheap to make in large numbers.
 
-Benchmark \(b\), with \(n_b\) problems in the average, weighs
+The four kinds answer different questions (recovering the output of a procedure, a known law, a function built to be
+hard, or a relation in data without a known formula), and how well a method does on one says little about the others.
+srbf therefore counts the types present the same (ruled on 2026-12-01): each weighs \(1/C\), \(C\) the number of types
+among the problems averaged, four on the next release. Within a type the benchmarks are weighted by the square root of
+their size, as below. When the problems averaged are all of one type (a selection, or a release that names no types,
+such as 2026-09), the average is the square-root average over the benchmarks.
+
+## The weights
+
+Every problem of benchmark \(b\), which has \(n_b\) problems in the average, gets the raw weight
+\(1 / \sqrt{n_b}\). Within each type \(t\) present the raw weights are scaled to sum to \(1/C\), so the \(n_{bt}\) problems
+of \(b\) of type \(t\) weigh together
 
 $$
-w_b = \frac{\sqrt{n_b}}{\sum_{b'} \sqrt{n_{b'}}},
+w_{bt} = \frac{1}{C} \cdot \frac{n_{bt} / \sqrt{n_b}}{\sum_{b'} n_{b't} / \sqrt{n_{b'}}},
 $$
 
-and every problem of a benchmark weighs the same, \(w_b / n_b\). The weights depend on the numbers of problems alone,
-counted over everything the average covers (the selected problem sets, a method's finished budget), with a value for
-the metric or not. They are the same for every method and every metric of one selection, so a method cannot gain
-weight on the benchmarks it does well on.
+and every problem of \(b\) in type \(t\) weighs the same, \(w_{bt} / n_{bt}\). A benchmark of one type weighs
+\(\sqrt{n_b} / \sum \sqrt{n_{b'}}\) of its type's \(1/C\); with one type in all, \(w_b = \sqrt{n_b} / \sum_{b'} \sqrt{n_{b'}}\).
+The weights depend on the numbers of problems alone, counted over everything the average covers (the selected problem
+sets, a method's finished budget), with a value for the metric or not. They are the same for every method and every
+metric of one selection, so a method cannot gain weight on the benchmarks it does well on. A type, a benchmark or a
+subset none of whose problems has a value for a metric drops out of that metric's average, and the others are scaled up
+in its place.
 
 The square root sits between the two plain choices. Every benchmark equal (power 0) lets three problems count as much
-as 5,301; every problem equal (power 1) hands the average to the largest benchmark. Allocating by the square root of
-size is the standard compromise between the two in survey design, where it is known as a power allocation with power
+as thousands; every problem equal (power 1) hands the average to the largest benchmark. Allocating by the square root
+of size is the standard compromise between the two in survey design, where it is known as a power allocation with power
 1/2 ([Bankier 1988](https://doi.org/10.1080/00031305.1988.10475556)); srbf fixed it before looking at any result. A
 benchmark four times larger counts twice as much.
 
 A sweep over the power, every power with the same criteria fixed before the run, measured what the choice costs
-([The evidence](#the-evidence)). On the next release's structure (113 benchmarks of 201 subsets):
+([The evidence](#the-evidence)). On the next release's structure (113 benchmarks of 201 subsets, without types):
 
 | power | largest benchmark's weight | effective number of benchmarks (Kish) | lowest coverage | settings below the floor (of 158) | false positives under the null |
 |---|---|---|---|---|---|
@@ -83,40 +110,58 @@ Equal weights fail on srbf's structure: when every benchmark counts the same, th
 the interval, their spread rests on one to three degrees of freedom, and intervals fall short of 95 % (as low as 80 %)
 while tests on a true difference of zero come out significant 7.6 % of the time. From a power of 0.75 up the intervals
 hold, but the average rests on a handful of benchmarks: at power 1 the effective number of benchmarks is 11 of 113.
-The square root is the most even weighting whose intervals hold, with one weak spot (below). The floor is 95 % minus
-two Monte Carlo standard errors (93.46 % at 800 redraws per setting); an interval that covers exactly 95 % falls below it
-in about 3.6 of the 158 settings by chance.
+The square root is the most even weighting whose intervals hold. The floor is 95 % minus two Monte Carlo standard
+errors (93.46 % at 800 redraws per setting); an interval that covers exactly 95 % falls below it in about 3.6 of the 158
+settings by chance.
+
+## Why a split benchmark shares its weight
+
+28 of the next release's 112 benchmarks hold problems of more than one type. Counting each part as a benchmark of its
+own size in its type, weighing \(\sqrt{n_{bt}}\), would reward the splitting: a benchmark split into \(k\) equal parts
+would bring \(k \sqrt{n_b / k} = \sqrt{k\, n_b}\) to the average instead of \(\sqrt{n_b}\), and a benchmark's influence
+would grow with the number of kinds of problem it mixes. srbf gives every problem of a benchmark the same raw weight
+\(1/\sqrt{n_b}\), from all its problems, whatever their type: the part of a benchmark in a type brings
+\(\sqrt{n_b}\) times its share of the benchmark's problems, and how a benchmark's problems divide among the types
+cannot raise its weight. On the next release the largest split benchmark, `erbench` (3,007 problems: 1,978 scientific,
+1,024 synthetic, 5 handcrafted), weighs 6.7 % in all this way, against 8.2 % with each part counted on its own and
+7.5 % without types; `srbench-2021`, split three ways, weighs 2.7 % against 3.8 % and 1.6 %
+([The evidence](#the-evidence)).
 
 ## The average and its interval
 
-A benchmark's value \(\bar{y}_b\) is the mean of its problems with a value (a problem's value is the mean of its runs),
-and the average is
+The average runs over the units \((b, t)\), the problems of benchmark \(b\) of type \(t\). A unit's value
+\(\bar{y}_{bt}\) is the mean of its problems with a value (a problem's value is the mean of its runs), and the average is
 
 $$
-\hat{\theta} = \sum_b w_b\, \bar{y}_b .
+\hat{\theta} = \sum_{b,t} w_{bt}\, \bar{y}_{bt} .
 $$
 
-Its variance is the stratified variance ([Cochran 1977](#sources)), with the subsets of each benchmark as the strata:
-for subset \(h\) of benchmark \(b\), with \(n_h\) problems with a value and variance \(s_h^2\) among them,
+Its variance is the stratified variance ([Cochran 1977](#sources)), with the subsets of each unit as the strata (a
+subset whose problems are of two types is two strata, one in each unit): for stratum \(h\) of unit \(u\), with \(n_h\)
+problems with a value and variance \(s_h^2\) among them,
 
 $$
-\widehat{\operatorname{Var}}(\hat{\theta}) = \sum_b w_b^2 \sum_{h \in b} \left(\frac{n_h}{n_b}\right)^2 \frac{s_h^2}{n_h},
+\widehat{\operatorname{Var}}(\hat{\theta}) = \sum_u w_u^2 \sum_{h \in u} \left(\frac{n_h}{n_u}\right)^2 \frac{s_h^2}{n_h},
 $$
 
-\(n_b\) here the benchmark's problems with a value. Two rules, fixed in advance, cover strata that have no variance of
+\(n_u\) here the unit's problems with a value. Two rules, fixed in advance, cover strata that have no variance of
 their own:
 
-- A benchmark's single-problem subsets form one stratum together; when there is only one of them, it joins the
-  benchmark's largest other subset.
-- A benchmark of one problem takes the variance within subsets pooled over all subsets,
-  \(\sum (n - 1) s^2 / \sum (n - 1)\), on that many degrees of freedom. Without any subset of two problems the variance
-  is unknown, and so is the interval.
+- A unit's single-problem strata form one stratum together; when there is only one of them, it joins the unit's
+  largest other stratum.
+- A unit of one problem takes the variance within subsets pooled over the subsets of its type,
+  \(\sum (n - 1) s^2 / \sum (n - 1)\), on that many degrees of freedom; where its type has no subset of two problems,
+  the variance pooled over all subsets. Without any subset of two problems the variance is unknown, and so is the
+  interval.
 
 The interval is \(\hat{\theta} \pm t_{0.975}\, \widehat{\operatorname{SE}}\), with the Welch-Satterthwaite degrees of
 freedom of the stratified variance ([Satterthwaite 1946](https://doi.org/10.2307/3002019);
 [Welch 1947](https://doi.org/10.1093/biomet/34.1-2.28)), each stratum's term on its \(n_h - 1\). This is the reading of
 a weighted average as a value of these studies, not of a population of studies, that
 [Rice, Higgins and Lumley (2018)](https://doi.org/10.1111/rssa.12275) describe for meta-analysis.
+
+With one type the units are the benchmarks and all of this is the square-root average; `srbf.aggregate` computes it
+then by the same steps as without types, to the last bit.
 
 The mean leaves out values that are not finite. Ratios such as the MDL ratio are averaged in \(\log_2\) and shown back
 on their own scale, as geometric means, so a ratio of 2 and one of 0.5 average to 1. A single benchmark of one subset is
@@ -126,7 +171,7 @@ its own mean with the \(t\) interval over its problems.
 
 A rate is the share of problems a method solves (numeric and symbolic recovery, success); a problem's value is the share
 of its runs that hit, and a problem without a usable formula is a miss. The rate is averaged like any value,
-\(\hat{p} = \sum_b w_b\, \hat{p}_b\), with the same stratified variance. Its interval is Korn and Graubard's modified
+\(\hat{p} = \sum_u w_u\, \hat{p}_u\), with the same stratified variance. Its interval is Korn and Graubard's modified
 Clopper-Pearson interval ([Korn and Graubard 1998](#sources)), as R's `survey` package computes it (`svyciprop`, method
 `"beta"`, [Lumley 2004](https://doi.org/10.18637/jss.v009.i08)): with \(N\) problems in \(H\) strata, the effective
 number of problems
@@ -138,7 +183,7 @@ $$
 
 goes into the Clopper-Pearson beta quantiles, \(\operatorname{Beta}^{-1}(0.025;\ n^*\hat{p},\ n^*(1-\hat{p}) + 1)\) and
 \(\operatorname{Beta}^{-1}(0.975;\ n^*\hat{p} + 1,\ n^*(1-\hat{p}))\). At 0 % or 100 % the design variance is 0 and
-\(n^*\) is undefined; there it is Kish's effective sample size of the problem weights, \(1 / \sum_b w_b^2 / n_b\)
+\(n^*\) is undefined; there it is Kish's effective sample size of the problem weights, \(1 / \sum_u w_u^2 / n_u\)
 ([Kish 1965](#sources)), so 0 % has the interval from 0 to its upper quantile. The interval stays between 0 and 100 %.
 srbf's intervals agree with `svyciprop` to \(2.4 \times 10^{-14}\) on 24 datasets.
 
@@ -151,11 +196,11 @@ logit interval, the alternative `svyciprop` offers, fell below the floor in 21.
 
 ## Medians, distributions and correlations
 
-Medians, distributions and correlations weigh every problem as the mean does: benchmark \(b\) weighs \(w_b\), shared
-equally by its problems with a value, and a problem's runs share its weight. The interval of a median follows
-Woodruff's method ([Woodruff 1952](https://doi.org/10.1080/01621459.1952.10483443)): the share of each subset's problems
-at or below the median is averaged like any value, its interval comes from the same stratified variance, and the two
-ends are read back through the weighted distribution.
+Medians, distributions, correlations and the explorer's time axis weigh every problem as the mean does: unit \((b, t)\)
+weighs \(w_{bt}\), shared equally by its problems with a value, and a problem's runs share its weight. The interval of a
+median follows Woodruff's method ([Woodruff 1952](https://doi.org/10.1080/01621459.1952.10483443)): the share of each
+stratum's problems at or below the median is averaged like any value, its interval comes from the same stratified
+variance, and the two ends are read back through the weighted distribution.
 
 ## Comparing two methods
 
@@ -167,53 +212,82 @@ pair this way and correct for the number of pairs with Holm's method.
 
 ## Weighting sensitivity (separate analysis)
 
-The main results, in the explorer and in `srbf analyze`'s report, use the square-root weights and nothing else. How
-much a result depends on that choice is a separate analysis that has to be asked for:
+The main results, in the explorer and in `srbf analyze`'s report, use the weights above and nothing else. How much a
+result depends on that choice is a separate analysis that has to be asked for:
 
 ```bash
 srbf analyze -c configs/mymethod.yaml -o report --weighting-sensitivity
 ```
 
-It appends a section to `results.md` after the main results. Its table repeats every model's averages with the
-square-root weights of the main results, with every benchmark equal and with every problem equal. A second table lists,
-per metric, the pairs of models whose order is not the same under the three weightings, and the pairs whose difference
+It appends a section to `results.md` after the main results. Its table repeats every model's averages under five
+weightings: the main results' (the four types the same, a split benchmark sharing its square root), a split
+benchmark's parts each counted as a benchmark of their own size, no types (the square root over the whole suite), and,
+with the types counting the same, every benchmark equal within a type and every problem equal within a type. A second
+table lists, per metric, the pairs of models whose order is not the same under all five, and the pairs whose difference
 is significant under some of them and not under others: each problem's difference between the two, averaged with each
 weighting's weights, significant where its 95 % interval excludes 0. In Python it is
-`srbf.analysis.weighting_sensitivity_lines`, or `build_report(..., weighting_sensitivity=True)`.
+`srbf.analysis.weighting_sensitivity_lines`, or `build_report(..., weighting_sensitivity=True)`; the weightings are
+`srbf.analysis.HEADLINE` and `srbf.analysis.SENSITIVITY`.
 
-A pair whose order changes says as much about how much large benchmarks should count as about the methods. A flip in
-significance needs more care: with every benchmark equal, a few small benchmarks carry the interval, and on srbf's
-structure a true difference of zero comes out significant 7.6 % of the time at a nominal 5 % (the weighting sweep,
-above), so a gap that is significant only with every benchmark equal is weak evidence. On the public 2026-09 results,
-between 8 and 30 of the 66 pairs of methods at 10 s per problem change order or verdict between the weightings,
-depending on the metric (`scripts/averaging_frameworks.py before-after`).
+A pair whose order changes says as much about how much each kind of problem and each large benchmark should count as
+about the methods. A flip in significance needs more care: with every benchmark equal, a few small benchmarks carry the
+interval, and on srbf's structure a true difference of zero comes out significant 7.6 % of the time at a nominal 5 %
+(the weighting sweep, above), so a gap that is significant only with every benchmark equal is weak evidence.
 
 ## The evidence
 
-Three studies, each with its design, seed and criteria committed before it was run, chose and checked the method.
+Six studies, each with its design, seed and criteria committed before it was run, chose and checked the method. Each
+judged an averaging by three criteria: (a) no setting more than two Monte Carlo standard errors below the coverage floor,
+(b) at most as many settings below the floor as an exact 95 % interval would give by chance, with a margin, and (c) a
+true difference of zero significant at most 6.5 % of the time.
 
 **The frameworks study** (seed 20261130) compared four ways of averaging on 75 synthetic settings (three structures,
 five spreads between and within benchmarks, four kinds of spread within subsets, and benchmark means that depend on
 size) and on a plasmode ([Franklin et al. 2014](https://doi.org/10.1016/j.csda.2013.10.018)): the next release's
 structure, 113 benchmarks of 201 subsets as `srbf.aggregate.nest` builds it (subsets of one name merged across a
 benchmark's catalogs), filled with per-problem values resampled from the public 2026-09 results. The design-based
-average above held its value 93.6 to 96.4 % of the time on the synthetic settings with fresh benchmarks and 93.6 to
-96.6 % on the plasmode; a three-level mixed model with Kenward-Roger degrees of freedom
+average held its value 93.6 to 96.4 % of the time on the synthetic settings with fresh benchmarks and 93.6 to 96.6 % on
+the plasmode; a three-level mixed model with Kenward-Roger degrees of freedom
 ([Kenward and Roger 1997](https://doi.org/10.2307/2533558)), which answers the other question (benchmarks like these),
 held its own value 93.5 to 97.6 % of the time, with intervals about 4.6 times wider; the same weights with
 cluster-robust errors ([Pustejovsky and Tipton 2018](https://doi.org/10.1080/07350015.2016.1247004)) fell to 89.5 %;
 and srbf's earlier average, random effects over the sets, held its own value only 64.5 to 83.3 % of the time on the
 plasmode, and called a true difference of zero significant 16.8 to 22.6 % of the time.
 
-**The weighting sweep** (seed 20261202) is the table above: powers 0, 0.25, 0.5, 0.75 and 1 on the same 150 synthetic
-settings and 8 plasmode cells, 800 redraws each.
+**The weighting sweep** (seed 20261202) is the table of powers above: 0, 0.25, 0.5, 0.75 and 1 on the same 150
+synthetic settings and 8 plasmode cells, 800 redraws each.
 
 **The rates check** (seed 20261203) is the check of the rate interval above.
 
-All three reproduce from merged code. `scripts/averaging_frameworks.py` holds the study and the sweep (srbf's earlier
-average is read from git history, as `RETIRED_AVERAGE` names it), `scripts/averaging_rates_check.py` the rates check,
-and `scripts/averaging_frameworks_check.R` and `scripts/averaging_rates_check.R` the checks against R's lme4, lmerTest,
-pbkrtest, clubSandwich and survey:
+The next three measured averaging over kinds of problem, each against the square-root average without types (G), on
+160 cells: the 75 synthetic settings in two designs (the benchmarks fixed and only the problems redrawn, "cond"; the
+benchmarks redrawn too, "pop"), and a plasmode on the next release's structure (112 benchmarks, 196 subsets, 14,261
+problems) filled from the public 2026-09 results, each benchmark's part of a kind given values from a 2026-09 problem
+set of the same kind. Each scheme is judged against its own target.
+
+**The cell study** (seed 20261205) averaged two divisions of the problems uniformly, each part by square-root weights:
+the five origins an earlier audit gave the problem sets (S1), and science or measured against the rest crossed with
+formula against data only (S2). S1 failed criteria (a) and (b) (lowest coverage 91.1 %, 8 cells below the floor); S2
+passed, but with intervals 1.8 times as wide as G's and the power to see the plasmode's real difference (T8-120M against
+PySR in log10 FVU) down to 84 % and 73 % in the two designs.
+
+**The four-type study** (seed 20261206) averaged the four problem types uniformly, each by square-root weights within
+it, a split benchmark's part in a type weighing \(\sqrt{n_{bt}}\) (T4). It passed all three criteria: coverage 91.6 to
+98.4 %, 4 cells below the floor, a true difference of zero significant 2.4 % and 2.6 % of the time; intervals 1.13 times
+as wide as G's on average.
+
+**The split-correction study** (seed 20261207) compared G, T4 and the weights above (T4b) on the same draws. T4b passed
+all three criteria: coverage 92.5 to 97.9 %, 5 of 160 cells below the floor (the limit 7.9), and a true difference of
+zero significant 2.9 % and 2.1 % of the time. Its intervals are 1.16 times as wide as G's on average (median 1.14), as
+are T4's; on the plasmode about 1.6 times as wide. Its effective number of benchmarks (Kish) is 59.5, against 51.6 for
+T4 and 37.6 for G, and its largest benchmark weighs 6.7 %, against 8.2 % and 7.5 %. The power to see the plasmode's real
+difference is 63.9 % and 88.0 % in the two designs, against 69.5 % and 88.4 % for T4 and 99.5 % and 99.6 % for G.
+
+All six reproduce from merged code. `scripts/averaging_frameworks.py` holds the frameworks study and the sweep (srbf's
+earlier average is read from git history, as `RETIRED_AVERAGE` names it), `scripts/averaging_rates_check.py` the rates
+check, `scripts/averaging_frameworks_check.R` and `scripts/averaging_rates_check.R` the checks against R's lme4,
+lmerTest, pbkrtest, clubSandwich and survey, and `scripts/averaging_cells.py`, `scripts/averaging_types.py` and
+`scripts/averaging_types_b.py` the three studies of kinds of problem:
 
 ```bash
 python scripts/averaging_frameworks.py synthetic synthetic.json --workers 10
@@ -230,39 +304,82 @@ python scripts/averaging_rates_check.py decide rates_decision.json --synthetic r
 python scripts/averaging_frameworks.py before-after before_after
 ```
 
-The last command compares the public 2026-09 table under srbf's earlier average and under this one.
+The last command compares the public 2026-09 table under srbf's earlier average and under the square-root one. Each of
+the three studies of kinds of problem runs in six stages; for the split-correction study, with the problem types of
+symbolic-data's `tools/catalog_build/tags/problem_types_release.json` ([Problem types](#problem-types)) as `TYPES`:
+
+```bash
+python scripts/averaging_types_b.py synthetic synthetic.json --rows TYPES --workers 10
+python scripts/averaging_types_b.py plasmode plasmode.json --rows TYPES --workers 10
+python scripts/averaging_types_b.py public public.json --rows TYPES
+python scripts/averaging_types_b.py weights weights.json --rows TYPES
+python scripts/averaging_types_b.py decide decision.json --synthetic synthetic.json --plasmode plasmode.json
+python scripts/averaging_types_b.py report summary.md --synthetic synthetic.json --plasmode plasmode.json \
+    --public public.json --weights weights.json --decision decision.json
+```
+
+and the same for `scripts/averaging_types.py`. The studies read the types per problem in the order of the type audit's
+own list, which holds the same 14,261 problems and types as symbolic-data's file in another order; with symbolic-data's
+file the deterministic stages (`public`, `weights`) give the same numbers and the redrawn ones (`synthetic`,
+`plasmode`) the same results within their Monte Carlo error. `scripts/averaging_cells.py` takes the same stages, with
+`--rows` the earlier audit's table of each problem's origin and kind of ground truth (a list of `catalog`, `benchmark`,
+`subset`, `origin` and `gt`), which srbf does not ship.
 
 ## Known limitation
 
+Counting the types the same costs precision. The measured type, 314 problems in 46 benchmarks of a few problems each,
+carries a quarter of every average, and its few problems set much of the interval: on the next release's structure the
+intervals are about 1.15 times as wide as the square-root average's on the synthetic settings and about 1.6 times on
+the plasmode, and a real difference that the square-root average resolves nearly always (99.5 % of the plasmode's draws)
+was resolved for 63.9 % of them with the benchmarks fixed. A gap between two methods that the explorer does not call
+significant may still be real; the weighting sensitivity above shows how the same gap fares without types.
+
 The interval's degrees of freedom come from the strata, and where a few strata of a handful of problems with very
-different spreads carry most of the variance, Welch-Satterthwaite's approximation is optimistic. In the most extreme
-setting of the studies (29 benchmarks, one of them holding 5,301 of the 12,249 problems; standard deviations within
-subsets spread log-normally with a standard deviation of 1 on the log scale; the benchmarks fixed and only the problems
-redrawn) the interval held its value 84.6 to 91.0 % of the time, depending on the draw of the benchmarks. Everywhere
-else in the studies it held it at least 92.8 % of the time. A gap between two methods that barely clears its interval
-on a selection of a few small benchmarks deserves caution.
+different spreads carry most of the variance, Welch-Satterthwaite's approximation is optimistic. Small benchmarks are
+common among the handcrafted and measured types, and counting the types the same gives their strata more of the
+variance. In the most extreme setting of the studies (29 benchmarks, one of them holding 5,301 of the 12,249 problems;
+standard deviations within subsets spread log-normally with a standard deviation of 1 on the log scale; the benchmarks
+fixed and only the problems redrawn) the square-root interval held its value 84.6 to 91.0 % of the time, depending on the
+draw of the benchmarks; with the types counted the same, the lowest coverage over the split-correction study's 160 cells
+was 92.5 %. A gap between two methods that barely clears its interval on a selection of a few small benchmarks deserves
+caution.
+
+The 2026-09 release has no measured problems: its averages count three types, synthetic, scientific and handcrafted.
 
 The average describes these benchmarks; it says nothing about how a method would do on benchmarks outside the suite.
 
+## Problem types
+
+The four types and the type of every problem are symbolic-data's: `tools/catalog_build/tags/problem_types.json` in
+[symbolic-data](https://github.com/psaegert/symbolic-data) defines the types and the rule that decides them (the
+benchmark authors' own statement where one exists, otherwise the origin of the target formula, never a benchmark's name
+or label) and records the type of every benchmark, catalog, subset or problem with its source;
+`tools/catalog_build/tags/problem_types_release.json` lists every problem of the release with its type; symbolic-data's
+`docs/benchmarks.md` describes them. Each catalog carries its problems' types in their `problem_type` field and their
+counts in its metadata's `problem_types`.
+
 ## In the package
 
-The averaging is `srbf.aggregate`. `average(problems, kind, benchmarks=..., subsets=..., q=0.5)` takes, for each
-catalog, the values of each problem's runs, each catalog's benchmark (`{catalog: benchmark}`; a catalog it does not
-name is a benchmark of its own) and each problem's subset (`{catalog: [subset of each problem]}`; by default its
-catalog), and a kind (`"mean"`, `"rate"`, `"ratio"` or `"median"`). It returns the average with its interval, each
-benchmark's weight and each subset's; `q` is the weights' power (0 and 1 for the
-[weighting sensitivity](#weighting-sensitivity-separate-analysis)). `nest` builds the
-benchmarks > subsets > problems structure, `combine_nested` works from per-subset sums grouped by benchmark (with each
-benchmark's number of problems, which sets its weight; `nest_sets` groups per-catalog sums), and `combine` from per-set
-sums, each set a benchmark of one subset. `design_weights`, `strata`, `stratified` and `rate_interval` are the steps
-above, and `depends_on_weighting` finds the comparisons that change between weightings.
-`srbf.suites.catalog_benchmarks` reads each catalog's benchmark from its metadata. `srbf analyze` and its views
-(`leaderboard`, `scaling_table`, `per_benchmark_table`, `export_data`, [Results](results.md)) average over the
-benchmarks of a run with it, a problem's subset from the `subset` column of its rows where they have one, so their
-numbers are the explorer's; `per_benchmark_table(..., by="catalog")` splits by catalog instead. The explorer computes
-the same arithmetic in the browser (`results-site/explorer_v2.js`), and the site's test suite checks that the two agree
-to \(10^{-9}\) on random structures. `bootstrap_report` remains for a bootstrap over the expressions of a single
-benchmark.
+The averaging is `srbf.aggregate`. `average(problems, kind, benchmarks=..., subsets=..., types=..., q=0.5,
+split="total")` takes, for each catalog, the values of each problem's runs, each catalog's benchmark
+(`{catalog: benchmark}`; a catalog it does not name is a benchmark of its own), each problem's subset
+(`{catalog: [subset of each problem]}`; by default its catalog) and each problem's type (`{catalog: [type of each
+problem]}`; a missing one is `UNTYPED`, and without `types` there are no types), and a kind (`"mean"`, `"rate"`,
+`"ratio"` or `"median"`). It returns the average with its interval, each benchmark's weight, each subset's and each
+type's share; `q` is the weights' power within a type and `split` the rule for a split benchmark (`"part"`: each part
+on its own; both for the [weighting sensitivity](#weighting-sensitivity-separate-analysis)). `nest` and `nest_typed`
+build the structure, `combine_nested` works from per-subset sums grouped by benchmark (with each benchmark's number of
+problems, which sets its weight, or with `types=` and `part_sizes=` each part's type and problems; `nest_sets` groups
+per-catalog sums), and `combine` from per-set sums, each set a benchmark of one subset. `type_weights`,
+`design_weights`, `strata`, `stratified` and `rate_interval` are the steps above, and `PROBLEM_TYPES` names the four
+types. `srbf.suites.catalog_benchmarks` reads each catalog's benchmark from its metadata and
+`srbf.suites.catalog_problem_types` each problem's type. `srbf analyze` and its views (`leaderboard`, `scaling_table`,
+`per_benchmark_table`, `export_data`, [Results](results.md)) average over the benchmarks of a run with it, a problem's
+subset and type from the `subset` and `problem_type` columns of its rows where they have them, so their numbers are the
+explorer's; `per_benchmark_table(..., by="catalog")` splits by catalog instead. The explorer computes the same
+arithmetic in the browser (`results-site/explorer_v2.js`), and the site's test suite checks that the two agree to
+\(10^{-9}\) on random structures, with types and without. `bootstrap_report` remains for a bootstrap over the expressions
+of a single benchmark.
 
 ## Sources
 
