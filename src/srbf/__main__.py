@@ -46,7 +46,9 @@ def build_parser() -> argparse.ArgumentParser:
     analyze_parser.add_argument('--engine', type=str, default='acj-5-4-llm', help='SimpliPy engine used for skeleton simplification + operator arities')
     analyze_parser.add_argument('--title', type=str, default='Results', help='Title of the rendered results page')
     analyze_parser.add_argument('--weighting-sensitivity', action='store_true',
-                                help='Append the separate weighting analysis: the averages with each benchmark equal and each problem equal, and the pairs whose order or significance changes')
+                                help="Append the separate weighting analysis: the averages with a split benchmark's parts counted on their own, "
+                                     "without types, and within each type with each benchmark equal and each problem equal, and the pairs "
+                                     "whose order or significance changes")
 
     table_parser = subparsers.add_parser("table", help="Judge result trees into one table: a row per problem and rung, every metric")
     table_parser.add_argument('--tree', action='append', required=True, metavar='METHOD:DRAW:PATH',

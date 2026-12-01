@@ -371,8 +371,9 @@ def per_benchmark_table(
     by: str = "benchmark",
 ) -> pd.DataFrame:
     """A metric split by benchmark: rows = models, columns = benchmarks, each cell the benchmark's own value, the
-    average over its subsets (one subset: its plain rate, its mean, its median). ``by="catalog"`` splits by catalog
-    instead, one column per catalog of a benchmark split over several."""
+    average over its subsets (one subset: its plain rate, its mean, its median), its problem types counting the same
+    where it has several, as a selection of the benchmark averages. ``by="catalog"`` splits by catalog instead, one
+    column per catalog of a benchmark split over several."""
     metric = as_metric(metric)
     key = _split_key(by)
     rows = []
