@@ -86,6 +86,8 @@ RELEASE_LABELS = ((("classic benchmark", "equation"), 37), (("measured data", "d
                   (("science formula", "equation"), 21), (("generated formulas", "equation"), 14),
                   (("synthetic data", "equation"), 6), (("synthetic data", "data only"), 6))
 PLASMODE_METRICS = ("log10_fvu_val", "f1_score", "diff", "null", "symbolic_recovery")
+RATE_KEYS = ("numeric_recovery_val", "numeric_recovery_fit", "numeric_recovery_relative_val", "success", "symbolic_recovery",
+             "symbolic_recovery_mask_fittable", "symbolic_recovery_mask_none", "skeleton_match_raw")
 DESIGNS = ("cond", "pop")
 R_PER_DRAW = 200
 
@@ -459,14 +461,86 @@ def decide(synthetic: str, plasmode: str) -> dict[str, Any]:
     return out
 
 
+def report(synthetic: str, plasmode: str, public_json: str, weights: str, decision: str) -> str:
+    """The summary tables of the study (markdown)."""
+    S = json.load(open(synthetic))["rows"]
+    Pm = json.load(open(plasmode))["rows"]
+    U = json.load(open(public_json))
+    W = json.load(open(weights))
+    D = json.load(open(decision))
+    pct = lambda x: f"{100 * x:.1f} %"   # noqa: E731
+    out = ["# Cell-stratified averaging: results", "",
+           f"Seed {CELLS_SEED}, R = 800 per cell; pre-registered in scripts/averaging_cells.py. G: srbf's global square-root "
+           "weights; S1: the five problem types as cells; S2: science/real vs synthetic x equation vs data only. Each cell "
+           "is averaged by square-root weights, the cells uniformly.", "",
+           "## Per scheme", "",
+           "| scheme | (a) none > 2 SE below the floor | (b) cells below the floor (limit) | (c) null false-significant, cond / pop (limit) | passes | coverage min-max | mean width vs G | power on the real difference, cond / pop | Kish effective benchmarks | max problem weight | max benchmark weight |",
+           "|---|---|---|---|---|---|---|---|---|---|---|"]
+    for s in SCHEMES:
+        d, w = D[s], W[s]
+        out.append(f"| {s} | {'pass' if d['a'] else 'FAIL (' + str(d['far_below']) + ')'} | {d['below']} of {d['cells']} "
+                   f"({d['limit_b']:.1f}; {'pass' if d['b'] else 'FAIL'}) | {pct(d['null']['cond'])} / {pct(d['null']['pop'])} "
+                   f"({pct(d['null_limit'])}; {'pass' if d['c'] else 'FAIL'}) | {'yes' if d['passes'] else 'no'} | "
+                   f"{d['min_cover']:.3f}-{d['max_cover']:.3f} | x{d['width_vs_G_mean']:.2f} (median x{d['width_vs_G_median']:.2f}) | "
+                   f"{pct(d['power_diff']['cond'])} / {pct(d['power_diff']['pop'])} | {w['kish_benchmarks']:.1f} | "
+                   f"{100 * w['max_problem_weight']:.2f} % | {100 * w['max_benchmark_weight']:.1f} % |")
+    out += ["", "Cells more than 2 MC SE below the floor:", ""]
+    for s in SCHEMES:
+        for c in D[s]["far_cells"]:
+            what = ", ".join(f"{k} {v}" for k, v in c.items() if k not in ("cover", "se", "R"))
+            out.append(f"- {s}: {what}: {c['cover']:.3f} (SE {c['se']:.3f})")
+    out += ["", "## Plasmode (release structure, 112 benchmarks, 196 subsets, 14,261 problems)", "",
+            "| metric | design | G coverage (width) | S1 coverage (width) | S2 coverage (width) | excluding 0: G / S1 / S2 |", "|---|---|---|---|---|---|"]
+    for r in sorted(Pm, key=lambda r: (PLASMODE_METRICS.index(r["metric"]), r["design"])):
+        out.append(f"| {r['metric']} | {r['design']} | " + " | ".join(f"{r[s]['cover']:.3f} ({r[s]['width']:.4f})" for s in SCHEMES)
+                   + " | " + " / ".join(pct(r[s]["excludes_0"]) for s in SCHEMES) + " |")
+    out += ["", "## Synthetic (75 settings x cond and pop)", "",
+            "| design | structure | G coverage min-max | S1 coverage min-max | S2 coverage min-max | below the floor G / S1 / S2 | mean width S1 / S2 vs G |",
+            "|---|---|---|---|---|---|---|"]
+    floor = 0.95 - 2 * math.sqrt(0.95 * 0.05 / 800)
+    for dsg in DESIGNS:
+        for k in ("release", "small", "tiny"):
+            rs = [r for r in S if r["design"] == dsg and r["kind"] == k]
+            rng_ = lambda s: f"{min(r[s]['cover'] for r in rs):.3f}-{max(r[s]['cover'] for r in rs):.3f}"   # noqa: E731
+            out.append(f"| {dsg} | {k} | {rng_('G')} | {rng_('S1')} | {rng_('S2')} | "
+                       + " / ".join(str(sum(r[s]['cover'] < floor for r in rs)) for s in SCHEMES) + " | "
+                       + " / ".join(f"x{np.mean([r[s]['width'] / r['G']['width'] for r in rs]):.2f}" for s in ("S1", "S2")) + " |")
+    diag = "; ".join(k + " " + " / ".join(f"{W['synthetic'][k][s]['kish_benchmarks']:.1f}" for s in SCHEMES) for k in ("release", "small", "tiny"))
+    out += ["", "Synthetic weight diagnostics (Kish effective benchmarks G / S1 / S2): " + diag, ""]
+    out += ["## Public 2026-09 data", "",
+            "Cells present: " + "; ".join(f"{s}: {len(U['cells'][s])} ({', '.join(U['cells'][s])})" for s in SCHEMES)
+            + ". Each scheme averages uniformly over the cells present.", "",
+            "| metric | Kendall tau S1 vs G | pairs that change order (S1) | Kendall tau S2 vs G | pairs that change order (S2) |", "|---|---|---|---|---|"]
+    for k, o in U["order"].items():
+        out.append(f"| {k} | {o['S1']['tau']:.3f} | {len(o['S1']['swapped'])}: {', '.join(o['S1']['swapped']) or 'none'} | "
+                   f"{o['S2']['tau']:.3f} | {len(o['S2']['swapped'])}: {', '.join(o['S2']['swapped']) or 'none'} |")
+    out += ["", "| paired metric (10 s per problem) | pairs | significant G / S1 / S2 | flips S1 | flips S2 |", "|---|---|---|---|---|"]
+    for k, v in U["paired"].items():
+        out.append(f"| {k} | {v['pairs']} | {v['G']} / {v['S1']} / {v['S2']} | {', '.join(v['flips_S1']) or 'none'} | {', '.join(v['flips_S2']) or 'none'} |")
+    for k, by in U["averages"].items():
+        rate = k in RATE_KEYS
+        f = (lambda x: f"{100 * x:.1f} %") if rate else (lambda x: f"{x:.3g}")
+        out += ["", f"### {k}", "", "| method (budget) | G [95 %] | S1 [95 %] | S2 [95 %] | width S1 / G | width S2 / G |", "|---|---|---|---|---|---|"]
+        for m in sorted(by, key=lambda m: by[m]["G"]["v"]):
+            v = by[m]
+            wg = v["G"]["hi"] - v["G"]["lo"]
+            cells_ = [f"{f(v[s]['v'])} [{f(v[s]['lo'])}, {f(v[s]['hi'])}]" for s in SCHEMES]
+            ratios = [f"{(v[s]['hi'] - v[s]['lo']) / wg:.2f}" if wg > 0 else "-" for s in ("S1", "S2")]
+            out.append(f"| {m} ({v['budget']}) | " + " | ".join(cells_) + " | " + " | ".join(ratios) + " |")
+    return "\n".join(out) + "\n"
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("what", choices=["synthetic", "plasmode", "public", "weights", "decide"])
+    ap.add_argument("what", choices=["synthetic", "plasmode", "public", "weights", "decide", "report"])
     ap.add_argument("out")
     ap.add_argument("--rows", default=ROWS)
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--synthetic", default=None)
     ap.add_argument("--plasmode", default=None)
+    ap.add_argument("--public", default=None)
+    ap.add_argument("--weights", default=None)
+    ap.add_argument("--decision", default=None)
     a = ap.parse_args()
     if a.what in ("synthetic", "plasmode"):
         run(a.what, a.out, a.workers, a.rows)
@@ -476,6 +550,9 @@ def main() -> None:
         out: dict[str, Any] = {s: L.diagnostics() for s, L in release_layouts(a.rows).items()}
         out["synthetic"] = {k: {s: L.diagnostics() for s, L in synthetic_layouts(k).items()} for k in ("release", "small", "tiny")}
         json.dump(out, open(a.out, "w"), indent=1)
+    elif a.what == "report":
+        with open(a.out, "w") as fh:
+            fh.write(report(a.synthetic, a.plasmode, a.public, a.weights, a.decision))
     else:
         json.dump(decide(a.synthetic, a.plasmode), open(a.out, "w"), indent=1)
 
