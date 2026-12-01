@@ -545,7 +545,7 @@ def main() -> None:
     if a.what in ("synthetic", "plasmode"):
         run(a.what, a.out, a.workers, a.rows)
     elif a.what == "public":
-        json.dump(public(a.rows), open(a.out, "w"), indent=1)
+        json.dump(public(a.rows), open(a.out, "w"), indent=1, default=lambda o: o.item())   # numpy scalars
     elif a.what == "weights":
         out: dict[str, Any] = {s: L.diagnostics() for s, L in release_layouts(a.rows).items()}
         out["synthetic"] = {k: {s: L.diagnostics() for s, L in synthetic_layouts(k).items()} for k in ("release", "small", "tiny")}
