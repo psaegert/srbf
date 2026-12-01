@@ -66,9 +66,9 @@ def build_parser() -> argparse.ArgumentParser:
     table_parser.add_argument('--progress', type=str, default=None, metavar='FILE',
                               help='Record every file as it starts and finishes (default: a temporary file), so a file that runs too long is found')
     table_parser.add_argument('--lenient-metadata', action='store_true',
-                              help="Write a catalog whose benchmark and subsets cannot be read with those cells empty, "
-                                   "instead of refusing it (local use; the site export refuses such a table unless "
-                                   "given the same switch)")
+                              help="Write a catalog whose benchmark and subsets cannot be read, or a problem without a "
+                                   "problem type, with those cells empty, instead of refusing it (local use; the site "
+                                   "export refuses such a table unless given the same switch)")
 
     rejudge_parser = subparsers.add_parser("rejudge", help="Judge the candidates stored with result files again, with this srbf's judge")
     rejudge_parser.add_argument('results', type=str, nargs='+', help='Result files whose stored candidates to judge again (a shard file judges its shard)')
@@ -206,7 +206,7 @@ def main(argv: list[str] | None = None) -> None:
             out = build_report(runs, args.out_dir, engine=engine, title=args.title, weighting_sensitivity=args.weighting_sensitivity)
             print(f"Wrote {out}")
         case 'table':
-            from srbf.suites import UnreadableCatalogs, catalog_structure
+            from srbf.suites import UnreadableCatalogs, UntypedCatalogs, catalog_problem_types, catalog_structure
             from srbf.table import ResultTree, build_table, parse_index_bases, tree_catalogs
 
             try:
@@ -218,20 +218,25 @@ def main(argv: list[str] | None = None) -> None:
             # every catalog's benchmark, from its metadata, and every problem's subset within it: the units the site
             # and srbf analyze average over
             catalogs = tree_catalogs(trees)
-            # strict by default: a published table must not guess a catalog's benchmark or subsets; with
-            # --lenient-metadata an unreadable catalog's cells stay empty, which the site export refuses unless told
+            # strict by default: a published table must not guess a catalog's benchmark, subsets or problem types;
+            # with --lenient-metadata an unreadable catalog's cells stay empty, and so does a problem's missing type,
+            # which the site export refuses unless told
             try:
                 benchmarks, subsets = catalog_structure(catalogs, warn=lambda text: print(f"WARN {text}"),
                                                         strict=not args.lenient_metadata)
+                types = catalog_problem_types(catalogs, warn=lambda text: print(f"WARN {text}"), strict=not args.lenient_metadata)
             except UnreadableCatalogs as exc:
                 sys.exit(f"table: {exc}. Fix the catalog references, or pass --lenient-metadata to write the table with "
                          "their benchmark and subset cells empty")
+            except UntypedCatalogs as exc:
+                sys.exit(f"table: {exc}. Use catalogs whose problems name their problem_type (symbolic-data's problem "
+                         "types), or pass --lenient-metadata to write the table with those cells empty")
             benchmarks = {c: ("" if subsets[c] is None else b) for c, b in benchmarks.items()}
             n_subsets = len({(benchmarks[c] or c, u) for c, labels in subsets.items() for u in (labels or [c])})
             print(f"{len(catalogs)} catalogs in {len({b or c for c, b in benchmarks.items()})} benchmarks, {n_subsets} subsets")
             report = build_table(trees, args.out, engine=args.engine, workers=args.workers, cache_dir=args.cache,
                                  max_rung=args.max_rung, stall_timeout=args.stall_timeout, progress_path=args.progress,
-                                 benchmarks=benchmarks, subsets=subsets)
+                                 benchmarks=benchmarks, subsets=subsets, types=types)
             if report.stalled:
                 sys.exit(1)
         case 'rejudge':

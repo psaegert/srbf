@@ -32,7 +32,7 @@ from typing import Any, Iterable, Mapping, Sequence
 import numpy as np
 import pandas as pd
 
-from srbf.aggregate import Q_DESIGN, Q_SENSITIVITY, Average, average, problem_value
+from srbf.aggregate import Q_DESIGN, SPLIT_DEFAULT, Average, average, problem_value
 from srbf.result_processing import derive_metrics
 from srbf.table import RATE_COLUMNS
 
@@ -150,14 +150,17 @@ def _score(run: RunResult, *, engine: Any, operator_arity: Mapping[str, int] | N
 
 #: The snapshot column that names a problem's subset within its benchmark (absent: the problem's catalog).
 SUBSET_FIELD = "subset"
+#: The snapshot column that names a problem's problem type (absent or empty: untyped).
+TYPE_FIELD = "problem_type"
 
 
-def _keyed_problems(scored_snapshots: Iterable[Mapping[str, Sequence[Any]]],
-                    metric_key: str) -> tuple[dict[Any, list[Any]], dict[Any, str | None]]:
+def _keyed_problems(scored_snapshots: Iterable[Mapping[str, Sequence[Any]]], metric_key: str,
+                    types: dict[Any, str | None] | None = None) -> tuple[dict[Any, list[Any]], dict[Any, str | None]]:
     """The runs' values of each problem of one catalog, and each problem's subset, keyed by the problem: a problem is a
     catalog row (``eval_row_index``, else the expression ``benchmark_eq_id``, else the row's position), its runs are
     its rows across the snapshots (the draws), and its subset is the ``subset`` column of its rows (None where they
-    have none; two runs of one problem in two subsets is an error). Placeholder rows are left out."""
+    have none; two runs of one problem in two subsets is an error). Placeholder rows are left out. ``types``, when
+    given, receives each problem's problem type the same way (the ``problem_type`` column)."""
     by_problem: dict[Any, list[Any]] = {}
     subset_of: dict[Any, str | None] = {}
     for snap in scored_snapshots:
@@ -168,16 +171,20 @@ def _keyed_problems(scored_snapshots: Iterable[Mapping[str, Sequence[Any]]],
         eq = snap.get("benchmark_eq_id")
         ph = snap.get("placeholder")
         sub = snap.get(SUBSET_FIELD)
+        kind = snap.get(TYPE_FIELD)
         for j, v in enumerate(col):
             if ph is not None and j < len(ph) and bool(ph[j]):
                 continue
             key = rows[j] if rows is not None and j < len(rows) else (eq[j] if eq is not None and j < len(eq) else j)
             by_problem.setdefault(key, []).append(v)
-            label = str(sub[j]) if sub is not None and j < len(sub) and sub[j] not in (None, "") else None
-            prev = subset_of.get(key)
-            if label is not None and prev is not None and prev != label:
-                raise ValueError(f"problem {key!r} is in two subsets: {prev!r} and {label!r}")
-            subset_of[key] = label if label is not None else prev
+            for column, out, what in ((sub, subset_of, "subsets"), (kind, types, "problem types")):
+                if out is None:
+                    continue
+                label = str(column[j]) if column is not None and j < len(column) and column[j] not in (None, "") else None
+                prev = out.get(key)
+                if label is not None and prev is not None and prev != label:
+                    raise ValueError(f"problem {key!r} is in two {what}: {prev!r} and {label!r}")
+                out[key] = label if label is not None else prev
     return by_problem, subset_of
 
 
@@ -186,6 +193,14 @@ def _problems_and_subsets(scored_snapshots: Iterable[Mapping[str, Sequence[Any]]
     """The runs' values of each problem of one catalog, and each problem's subset (:func:`_keyed_problems`)."""
     by_problem, subset_of = _keyed_problems(scored_snapshots, metric_key)
     return list(by_problem.values()), [subset_of.get(key) for key in by_problem]
+
+
+def _problems_subsets_types(scored_snapshots: Iterable[Mapping[str, Sequence[Any]]], metric_key: str
+                            ) -> tuple[list[list[Any]], list[str | None], list[str | None]]:
+    """The runs' values of each problem of one catalog, each problem's subset and its problem type."""
+    types: dict[Any, str | None] = {}
+    by_problem, subset_of = _keyed_problems(scored_snapshots, metric_key, types)
+    return list(by_problem.values()), [subset_of.get(key) for key in by_problem], [types.get(key) for key in by_problem]
 
 
 def _problems(scored_snapshots: Iterable[Mapping[str, Sequence[Any]]], metric_key: str) -> list[list[Any]]:
@@ -211,17 +226,40 @@ def _by_catalog(runs: Iterable[RunResult], *, engine: Any,
     return out
 
 
+@dataclass(frozen=True)
+class Weighting:
+    """How the averages weigh the problems: the power ``q`` of a benchmark's size, whether the problem types count
+    equally (``typed``), and how a benchmark split across types weighs within them (``split``,
+    :data:`srbf.aggregate.SPLIT_RULES`). The main results use :data:`HEADLINE`."""
+    label: str
+    q: float = Q_DESIGN
+    typed: bool = True
+    split: str = SPLIT_DEFAULT
+
+
+#: The main results' weighting: the four problem types equally, a benchmark's square-root budget shared among its types.
+HEADLINE = Weighting("four types, square root, split benchmarks shared (main results)")
+#: The weightings the separate sensitivity analysis compares with the main results.
+SENSITIVITY = (Weighting("four types, square root, a split benchmark's parts on their own", split="part"),
+               Weighting("no types, square root (the whole suite)", typed=False),
+               Weighting("four types, each benchmark equal within a type", q=0.0),
+               Weighting("four types, each problem equal within a type", q=1.0))
+
+
 def _summary(runs: Sequence[RunResult], metric: Metric, *, engine: Any, operator_arity: Mapping[str, int] | None,
-             q: float = Q_DESIGN) -> Average | None:
+             q: float = Q_DESIGN, weighting: Weighting | None = None) -> Average | None:
     """``metric`` averaged over the benchmarks of ``runs``, the results site's average (:func:`srbf.aggregate.average`):
-    benchmarks > subsets > problems, a problem's subset from its rows (else its catalog), and the runs of one catalog
-    are its draws; ``q`` the benchmark weights' power (1/2; 0 and 1 for :func:`weighting_sensitivity_lines`)."""
-    found = {cat: _problems_and_subsets(snaps, metric.key) for cat, snaps in
+    benchmarks > subsets > problems, a problem's subset and problem type from its rows (else its catalog, and
+    untyped), the problem types counting equally, and the runs of one catalog are its draws. ``weighting`` (default
+    :data:`HEADLINE` with power ``q``) for :func:`weighting_sensitivity_lines`."""
+    wt = weighting or Weighting(HEADLINE.label, q=q)
+    found = {cat: _problems_subsets_types(snaps, metric.key) for cat, snaps in
              _by_catalog(runs, engine=engine, operator_arity=operator_arity).items()}
     found = {cat: ps for cat, ps in found.items() if ps[0]}
-    subsets = {cat: subs for cat, (_, subs) in found.items() if any(subs)}
-    return average({cat: p for cat, (p, _) in found.items()}, metric_kind(metric), benchmarks=_benchmark_of(runs),
-                   subsets=subsets, q=q)
+    subsets = {cat: subs for cat, (_, subs, _) in found.items() if any(subs)}
+    types = {cat: kinds for cat, (_, _, kinds) in found.items()} if wt.typed else None
+    return average({cat: p for cat, (p, _, _) in found.items()}, metric_kind(metric), benchmarks=_benchmark_of(runs),
+                   subsets=subsets, q=wt.q, types=types, split=wt.split)
 
 
 def _cells(avg: Average | None) -> tuple[float, float, float, int]:
@@ -272,11 +310,13 @@ def leaderboard(
     operator_arity: Mapping[str, int] | None = None,
     scaling: float | str | None = "max",
     q: float = Q_DESIGN,
+    weighting: Weighting | None = None,
 ) -> pd.DataFrame:
     """One row per model: each metric averaged over the benchmarks, with its 95 % interval over them.
 
     ``scaling`` picks the scaling coordinate per model (``'max'`` by default); pass a value to fix it. ``q`` is the
-    benchmark weights' power (1/2; 0: every benchmark equal, 1: every problem equal). Returns a tidy DataFrame with
+    benchmark weights' power within a problem type (1/2; 0: every benchmark equal, 1: every problem equal), and
+    ``weighting`` a whole :class:`Weighting` instead (the main results: :data:`HEADLINE`). Returns a tidy DataFrame with
     ``model``, ``scaling``, ``n_expressions`` (the problems behind the averages), ``n_benchmarks``, and
     ``<metric label>``, ``<metric label> lo``, ``<metric label> hi`` per metric.
     """
@@ -288,7 +328,7 @@ def leaderboard(
         row: dict[str, Any] = {"model": model, "scaling": s}
         n_expr = 0
         for m in resolved:
-            value, lo, hi, n = _cells(_summary(at, m, engine=engine, operator_arity=operator_arity, q=q))
+            value, lo, hi, n = _cells(_summary(at, m, engine=engine, operator_arity=operator_arity, q=q, weighting=weighting))
             row[m.label], row[f"{m.label} lo"], row[f"{m.label} hi"] = value, lo, hi
             n_expr = max(n_expr, n)
         row["n_expressions"] = n_expr
@@ -438,85 +478,89 @@ def _fmt_ci(value: float, lo: float, hi: float) -> str:
     return f"{value:.3f} [{lo:.3f}, {hi:.3f}]"
 
 
-#: The weighting sensitivity's rows: the benchmark weights' powers and what they mean.
-SENSITIVITY_LABELS = {0.0: "each benchmark equal", 1.0: "each problem equal"}
-#: The main results' weights, in the sensitivity table.
-DESIGN_LABEL = "square root (main results)"
 #: How often a true difference of zero came out significant with every benchmark equal, at a nominal 5 %, on the next
 #: release's structure (the weighting sweep, docs/averaging.md).
 Q0_FALSE_SIGNIFICANT = "7.6 %"
 
 
-def _paired_significant(runs: Sequence[RunResult], a: str, b: str, metric: Metric, q: float, *, engine: Any,
+def _paired_significant(runs: Sequence[RunResult], a: str, b: str, metric: Metric, weighting: Weighting, *, engine: Any,
                         operator_arity: Mapping[str, int] | None) -> bool | None:
-    """Whether model a and model b differ on ``metric`` at the benchmark weights' power ``q``: each problem both have a
-    value on gives one difference (of their values: a rate's shares of hits, a ratio's log2, any other the mean of the
-    runs' finite values), averaged over the benchmarks as every value is; significant where its 95 % interval excludes
-    0. Every problem of a benchmark counts in its weight, with a difference or not. None when no problem pairs up."""
+    """Whether model a and model b differ on ``metric`` under ``weighting``: each problem both have a value on gives one
+    difference (of their values: a rate's shares of hits, a ratio's log2, any other the mean of the runs' finite
+    values), averaged over the benchmarks as every value is; significant where its 95 % interval excludes 0. Every
+    problem of a benchmark counts in its weight, with a difference or not. None when no problem pairs up."""
     kind = metric_kind(metric)
     kind = kind if kind in ("rate", "ratio") else "mean"
-    sides = []
+    sides: list[dict[str, tuple[tuple[dict[Any, list[Any]], dict[Any, str | None]], dict[Any, str | None]]]] = []
     for model in (a, b):
         at = _runs_at(runs, model, _select_scaling(runs, model, "max"))
-        sides.append({cat: _keyed_problems(snaps, metric.key) for cat, snaps in
-                      _by_catalog(at, engine=engine, operator_arity=operator_arity).items()})
+        side = {}
+        for cat, snaps in _by_catalog(at, engine=engine, operator_arity=operator_arity).items():
+            types: dict[Any, str | None] = {}
+            side[cat] = (_keyed_problems(snaps, metric.key, types), types)
+        sides.append(side)
     problems: dict[str, list[list[Any]]] = {}
     subsets: dict[str, list[str | None]] = {}
+    kinds: dict[str, list[str | None]] = {}
     paired = 0
     for cat in sides[0]:
         if cat not in sides[1]:
             continue
-        (pa, sa), (pb, sb) = sides[0][cat], sides[1][cat]
-        rows, labels = [], []
+        ((pa, sa), ta), ((pb, sb), tb) = sides[0][cat], sides[1][cat]
+        rows, labels, ks = [], [], []
         for key in list(pa) + [k for k in pb if k not in pa]:
             va = problem_value(pa[key], kind) if key in pa else None
             vb = problem_value(pb[key], kind) if key in pb else None
             rows.append([va - vb] if va is not None and vb is not None else [None])
             paired += va is not None and vb is not None
             labels.append(sa.get(key) if key in sa else sb.get(key))
+            ks.append(ta.get(key) if key in ta else tb.get(key))
         problems[cat] = rows
+        kinds[cat] = ks
         if any(labels):
             subsets[cat] = labels
     if not paired:
         return None
     benchmarks = {r.catalog: r.benchmark for r in runs if r.model in (a, b)}
-    avg = average(problems, "mean", benchmarks=benchmarks, subsets=subsets, q=q)
+    avg = average(problems, "mean", benchmarks=benchmarks, subsets=subsets, q=weighting.q,
+                  types=kinds if weighting.typed else None, split=weighting.split)
     return None if avg is None else bool(avg.lo > 0 or avg.hi < 0)
 
 
 def weighting_sensitivity_lines(runs: Sequence[RunResult], lb: pd.DataFrame, metrics: Sequence[Metric], *,
                                 engine: Any = None, operator_arity: Mapping[str, int] | None = None) -> list[str]:
     """The weighting sensitivity, a separate analysis (``srbf analyze --weighting-sensitivity``): every model's
-    averages with the main results' square-root weights, with every benchmark equal (q = 0) and with every problem
-    equal (q = 1), at the leaderboard's scaling; and per metric the pairs of models whose order is not the same under
-    the three weightings, and the pairs whose difference is significant under some and not under others."""
-    alt = {q: leaderboard(runs, metrics=metrics, engine=engine, operator_arity=operator_arity, q=q) for q in Q_SENSITIVITY}
+    averages under the main results' weighting (:data:`HEADLINE`) and under each of :data:`SENSITIVITY` (a split
+    benchmark's parts on their own, no types, and within each type every benchmark equal and every problem equal), at
+    the leaderboard's scaling; and per metric the pairs of models whose order is not the same under all of them, and
+    the pairs whose difference is significant under some and not under others."""
+    alt = {wt: leaderboard(runs, metrics=metrics, engine=engine, operator_arity=operator_arity, weighting=wt) for wt in SENSITIVITY}
     lines = ["## Weighting sensitivity (separate analysis)", "",
-             "The averages above weigh each benchmark by the square root of its number of problems. This analysis "
-             "repeats them with each benchmark equal and with each problem equal, to show how much a result depends on "
-             "that choice; the main results do not use these weightings.", ""]
+             "The averages above count the four problem types equally and, within a type, weigh each benchmark by the "
+             "square root of its number of problems, shared among its types by problem share. This analysis repeats them "
+             "under other weightings, to show how much a result depends on that choice; the main results do not use them.", ""]
     header = ["Model", "Weights"] + [m.label for m in metrics]
     lines += ["| " + " | ".join(header) + " |", "|" + "|".join(["---"] * len(header)) + "|"]
     for model in lb["model"]:
         r0 = lb[lb["model"] == model].iloc[0]
-        lines.append("| " + " | ".join([str(model), DESIGN_LABEL]
+        lines.append("| " + " | ".join([str(model), HEADLINE.label]
                                        + [_fmt_ci(r0[m.label], r0[f"{m.label} lo"], r0[f"{m.label} hi"]) for m in metrics]) + " |")
-        for q, df in alt.items():
+        for wt, df in alt.items():
             r = df[df["model"] == model].iloc[0]
-            lines.append("| " + " | ".join([str(model), SENSITIVITY_LABELS[q]]
+            lines.append("| " + " | ".join([str(model), wt.label]
                                            + [_fmt_ci(r[m.label], r[f"{m.label} lo"], r[f"{m.label} hi"]) for m in metrics]) + " |")
     lines.append("")
-    tables = {Q_DESIGN: lb, **alt}
+    tables = {HEADLINE: lb, **alt}
     lines += ["| Metric | Order differs between the weightings | Significance flips between the weightings |", "|---|---|---|"]
     for m in metrics:
-        val = {q: dict(zip(df["model"], df[m.label])) for q, df in tables.items()}
-        models = [x for x in lb["model"] if all(not pd.isna(val[q].get(x)) for q in tables)]
+        val = {wt: dict(zip(df["model"], df[m.label])) for wt, df in tables.items()}
+        models = [x for x in lb["model"] if all(not pd.isna(val[wt].get(x)) for wt in tables)]
         order, flips = [], []
         for i, a in enumerate(models):
             for b in models[i + 1:]:
-                if len({int(np.sign(val[q][a] - val[q][b])) for q in tables}) > 1:
+                if len({int(np.sign(val[wt][a] - val[wt][b])) for wt in tables}) > 1:
                     order.append(f"{a} and {b}")
-                sig = {_paired_significant(runs, a, b, m, q, engine=engine, operator_arity=operator_arity) for q in tables}
+                sig = {_paired_significant(runs, a, b, m, wt, engine=engine, operator_arity=operator_arity) for wt in tables}
                 if None not in sig and len(sig) > 1:
                     flips.append(f"{a} and {b}")
         lines.append(f"| {m.label} | {'; '.join(order) or 'none'} | {'; '.join(flips) or 'none'} |")
