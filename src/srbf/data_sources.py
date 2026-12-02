@@ -18,6 +18,7 @@ support sampler, or carries a pinned-skeleton-list drift guard: the frozen ``v23
 """
 from __future__ import annotations
 
+import itertools
 from typing import Any, Iterator, Mapping, Sequence
 
 import numpy as np
@@ -121,16 +122,31 @@ class CatalogSource(EvaluationDataSource):
             if callable(source_prepare):
                 source_prepare(simplipy_engine=engine)
 
+    def _own_rows(self) -> Iterator[tuple[int, Any]]:
+        """``(index, problem)`` for this source's rows: its shard's, past ``skip`` (which counts the shard's own rows).
+        A source that reads rows by index (``rows``: frozen draws) reads only these; any other is read in order and
+        the rows of other shards are passed over."""
+        def mine(index: int) -> bool:
+            return self._shard is None or index % self._shard[1] == self._shard[0]
+
+        rows = getattr(self.problem_source, "rows", None)
+        if callable(rows):
+            wanted = itertools.islice((i for i in range(int(self.problem_source.size_hint())) if mine(i)), self._skip, None)
+            yield from rows(wanted)
+            return
+        kept_seen = 0
+        for index, problem in enumerate(self.problem_source):
+            if not mine(index):
+                continue
+            if kept_seen < self._skip:
+                kept_seen += 1
+                continue
+            yield index, problem
+
     def __iter__(self) -> Iterator[EvaluationSample]:
         target = self.size_hint()
         self._produced = 0
-        kept_seen = 0
-        for index, problem in enumerate(self.problem_source):
-            if self._shard is not None and index % self._shard[1] != self._shard[0]:
-                continue
-            if kept_seen < self._skip:  # `skip` counts this source's own (shard) rows
-                kept_seen += 1
-                continue
+        for index, problem in self._own_rows():
             if target is not None and self._produced >= target:
                 break
             row_index = index  # absolute in the catalog, resume-stable, shared by every shard
