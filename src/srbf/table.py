@@ -752,6 +752,142 @@ def tree_catalogs(trees: Iterable[ResultTree]) -> list[str]:
     return sorted({os.path.basename(os.path.dirname(f)) for tree in trees for f in result_files(tree)})
 
 
+# ---- the catalogs the runs read --------------------------------------------------------------------------------------
+# A row's benchmark, subset and problem type come from its catalog, and the catalog is the one its run read: the file
+# whose sha256 the run recorded, in its frozen draws' identity (``__meta__.draws.catalog_sha256``: the catalog the
+# render was drawn from, checked when the run started) or, without frozen draws, in its inputs
+# (``__meta__.inputs.catalog``). A catalog directory whose runs recorded none, or two different ones, is refused, and so
+# is one whose recorded catalog cannot be found: srbf table does not read a catalog of the same name from elsewhere
+# (the published version on the Hub may hold other problems, or none of the problem types) unless told to.
+CATALOG_SUFFIXES = (".npz", ".yaml", ".yml", ".json")
+
+
+class CatalogNotRecorded(ValueError):
+    """Catalog directories whose runs did not record the catalog they read, recorded several, or whose recorded
+    catalog cannot be found."""
+
+
+def recorded_catalog(meta: Mapping[str, Any]) -> dict[str, Any] | None:
+    """What a result file's ``__meta__`` records about the catalog its run read: ``{"sha256", "path"}`` (``path`` None
+    where it names no file with that sha256), None where it records nothing. The frozen draws' identity is the
+    authority: the run checked the catalog against it when it started."""
+    def mapping(value: Any) -> Mapping[str, Any]:
+        return value if isinstance(value, Mapping) else {}
+
+    draws, catalog = mapping(meta.get("draws")), mapping(mapping(meta.get("inputs")).get("catalog"))
+    sha = draws.get("catalog_sha256") or catalog.get("sha256")
+    if not sha:
+        return None
+    return {"sha256": str(sha), "path": str(catalog["path"]) if catalog.get("path") and catalog.get("sha256") == sha else None}
+
+
+def _file_catalog(path: str) -> dict[str, Any] | None:
+    with open(path, "rb") as fh:
+        snap = pickle.load(fh)
+    meta = snap.get("__meta__") if isinstance(snap, Mapping) else None
+    return recorded_catalog(meta) if isinstance(meta, Mapping) else None
+
+
+def _recorded_catalogs(files: Sequence[str], cache_dir: str | None) -> dict[str, dict[str, Any] | None]:
+    """{result file: recorded_catalog of its __meta__}. Reading a file's __meta__ means reading the file; with
+    ``cache_dir`` the answer is kept per file (path, size, modification time) under ``<cache_dir>/catalogs``."""
+    import json
+
+    out: dict[str, dict[str, Any] | None] = {}
+    store = os.path.join(cache_dir, "catalogs") if cache_dir else None
+    for f in files:
+        st = os.stat(f)
+        key = hashlib.sha256(f"{os.path.abspath(f)}|{st.st_size}|{st.st_mtime_ns}".encode()).hexdigest()
+        side = os.path.join(store, key[:2], key + ".json") if store else None
+        if side and os.path.exists(side):
+            try:
+                with open(side, encoding="utf-8") as fh:
+                    out[f] = json.load(fh)["catalog"]
+                continue
+            except (OSError, ValueError, KeyError):
+                pass
+        out[f] = _file_catalog(f)
+        if side:
+            os.makedirs(os.path.dirname(side), exist_ok=True)
+            tmp = f"{side}.{os.getpid()}.tmp"
+            with open(tmp, "w", encoding="utf-8") as fh:
+                json.dump({"catalog": out[f]}, fh)
+            os.replace(tmp, side)
+    return out
+
+
+def run_catalogs(trees: Iterable[ResultTree], *, overrides: Mapping[str, str] | None = None,
+                 search: Sequence[str] = (), cache_dir: str | None = None, max_rung: int | None = None,
+                 lenient: bool = False, warn: Callable[[str], None] | None = None) -> dict[str, str]:
+    """{catalog: the catalog file its runs read} for every catalog directory of ``trees``.
+
+    Every result file of a catalog directory must record the same catalog (:func:`recorded_catalog`). Its file is the
+    first with that sha256 among: ``overrides[catalog]`` (``srbf table --catalog NAME=PATH``), the path the runs
+    recorded, and ``<dir>/<catalog><suffix>`` for each directory of ``search`` (``--catalog-dir``, suffixes
+    :data:`CATALOG_SUFFIXES`); an override with another sha256 is refused, not passed over. Raises
+    :class:`CatalogNotRecorded` naming every catalog that fails; with ``lenient`` (``--lenient-metadata``) such a catalog
+    is reported through ``warn`` and left out instead, so that its benchmark, subset and type cells stay empty. A
+    catalog is never read by its name alone."""
+    from srbf.frozen_draws import sha256_file
+    from srbf.paths import substitute_root_path
+
+    overrides = dict(overrides or {})
+    by_catalog: dict[str, list[str]] = {}
+    for tree in trees:
+        for f in result_files(tree, max_rung=max_rung):
+            by_catalog.setdefault(os.path.basename(os.path.dirname(f)), []).append(f)
+    recorded = _recorded_catalogs(sorted({f for fs in by_catalog.values() for f in fs}), cache_dir)
+    hashes: dict[str, str | None] = {}
+
+    def local(path: str) -> str:
+        return os.path.expanduser(substitute_root_path(path))
+
+    def sha_of(path: str) -> str | None:
+        if path not in hashes:
+            hashes[path] = sha256_file(local(path)) if os.path.isfile(local(path)) else None
+        return hashes[path]
+
+    def find(catalog: str, files: list[str]) -> tuple[str | None, str | None]:
+        """(the catalog's file, None) or (None, why not)."""
+        seen = [recorded[f] for f in files]
+        shas = sorted({r["sha256"] for r in seen if r is not None})
+        unrecorded = [f for f, r in zip(files, seen) if r is None]
+        if len(shas) > 1:
+            return None, f"its runs read {len(shas)} different catalogs (sha256 {', '.join(s[:12] for s in shas)})"
+        if unrecorded:
+            return None, (f"{len(unrecorded)} of its {len(files)} result file(s) record no catalog (no frozen draws and "
+                          f"no hashed catalog file; e.g. {unrecorded[0]})")
+        sha = shas[0]
+        if catalog in overrides:
+            if sha_of(overrides[catalog]) != sha:
+                return None, f"--catalog {overrides[catalog]} is not the catalog its runs read (sha256 {sha[:12]})"
+            return overrides[catalog], None
+        candidates = sorted({r["path"] for r in seen if r is not None and r["path"]})
+        candidates += [os.path.join(d, catalog + suffix) for d in search for suffix in CATALOG_SUFFIXES]
+        for candidate in candidates:
+            if sha_of(candidate) == sha:
+                return candidate, None
+        tried = [c for c in candidates if sha_of(c) is not None]
+        return None, (f"no file with the sha256 its runs recorded ({sha[:12]}); "
+                      f"{'files with another: ' + ', '.join(tried) if tried else 'none of the recorded paths exists'}; "
+                      "name it with --catalog or --catalog-dir")
+
+    out: dict[str, str] = {}
+    problems: list[str] = []
+    for catalog, files in sorted(by_catalog.items()):
+        found, why = find(catalog, files)
+        if found is not None:
+            out[catalog] = found
+        elif lenient:
+            if warn is not None:
+                warn(f"catalog {catalog!r}: {why}; its benchmark, subset and type cells stay empty")
+        else:
+            problems.append(f"{catalog!r}: {why}")
+    if problems:
+        raise CatalogNotRecorded(f"{len(problems)} catalog(s) cannot be read as their runs read them: " + "; ".join(problems))
+    return out
+
+
 def parse_index_bases(specs: Sequence[str] | None) -> dict[str, int]:
     """``METHOD=FIRST`` pairs, as ``srbf table --index-variables`` takes them."""
     out: dict[str, int] = {}

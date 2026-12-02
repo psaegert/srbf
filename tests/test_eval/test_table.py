@@ -49,6 +49,26 @@ def _write(tmp_path, catalog, name, snapshot):
     return str(d / name)
 
 
+def _catalog_file(tmp_path, catalog, content=None):
+    """A catalog file under tmp_path/catalogs (its bytes only matter for its sha256)."""
+    d = tmp_path / "catalogs"
+    d.mkdir(exist_ok=True)
+    path = d / f"{catalog}.npz"
+    path.write_bytes(content if content is not None else f"catalog {catalog}".encode())
+    return path
+
+
+def _read_by(catalog_file, snapshot, path=None):
+    """``snapshot`` as a run that read ``catalog_file`` records it: the sha256 in its frozen draws' identity, and the
+    catalog file itself (``path``, default the file) in its inputs."""
+    import hashlib
+
+    sha = hashlib.sha256(open(catalog_file, "rb").read()).hexdigest()
+    snapshot["__meta__"] = {"draws": {"catalog": os.path.basename(catalog_file).split(".")[0], "catalog_sha256": sha},
+                            "inputs": {"catalog": {"path": str(path or catalog_file), "sha256": sha}}}
+    return snapshot
+
+
 def _col(rows, name):
     """A column of judged rows (judge_result_file: every column but the benchmark)."""
     return [r[JUDGED_COLUMNS.index(name)] for r in rows]
@@ -234,11 +254,12 @@ def test_srbf_table_refuses_a_catalog_it_cannot_read_unless_told_to_leave_its_ce
     from srbf import suites
 
     for catalog in ("srsd", "gone"):
-        _write(tmp_path, catalog, "choices_000001.pkl", _snapshot([["+", "x1", "x2"], ["*", "x1", "x2"]]))
+        _write(tmp_path, catalog, "choices_000001.pkl",
+               _read_by(_catalog_file(tmp_path, catalog), _snapshot([["+", "x1", "x2"], ["*", "x1", "x2"]])))
 
     def read(ref):
-        if ref == "gone":
-            raise FileNotFoundError("no such catalog")
+        if os.path.basename(ref) == "gone.npz":
+            raise ValueError("not a catalog")
         return types.MappingProxyType({"benchmark": "srsd-benchmark"}), ("easy", "hard"), ("scientific", "synthetic")
     monkeypatch.setattr(suites, "_read_catalog", read)
     out = tmp_path / "t.csv"
@@ -262,7 +283,8 @@ def test_srbf_table_refuses_a_problem_without_a_type_unless_told_to_leave_its_ce
     from srbf import __main__ as cli
     from srbf import suites
 
-    _write(tmp_path, "srsd", "choices_000001.pkl", _snapshot([["+", "x1", "x2"], ["*", "x1", "x2"]]))
+    _write(tmp_path, "srsd", "choices_000001.pkl",
+           _read_by(_catalog_file(tmp_path, "srsd"), _snapshot([["+", "x1", "x2"], ["*", "x1", "x2"]])))
     monkeypatch.setattr(suites, "_read_catalog", lambda ref: (types.MappingProxyType({}), ("easy", "hard"), ("measured", None)))
     out = tmp_path / "t.csv"
     argv = ["table", "--tree", f"m:1:{tmp_path / 'tree'}", "-o", str(out), "--engine", ENGINE, "--workers", "1"]
@@ -272,6 +294,63 @@ def test_srbf_table_refuses_a_problem_without_a_type_unless_told_to_leave_its_ce
     cli.main(argv + ["--lenient-metadata"])
     header, *rows = _read(str(out))
     assert sorted(r[header.index("problem_type")] for r in rows) == ["", "measured"]
+
+
+def test_srbf_table_reads_the_catalog_each_run_recorded_and_refuses_one_it_cannot_find(tmp_path, monkeypatch):
+    """The benchmark, subset and type cells come from the catalog the runs read: the file whose sha256 they recorded,
+    found at its recorded path, under --catalog-dir, or named with --catalog. A catalog whose runs recorded none, or
+    two different ones, or whose file cannot be found, is refused (never read by its name from the Hub); with
+    --lenient-metadata its cells stay empty."""
+    import types
+
+    from srbf import __main__ as cli
+    from srbf import suites
+    from srbf.table import CatalogNotRecorded, run_catalogs
+
+    read = []
+    monkeypatch.setattr(suites, "_read_catalog", lambda ref: read.append(ref) or (
+        types.MappingProxyType({"benchmark": "bench"}), ("s", "s"), ("synthetic", "synthetic")))
+    run_read = _catalog_file(tmp_path, "srsd")
+    _write(tmp_path, "srsd", "choices_000001.pkl", _read_by(run_read, _snapshot([["+", "x1", "x2"], ["x1"]])))
+    tree = ResultTree("m", 1, str(tmp_path / "tree"))
+    out = tmp_path / "t.csv"
+    argv = ["table", "--tree", f"m:1:{tmp_path / 'tree'}", "-o", str(out), "--engine", ENGINE, "--workers", "1"]
+    assert run_catalogs([tree]) == {"srsd": str(run_read)}                 # the recorded path
+    cli.main(argv)
+    assert read == [str(run_read)] * len(read) and read
+    header, *rows = _read(str(out))
+    assert {(r[header.index("benchmark")], r[header.index("problem_type")]) for r in rows} == {("bench", "synthetic")}
+
+    moved = tmp_path / "elsewhere"
+    moved.mkdir()
+    os.replace(run_read, moved / "srsd.npz")                              # the recorded path is gone
+    with pytest.raises(CatalogNotRecorded, match="'srsd': no file with the sha256"):
+        run_catalogs([tree])
+    assert run_catalogs([tree], search=[str(moved)]) == {"srsd": str(moved / "srsd.npz")}
+    assert run_catalogs([tree], overrides={"srsd": str(moved / "srsd.npz")}) == {"srsd": str(moved / "srsd.npz")}
+    other = _catalog_file(tmp_path, "other", b"another catalog of the same name")
+    with pytest.raises(CatalogNotRecorded, match="--catalog .* is not the catalog its runs read"):
+        run_catalogs([tree], overrides={"srsd": str(other)})
+    with pytest.raises(SystemExit) as stop:
+        cli.main(argv + ["--catalog", f"srsd={other}"])
+    assert "is not the catalog its runs read" in str(stop.value.code)
+    cli.main(argv + ["--catalog-dir", str(moved)])
+
+    _write(tmp_path, "srsd", "choices_000002.pkl", _read_by(other, _snapshot([["x1"]])))     # a second catalog
+    with pytest.raises(CatalogNotRecorded, match="its runs read 2 different catalogs"):
+        run_catalogs([tree], search=[str(moved)])
+    _write(tmp_path, "srsd", "choices_000002.pkl", _snapshot([["x1"]]))                     # a run that recorded none
+    with pytest.raises(CatalogNotRecorded, match="1 of its 2 result file.s. record no catalog"):
+        run_catalogs([tree], search=[str(moved)])
+    with pytest.raises(SystemExit) as stop:
+        cli.main(argv + ["--catalog-dir", str(moved)])
+    assert "record no catalog" in str(stop.value.code) and "--lenient-metadata" in str(stop.value.code)
+    warned = []
+    assert run_catalogs([tree], lenient=True, warn=warned.append) == {} and "stay empty" in warned[0]
+    read.clear()
+    cli.main(argv + ["--lenient-metadata"])
+    header, *rows = _read(str(out))
+    assert not read and {(r[header.index("benchmark")], r[header.index("problem_type")]) for r in rows} == {("", "")}
 
 
 def test_the_catalogs_of_the_trees_are_their_directories(tmp_path):

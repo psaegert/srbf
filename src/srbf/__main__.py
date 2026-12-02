@@ -67,10 +67,16 @@ def build_parser() -> argparse.ArgumentParser:
                                    '(STALLED) if it does not finish again')
     table_parser.add_argument('--progress', type=str, default=None, metavar='FILE',
                               help='Record every file as it starts and finishes (default: a temporary file), so a file that runs too long is found')
+    table_parser.add_argument('--catalog', action='append', default=None, metavar='NAME=PATH',
+                              help="The catalog file of the result directories named NAME; it must be the catalog their runs "
+                                   "recorded (same sha256). Repeat for more")
+    table_parser.add_argument('--catalog-dir', action='append', default=None, metavar='DIR',
+                              help="Look for a catalog its runs recorded but whose recorded path is gone as DIR/<catalog>.npz "
+                                   "(.yaml, .yml, .json), by sha256. Repeat for more")
     table_parser.add_argument('--lenient-metadata', action='store_true',
-                              help="Write a catalog whose benchmark and subsets cannot be read, or a problem without a "
-                                   "problem type, with those cells empty, instead of refusing it (local use; the site "
-                                   "export refuses such a table unless given the same switch)")
+                              help="Write a catalog whose benchmark and subsets cannot be read, whose runs did not record it, "
+                                   "or a problem without a problem type, with those cells empty, instead of refusing it (local "
+                                   "use; the site export refuses such a table unless given the same switch)")
 
     rejudge_parser = subparsers.add_parser("rejudge", help="Judge the candidates stored with result files again, with this srbf's judge")
     rejudge_parser.add_argument('results', type=str, nargs='+', help='Result files whose stored candidates to judge again (a shard file judges its shard)')
@@ -103,6 +109,14 @@ def build_parser() -> argparse.ArgumentParser:
     decon_parser.add_argument('-o', '--output-file', type=str, default=None, help='Write the JSON coverage report to this path')
     decon_parser.add_argument('-v', '--verbose', action='store_true', help='Print per-catalog coverage as it is computed')
     return parser
+
+
+def _name_value(spec: str, option: str) -> tuple[str, str]:
+    """``NAME=VALUE`` as (NAME, VALUE); both must be non-empty."""
+    name, sep, value = spec.partition("=")
+    if not sep or not name or not value:
+        raise ValueError(f"{option} takes NAME=VALUE, not {spec!r}")
+    return name, value
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -211,17 +225,26 @@ def main(argv: list[str] | None = None) -> None:
             print(f"Wrote {out}")
         case 'table':
             from srbf.suites import UnreadableCatalogs, UntypedCatalogs, catalog_problem_types, catalog_structure
-            from srbf.table import ResultTree, build_table, parse_index_bases, tree_catalogs
+            from srbf.table import CatalogNotRecorded, ResultTree, build_table, parse_index_bases, run_catalogs, tree_catalogs
 
             try:
                 bases = parse_index_bases(args.index_variables)
                 trees = [ResultTree.parse(spec) for spec in args.tree]
+                overrides = dict(_name_value(spec, "--catalog") for spec in args.catalog or [])
             except ValueError as exc:
                 parser.error(str(exc))
             trees = [ResultTree(t.method, t.draw, t.path, bases.get(t.method)) for t in trees]
             # every catalog's benchmark, from its metadata, and every problem's subset within it: the units the site
-            # and srbf analyze average over
-            catalogs = tree_catalogs(trees)
+            # and srbf analyze average over. The catalog is the one the runs read, by the sha256 they recorded, never
+            # one of the same name from elsewhere
+            try:
+                catalogs = run_catalogs(trees, overrides=overrides, search=args.catalog_dir or (), cache_dir=args.cache,
+                                        max_rung=args.max_rung, lenient=args.lenient_metadata,
+                                        warn=lambda text: print(f"WARN {text}"))
+            except CatalogNotRecorded as exc:
+                sys.exit(f"table: {exc}. Pass --lenient-metadata to write the table with their benchmark, subset and "
+                         "type cells empty")
+            unresolved = sorted(set(tree_catalogs(trees)) - set(catalogs))
             # strict by default: a published table must not guess a catalog's benchmark, subsets or problem types;
             # with --lenient-metadata an unreadable catalog's cells stay empty, and so does a problem's missing type,
             # which the site export refuses unless told
@@ -236,8 +259,10 @@ def main(argv: list[str] | None = None) -> None:
                 sys.exit(f"table: {exc}. Use catalogs whose problems name their problem_type (symbolic-data's problem "
                          "types), or pass --lenient-metadata to write the table with those cells empty")
             benchmarks = {c: ("" if subsets[c] is None else b) for c, b in benchmarks.items()}
+            for c in unresolved:                   # --lenient-metadata: a catalog its runs did not record stays empty
+                benchmarks[c], subsets[c], types[c] = "", None, None
             n_subsets = len({(benchmarks[c] or c, u) for c, labels in subsets.items() for u in (labels or [c])})
-            print(f"{len(catalogs)} catalogs in {len({b or c for c, b in benchmarks.items()})} benchmarks, {n_subsets} subsets")
+            print(f"{len(benchmarks)} catalogs in {len({b or c for c, b in benchmarks.items()})} benchmarks, {n_subsets} subsets")
             report = build_table(trees, args.out, engine=args.engine, workers=args.workers, cache_dir=args.cache,
                                  max_rung=args.max_rung, stall_timeout=args.stall_timeout, progress_path=args.progress,
                                  benchmarks=benchmarks, subsets=subsets, types=types)
