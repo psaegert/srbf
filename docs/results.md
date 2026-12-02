@@ -157,6 +157,7 @@ srbf table --tree mymethod:1:results/evaluation/scaling/mymethod -o table.csv
 | `skeleton_length`, `ground_truth_mdl`, `n_constants`, `total_nestedness`, `n_variables`, `n_support` | about the ground truth, for every problem with one; empty for a problem without |
 | `front_area_split` | the points the problem's [front area](headline.md#which-points-the-error-is-measured-on) is measured on: `val`, the validation points; `fit`, the fitting points, for a problem without validation points; empty where the targets it would be measured on have no variance (the front area is undefined there) |
 | `fit_time`, `generation_time` | seconds as the run recorded them |
+| `n_inputs`, `n_inputs_used` | how many input columns the problem hands the method, and how many of them the method read, where it says (flash-ansr reads at most as many as its encoder was trained on, the first ones, and its answer is scored as returned); `n_inputs_used` is empty where the method does not say. The site export counts the runs with `n_inputs_used` < `n_inputs` per method and budget (`inputs_unread` in the release data) |
 
 Description lengths are in bits, everywhere srbf states one: the result file, the derived metrics,
 the table and the candidate stores. From Python, `srbf.table.build_table` does the same (its `benchmarks`

@@ -13,7 +13,10 @@ Reads the per-problem judged rows of a campaign root (rows_full_<name>.csv or <n
                                  REGISTRY, and per method x catalog x rung cell: n problems, n successful, and for every metric
                                  [n defined, n finite, sum, sum of squares] (rates: [hits, n]); "e": the problems a
                                  metric can be defined for, where that is not every problem; "w": how many values of a
-                                 worst-value metric were filled in for failed predictions; status; timing.
+                                 worst-value metric were filled in for failed predictions; status; timing;
+                                 "inputs_unread", per method and budget [the runs that read fewer of a problem's input
+                                 columns than it has, the runs that say how many they read] (the table's n_inputs_used
+                                 and n_inputs: flash-ansr reads at most as many as its encoder was trained on).
   <out dir>/hist/<metric>.js     per-metric histograms of the same cells (pooled medians and the distribution view),
                                  loaded by the page on demand.
   <out dir>/pp/<method>/...      every problem's value of every continuous metric, one byte each, per method x catalog x
@@ -567,7 +570,8 @@ def takes_worst(run: Mapping[str, Any], key: str) -> bool:
 
 def load_rows(root: str, benchmarks: dict[str, str] | None = None,
               subsets: dict[str, dict[int, str]] | None = None, strict: bool = False,
-              types: dict[str, dict[int, str]] | None = None) -> dict[str, dict[tuple[str, int], Rows]]:
+              types: dict[str, dict[int, str]] | None = None,
+              inputs: dict[tuple[str, str, int], list[int]] | None = None) -> dict[str, dict[tuple[str, int], Rows]]:
     """{method: {(catalog, rung): {(draw, row): {metric: value}}}}: every draw the rows carry (a model is run twice
     with different seeds; a cell averages each problem's runs, see problems_of).
 
@@ -580,7 +584,9 @@ def load_rows(root: str, benchmarks: dict[str, str] | None = None,
     (the problem's type: synthetic, scientific, handcrafted or measured), where they name one. With ``strict`` (the
     release's default), a row that names no benchmark, no subset or no problem type is refused: its catalog was not
     read when the table was written (an older table, or srbf table --lenient-metadata), and what publishes must not
-    fall back to the catalog's name, nor count a problem as untyped."""
+    fall back to the catalog's name, nor count a problem as untyped. ``inputs``, when given, is filled with
+    {(method, catalog, rung): [runs that read fewer input columns than the problem has, runs that say how many they
+    read]} from the rows' n_inputs_used and n_inputs columns."""
     data: dict[str, dict[tuple[str, int], Rows]] = defaultdict(lambda: defaultdict(dict))
     files = sorted(set(glob.glob(os.path.join(root, "rows_full_*.csv")) + glob.glob(os.path.join(root, "*_rows_full.csv"))))
     unnamed: dict[str, set[str]] = defaultdict(set)   # catalog -> the columns its rows leave empty
@@ -608,6 +614,12 @@ def load_rows(root: str, benchmarks: dict[str, str] | None = None,
                     v = fnum(r.get(k))
                     vals[k] = None if v is not None and NOT_COMPUTED.get(k) == v else v
                 data[r["model"]][(r["catalog"], int(r["rung"]))][(int(r.get("draw") or 1), int(r["row"]))] = Row(vals, undefined)
+                used = fnum(r.get("n_inputs_used"))
+                if inputs is not None and used is not None:
+                    given = fnum(r.get("n_inputs"))
+                    count = inputs.setdefault((r["model"], r["catalog"], int(r["rung"])), [0, 0])
+                    count[0] += int(given is not None and used < given)
+                    count[1] += 1
                 if benchmarks is not None:
                     catalog = r["catalog"]
                     bench = benchmarks.setdefault(catalog, r.get("benchmark") or catalog)
@@ -1826,6 +1838,23 @@ def summary_payload(payload: dict[str, Any]) -> dict[str, Any]:
             "summary": payload["summary"]}
 
 
+def inputs_unread(inputs: Mapping[tuple[str, str, int], list[int]], keys: Iterable[str],
+                  usable_cell: Any = lambda _key, _rung: True) -> dict[str, dict[str, list[int]]]:
+    """{method: {budget: [runs that read fewer input columns than their problem has, runs that say how many they
+    read]}} over every catalog (load_rows' ``inputs``), for the methods ``keys`` at their published budgets; a method
+    whose rows never say is left out. flash-ansr reads at most as many columns as its encoder was trained on, the first
+    ones, and its answer is scored as returned (ruled 2026-12-02): this is how often that happened."""
+    out: dict[str, dict[str, list[int]]] = {}
+    wanted = set(keys)
+    for (key, _catalog, rung), (short, known) in sorted(inputs.items()):
+        if key not in wanted or not usable_cell(key, rung):
+            continue
+        cell = out.setdefault(key, {}).setdefault(str(rung), [0, 0])
+        cell[0] += short
+        cell[1] += known
+    return out
+
+
 def catalog_meta(sizes_path: str | None, present: dict[str, int], benchmarks: Mapping[str, str] | None = None,
                  parts: Mapping[str, Mapping[str, Any]] | None = None) -> list[dict[str, Any]]:
     """Every catalog the page lists: its problems ("laws"), its group, its ground truths' description lengths, the
@@ -1920,7 +1949,8 @@ def main() -> None:
     benchmarks: dict[str, str] = {}
     row_subsets: dict[str, dict[int, str]] = {}
     row_types: dict[str, dict[int, str]] = {}
-    data = load_rows(a.root, benchmarks, row_subsets, strict=not a.lenient_metadata, types=row_types)
+    inputs_read: dict[tuple[str, str, int], list[int]] = {}
+    data = load_rows(a.root, benchmarks, row_subsets, strict=not a.lenient_metadata, types=row_types, inputs=inputs_read)
     derive_improvability(data, improvability_pool(public), usable)
     present: dict[str, int] = defaultdict(int)
     for mk in data:
@@ -1962,6 +1992,7 @@ def main() -> None:
             published = {cr: rows for cr, rows in data.get(key, {}).items() if usable(key, cr[1])}
             status[key] = status_of(published, sizes, plans[key])
             progress[key] = progress_of(published, sizes, plans[key])
+        unread = inputs_unread(inputs_read, [m[0] for m in methods], usable)
         timing: dict[str, Any] = {}
         timing_note = ""
         tpath = os.path.join(a.root, "timing.json")
@@ -1987,7 +2018,8 @@ def main() -> None:
                                 # the budgets its run plan holds (None without a plan): a budget outside them is never run
                                 "budgets": sorted({r for _, _, r in plan}) if (plan := plans.get(k)) else None, **METHOD_STYLE.get(k, {})}
                                for k, l, p, col, g, prov, _, sel in methods],
-                   "cells": cells, "status": status, "progress": progress, "timing": timing, "timing_note": timing_note}
+                   "cells": cells, "status": status, "progress": progress, "timing": timing, "timing_note": timing_note,
+                   "inputs_unread": unread}
         payload["summary"] = progress_summary(payload["methods"], status, timing)
         return payload, hists
 

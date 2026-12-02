@@ -192,3 +192,16 @@ def test_the_parts_are_subsets_and_types():
     assert (cats["b"]["subset"], cats["b"]["type"], cats["c"]["type"]) == ("x", "handcrafted", "scientific")
     with pytest.raises(ValueError, match="must be among"):
         export.catalog_subsets({}, {"t": 1}, {"t": {0: "physics"}})
+
+
+def test_the_runs_that_read_fewer_inputs_than_their_problem_has_are_counted_per_method_and_budget(tmp_path):
+    """flash-ansr reads at most as many input columns as its encoder was trained on and is scored as returned (ruled
+    2026-12-02); the release data count how often, per method and budget, over the runs that say how many they read."""
+    rows = [{**_row("wide", i, "b"), "n_inputs": 20, "n_inputs_used": used} for i, used in enumerate((17, 17, 20))]
+    rows += [{**_row("narrow", 0, "b"), "n_inputs": 2, "n_inputs_used": 2}, {**_row("narrow", 1, "b"), "n_inputs": 2}]
+    rows += [{**_row("wide", 0, "b"), "model": "other", "n_inputs": 20}]
+    inputs: dict = {}
+    export.load_rows(_rows(tmp_path, rows), inputs=inputs)
+    assert inputs == {("m", "wide", 1): [2, 3], ("m", "narrow", 1): [0, 1]}
+    assert export.inputs_unread(inputs, ["m", "other"]) == {"m": {"1": [2, 4]}}
+    assert export.inputs_unread(inputs, ["m"], lambda key, rung: rung != 1) == {}

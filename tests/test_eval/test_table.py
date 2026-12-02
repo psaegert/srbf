@@ -128,6 +128,18 @@ def test_every_row_says_which_points_its_front_area_is_measured_on(tmp_path, eng
     assert [r[at("n_validation")] for r in rows] == [16, 0, 16] and rows[2][at("constant_target_val")] == 1
 
 
+def test_every_row_says_how_many_inputs_the_problem_has_and_the_method_read(tmp_path, engine):
+    """n_inputs from the problem's variables; n_inputs_used as the method recorded it (flash-ansr reads at most as many
+    columns as its encoder was trained on), answered or failed, and empty where it does not say. Scoring is unchanged."""
+    snap = _snapshot([["+", "x1", "x2"], None, ["+", "x1", "x2"]])
+    snap["n_inputs_used"] = [1, 1, None]
+    rows = judge_result_file(_write(tmp_path, "toy", "choices_000001.pkl", snap), method="m", engine=engine)
+    at = JUDGED_COLUMNS.index
+    assert [r[at("n_inputs")] for r in rows] == [2, 2, 2]
+    assert [r[at("n_inputs_used")] for r in rows] == [1.0, 1.0, ""]
+    assert [r[at("symbolic_recovery")] for r in rows] == [1, 0, 1]
+
+
 def test_index_spelled_variables_are_renamed_when_the_tree_says_how_they_are_counted(tmp_path, engine):
     e2e_style = _snapshot([["+", "x_0", "x_1"]])
     nesymres_style = _snapshot([["+", "x_1", "x_2"]])

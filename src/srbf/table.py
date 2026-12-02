@@ -71,9 +71,10 @@ ANALYSIS_COLUMNS = ["log10_fvu_val", "log10_fvu_fit", "r2_val", "r2_fit", "mdl_r
                     "predicted_n_constants", "n_constants_ratio", "n_constants_delta", "predicted_total_nestedness",
                     "total_nestedness_delta", "f1_score_unique_variables", "precision_unique_variables",
                     "recall_unique_variables", "predicted_log_prob", "predicted_score", "predicted_pareto_rank",
-                    "fit_time", "generation_time"]
+                    "fit_time", "generation_time", "n_inputs_used"]
 GROUND_TRUTH_COLUMNS = ["gt_kind", "skeleton_length", "ground_truth_mdl", "n_constants", "total_nestedness", "n_variables",
-                        "n_support", "n_validation", "constant_target_fit", "constant_target_val", "front_area_split"]
+                        "n_inputs", "n_support", "n_validation", "constant_target_fit", "constant_target_val",
+                        "front_area_split"]
 #: The expressions themselves, as the judge read them: prefix tokens joined by spaces, numbers at full precision. The
 #: prediction is in the ground truth's variable names and the engine's spelling; empty when the method gave none.
 EXPRESSION_COLUMNS = ["predicted_expression", "ground_truth_expression"]
@@ -146,6 +147,19 @@ def mdl_bits(engine: Any) -> Callable[[list[str]], float]:
     from srbf.pricing import pricer
 
     return pricer(engine)
+
+
+def _input_columns(variables: Any, x: Any) -> int | str:
+    """How many input columns a problem hands the method: its variables' names, else its support inputs' columns; ''
+    where the result file records neither."""
+    if variables is not None:
+        return len(variables)
+    if x is not None:
+        import numpy as np
+
+        a = np.asarray(x)
+        return int(a.shape[1]) if a.ndim == 2 else 1
+    return ""
 
 
 def _number(x: Any) -> float | str:
@@ -305,6 +319,10 @@ def judge_result_file(path: str, *, method: str, draw: int = 1, engine: Any, fir
         r["ground_truth_expression"] = " ".join(map(str, ge)) if ge is not None else ""
         r["fit_time"] = _mean_time(raw("fit_time", i))
         r["generation_time"] = _mean_time(raw("generation_time", i))
+        # how many of the problem's input columns the method read, where it says (flash-ansr reads at most as many as
+        # its encoder was trained on); written for every row, answered or not
+        r["n_inputs_used"] = _number(raw("n_inputs_used", i))
+        r["n_inputs"] = _input_columns(raw("variables", i), raw("x", i))
         for k in ANALYSIS_COLUMNS:
             r.setdefault(k, "")
         if ok:

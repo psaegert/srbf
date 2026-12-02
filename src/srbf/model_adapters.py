@@ -136,6 +136,13 @@ class FlashANSRAdapter(EvaluationModelAdapter):
         record = sample.clone_metadata()
         record["ranking"] = self.ranking_config()
         record["inference_precision"] = self.inference_precision()
+        # how many of the problem's input columns the model reads: flash-ansr keeps the first n_variables (the most its
+        # encoder was trained on) and drops the rest; None where the model does not say
+        x_support = np.asarray(sample.x_support)
+        try:
+            record["n_inputs_used"] = min(x_support.shape[1] if x_support.ndim == 2 else 1, int(self.model.n_variables))
+        except (AttributeError, TypeError, ValueError):
+            record["n_inputs_used"] = None
 
         y_fit = sample.y_support_noisy if sample.y_support_noisy is not None else sample.y_support
         complexity_value = self._resolve_complexity(record)
