@@ -255,7 +255,7 @@ complete config and the job array that runs it.
 | `options` | `{}` | handed to `load` and to every `fit`; `{{ROOT}}` is replaced in its strings |
 | `simplipy_engine` | required | the engine the predictions are judged with; keep `acj-4-llm_0.15` for the srbf suite |
 | `config_provenance` | `harness_tuned` | who chose this configuration ([Fairness](fairness.md#configuration-provenance-labels)) |
-| `env` | `{}` | environment variables for the worker, added to the environment srbf runs in, for example `{CUDA_VISIBLE_DEVICES: "0"}` |
+| `env` | `{}` | environment variables for the worker, set on top of the environment srbf runs in, for example `{CUDA_VISIBLE_DEVICES: "0"}`. The worker does not take over srbf's import path or caches ([below](#the-workers-environment)) |
 | `cwd` | none | the worker's working directory |
 | `worker_log` | none | a file that receives everything the worker prints |
 | `startup_timeout` | `600` | seconds the worker may take to start and run `load` and `setup` |
@@ -285,6 +285,20 @@ once more; `hang_log` names a file that records every such event.
 **Processes a worker starts.** The worker runs in a process group of its own. Stopping the worker
 stops every process it started, and srbf stops these groups when it exits. A worker that exits while
 a process it started is still running counts as a crash.
+
+### The worker's environment
+
+A worker starts with the environment srbf runs in, less what belongs to srbf's own Python and
+caches: `PYTHONPATH` and `PYTHONHOME`, which would load srbf's packages into the worker's interpreter;
+`XDG_CACHE_HOME` and every `SIMPLIPY_*` variable, under which srbf's SimpliPy keeps its engines and
+reads its settings (a worker with another SimpliPy version would otherwise read engines built by
+srbf's); and the Hugging Face cache locations `HF_HOME`, `HF_HUB_CACHE`, `HF_ASSETS_CACHE`,
+`HF_DATASETS_CACHE`, `HF_XET_CACHE`, `HUGGINGFACE_HUB_CACHE` and `TRANSFORMERS_CACHE`. Everything
+else passes through, among it `PATH`, `HOME`, `CUDA_VISIBLE_DEVICES`, the thread settings
+(`OMP_NUM_THREADS` and the like), a Hugging Face token or offline mode, and Julia's settings. The
+config's `env` is applied last, so a worker that should share one of the dropped variables gets it
+there, for example `env: {XDG_CACHE_HOME: /data/cache}`. The list is
+`srbf.subprocess_adapter.WORKER_ENV_DROPPED`.
 
 ## Opening a pull request
 

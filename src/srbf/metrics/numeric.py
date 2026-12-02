@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 from fractions import Fraction
+from typing import Any
+
 import numpy as np
 
 
@@ -17,6 +19,16 @@ def safe_divide(a: float, b: float) -> float:
 
 
 @np.errstate(over="ignore", under="ignore", invalid="ignore", divide="ignore")
+def target_has_no_variance(y_true: Any) -> bool:
+    """Whether targets cannot define an FVU: no points, or the same value on every point (the variance the FVU divides
+    by is 0). The fit-quality metrics of such a split are undefined (``fit_quality_undefined_*``), and so is a front
+    area measured on it (:func:`srbf.headline.problem_front_area`)."""
+    if y_true is None:
+        return True
+    a = np.asarray(y_true, dtype=float).ravel()
+    return a.size == 0 or bool(np.all(a == a[0]))
+
+
 def fvu(y_true: np.ndarray | None, y_pred: np.ndarray | None) -> float:
     """Compute Fraction of Variance Unexplained between two arrays.
 

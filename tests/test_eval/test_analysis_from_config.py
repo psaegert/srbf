@@ -107,3 +107,38 @@ def test_a_snapshot_without_subsets_takes_its_catalogs(tmp_path):
     assert runs["other"].snapshot["subset"] == ["mine", "mine"]
     named = runs_from_config(str(config), benchmarks={})            # the caller names the structure: nothing is read
     assert all("subset" not in r.snapshot or r.catalog == "other" for r in named)
+
+
+def _shard(path, index: int, count: int, rows: list[int]) -> None:
+    from srbf.shards import shard_output_path
+    from srbf.store import ResultStore
+
+    target = shard_output_path(str(path), index, count)
+    ResultStore({"eval_row_index": rows, "prediction_success": [True] * len(rows)}).save(
+        target, meta={"shard": {"index": index, "count": count}})
+
+
+def test_a_sharded_run_is_read_from_its_shard_files(tmp_path):
+    """A run split with ``srbf run --shard`` and not merged: its shard files are its results, as srbf table reads them;
+    missing shards are reported, never silently taken for the whole."""
+    config = tmp_path / "sharded.yaml"
+    config.write_text(
+        "experiments:\n"
+        "  nguyen:\n"
+        "    data_source: {catalog: nguyen}\n"
+        "    model_adapter: {type: subprocess, worker: /x/mymethod_worker.py}\n"
+        f"    runner: {{output: '{tmp_path}/nguyen/choices_000008.pkl'}}\n"
+        "  feynman:\n"
+        "    data_source: {catalog: feynman}\n"
+        "    model_adapter: {type: subprocess, worker: /x/mymethod_worker.py}\n"
+        f"    runner: {{output: '{tmp_path}/feynman/choices_000008.pkl'}}\n"
+    )
+    _shard(tmp_path / "nguyen" / "choices_000008.pkl", 1, 2, [1, 3])
+    _shard(tmp_path / "nguyen" / "choices_000008.pkl", 0, 2, [0, 2])
+    _shard(tmp_path / "feynman" / "choices_000008.pkl", 2, 4, [2, 6])
+    warned = []
+    runs = {r.catalog: r for r in runs_from_config(str(config), warn=warned.append, benchmarks={})}
+    assert runs["nguyen"].snapshot["eval_row_index"] == [0, 1, 2, 3]
+    assert runs["feynman"].snapshot["eval_row_index"] == [2, 6]
+    assert runs["feynman"].snapshot["__meta__"]["shards"]["partial"] is True
+    assert warned == [f"{tmp_path}/feynman/choices_000008.pkl: read 1 of 4 shards; shards [0, 1, 3] have no results yet"]

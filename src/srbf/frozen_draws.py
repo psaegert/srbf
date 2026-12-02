@@ -20,7 +20,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
-from typing import Any, Iterator, Mapping, Sequence
+from typing import Any, Iterable, Iterator, Mapping, Sequence
 
 import numpy as np
 
@@ -175,32 +175,42 @@ class FrozenDrawsSource:
                 "draws_failures": [str(kind) for kind in record.get("failures") or []]}
 
     def __iter__(self) -> Iterator[Any]:
+        for _index, problem in self.rows(range(len(self.records))):
+            yield problem
+
+    def rows(self, indices: Iterable[int]) -> Iterator[tuple[int, Any]]:
+        """``(index, problem)`` for the rows ``indices`` names, in that order: only their arrays are read, so a shard
+        or a resumed run reads its own rows and no other (the file stays open while the rows are read)."""
+        with np.load(self.path, allow_pickle=False) as data:
+            for index in indices:
+                yield index, self._problem(data, int(index))
+
+    def _problem(self, data: Any, index: int) -> Any:
+        """Row ``index`` of the open render file ``data`` as symbolic-data's Problem."""
         from symbolic_data import Problem
 
-        with np.load(self.path, allow_pickle=False) as data:
-            for index, record in enumerate(self.records):
-                if record["is_placeholder"]:
-                    yield Problem.placeholder(variables=list(record["variables"]), reason=record["placeholder_reason"] or "placeholder",
-                                              eq_id=record["eq_id"])
-                    continue
-                arrays = {name: data[f"p{index}__{name}"] for name in _CORE}
-                optional = {name: data[f"p{index}__{name}"] for name in _OPTIONAL if f"p{index}__{name}" in data.files}
-                if record["kind"] == "formula":
-                    noise: Any = self.level
-                    for side in ("y_support", "y_validation"):
-                        optional.pop(f"{side}_noisy", None)
-                    noisy = {"y_support_noisy": noised(arrays["y_support"], self.level, data[f"p{index}__noise_support"]),
-                             "y_validation_noisy": noised(arrays["y_validation"], self.level, data[f"p{index}__noise_validation"])}
-                else:
-                    noise = record.get("noise", 0.0)
-                    noisy = {f"{side}_noisy": optional.pop(f"{side}_noisy", arrays[side]).copy() for side in ("y_support", "y_validation")}
-                yield Problem(
-                    **arrays, **noisy, **optional,
-                    skeleton=tuple(record["skeleton"]) if record["skeleton"] is not None else None,
-                    expression=list(record["expression"]) if record["expression"] is not None else None,
-                    constants=list(record["constants"]), variables=list(record["variables"]), complexity=record["complexity"],
-                    noise=noise, eq_id=record["eq_id"], meta=dict(record["meta"] or {}), gt_kind=record["gt_kind"],
-                )
+        record = self.records[index]
+        if record["is_placeholder"]:
+            return Problem.placeholder(variables=list(record["variables"]), reason=record["placeholder_reason"] or "placeholder",
+                                       eq_id=record["eq_id"])
+        arrays = {name: data[f"p{index}__{name}"] for name in _CORE}
+        optional = {name: data[f"p{index}__{name}"] for name in _OPTIONAL if f"p{index}__{name}" in data.files}
+        if record["kind"] == "formula":
+            noise: Any = self.level
+            for side in ("y_support", "y_validation"):
+                optional.pop(f"{side}_noisy", None)
+            noisy = {"y_support_noisy": noised(arrays["y_support"], self.level, data[f"p{index}__noise_support"]),
+                     "y_validation_noisy": noised(arrays["y_validation"], self.level, data[f"p{index}__noise_validation"])}
+        else:
+            noise = record.get("noise", 0.0)
+            noisy = {f"{side}_noisy": optional.pop(f"{side}_noisy", arrays[side]).copy() for side in ("y_support", "y_validation")}
+        return Problem(
+            **arrays, **noisy, **optional,
+            skeleton=tuple(record["skeleton"]) if record["skeleton"] is not None else None,
+            expression=list(record["expression"]) if record["expression"] is not None else None,
+            constants=list(record["constants"]), variables=list(record["variables"]), complexity=record["complexity"],
+            noise=noise, eq_id=record["eq_id"], meta=dict(record["meta"] or {}), gt_kind=record["gt_kind"],
+        )
 
 
 def check_resume(existing: Mapping[str, Sequence[Any]], identity: Mapping[str, Any] | None) -> None:

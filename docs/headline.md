@@ -22,7 +22,8 @@ srbf's judge gives every candidate formula \(c\) two numbers:
 - \(L(c)\), its **length** in bits: the description length the SimpliPy engine prices it at, constants included, on
   the formula exactly as the method wrote it, nothing simplified
   ([Metrics](metrics.md#formula-length-predicted_mdl-ground_truth_mdl-mdl_ratio));
-- \(F(c)\), its **error**: the FVU on the validation points, floored at \(\varepsilon = 2^{-52}\), the float64 machine
+- \(F(c)\), its **error**: the FVU on the validation points (on the fitting points for a problem without them,
+  [below](#which-points-the-error-is-measured-on)), floored at \(\varepsilon = 2^{-52}\), the float64 machine
   epsilon, as for `log10_fvu_val` ([Metrics](metrics.md#log10_fvu_fit-log10_fvu_val)).
 
 ## The box
@@ -117,6 +118,19 @@ candidates, the share of the box its front dominates (the two-dimensional hyperv
 \(A\) runs from 0, nothing shorter than \(L_{\mathrm{hi}}\) fits better than the mean, to 1, a formula at most as long
 as the mean fits to FVU \(\varepsilon\). srbf computes it from the staircase of the front, without a grid.
 
+### Which points the error is measured on
+
+The error axis is the FVU on the validation points, and the front area is defined where that FVU is:
+
+- a problem without validation points (a measured dataset whose authors give no test split): the error is the FVU on
+  the fitting points instead, in the same box (its edges come from the fitting points already). The table says which
+  points each problem's front area uses in `front_area_split` (`val` or `fit`), so the problems measured on the
+  fitting points can be counted;
+- validation targets without variance, the same value on every point: the FVU divides by zero, `log10_fvu_val` is
+  undefined ([Metrics](metrics.md#log10_fvu_fit-log10_fvu_val)), and so is \(A\), for every method and budget. Such a
+  problem does not fall back to the fitting points; it is left out of the averages, and so is its index. The same
+  holds for a problem without validation points whose fitting targets have no variance.
+
 ## The index: the front area over time
 
 A method's budgets buy quality with time: every budget is a separate run on the same data, and its front area grows,
@@ -207,13 +221,14 @@ MDL columns use. It prices a candidate as written: the expression the method ret
 with nothing simplified (the data flow is in [Metrics](metrics.md#formula-length-predicted_mdl-ground_truth_mdl-mdl_ratio)):
 
 ```python
-from srbf.headline import average_over_problems, box_edges, budget_time, front_area, time_index
+from srbf.headline import average_over_problems, box_edges, budget_time, problem_front_area, time_index
 
 # per problem: the box, from the support targets
 l_lo, l_hi = box_edges(y_support, engine)
 
-# per run: every candidate's price in bits and FVU on the validation points
-area = front_area(bits, fvu, l_lo=l_lo, l_hi=l_hi)
+# per run: every candidate's price in bits and FVUs on the validation and the fitting points; the validation FVUs
+# count, the fitting ones on a problem without validation points; None where the targets have no variance
+area = problem_front_area(bits, fvu_val, fvu_fit, l_lo=l_lo, l_hi=l_hi, y_validation=y_validation, y_fit=y_support)
 
 # per budget of a method: the geometric mean of its calibrated per-problem times
 t_b = budget_time(per_problem_seconds)
@@ -227,10 +242,12 @@ print(result.value, result.lo, result.hi)
 ```
 
 A run's candidates and srbf's judgement of them come from its candidate store: `srbf.candidates.iter_candidates`
-gives, problem by problem, every candidate's `bits` and `fvu_val`, and `meta["prediction_success"]` says whether the
-run answered ([Candidates](adapters.md#candidates)).
+gives, problem by problem, every candidate's `bits`, `fvu_fit` and `fvu_val`, and `meta["prediction_success"]` says
+whether the run answered ([Candidates](adapters.md#candidates)).
 
-`front_coordinates` gives the candidates' \((u, v)\), `dominated_area` the area of points already in the unit box,
+`front_area_split` names the points a problem's front area is measured on (`"val"`, `"fit"`, or None where it is
+undefined), and `front_area` is the area of candidates in a box. `front_coordinates` gives the candidates' \((u, v)\),
+`dominated_area` the area of points already in the unit box,
 `kept_budgets` the budgets that count, and `mean_prefix`, `lower_edge_bits` and `upper_edge_bits` the edges one at a
 time.
 

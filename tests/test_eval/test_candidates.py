@@ -704,3 +704,17 @@ def test_the_judge_fingerprint_names_the_candidate_judge_and_not_the_table():
     assert "candidates.py" not in table_sources and {"candidates.py", "pricing.py", "numeric.py"} <= candidate_sources
     assert len(cand.candidate_judge_fingerprint()) == 16
     json.dumps(cand.judge_identity("acj-4-llm_0.15"))
+
+
+def test_the_two_judges_are_named_where_they_are_recorded(tmp_path):
+    """A store names its judge the candidate judge, and srbf table reports the table judge's fingerprint by that name:
+    two fingerprints that differ by design are never read as one judge's two versions (the 2026-12-01 smoke test found
+    a5bb5603199fa478 in the stores and 2650a7bd9f13ba64 in the table)."""
+    from srbf.table import build_table, judge_fingerprint
+
+    identity = cand.judge_identity("acj-4-llm_0.15")
+    assert identity["judge"] == "candidates" and identity["fingerprint"] == cand.candidate_judge_fingerprint()
+    said: list[str] = []
+    report = build_table([], str(tmp_path / "rows.csv"), engine="acj-4-llm_0.15", workers=1, log=said.append)
+    assert report.table_judge == judge_fingerprint("acj-4-llm_0.15") != identity["fingerprint"]
+    assert any(line.startswith(f"table judge {report.table_judge}") for line in said)

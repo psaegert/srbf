@@ -6,6 +6,9 @@ length as written, :func:`srbf.pricing.price_bits`) and an FVU on the validation
 * :func:`front_area`: the share of the problem's box that the run's candidates dominate. The box spans lengths from
   the price of the support targets' mean written as a number (:func:`lower_edge_bits`) to 26 bits per support point
   (:func:`upper_edge_bits`), on a log2 axis, and FVU from the float64 epsilon to 1, on a log10 axis.
+  :func:`problem_front_area` is the front area of a run on a problem: on the validation points, on the fitting points
+  for a problem without validation points, and undefined where the targets it is measured on have no variance
+  (:func:`front_area_split`).
 * :func:`time_index`: the front area averaged over a time budget drawn log-uniformly from 1 ms to 1000 s, from the
   areas of a method's budgets on one problem and the budgets' times (:func:`budget_time`). Only budgets that
   every larger budget of the method outlasts count (:func:`kept_budgets`).
@@ -24,7 +27,7 @@ from typing import Any
 import numpy as np
 
 from srbf.aggregate import Average, average
-from srbf.metrics.numeric import LOG10_FVU_FLOOR
+from srbf.metrics.numeric import LOG10_FVU_FLOOR, target_has_no_variance
 from srbf.pricing import price_bits
 
 #: The float64 machine epsilon, 2^-52: the floor of an FVU, and the FVU at which the box's right edge is priced.
@@ -35,6 +38,9 @@ BITS_PER_TARGET = 0.5 * math.log2(1.0 / EPS)
 #: The time range of the index in reference-machine seconds, a protocol constant: 1 ms to 1000 s.
 T_MIN = 1e-3
 T_MAX = 1e3
+#: The points a front area is measured on (:func:`front_area_split`): the validation points, or the fitting points of a
+#: problem without validation points.
+FRONT_AREA_SPLITS = ("val", "fit")
 
 
 # ---- the box -----------------------------------------------------------------------------------------------------
@@ -145,6 +151,31 @@ def front_area(bits: Any, fvu: Any, *, l_lo: float, l_hi: float) -> float:
     return dominated_area(*front_coordinates(bits, fvu, l_lo=l_lo, l_hi=l_hi))
 
 
+def front_area_split(y_validation: Any, y_fit: Any) -> str | None:
+    """The points a problem's front area is measured on, from its targets: ``"val"``, the validation points;
+    ``"fit"``, the fitting points, for a problem without validation points (a measured dataset its authors give no test
+    split for; ruled 2026-12-02); None where the FVU on those points is undefined, the targets having the same value on
+    every point. A validation split whose targets have no variance does not fall back to the fitting points: its front
+    area is undefined, as its validation FVU is."""
+    n_validation = 0 if y_validation is None else np.asarray(y_validation).size
+    if n_validation:
+        return None if target_has_no_variance(y_validation) else "val"
+    return None if target_has_no_variance(y_fit) else "fit"
+
+
+def problem_front_area(bits: Any, fvu_val: Any, fvu_fit: Any, *, l_lo: float, l_hi: float, y_validation: Any,
+                       y_fit: Any) -> float | None:
+    """The front area of a run on one problem, as the averages take it: :func:`front_area` of its candidates' prices
+    ``bits`` and their FVUs on the points :func:`front_area_split` names for the problem, ``fvu_val`` on the validation
+    points or ``fvu_fit`` on the fitting points; None (undefined) where it names none. The box is the problem's
+    (:func:`box_edges`, from the fitting targets) either way. A problem's front area is undefined for every method and
+    budget alike, so the averages leave the problem out."""
+    split = front_area_split(y_validation, y_fit)
+    if split is None:
+        return None
+    return front_area(bits, fvu_val if split == "val" else fvu_fit, l_lo=l_lo, l_hi=l_hi)
+
+
 # ---- over time ---------------------------------------------------------------------------------------------------
 def budget_time(times: Any) -> float:
     """A budget's time: the geometric mean of its calibrated per-problem times in seconds (failures included).
@@ -185,8 +216,9 @@ def kept_budgets(budgets: Any, times: Any) -> np.ndarray:
     return keep
 
 
-def time_index(budgets: Any, times: Any, areas: Any, *, t_min: float = T_MIN, t_max: float = T_MAX) -> float:
-    """The time index of a method on one problem, in [0, 1] for areas in [0, 1].
+def time_index(budgets: Any, times: Any, areas: Any, *, t_min: float = T_MIN, t_max: float = T_MAX) -> float | None:
+    """The time index of a method on one problem, in [0, 1] for areas in [0, 1]; None where the problem's front area
+    is undefined (every area None, :func:`problem_front_area`).
 
     ``budgets``, ``times`` and ``areas`` give, per budget, the budget's value, its time in seconds (:func:`budget_time`)
     and the run's front area. The budgets that count (:func:`kept_budgets`), ordered by time tau = log10 t, define the
@@ -197,7 +229,12 @@ def time_index(budgets: Any, times: Any, areas: Any, *, t_min: float = T_MIN, t_
     if not (math.isfinite(t_min) and math.isfinite(t_max) and 0 < t_min < t_max):
         raise ValueError(f"the time range is 0 < t_min < t_max, got ({t_min}, {t_max})")
     b, t = _budgets_and_times(budgets, times)
-    a = np.asarray(areas, dtype=np.float64).ravel()
+    listed = list(np.ravel(np.asarray(areas, dtype=object)))
+    if listed and all(x is None for x in listed):
+        return None                       # undefined on this problem, for every budget alike
+    if any(x is None for x in listed):
+        raise ValueError("a problem's front area is undefined for every budget or for none")
+    a = np.asarray(listed, dtype=np.float64).ravel()
     if a.shape != b.shape:
         raise ValueError(f"{b.size} budgets for {a.size} areas")
     if not np.isfinite(a).all():
@@ -221,14 +258,15 @@ def average_over_problems(problems: Mapping[str, Sequence[float | Sequence[float
     """The average over problem sets of a per-problem value (a time index, or the front area at one budget):
     ``problems[set]`` lists the value of each problem of the set, the value of its run. The sets are combined by the
     design-based average of :func:`srbf.aggregate.average` (kind ``"mean"``), with its 95 % interval over these
-    problem sets. A problem given as a sequence of several runs' values counts with their mean. None when no set has a
-    value."""
+    problem sets. A problem given as a sequence of several runs' values counts with their mean; a problem whose value
+    is undefined (None) is left out of the mean, as every problem without a value is, while its benchmark's weight
+    counts all its problems (:func:`srbf.aggregate.average`). None when no set has a value."""
     runs = {name: [np.ravel(np.asarray(x, dtype=np.float64)).tolist() for x in values] for name, values in problems.items()}
     return average(runs, "mean")
 
 
 __all__ = [
     "BITS_PER_TARGET", "EPS", "T_MAX", "T_MIN", "average_over_problems", "box_edges", "budget_time", "dominated_area",
-    "front_area", "front_coordinates", "kept_budgets", "lower_edge_bits", "mean_prefix", "time_index",
-    "upper_edge_bits",
+    "FRONT_AREA_SPLITS", "front_area", "front_area_split", "front_coordinates", "kept_budgets", "lower_edge_bits",
+    "mean_prefix", "problem_front_area", "time_index", "upper_edge_bits",
 ]

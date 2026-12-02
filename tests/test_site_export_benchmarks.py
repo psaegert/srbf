@@ -87,6 +87,33 @@ def test_the_rows_subsets_split_a_catalog_into_cells_per_subset(tmp_path):
     assert export.with_part_places(at, parts)["m"]["4"]["srsd/hard"] == [1, 1, 0.0]
 
 
+def test_a_catalog_run_on_a_shard_has_no_part_for_the_rows_it_did_not_run(tmp_path):
+    """A catalog of 8 problems run on one shard (rows 1 and 5, of two types): the rows it did not run are in no part
+    ("rows" None), not an untyped part of the subset named after the catalog that holds no rows (the 2026-12-01 smoke
+    test: KeyError in slot_cells), and every part is placed only where the method holds its rows."""
+    rows = [_sub_row("srsd", 1, "easy", problem_type="scientific"), _sub_row("srsd", 5, "easy", problem_type="synthetic")]
+    root = _rows(tmp_path, rows, columns=COLUMNS)
+    subsets: dict[str, dict[int, str]] = {}
+    types: dict[str, dict[int, str]] = {}
+    data = export.load_rows(root, {}, subsets, types=types)
+    held = {"srsd": {1, 5}}
+    parts = export.catalog_subsets(subsets, {"srsd": 8}, types, held)
+    assert parts == {"srsd": {"subsets": ["easy:scientific", "easy:synthetic"], "rows": [None, 0, None, None, None, 1, None, None],
+                              "types": ["scientific", "synthetic"], "names": ["easy", "easy"]}}
+    every = export.catalog_subsets(subsets, {"srsd": 8}, types)["srsd"]     # what taking every row as held made:
+    assert every["subsets"] == ["srsd", "easy:scientific", "easy:synthetic"]    # an untyped part "srsd" without rows
+    assert every["types"] == [None, "scientific", "synthetic"]
+    pdata, psizes = export.part_cells(data, parts)
+    assert psizes == {"srsd/easy:scientific": 1, "srsd/easy:synthetic": 1}
+    one = export.catalog_subsets({"srsd": {1: "easy"}}, {"srsd": 8}, {"srsd": {1: "scientific"}}, {"srsd": {1}})
+    assert one == {"srsd": {"subset": "easy", "type": "scientific"}}                 # one part: no split at all
+    at = {"m": {"4": {"srsd": [1, 1, 0.0]}}, "other": {"4": {"srsd": [1, 1, 0.0]}}}
+    data_all = {"m": {**data["m"], **pdata["m"]}, "other": {("srsd", 1): {}, ("srsd/easy:scientific", 1): {}}}
+    placed = export.with_part_places(at, parts, data_all)
+    assert set(placed["m"]["4"]) == {"srsd", "srsd/easy:scientific", "srsd/easy:synthetic"}
+    assert set(placed["other"]["4"]) == {"srsd", "srsd/easy:scientific"}           # it holds no row of the other part
+
+
 def test_a_problem_in_two_subsets_is_an_error(tmp_path):
     root = _rows(tmp_path, [_sub_row("srsd", 0, "easy"), _sub_row("srsd", 0, "hard", draw=2)], columns=COLUMNS)
     with pytest.raises(ValueError, match="two subsets"):
@@ -192,3 +219,16 @@ def test_the_parts_are_subsets_and_types():
     assert (cats["b"]["subset"], cats["b"]["type"], cats["c"]["type"]) == ("x", "handcrafted", "scientific")
     with pytest.raises(ValueError, match="must be among"):
         export.catalog_subsets({}, {"t": 1}, {"t": {0: "physics"}})
+
+
+def test_the_runs_that_read_fewer_inputs_than_their_problem_has_are_counted_per_method_and_budget(tmp_path):
+    """flash-ansr reads at most as many input columns as its encoder was trained on and is scored as returned (ruled
+    2026-12-02); the release data count how often, per method and budget, over the runs that say how many they read."""
+    rows = [{**_row("wide", i, "b"), "n_inputs": 20, "n_inputs_used": used} for i, used in enumerate((17, 17, 20))]
+    rows += [{**_row("narrow", 0, "b"), "n_inputs": 2, "n_inputs_used": 2}, {**_row("narrow", 1, "b"), "n_inputs": 2}]
+    rows += [{**_row("wide", 0, "b"), "model": "other", "n_inputs": 20}]
+    inputs: dict = {}
+    export.load_rows(_rows(tmp_path, rows), inputs=inputs)
+    assert inputs == {("m", "wide", 1): [2, 3], ("m", "narrow", 1): [0, 1]}
+    assert export.inputs_unread(inputs, ["m", "other"]) == {"m": {"1": [2, 4]}}
+    assert export.inputs_unread(inputs, ["m"], lambda key, rung: rung != 1) == {}

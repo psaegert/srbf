@@ -29,6 +29,9 @@ Every type needs it except `flash_ansr`, which takes the engine from its checkpo
 **One environment per method.** Each method has a dependency set of its own: PySR brings Julia,
 and NeSymReS and E2E were released against earlier versions of their libraries. Installed side by
 side they conflict, so give each its own virtual environment; srbf installs into all of them.
+A method in an environment of its own runs as a worker, which does not take over srbf's import path
+(`PYTHONPATH`) or srbf's SimpliPy and Hugging Face caches; the config's `env` block hands it any
+variable it should share ([The worker's environment](adapters.md#the-workers-environment)).
 
 ## Flash-ANSR
 

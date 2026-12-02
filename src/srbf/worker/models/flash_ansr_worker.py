@@ -177,6 +177,16 @@ def _candidate_infix(prefix, names):
         return None     # counted among the dropped candidates by the protocol
 
 
+def inputs_used(model, n_columns):
+    """How many of the problem's input columns the model reads: flash-ansr keeps the first ``n_variables`` (the most
+    its encoder was trained on) and drops the rest. None where the model does not say how many it reads."""
+    n = getattr(model, "n_variables", None)
+    try:
+        return min(int(n_columns), int(n))
+    except (TypeError, ValueError):
+        return None
+
+
 def fit(x, y, *, x_val, variables, meta, options, state):
     import numpy as np
     import torch
@@ -185,6 +195,7 @@ def fit(x, y, *, x_val, variables, meta, options, state):
     model = state["model"]
     X = np.asarray(x, dtype=float)
     Y = np.asarray(y, dtype=float).reshape(-1, 1)
+    used = {"n_inputs_used": inputs_used(model, X.shape[1] if X.ndim == 2 else 1)}
     names = {"x%d" % (i + 1): str(name) for i, name in enumerate(variables)}
     numpy_errors = getattr(model, "numpy_errors", None)
     kwargs = {} if state["seed"] is None else {"seed": state["seed"]}
@@ -195,12 +206,12 @@ def fit(x, y, *, x_val, variables, meta, options, state):
             result = model.fit(X, Y, variable_names=list(variables) if variables else "auto",
                                complexity=state["complexity"], **kwargs)
     except (ConvergenceError, OverflowError, TypeError, ValueError) as exc:
-        return {"error": str(exc)}
+        return {"error": str(exc), "extra": used}
     fit_time = time.time() - started
 
     best = result.best
     if best is None:
-        return {"error": "Model produced no results.", "fit_time": fit_time}
+        return {"error": "Model produced no results.", "fit_time": fit_time, "extra": used}
     expression = _infix(best.expression_prefix, names)
     candidates = [expression] + [_candidate_infix(c.expression_prefix, names) for c in result.candidates[1:]]
     mdl = getattr(best, "mdl", None)
@@ -210,6 +221,7 @@ def fit(x, y, *, x_val, variables, meta, options, state):
         "constants": [float(c) for c in best.constants] if best.constants is not None else None,
         "fit_time": fit_time,
         "extra": {
+            **used,
             "ranking": _ranking_dict(model),
             "inference_precision": state["precision"],
             "generation_time": result.generation_time,

@@ -167,6 +167,27 @@ def test_shards_read_the_rows_of_the_whole(catalog, draws):
             assert sample.metadata["draws_sha256"] == whole[row].metadata["draws_sha256"]
 
 
+def test_a_shard_reads_the_arrays_of_its_own_rows_only(catalog, draws, monkeypatch):
+    """A shard (or a resumed run) of a large catalog must not read and build every problem of the render to keep
+    one in N: only its own rows' arrays are read."""
+    from srbf.frozen_draws import FrozenDrawsSource
+
+    built: list[int] = []
+    original = FrozenDrawsSource._problem
+
+    def counting(self, data, index):
+        built.append(index)
+        return original(self, data, index)
+
+    monkeypatch.setattr(FrozenDrawsSource, "_problem", counting)
+    rows = [s.metadata["eval_row_index"] for s in _source(catalog, draws, shard=(1, 2))]
+    assert rows == [1, 3] and built == [1, 3]
+    built.clear()
+    resumed = _source(catalog, draws, shard=(0, 2))
+    resumed.load_state_dict({"row_index": 1})                   # one row of this shard done: row 0
+    assert [s.metadata["eval_row_index"] for s in resumed] == [2] and built == [2]
+
+
 def _config(tmp_path, catalog, draws, output, **data_source):
     config = {"run": {"data_source": {"catalog": str(catalog), "sampling": {"n_support": 6, "n_validation": 4, "noise": 0.0},
                                       "draws": {"root": str(draws), "repeat": 1}, **data_source},

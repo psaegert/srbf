@@ -220,10 +220,25 @@ def test_the_worker_reports_failures_as_the_in_process_adapter_does(worker_env):
     state = w.load(worker_env["options"])
     state["model"].outcome = "raise"
     assert w.fit([[1.0, 2.0]], [1.0], x_val=[], variables=["x1", "x2"], meta={}, options={}, state=state) == \
-        {"error": "X carries non-finite values"}
+        {"error": "X carries non-finite values", "extra": {"n_inputs_used": None}}   # the fake model names no n_variables
     state["model"].outcome = "empty"
     out = w.fit([[1.0, 2.0]], [1.0], x_val=[], variables=["x1", "x2"], meta={}, options={}, state=state)
     assert out["error"] == "Model produced no results."
+
+
+def test_the_worker_records_how_many_inputs_the_model_reads(worker_env):
+    """flash-ansr reads at most as many input columns as its encoder was trained on (n_variables) and drops the rest;
+    the row records how many it read, whatever the outcome, and None where the model does not say."""
+    state = w.load(worker_env["options"])
+    x = [[1.0, 2.0, 3.0]]
+    assert w.fit(x, [1.0], x_val=[], variables=["x1", "x2", "x3"], meta={}, options={}, state=state)["extra"]["n_inputs_used"] is None
+    state["model"].n_variables = 2
+    out = w.fit(x, [1.0], x_val=[], variables=["x1", "x2", "x3"], meta={}, options={}, state=state)
+    assert out["extra"]["n_inputs_used"] == 2
+    assert w.fit([[1.0]], [1.0], x_val=[], variables=["x1"], meta={}, options={}, state=state)["extra"]["n_inputs_used"] == 1
+    state["model"].outcome = "raise"
+    assert w.fit(x, [1.0], x_val=[], variables=["x1", "x2", "x3"], meta={}, options={}, state=state)["extra"] == {"n_inputs_used": 2}
+    assert w.inputs_used(object(), 5) is None
 
 
 def test_the_seed_reaches_the_fit(worker_env):

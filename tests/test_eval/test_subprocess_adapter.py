@@ -657,3 +657,39 @@ class TestSelection:
                     assert ours == pytest.approx(theirs, rel=1e-12, abs=1e-12), (n, fvu, bits)
         assert np.isnan(two_part_score(float("inf"), 10.0, 48)) and np.isnan(two_part_score(-1.0, 10.0, 48))
         assert two_part_score(0.1, float("nan"), 48) == float("inf")
+
+
+class TestWorkerEnvironment:
+    def test_srbfs_import_path_and_caches_stay_behind_and_the_config_adds_them_back(self) -> None:
+        from srbf.subprocess_adapter import worker_environment
+        parent = {"PATH": "/usr/bin", "HOME": "/home/u", "CUDA_VISIBLE_DEVICES": "1", "OMP_NUM_THREADS": "4",
+                  "PYTHONPATH": "/srbf/src", "PYTHONHOME": "/py", "XDG_CACHE_HOME": "/srbf/cache", "HF_HOME": "/srbf/hf",
+                  "HF_HUB_CACHE": "/srbf/hf/hub", "SIMPLIPY_IVL_NODE_BUDGET": "9", "HF_TOKEN": "t", "HF_HUB_OFFLINE": "1",
+                  "JULIA_NUM_THREADS": "8"}
+        env = worker_environment(parent, {"XDG_CACHE_HOME": "/worker/cache", "PYTHONPATH": ""})
+        assert env["XDG_CACHE_HOME"] == "/worker/cache" and env["PYTHONPATH"] == ""   # the config's word is last
+        for dropped in ("PYTHONHOME", "HF_HOME", "HF_HUB_CACHE", "SIMPLIPY_IVL_NODE_BUDGET"):
+            assert dropped not in env, dropped
+        for kept in ("PATH", "HOME", "CUDA_VISIBLE_DEVICES", "OMP_NUM_THREADS", "HF_TOKEN", "HF_HUB_OFFLINE", "JULIA_NUM_THREADS"):
+            assert env[kept] == parent[kept], kept
+        assert env["PYTHONUNBUFFERED"] == "1"
+        assert "PYTHONPATH" not in worker_environment(parent)
+
+    def test_a_worker_does_not_see_srbfs_pythonpath(self, tmp_path, engine, monkeypatch) -> None:
+        worker = _write_worker(tmp_path, '''
+            import os
+            def fit(x, y, *, x_val, variables, meta, options, state):
+                return {"expression": "x1", "extra": {"seen_path": os.environ.get("PYTHONPATH"),
+                                                      "seen_cache": os.environ.get("XDG_CACHE_HOME"),
+                                                      "seen_threads": os.environ.get("OMP_NUM_THREADS")}}
+        ''')
+        monkeypatch.setenv("PYTHONPATH", str(tmp_path / "srbf-side"))
+        monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "srbf-cache"))
+        monkeypatch.setenv("OMP_NUM_THREADS", "3")
+        adapter = SubprocessAdapter(worker=str(worker), simplipy_engine=engine, env={"XDG_CACHE_HOME": str(tmp_path / "mine")})
+        adapter.prepare()
+        try:
+            record = adapter.evaluate_sample(_sample()).to_mapping()
+        finally:
+            adapter.close()
+        assert record["seen_path"] is None and record["seen_cache"] == str(tmp_path / "mine") and record["seen_threads"] == "3"

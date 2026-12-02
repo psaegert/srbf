@@ -23,12 +23,16 @@ Row semantics:
   problem: a failed prediction is a miss (0), not a missing value. The exceptions are rates that are not defined: a
   problem without validation points (a data catalog whose authors give no test split, ``n_validation`` 0) has no
   validation-split rates (``numeric_recovery_val``, ``numeric_recovery_relative_val``, ``symbolic_recovery_mask_none``),
-  and a split whose target is the same value on every point has no numeric rates for that split (its FVU is 0/0 or x/0
-  whatever the prediction): they are empty, as that split's analysis columns are. Empty means undefined, never a miss;
+  a split whose target is the same value on every point has no numeric rates for that split (its FVU is 0/0 or x/0
+  whatever the prediction), and a problem without a ground truth (``gt_kind`` none: measured data without a formula)
+  has no rate that compares with it (:data:`_GROUND_TRUTH_RATES`, :data:`_REFERENCE_RATES`, ``skeleton_match_raw``):
+  they are empty, as the
+  analysis columns that read the same points or the same ground truth are. Empty means undefined, never a miss;
 * analysis columns (FVU, R², distances, lengths, MDL, ...) describe the predictions that were made and are empty for a
   failed one, except the metrics whose range has a worst value (:data:`srbf.result_processing.WORST_VALUE`), which a
-  failed prediction takes;
-* ground-truth columns (``skeleton_length``, ``ground_truth_mdl``, ...) are defined for every problem.
+  failed prediction takes where the metric is defined;
+* ground-truth columns (``skeleton_length``, ``ground_truth_mdl``, ...) are defined for every problem with a ground
+  truth, and empty for one without (``gt_kind`` says which: ``exact``, ``reference`` or ``none``).
 
 Description lengths are in bits, of the expressions as written (:func:`srbf.pricing.price_bits`). A per-file cache
 (``cache_dir``) keeps the rows of every file judged before; its key names the file (path, size, modification time) and
@@ -67,9 +71,10 @@ ANALYSIS_COLUMNS = ["log10_fvu_val", "log10_fvu_fit", "r2_val", "r2_fit", "mdl_r
                     "predicted_n_constants", "n_constants_ratio", "n_constants_delta", "predicted_total_nestedness",
                     "total_nestedness_delta", "f1_score_unique_variables", "precision_unique_variables",
                     "recall_unique_variables", "predicted_log_prob", "predicted_score", "predicted_pareto_rank",
-                    "fit_time", "generation_time"]
-GROUND_TRUTH_COLUMNS = ["skeleton_length", "ground_truth_mdl", "n_constants", "total_nestedness", "n_variables", "n_support",
-                        "n_validation", "constant_target_fit", "constant_target_val"]
+                    "fit_time", "generation_time", "n_inputs_used"]
+GROUND_TRUTH_COLUMNS = ["gt_kind", "skeleton_length", "ground_truth_mdl", "n_constants", "total_nestedness", "n_variables",
+                        "n_inputs", "n_support", "n_validation", "constant_target_fit", "constant_target_val",
+                        "front_area_split"]
 #: The expressions themselves, as the judge read them: prefix tokens joined by spaces, numbers at full precision. The
 #: prediction is in the ground truth's variable names and the engine's spelling; empty when the method gave none.
 EXPRESSION_COLUMNS = ["predicted_expression", "ground_truth_expression"]
@@ -81,7 +86,7 @@ CATALOG_COLUMNS = ["benchmark", "subset", "problem_type"]
 #: benchmark, the subset and the problem type, which :func:`build_table` adds from the catalog when it writes the table.
 JUDGED_COLUMNS = [c for c in COLUMNS if c not in CATALOG_COLUMNS]
 #: Bumped whenever a row's content changes without a change to srbf's source (it is part of the cache key).
-TABLE_VERSION = 2   # 2: n_validation, constant targets, and empty rates where they are not defined
+TABLE_VERSION = 3   # 2: n_validation, constant targets, and empty rates where they are not defined; 3: gt_kind
 # A fresh pool counts as stalled when nothing is in flight and nothing finishes for stall_timeout; before its first file
 # has started it gets at least this long, since its workers may still be starting (over 3 s at load 16, 2026-11-17).
 POOL_START_GRACE = 60.0
@@ -89,6 +94,12 @@ POOL_START_GRACE = 60.0
 #: The rates read on the validation points: empty for a problem without them.
 _VALIDATION_RATES = {"numeric_recovery_val", "numeric_recovery_relative_val", "symbolic_recovery_mask_none"}
 _FIT_RATES = {"numeric_recovery_fit", "numeric_recovery_relative_fit"}
+#: The rates that compare with the ground truth's skeleton: empty for a problem without one.
+_GROUND_TRUTH_RATES = {"symbolic_recovery", "symbolic_recovery_mask_fittable", "symbolic_recovery_mask_none"}
+#: The rates relative to the stated law's own misfit: empty for a problem whose catalog states none (gt_kind "none").
+_REFERENCE_RATES = {"numeric_recovery_relative_val", "numeric_recovery_relative_fit"}
+#: A problem's ground truth kind where its result file records none: srbf's own default (srbf.data_sources).
+_DEFAULT_GT_KIND = "exact"
 _RECOVERIES = ["numeric_recovery_val", "numeric_recovery_fit", "numeric_recovery_relative_val", "numeric_recovery_relative_fit",
                "symbolic_recovery", "symbolic_recovery_mask_fittable", "symbolic_recovery_mask_none"]
 _DERIVED_WHEN_ANSWERED = ["log10_fvu_val", "log10_fvu_fit", "r2_val", "r2_fit", "mdl_ratio", "predicted_mdl", "f1_score",
@@ -137,6 +148,19 @@ def mdl_bits(engine: Any) -> Callable[[list[str]], float]:
     from srbf.pricing import pricer
 
     return pricer(engine)
+
+
+def _input_columns(variables: Any, x: Any) -> int | str:
+    """How many input columns a problem hands the method: its variables' names, else its support inputs' columns; ''
+    where the result file records neither."""
+    if variables is not None:
+        return len(variables)
+    if x is not None:
+        import numpy as np
+
+        a = np.asarray(x)
+        return int(a.shape[1]) if a.ndim == 2 else 1
+    return ""
 
 
 def _number(x: Any) -> float | str:
@@ -228,6 +252,7 @@ def judge_result_file(path: str, *, method: str, draw: int = 1, engine: Any, fir
     """
     import numpy as np  # noqa: F401 - the snapshots hold numpy arrays
 
+    from srbf.headline import front_area_split
     from srbf.metrics.symbolic import total_nestedness
     from srbf.result_processing import WORST_VALUE
 
@@ -268,14 +293,20 @@ def judge_result_file(path: str, *, method: str, draw: int = 1, engine: Any, fir
         n_val = got("n_validation", i)
         undefined_val = (n_val is not None and int(n_val) == 0) or bool(got("fit_quality_undefined_val", i))
         undefined_fit = bool(got("fit_quality_undefined_fit", i))
+        # a ground truth to compare with (srbf.result_processing: a skeleton, and gt_kind not "none")
+        has_gt = got("has_ground_truth", i)
+        has_gt = bool(has_gt) if has_gt is not None else (sk is not None and raw("gt_kind", i) != "none")
+        has_reference = raw("gt_kind", i) != "none"
         for k in _RECOVERIES:
             v = got(k, i)
-            if (undefined_val and k in _VALIDATION_RATES) or (undefined_fit and k in _FIT_RATES):
-                r[k] = ""            # no points, or a target without variance: not a miss, not defined
+            if ((undefined_val and k in _VALIDATION_RATES) or (undefined_fit and k in _FIT_RATES)
+                    or (not has_gt and k in _GROUND_TRUTH_RATES) or (not has_reference and k in _REFERENCE_RATES)):
+                r[k] = ""            # no points, a target without variance, or no ground truth: not a miss, not defined
                 continue
             r[k] = int(bool(v)) if (ok and v is not None) else 0
-        r["skeleton_match_raw"] = int(ok and ps is not None and sk is not None and ps == sk)
+        r["skeleton_match_raw"] = int(ok and ps is not None and sk is not None and ps == sk) if has_gt else ""
         # ground truth
+        r["gt_kind"] = (raw("gt_kind", i) or _DEFAULT_GT_KIND) if has_gt else "none"
         r["skeleton_length"] = _number(got("skeleton_length", i)) if got("skeleton_length", i) is not None else (len(sks) if sks else "")
         r["ground_truth_mdl"] = _number(got("ground_truth_mdl", i))
         r["n_constants"] = _number(got("n_constants", i))
@@ -285,11 +316,17 @@ def judge_result_file(path: str, *, method: str, draw: int = 1, engine: Any, fir
         r["n_validation"] = _number(n_val)
         r["constant_target_fit"] = int(undefined_fit)
         r["constant_target_val"] = int(bool(got("fit_quality_undefined_val", i)) and not (n_val is not None and int(n_val) == 0))
+        # the points the problem's front area is measured on: val, fit (no validation points), or empty (undefined)
+        r["front_area_split"] = (front_area_split(raw("y_val", i), raw("y", i)) or "") if "y_val" in snap else ""
         pe, ge = raw("predicted_expression_prefix", i), raw("ground_truth_prefix", i)
         r["predicted_expression"] = " ".join(map(str, pe)) if (ok and pe is not None) else ""
         r["ground_truth_expression"] = " ".join(map(str, ge)) if ge is not None else ""
         r["fit_time"] = _mean_time(raw("fit_time", i))
         r["generation_time"] = _mean_time(raw("generation_time", i))
+        # how many of the problem's input columns the method read, where it says (flash-ansr reads at most as many as
+        # its encoder was trained on); written for every row, answered or not
+        r["n_inputs_used"] = _number(raw("n_inputs_used", i))
+        r["n_inputs"] = _input_columns(raw("variables", i), raw("x", i))
         for k in ANALYSIS_COLUMNS:
             r.setdefault(k, "")
         if ok:
@@ -413,9 +450,15 @@ def judge_dependencies(root: Path, entry: str = JUDGE_ENTRY) -> tuple[list[Path]
 
 
 def judge_fingerprint(engine_name: str) -> str:
-    """Names the judge: the source of the srbf modules it runs and the versions of the libraries they import
+    """Names the table judge: the source of the srbf modules it runs and the versions of the libraries they import
     (:func:`judge_dependencies`), the engine and the table version. A change anywhere else in srbf (the site export,
-    the reports, a baseline worker) does not re-judge every result file."""
+    the reports, a baseline worker) does not re-judge every result file.
+
+    It is one of two judges, and the two fingerprints differ by design. The table judge compares each prediction with
+    its ground truth (srbf.table, srbf.result_processing); the candidate judge evaluates and prices every candidate a
+    method returned while it runs (srbf.candidates), with less code and without the ground truth, and its fingerprint
+    (:func:`srbf.candidates.candidate_judge_fingerprint`) is what the candidate stores record. Each one changes when its
+    own code does."""
     import srbf
     from importlib.metadata import PackageNotFoundError, packages_distributions, version as dist_version
 
@@ -530,7 +573,8 @@ def _in_flight(progress_path: str | None) -> dict[int, tuple[float, str]]:
 
 @dataclass
 class TableReport:
-    """What :func:`build_table` did."""
+    """What :func:`build_table` did. ``table_judge`` is the table judge's fingerprint (:func:`judge_fingerprint`), which
+    is not the candidate judge's that the candidate stores carry (:func:`srbf.candidates.judge_identity`)."""
 
     files: int
     judged: int
@@ -539,6 +583,7 @@ class TableReport:
     errors: list[str]
     stalled: bool
     seconds: float
+    table_judge: str = ""
 
 
 def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-4-llm_0.15", workers: int = 4,
@@ -577,8 +622,9 @@ def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-4-l
     jobs.sort(key=lambda j: (-os.path.getsize(j[1]), j[1], j[0].method, j[0].draw))
     cached: set[int] = set()
     keys: dict[int, str] = {}
+    fingerprint = judge_fingerprint(engine)
+    say(f"table judge {fingerprint} (srbf.table with engine {engine}; not the candidate judge of the candidate stores)")
     if cache_dir:
-        fingerprint = judge_fingerprint(engine)
         for i, (tree, path) in enumerate(jobs):
             keys[i] = _cache_key(tree, path, fingerprint)
             if os.path.exists(_cache_path(cache_dir, keys[i])):
@@ -698,7 +744,7 @@ def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-4-l
             except OSError:
                 pass
     report = TableReport(files=len(jobs), judged=judged, from_cache=from_cache, rows=n_rows, errors=errors,
-                         stalled=stalled, seconds=time.time() - t0)
+                         stalled=stalled, seconds=time.time() - t0, table_judge=fingerprint)
     for e in errors:
         say(f"ERR {e}")
     say(f"done: {n_rows} rows, {len(errors)} errors, {report.seconds:.0f}s -> {out}")
@@ -708,6 +754,142 @@ def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-4-l
 def tree_catalogs(trees: Iterable[ResultTree]) -> list[str]:
     """The catalogs the trees hold result files for: the names of their catalog directories, sorted."""
     return sorted({os.path.basename(os.path.dirname(f)) for tree in trees for f in result_files(tree)})
+
+
+# ---- the catalogs the runs read --------------------------------------------------------------------------------------
+# A row's benchmark, subset and problem type come from its catalog, and the catalog is the one its run read: the file
+# whose sha256 the run recorded, in its frozen draws' identity (``__meta__.draws.catalog_sha256``: the catalog the
+# render was drawn from, checked when the run started) or, without frozen draws, in its inputs
+# (``__meta__.inputs.catalog``). A catalog directory whose runs recorded none, or two different ones, is refused, and so
+# is one whose recorded catalog cannot be found: srbf table does not read a catalog of the same name from elsewhere
+# (the published version on the Hub may hold other problems, or none of the problem types) unless told to.
+CATALOG_SUFFIXES = (".npz", ".yaml", ".yml", ".json")
+
+
+class CatalogNotRecorded(ValueError):
+    """Catalog directories whose runs did not record the catalog they read, recorded several, or whose recorded
+    catalog cannot be found."""
+
+
+def recorded_catalog(meta: Mapping[str, Any]) -> dict[str, Any] | None:
+    """What a result file's ``__meta__`` records about the catalog its run read: ``{"sha256", "path"}`` (``path`` None
+    where it names no file with that sha256), None where it records nothing. The frozen draws' identity is the
+    authority: the run checked the catalog against it when it started."""
+    def mapping(value: Any) -> Mapping[str, Any]:
+        return value if isinstance(value, Mapping) else {}
+
+    draws, catalog = mapping(meta.get("draws")), mapping(mapping(meta.get("inputs")).get("catalog"))
+    sha = draws.get("catalog_sha256") or catalog.get("sha256")
+    if not sha:
+        return None
+    return {"sha256": str(sha), "path": str(catalog["path"]) if catalog.get("path") and catalog.get("sha256") == sha else None}
+
+
+def _file_catalog(path: str) -> dict[str, Any] | None:
+    with open(path, "rb") as fh:
+        snap = pickle.load(fh)
+    meta = snap.get("__meta__") if isinstance(snap, Mapping) else None
+    return recorded_catalog(meta) if isinstance(meta, Mapping) else None
+
+
+def _recorded_catalogs(files: Sequence[str], cache_dir: str | None) -> dict[str, dict[str, Any] | None]:
+    """{result file: recorded_catalog of its __meta__}. Reading a file's __meta__ means reading the file; with
+    ``cache_dir`` the answer is kept per file (path, size, modification time) under ``<cache_dir>/catalogs``."""
+    import json
+
+    out: dict[str, dict[str, Any] | None] = {}
+    store = os.path.join(cache_dir, "catalogs") if cache_dir else None
+    for f in files:
+        st = os.stat(f)
+        key = hashlib.sha256(f"{os.path.abspath(f)}|{st.st_size}|{st.st_mtime_ns}".encode()).hexdigest()
+        side = os.path.join(store, key[:2], key + ".json") if store else None
+        if side and os.path.exists(side):
+            try:
+                with open(side, encoding="utf-8") as fh:
+                    out[f] = json.load(fh)["catalog"]
+                continue
+            except (OSError, ValueError, KeyError):
+                pass
+        out[f] = _file_catalog(f)
+        if side:
+            os.makedirs(os.path.dirname(side), exist_ok=True)
+            tmp = f"{side}.{os.getpid()}.tmp"
+            with open(tmp, "w", encoding="utf-8") as fh:
+                json.dump({"catalog": out[f]}, fh)
+            os.replace(tmp, side)
+    return out
+
+
+def run_catalogs(trees: Iterable[ResultTree], *, overrides: Mapping[str, str] | None = None,
+                 search: Sequence[str] = (), cache_dir: str | None = None, max_rung: int | None = None,
+                 lenient: bool = False, warn: Callable[[str], None] | None = None) -> dict[str, str]:
+    """{catalog: the catalog file its runs read} for every catalog directory of ``trees``.
+
+    Every result file of a catalog directory must record the same catalog (:func:`recorded_catalog`). Its file is the
+    first with that sha256 among: ``overrides[catalog]`` (``srbf table --catalog NAME=PATH``), the path the runs
+    recorded, and ``<dir>/<catalog><suffix>`` for each directory of ``search`` (``--catalog-dir``, suffixes
+    :data:`CATALOG_SUFFIXES`); an override with another sha256 is refused, not passed over. Raises
+    :class:`CatalogNotRecorded` naming every catalog that fails; with ``lenient`` (``--lenient-metadata``) such a catalog
+    is reported through ``warn`` and left out instead, so that its benchmark, subset and type cells stay empty. A
+    catalog is never read by its name alone."""
+    from srbf.frozen_draws import sha256_file
+    from srbf.paths import substitute_root_path
+
+    overrides = dict(overrides or {})
+    by_catalog: dict[str, list[str]] = {}
+    for tree in trees:
+        for f in result_files(tree, max_rung=max_rung):
+            by_catalog.setdefault(os.path.basename(os.path.dirname(f)), []).append(f)
+    recorded = _recorded_catalogs(sorted({f for fs in by_catalog.values() for f in fs}), cache_dir)
+    hashes: dict[str, str | None] = {}
+
+    def local(path: str) -> str:
+        return os.path.expanduser(substitute_root_path(path))
+
+    def sha_of(path: str) -> str | None:
+        if path not in hashes:
+            hashes[path] = sha256_file(local(path)) if os.path.isfile(local(path)) else None
+        return hashes[path]
+
+    def find(catalog: str, files: list[str]) -> tuple[str | None, str | None]:
+        """(the catalog's file, None) or (None, why not)."""
+        seen = [recorded[f] for f in files]
+        shas = sorted({r["sha256"] for r in seen if r is not None})
+        unrecorded = [f for f, r in zip(files, seen) if r is None]
+        if len(shas) > 1:
+            return None, f"its runs read {len(shas)} different catalogs (sha256 {', '.join(s[:12] for s in shas)})"
+        if unrecorded:
+            return None, (f"{len(unrecorded)} of its {len(files)} result file(s) record no catalog (no frozen draws and "
+                          f"no hashed catalog file; e.g. {unrecorded[0]})")
+        sha = shas[0]
+        if catalog in overrides:
+            if sha_of(overrides[catalog]) != sha:
+                return None, f"--catalog {overrides[catalog]} is not the catalog its runs read (sha256 {sha[:12]})"
+            return overrides[catalog], None
+        candidates = sorted({r["path"] for r in seen if r is not None and r["path"]})
+        candidates += [os.path.join(d, catalog + suffix) for d in search for suffix in CATALOG_SUFFIXES]
+        for candidate in candidates:
+            if sha_of(candidate) == sha:
+                return candidate, None
+        tried = [c for c in candidates if sha_of(c) is not None]
+        return None, (f"no file with the sha256 its runs recorded ({sha[:12]}); "
+                      f"{'files with another: ' + ', '.join(tried) if tried else 'none of the recorded paths exists'}; "
+                      "name it with --catalog or --catalog-dir")
+
+    out: dict[str, str] = {}
+    problems: list[str] = []
+    for catalog, files in sorted(by_catalog.items()):
+        found, why = find(catalog, files)
+        if found is not None:
+            out[catalog] = found
+        elif lenient:
+            if warn is not None:
+                warn(f"catalog {catalog!r}: {why}; its benchmark, subset and type cells stay empty")
+        else:
+            problems.append(f"{catalog!r}: {why}")
+    if problems:
+        raise CatalogNotRecorded(f"{len(problems)} catalog(s) cannot be read as their runs read them: " + "; ".join(problems))
+    return out
 
 
 def parse_index_bases(specs: Sequence[str] | None) -> dict[str, int]:
