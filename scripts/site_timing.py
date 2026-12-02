@@ -45,7 +45,10 @@ from timing_readout import load_rung  # noqa: E402
 
 import numpy as np  # noqa: E402
 
-NOTE = ("Measured on one workstation (16 CPU cores, one RTX 4090 GPU), one method at a time, on a fixed sample of 262 problems. "
+#: The machine the site's times are measured on (--machine names another).
+REFERENCE_MACHINE = "one workstation (16 CPU cores, one RTX 4090 GPU)"
+#: The time axis's note: the machine, and the sample's size from the manifest (``total_problems``).
+NOTE = ("Measured on {machine}, one method at a time, on a fixed sample of {problems:,} problems. "
         "Each point averages over the problems where the method returned a usable formula, with the problem sets weighted "
         "as in every other average on the site.")
 
@@ -184,12 +187,14 @@ def typed(catalogs: dict[str, Any]) -> bool:
     return any((m.get("types") or {}).get("names") not in (None, [None]) for m in catalogs.values())
 
 
-def note(suite_keys: list[str]) -> str:
-    """The time axis's note; a method timed on the whole suite instead of the subset is named in it."""
+def note(suite_keys: list[str], problems: int, machine: str = REFERENCE_MACHINE) -> str:
+    """The time axis's note: the machine, the sample's number of problems (the manifest's), and each method timed on
+    the whole suite instead of the sample."""
+    text = NOTE.format(machine=machine, problems=int(problems))
     if not suite_keys:
-        return NOTE
+        return text
     one = len(suite_keys) == 1
-    return (f"{NOTE} {', '.join(suite_keys)} {'was' if one else 'were'} run on all problems on this workstation, so "
+    return (f"{text} {', '.join(suite_keys)} {'was' if one else 'were'} run on all problems on this machine, so "
             f"{'its' if one else 'their'} points average over all problems, not over the sample.")
 
 
@@ -274,8 +279,10 @@ def suite_rung(directory: Path, catalogs: dict[str, Any], rung: int, pattern: st
 
 
 def build(manifest: dict[str, Any], subset: dict[str, Path], suite: dict[str, Path], suite_pattern: str,
-          subset_pattern: str = "choices_{rung:06d}.pkl", patterns: dict[str, str] | None = None) -> dict[str, Any]:
-    """``patterns`` overrides the rung file name of single keys (a subset ladder that keeps niter_ files, say)."""
+          subset_pattern: str = "choices_{rung:06d}.pkl", patterns: dict[str, str] | None = None,
+          machine: str = REFERENCE_MACHINE) -> dict[str, Any]:
+    """``patterns`` overrides the rung file name of single keys (a subset ladder that keeps niter_ files, say);
+    ``machine`` describes where the times were measured, for the note."""
     catalogs = manifest["catalogs"]
     patterns = patterns or {}
     timing: dict[str, Any] = {}
@@ -298,7 +305,7 @@ def build(manifest: dict[str, Any], subset: dict[str, Path], suite: dict[str, Pa
             timing.setdefault(key, {})[str(rung)] = round(cell["seconds"], 4)
             rows_timed.setdefault(key, {})[str(rung)] = [cell["n_ok"], cell["n"]]
             hung_rows.setdefault(key, {})[str(rung)] = cell["hung"]
-    timing["note"] = note(list(suite))
+    timing["note"] = note(list(suite), int(manifest["total_problems"]), machine)
     timing["__provenance__"] = {"rule": manifest.get("rule"), "total_problems": manifest.get("total_problems"),
                                 "rows_timed": rows_timed, "hung_rows": hung_rows,
                                 "updated": dt.datetime.now().strftime("%Y-%m-%d %H:%M")}
@@ -323,11 +330,14 @@ def main() -> int:
     ap.add_argument("--suite-pattern", default="niter_{rung:05d}.pkl", help="file name of a whole-suite rung")
     ap.add_argument("--pattern", action="append", default=None, metavar="KEY=PATTERN",
                     help="the rung file name of KEY's directory, e.g. PySR=niter_{rung:05d}.pkl for an iteration ladder on the subset")
+    ap.add_argument("--machine", default=REFERENCE_MACHINE,
+                    help=f"where the times were measured, for the page's note (default: {REFERENCE_MACHINE!r})")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     manifest = json.loads(Path(a.manifest).read_text())
     patterns = {k: str(v) for k, v in _pairs(a.pattern, "--pattern").items()}
-    timing = build(manifest, _pairs(a.subset, "--subset"), _pairs(a.suite, "--suite"), a.suite_pattern, patterns=patterns)
+    timing = build(manifest, _pairs(a.subset, "--subset"), _pairs(a.suite, "--suite"), a.suite_pattern, patterns=patterns,
+                   machine=a.machine)
     tmp = a.out + ".tmp"
     Path(tmp).write_text(json.dumps(timing, indent=1))
     os.replace(tmp, a.out)

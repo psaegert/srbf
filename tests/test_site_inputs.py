@@ -149,7 +149,7 @@ def test_the_note_names_a_method_timed_on_the_whole_suite_only_when_there_is_one
     _write(suite, "big", "niter_00001.pkl", [1.0] * 6)
     _write(suite, "small", "niter_00001.pkl", [1.0] * 2)
     assert site_timing.build(MANIFEST, {}, {"PySR": suite}, "niter_{rung:05d}.pkl")["note"].endswith(
-        "PySR was run on all problems on this workstation, so its points average over all problems, not over the sample.")
+        "PySR was run on all problems on this machine, so its points average over all problems, not over the sample.")
     assert "run on all problems" not in site_timing.build(MANIFEST, {}, {}, "niter_{rung:05d}.pkl")["note"]
 
 

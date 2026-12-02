@@ -82,3 +82,42 @@ def test_the_manifest_records_each_problems_type():
     assert [site_timing.type_of_row("x", meta)(r) for r in (0, 1)] == ["measured", "synthetic"]
     assert site_timing.type_of_row("x", {})(5) is None
     assert site_timing.typed({"x": meta}) and not site_timing.typed({"x": {"types": {"names": [None]}}, "y": {}})
+
+
+def _rung_file(path, rows, times, meta=None):
+    import pickle
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    snap = {"eval_row_index": list(rows), "fit_time": list(times), "prediction_success": [True] * len(rows), "error": [None] * len(rows)}
+    if meta is not None:
+        snap["__meta__"] = meta
+    with open(path, "wb") as fh:
+        pickle.dump(snap, fh)
+
+
+def test_a_shard_of_the_whole_catalog_is_timed_on_the_subsets_rows(tmp_path):
+    """The timing subset is shard 0 of N of each catalog. A ladder run with ``srbf run --shard`` on the whole catalog names
+    the catalog's rows (0, 40, 80), not the subset's (0, 1, 2): its times sit at the subset's positions, none dropped,
+    and a row outside the subset makes the catalog short instead of vanishing."""
+    import timing_readout
+
+    entry = {"size": 120, "shard": 40, "count": 3, "weight": 1.0, "source_row_index": [0, 40, 80]}
+    stem = tmp_path / "res" / "m" / "cat" / "choices_000008.pkl"
+    from srbf.shards import shard_output_path
+    _rung_file(tmp_path / shard_output_path(str(stem), 0, 40), [0, 40, 80], [1.0, 2.0, 4.0],
+               meta={"shard": {"index": 0, "count": 40}})
+    cols, missing, short = timing_readout.load_rung(tmp_path, "res", "m", {"cat": entry}, 8, "choices_{rung:06d}.pkl", True)
+    assert not missing and not short and list(cols["cat"]["fit_time"]) == [1.0, 2.0, 4.0]
+    _rung_file(tmp_path / "res" / "m" / "frozen" / "choices_000008.pkl", [0, 1, 2], [1.0, 2.0, 4.0])   # the subset's own file
+    cols, _, short = timing_readout.load_rung(tmp_path, "res", "m", {"frozen": entry}, 8, "choices_{rung:06d}.pkl", False)
+    assert not short and list(cols["frozen"]["fit_time"]) == [1.0, 2.0, 4.0]
+    _rung_file(tmp_path / "res" / "m" / "other" / "choices_000008.pkl", [0, 41, 80], [1.0, 2.0, 4.0],
+               meta={"shard": {"index": 0, "count": 40}})
+    cols, _, short = timing_readout.load_rung(tmp_path, "res", "m", {"other": entry}, 8, "choices_{rung:06d}.pkl", False)
+    assert short and "not in the subset" in short[0] and np.isnan(cols["other"]["fit_time"][1])
+
+
+def test_the_note_names_the_sample_the_manifest_holds_and_the_machine():
+    assert "262 problems" in site_timing.note([], 262) and site_timing.REFERENCE_MACHINE in site_timing.note([], 262)
+    text = site_timing.note(["PySR"], 1256, machine="a laptop (8 cores)")
+    assert "a laptop (8 cores)" in text and "1,256 problems" in text and "262" not in text and "PySR was run on all" in text
