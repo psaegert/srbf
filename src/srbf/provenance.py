@@ -42,6 +42,8 @@ def repo_root(start: str | Path) -> Path | None:
     if p.is_file():
         p = p.parent
     for candidate in (p, *p.parents):
+        if candidate.name in ("site-packages", "dist-packages"):
+            return None          # an installed package: a checkout further up holds the environment, not its code
         if (candidate / ".git").exists():
             return candidate
     return None
@@ -91,7 +93,11 @@ def _module_git_provenance(module_name: str) -> dict | None:
     file = spec.origin if spec is not None else None
     if not file:
         return None
-    return git_provenance(repo_root(file))
+    root = repo_root(file)
+    if root is None:             # a wheel: no commit to name (git_provenance(None) would name srbf's own checkout)
+        return {"installed_from_checkout": False, "root": None, "commit": "", "branch": "", "dirty": False,
+                "tracked_diff_sha": None, "worktree_fingerprint": None, "n_dirty_or_untracked": 0}
+    return git_provenance(root)
 
 
 def hash_file(path: str | Path) -> dict | None:
@@ -192,17 +198,30 @@ def system_provenance() -> dict:
 _METHOD_PACKAGES = ("flash_ansr",)
 
 
+#: The packages whose code srbf runs from source checkouts as often as from wheels: their version is the one their
+#: checkout declares (srbf._version), and their checkout's commit is recorded next to srbf's own.
+_CHECKOUT_PACKAGES = ("flash_ansr", "simplipy", "symbolic_data", "srbf")
+
+
 def env_provenance() -> dict:
     """The versions in use: srbf's own dependencies from the modules themselves; a method's package from the module
     when the run has loaded it (the result file's provenance is taken after the adapter is built), else from the
-    installed package's metadata."""
+    installed package's metadata. A package run from a source checkout has the version its checkout declares
+    (pyproject.toml), whatever a stale install's metadata or the package's own fallback says ("0.0.0+unknown");
+    "unknown" where nothing declares one (srbf._version)."""
     import importlib
     from importlib import metadata
-    out = {}
+
+    from srbf._version import UNKNOWN, checkout_version
+    out: dict[str, str | None] = {}
     for mod in ("torch", "numpy", "scipy", "flash_ansr", "simplipy", "symbolic_data", "srbf"):
         try:
             module = sys.modules.get(mod) or (None if mod in _METHOD_PACKAGES else importlib.import_module(mod))
-            out[mod] = module.__version__ if module is not None else metadata.version(mod.replace("_", "-"))
+            if module is None:
+                out[mod] = metadata.version(mod.replace("_", "-"))
+                continue
+            declared = checkout_version(getattr(module, "__file__", None), mod) if mod in _CHECKOUT_PACKAGES else None
+            out[mod] = declared or str(getattr(module, "__version__", None) or UNKNOWN)
         except Exception:
             out[mod] = "?"
     out["python"] = sys.version.split()[0]
@@ -224,6 +243,9 @@ def collect_provenance(config_path: str | None = None, experiment: str | None = 
         # The model's code is a separate checkout in every deployment so far (editable installs of
         # both repos); its commit decides the ranking/refinement semantics as much as srbf's does.
         "git_flash_ansr": _module_git_provenance("flash_ansr"),
+        # ... and so is the data layer's and the simplifier's, whenever they run from a checkout (None from a wheel)
+        "git_symbolic_data": _module_git_provenance("symbolic_data"),
+        "git_simplipy": _module_git_provenance("simplipy"),
         "system": system_provenance(),
         "env": env_provenance(),
         "inputs": {},
