@@ -658,14 +658,20 @@ UNTYPED = "untyped"
 
 
 def catalog_subsets(subsets: Mapping[str, Mapping[int, str]], sizes: Mapping[str, int],
-                    types: Mapping[str, Mapping[int, str]] | None = None) -> dict[str, dict[str, Any]]:
+                    types: Mapping[str, Mapping[int, str]] | None = None,
+                    held: Mapping[str, Iterable[int]] | None = None) -> dict[str, dict[str, Any]]:
     """{catalog: {"subsets": [part names], "rows": [each row's index into them], "types": [each part's problem type]}}
     for the catalogs of several parts, a part being the problems of one subset and one problem type (a problem the
     rows name no subset for is in the subset named after its catalog; one they name no type for is untyped, None),
     named after its subset, or "<subset>:<type>" where its subset spans two types ("names": each part's subset, then);
     and {catalog: {"subset": name, "type": type}} for a catalog all of whose problems lie in one part (each key only
-    where it names something: a subset named otherwise than its catalog, a type)."""
+    where it names something: a subset named otherwise than its catalog, a type).
+
+    ``held`` names the rows the table holds of each catalog (default: every row). A row it does not hold (a catalog
+    run on a shard, or still running) is in no part, its "rows" entry None: the table does not say its subset or type,
+    and taking it for an untyped problem of the subset named after its catalog would make a part without rows."""
     out: dict[str, dict[str, Any]] = {}
+    held_rows = {c: set(rows) for c, rows in held.items()} if held is not None else None
     for c in sorted(set(subsets) | set(types or {})):
         by_row = subsets.get(c, {})
         kinds = (types or {}).get(c, {})
@@ -676,14 +682,16 @@ def catalog_subsets(subsets: Mapping[str, Mapping[int, str]], sizes: Mapping[str
         if odd:
             raise ValueError(f"catalog {c!r}: problem types must be among {PROBLEM_TYPES}, not {odd}")
         n = max(sizes.get(c, 0), max(by_row, default=-1) + 1, max(kinds, default=-1) + 1)
-        labels = [(by_row.get(i, c), kinds.get(i)) for i in range(n)]
-        combos = list(dict.fromkeys(labels))
+        rows_held = held_rows.get(c, set()) if held_rows is not None else range(n)
+        labels = [(by_row.get(i, c), kinds.get(i)) if i in rows_held else None for i in range(n)]
+        combos = list(dict.fromkeys(x for x in labels if x is not None))
         if len(combos) > 1:
             spans = {u for u in {u for u, _ in combos} if sum(1 for v, _ in combos if v == u) > 1}
             names = [f"{u}{TYPE_SEP}{t or UNTYPED}" if u in spans else u for u, t in combos]
             if len(set(names)) < len(names):
                 raise ValueError(f"catalog {c!r}: its parts' names collide: {names}")
-            out[c] = {"subsets": names, "rows": [combos.index(x) for x in labels], "types": [t for _, t in combos]}
+            out[c] = {"subsets": names, "rows": [None if x is None else combos.index(x) for x in labels],
+                      "types": [t for _, t in combos]}
             if spans:
                 out[c]["names"] = [u for u, _ in combos]
         elif combos:
@@ -721,10 +729,17 @@ def part_cells(data: dict[str, dict[tuple[str, int], Rows]], parts: Mapping[str,
     return dict(out), sizes
 
 
-def with_part_places(at: dict[str, dict[str, dict[str, list[float]]]], parts: Mapping[str, Mapping[str, Any]]
+def with_part_places(at: dict[str, dict[str, dict[str, list[float]]]], parts: Mapping[str, Mapping[str, Any]],
+                     data: Mapping[str, Mapping[tuple[str, int], Any]] | None = None
                      ) -> dict[str, dict[str, dict[str, list[float]]]]:
-    """The brackets of `at` (brackets()) with every subset of a catalog placed where its catalog is."""
-    return {m: {slot: {**per, **{c + PART_SEP + name: b for c, b in per.items() for name in parts.get(c, {}).get("subsets", [])}}
+    """The brackets of `at` (brackets()) with every subset of a catalog placed where its catalog is: where the method
+    holds rows of that subset at both rungs of the bracket, when ``data`` (part_cells' cells, with the catalogs') is
+    given. A method that ran only some of a catalog's problems may hold none of one subset."""
+    def holds(m: str, part: str, b: list[float]) -> bool:
+        return data is None or ((part, int(b[0])) in data.get(m, {}) and (part, int(b[1])) in data.get(m, {}))
+
+    return {m: {slot: {**per, **{c + PART_SEP + name: b for c, b in per.items() for name in parts.get(c, {}).get("subsets", [])
+                                 if holds(m, c + PART_SEP + name, b)}}
                 for slot, per in by_slot.items()} for m, by_slot in at.items()}
 
 
@@ -783,13 +798,13 @@ def round_prefix(expr: str) -> str:
 Expressions = dict[tuple[str, str, int, int], dict[int, list[Any] | None]]
 
 
-def load_expressions(root: str, keys: list[str]) -> tuple[Expressions, dict[str, dict[int, str]]]:
+def load_expressions(root: str, keys: list[str]) -> tuple[Expressions, dict[str, dict[int, str | None]]]:
     """(pred, truth): pred[(method, catalog, rung, draw)][row] = [expression, flags] for the methods in `keys`, and
     truth[catalog][row] = the ground truth's expression as the benchmark states it, unrounded (the page rounds it; the
-    canonical form is computed from it). Both are empty when the rows carry no expressions (a table written before
-    `srbf table` stored them)."""
+    canonical form is computed from it), None for a problem that states none (measured data). Both are empty when the
+    rows carry no expressions (a table written before `srbf table` stored them)."""
     pred: Expressions = defaultdict(dict)
-    truth: dict[str, dict[int, str]] = defaultdict(dict)
+    truth: dict[str, dict[int, str | None]] = defaultdict(dict)
     want = set(keys)
     files = sorted(set(glob.glob(os.path.join(root, "rows_full_*.csv")) + glob.glob(os.path.join(root, "*_rows_full.csv"))))
     for path in files:
@@ -804,8 +819,8 @@ def load_expressions(root: str, keys: list[str]) -> tuple[Expressions, dict[str,
             for r in rd:
                 cat, row = r[at["catalog"]], int(r[at["row"]])
                 gt = r[at["ground_truth_expression"]]
-                if gt and row not in truth[cat]:
-                    truth[cat][row] = gt
+                if truth[cat].get(row) is None:
+                    truth[cat][row] = gt or None
                 if r[at["model"]] not in want:
                     continue
                 expr = r[at["predicted_expression"]] if r[at["success"]] in ("1", "1.0") else ""
@@ -816,7 +831,7 @@ def load_expressions(root: str, keys: list[str]) -> tuple[Expressions, dict[str,
     return pred, truth
 
 
-def canonical_truths(truth: dict[str, dict[int, str]], engine_name: str, cache_path: str | None,
+def canonical_truths(truth: Mapping[str, Mapping[int, str | None]], engine_name: str, cache_path: str | None,
                      engine: Any = None) -> dict[str, str | None]:
     """Every ground truth in its canonical form: the SimpliPy engine the judge uses (`srbf table`'s default engine)
     simplifies the expression WITH its numbers -- the judge's first step (srbf.result_processing._judged_form, then it
@@ -848,11 +863,13 @@ def canonical_truths(truth: dict[str, dict[int, str]], engine_name: str, cache_p
     return cache
 
 
-def write_predictions(out_dir: str, rel: str, pred: Expressions, truth: dict[str, dict[int, str]],
+def write_predictions(out_dir: str, rel: str, pred: Expressions, truth: Mapping[str, Mapping[int, str | None]],
                       sizes: dict[str, int], canonical: dict[str, str | None] | None = None) -> dict[str, dict[str, list[int]]]:
     """Write the Predictions view's files next to the release; returns the index the page reads:
     {method: {"catalog|rung": [the runs whose files exist]}}. A run still in progress is left out. A ground truth is
-    written as [as stated, canonical form] (both rounded for the page; the canonical form None where there is none)."""
+    written as [as stated, canonical form] (both rounded for the page; the canonical form None where there is none),
+    and a problem that states none (measured data) as None: the page reads a catalog's truth file before it shows any
+    of its problems, so every catalog whose rows the table holds has one, a catalog of data problems included."""
     def put(path: str, key: str, obj: Any) -> None:
         text = "window.RESULTS_V2_PRED=window.RESULTS_V2_PRED||{};(function(){var R=window.RESULTS_V2_PRED;R[%s]=R[%s]||{};R[%s][%s]=%s;})();\n" % (
             json.dumps(rel), json.dumps(rel), json.dumps(rel), json.dumps(key), json.dumps(obj, separators=(",", ":")))
@@ -877,10 +894,10 @@ def write_predictions(out_dir: str, rel: str, pred: Expressions, truth: dict[str
             put(os.path.join(out_dir, "pred", m, c, f"{r}.{d}.{b}.js"), f"{m}|{c}|{r}|{d}|{b}", chunk)
     for c, stated in sorted(truth.items()):
         if c in sizes:
-            formulas: dict[int, list[str | None]] = {}
+            formulas: dict[int, list[str | None] | None] = {}
             for i, e in stated.items():
-                form = (canonical or {}).get(e)
-                formulas[i] = [round_prefix(e), round_prefix(form) if form else None]
+                form = (canonical or {}).get(e) if e else None
+                formulas[i] = [round_prefix(e), round_prefix(form) if form else None] if e else None
             for b, chunk in blocks(formulas).items():
                 put(os.path.join(out_dir, "pred", "truth", f"{c}.{b}.js"), f"truth|{c}|{b}", chunk)
     # A method this release no longer holds leaves no files behind: a withheld method would otherwise stay published.
@@ -1957,7 +1974,11 @@ def main() -> None:
         for (c, r), rows in data[mk].items():
             present[c] = max([present[c]] + [len(rs) for rs in by_draw(rows).values()])
     sizes0 = {c["key"]: c["laws"] for c in catalog_meta(a.sizes, present, benchmarks)}
-    parts = catalog_subsets(row_subsets, sizes0, row_types)
+    held: dict[str, set[int]] = defaultdict(set)     # the rows the table holds of each catalog
+    for mk in data:
+        for (c, _r), rows in data[mk].items():
+            held[c].update(k[1] if isinstance(k, tuple) else k for k in rows)
+    parts = catalog_subsets(row_subsets, sizes0, row_types, held)
     cats = catalog_meta(a.sizes, present, benchmarks, parts)
     sizes = {c["key"]: c["laws"] for c in cats}
     pdata, psizes = part_cells(data, parts)   # the catalogs of several parts, cut by part
@@ -2049,7 +2070,7 @@ def main() -> None:
     slots = [str(r) for r in payload["rungs"]] + [budget_key(t) for t in TIME_SLOTS]
     at = brackets(data, public, sizes, timing_all, slots)
     pub = order(public)
-    cells = slot_cells(data_all, [(ka, kb) for i, ka in enumerate(pub) for kb in pub[i + 1:]], with_part_places(at, parts), slots,
+    cells = slot_cells(data_all, [(ka, kb) for i, ka in enumerate(pub) for kb in pub[i + 1:]], with_part_places(at, parts, data_all), slots,
                        payload["rank_keys"])
     payload["slots"] = {"rungs": payload["rungs"], "budgets": [budget_key(t) for t in TIME_SLOTS], "seconds": TIME_SLOTS,
                         "at": at, "stamp": stamps(at), "basis": {}}
@@ -2079,7 +2100,7 @@ def main() -> None:
         pslots = [str(r) for r in sorted(set(payload["rungs"]).union(*(units[m][0]["rungs"] for m in priv)))] + times
         pat = brackets(data, priv + pub, sizes, timing_all, pslots)
         pairs = [(ka, kb) for i, ka in enumerate(priv) for kb in priv[i + 1:]]
-        pcells = slot_cells(data_all, pairs + [(ka, kb) for ka in priv for kb in pub], with_part_places(pat, parts), pslots,
+        pcells = slot_cells(data_all, pairs + [(ka, kb) for ka in priv for kb in pub], with_part_places(pat, parts, data_all), pslots,
                             payload["rank_keys"])
 
         def cut(take: Any, keep: set[str]) -> tuple[dict[str, Any], dict[str, Any]]:

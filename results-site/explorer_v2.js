@@ -555,7 +555,8 @@
     if (out) { return out; }
     out = {};
     if (C.subsets && C.subsets.length > 1 && C.subset_types && C.subset_rows && C.subset_rows.length) {
-      C.subset_rows.forEach(function (i) { var t = C.subset_types[i] || UNTYPED; out[t] = (out[t] || 0) + 1; });
+      // a row in no part (null: the table holds no result for it) counts in no type
+      C.subset_rows.forEach(function (i) { if (i === null) { return; } var t = C.subset_types[i] || UNTYPED; out[t] = (out[t] || 0) + 1; });
     } else { out[wholeType(c)] = C.laws || 0; }
     if (TYPE_SIZES && CAT[c]) { TYPE_SIZES.set(C, out); }
     return out;
@@ -1777,6 +1778,9 @@
   // it with its numbers kept -- the form Symbolic Recovery compares a prediction with once the numbers are masked. A
   // release written before the canonical forms shipped holds the stated formula alone.
   function predTruth(gt, wait) {
+    if (gt === null) {   // a problem that states no formula (measured data)
+      return '<div class="v2predtruth"><span class="v2lab">true formula</span><span class="v2predtruthf"><span class="v2predna">none: this problem is data without a stated formula</span></span></div>';
+    }
     var stated = Array.isArray(gt) ? gt[0] : gt, canon = Array.isArray(gt) ? gt[1] : undefined;
     var html = '<div class="v2predtruth"><span class="v2lab">true formula</span><span class="v2predtruthf">' + (gt === undefined ? wait : typeset(stated)) + "</span></div>";
     if (canon === undefined) { return html; }
