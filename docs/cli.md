@@ -115,7 +115,8 @@ a problem without a subset is in the subset named after its catalog;
 [How results are averaged](averaging.md#benchmarks-problem-types-subsets-and-problems)). A catalog that cannot be read,
 or a problem without a type, stops the command before anything is judged, since a published table must not guess its
 structure; with `--lenient-metadata` the table is written with those cells empty, which the results site's export
-refuses unless it is given the same switch.
+refuses unless it is given the same switch. The command prints the fingerprint of the table judge first (it is not
+the candidate judge's fingerprint that the [candidate stores](adapters.md#candidates) record).
 
 ```bash
 srbf table --tree mymethod:1:results/evaluation/scaling/mymethod \

@@ -446,9 +446,15 @@ def judge_dependencies(root: Path, entry: str = JUDGE_ENTRY) -> tuple[list[Path]
 
 
 def judge_fingerprint(engine_name: str) -> str:
-    """Names the judge: the source of the srbf modules it runs and the versions of the libraries they import
+    """Names the table judge: the source of the srbf modules it runs and the versions of the libraries they import
     (:func:`judge_dependencies`), the engine and the table version. A change anywhere else in srbf (the site export,
-    the reports, a baseline worker) does not re-judge every result file."""
+    the reports, a baseline worker) does not re-judge every result file.
+
+    It is one of two judges, and the two fingerprints differ by design. The table judge compares each prediction with
+    its ground truth (srbf.table, srbf.result_processing); the candidate judge evaluates and prices every candidate a
+    method returned while it runs (srbf.candidates), with less code and without the ground truth, and its fingerprint
+    (:func:`srbf.candidates.candidate_judge_fingerprint`) is what the candidate stores record. Each one changes when its
+    own code does."""
     import srbf
     from importlib.metadata import PackageNotFoundError, packages_distributions, version as dist_version
 
@@ -563,7 +569,8 @@ def _in_flight(progress_path: str | None) -> dict[int, tuple[float, str]]:
 
 @dataclass
 class TableReport:
-    """What :func:`build_table` did."""
+    """What :func:`build_table` did. ``table_judge`` is the table judge's fingerprint (:func:`judge_fingerprint`), which
+    is not the candidate judge's that the candidate stores carry (:func:`srbf.candidates.judge_identity`)."""
 
     files: int
     judged: int
@@ -572,6 +579,7 @@ class TableReport:
     errors: list[str]
     stalled: bool
     seconds: float
+    table_judge: str = ""
 
 
 def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-5-4-llm", workers: int = 4,
@@ -610,8 +618,9 @@ def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-5-4
     jobs.sort(key=lambda j: (-os.path.getsize(j[1]), j[1], j[0].method, j[0].draw))
     cached: set[int] = set()
     keys: dict[int, str] = {}
+    fingerprint = judge_fingerprint(engine)
+    say(f"table judge {fingerprint} (srbf.table with engine {engine}; not the candidate judge of the candidate stores)")
     if cache_dir:
-        fingerprint = judge_fingerprint(engine)
         for i, (tree, path) in enumerate(jobs):
             keys[i] = _cache_key(tree, path, fingerprint)
             if os.path.exists(_cache_path(cache_dir, keys[i])):
@@ -731,7 +740,7 @@ def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-5-4
             except OSError:
                 pass
     report = TableReport(files=len(jobs), judged=judged, from_cache=from_cache, rows=n_rows, errors=errors,
-                         stalled=stalled, seconds=time.time() - t0)
+                         stalled=stalled, seconds=time.time() - t0, table_judge=fingerprint)
     for e in errors:
         say(f"ERR {e}")
     say(f"done: {n_rows} rows, {len(errors)} errors, {report.seconds:.0f}s -> {out}")
