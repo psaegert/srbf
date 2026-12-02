@@ -151,9 +151,10 @@ srbf table --tree mymethod:1:results/evaluation/scaling/mymethod -o table.csv
 | `subset` | the subset of its benchmark the problem belongs to, from the problem's `subset` field in its catalog, else the catalog itself; empty for a catalog that could not be read |
 | `problem_type` | the problem's type (synthetic, scientific, handcrafted or measured), from the problem's `problem_type` field in its catalog; empty where it names none (only with `--lenient-metadata`) |
 | `sha` | the first 8 hex digits of the model weights' sha256, when the run recorded one |
-| `success`, the recoveries, `skeleton_match_raw` | rates: 1 or 0 for every problem, a failed prediction is 0 |
-| the analysis columns (`log10_fvu_val`, `r2_val`, `mdl_ratio`, `f1_score`, the edit distances, ...) | about the prediction; empty for a failed one, except the metrics with a worst value (token and variable F1, precision, recall), which a failed prediction takes |
-| `skeleton_length`, `ground_truth_mdl`, `n_constants`, `total_nestedness`, `n_variables`, `n_support` | about the ground truth, for every problem |
+| `success`, the recoveries, `skeleton_match_raw` | rates: 1 or 0 for every problem they are defined for, a failed prediction is 0; empty where they are not defined: the validation rates of a problem without validation points or with a validation target without variance, the support rates of a support target without variance, and the rates that compare with the ground truth (the symbolic recoveries, `numeric_recovery_relative_*`, `skeleton_match_raw`) of a problem without one |
+| the analysis columns (`log10_fvu_val`, `r2_val`, `mdl_ratio`, `f1_score`, the edit distances, ...) | about the prediction; empty for a failed one, except the metrics with a worst value (token and variable F1, precision, recall), which a failed prediction takes where the problem has a ground truth |
+| `gt_kind` | the problem's ground truth: `exact` (the formula that generated the data), `reference` (a formula the data are measured against) or `none` (measured data without a formula) |
+| `skeleton_length`, `ground_truth_mdl`, `n_constants`, `total_nestedness`, `n_variables`, `n_support` | about the ground truth, for every problem with one; empty for a problem without |
 | `fit_time`, `generation_time` | seconds as the run recorded them |
 
 Description lengths are in bits, everywhere srbf states one: the result file, the derived metrics,

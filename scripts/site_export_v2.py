@@ -352,7 +352,7 @@ MEDIAN_ONLY = {"r2_val": "log10_fvu_val", "r2_fit": "log10_fvu_fit"}
 # A metric that is undefined for some problems whatever the method does: the problems it could be defined for are the base of
 # its share of valid results. (The constant-count ratio needs a ground truth with at least one constant.)
 ELIGIBLE = {"n_constants_ratio": lambda row: bool(row.get("n_constants"))}
-# Properties of the ground truth alone: defined for every problem, whatever the method did.
+# Properties of the ground truth alone: defined for every problem with a ground truth, whatever the method did.
 EVERY_PROBLEM = {"ground_truth_mdl", "skeleton_length", "n_constants", "total_nestedness", "n_variables"}
 # Unbounded metrics a failed run takes the worst value of, in the medians, distributions, ranks and comparisons (owner
 # 2026-09-27); their means leave failures out, as ruled.
@@ -402,6 +402,15 @@ FIT_RATES = {"numeric_recovery_fit", "numeric_recovery_relative_fit"}
 #: Every metric a split's points decide: undefined for a run without them, or with a target without variance.
 VALIDATION_KEYS = VALIDATION_RATES | {"log10_fvu_val", "r2_val"}
 FIT_KEYS = FIT_RATES | {"log10_fvu_fit", "r2_fit"}
+#: The rates that compare with the ground truth: undefined for a problem without one (gt_kind "none": measured data
+#: without a formula), and the table leaves them empty there. A table written before the gt_kind column holds no such
+#: mark, and reads as before.
+GROUND_TRUTH_RATES = {"symbolic_recovery", "symbolic_recovery_mask_fittable", "symbolic_recovery_mask_none",
+                      "numeric_recovery_relative_val", "numeric_recovery_relative_fit", "skeleton_match_raw"}
+#: Every metric that compares with the ground truth: no value and no worst value for a problem without one.
+GROUND_TRUTH_KEYS = GROUND_TRUTH_RATES | set(WORST) | {
+    "mdl_ratio", "edit_distance", "edit_distance_norm", "zss_edit_distance", "expr_length_ratio", "expr_length_ratio_abserr",
+    "n_constants_ratio", "n_constants_delta", "total_nestedness_delta"}
 
 
 def problem_share(runs: list[Mapping[str, Any]], key: str) -> float | None:
@@ -585,12 +594,15 @@ def load_rows(root: str, benchmarks: dict[str, str] | None = None,
                 vals: dict[str, float | None] = {}
                 no_val = fnum(r.get("n_validation")) == 0 or fnum(r.get("constant_target_val")) == 1
                 no_fit = fnum(r.get("constant_target_fit")) == 1
-                undefined = (VALIDATION_KEYS if no_val else set()) | (FIT_KEYS if no_fit else set())
+                no_gt = r.get("gt_kind") == "none"
+                undefined = ((VALIDATION_KEYS if no_val else set()) | (FIT_KEYS if no_fit else set())
+                             | (GROUND_TRUTH_KEYS if no_gt else set()))
                 for k in RATE_KEYS:
                     v = fnum(r.get(k))
-                    if v is None and ((no_val and k in VALIDATION_RATES) or (no_fit and k in FIT_RATES)):
-                        vals[k] = None   # not defined for this run (no test split, or a target without variance): not a miss
-                        continue
+                    if v is None and ((no_val and k in VALIDATION_RATES) or (no_fit and k in FIT_RATES)
+                                      or (no_gt and k in GROUND_TRUTH_RATES)):
+                        vals[k] = None   # not defined for this run (no test split, a target without variance, no ground
+                        continue         # truth): not a miss
                     vals[k] = (0.0 if v is None else v) if k in r else None   # a column these rows do not have is no rate of 0
                 for k in CONT_KEYS:
                     v = fnum(r.get(k))

@@ -480,10 +480,13 @@ def _number(v: object) -> float | None:
 
 
 def problem_value(runs: Sequence[object], kind: str = "mean") -> float | None:
-    """A problem's value from its runs' values. A rate: the share of runs that hit (a run without a value misses). Any
-    other kind: the mean of the runs' finite values, in log2 for a ratio (0 is -inf there); None when none is finite."""
+    """A problem's value from its runs' values. A rate: the share of hits among the runs it is defined for; a run
+    without a value (None or NaN) is one the rate is not defined for (no validation points, no ground truth), not a miss,
+    and a problem with no such run has no value (None). A failed run is a miss: its value is 0. Any other kind: the
+    mean of the runs' finite values, in log2 for a ratio (0 is -inf there); None when none is finite."""
     if kind == "rate":
-        return sum(1.0 if (x := _number(v)) is not None and x != 0 else 0.0 for v in runs) / len(runs) if runs else None
+        defined = [x for x in (_number(v) for v in runs) if x is not None]
+        return sum(1.0 if x != 0 else 0.0 for x in defined) / len(defined) if defined else None
     vals = []
     for v in runs:
         x = _number(v)

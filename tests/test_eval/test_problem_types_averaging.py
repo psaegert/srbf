@@ -48,6 +48,8 @@ def test_without_types_or_with_one_the_average_is_103c0f90b_s_to_the_last_bit():
             one[f"c{c}"], none[f"c{c}"] = ["scientific"] * n, [None] * n
         for kind in ag.KINDS:
             probs = {c: [[abs(v) if kind == "ratio" and v is not None else v for v in r] for r in rr] for c, rr in cats.items()}
+            if kind == "rate":   # a rate's run without a value is undefined since 2026-12-02 (test_aggregate), a miss in
+                probs = {c: [[0.0 if v is None else v for v in r] for r in rr] for c, rr in probs.items()}   # 103c0f90b
             want = old.average(probs, kind, benchmarks=bench, subsets=subs)
             for types in (None, one, none):
                 got = ag.average(probs, kind, benchmarks=bench, subsets=subs, types=types)

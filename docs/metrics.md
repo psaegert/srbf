@@ -185,6 +185,13 @@ is kept in `predicted_skeleton_prefix_as_emitted`.
 masked on both sides, so the structure has to match and the values of the constants do not enter;
 whether the constants are right is what numeric recovery measures.
 
+A problem without a ground truth (`gt_kind` none: measured data without a formula) has nothing to recover: every
+column of this group, `numeric_recovery_relative_fit` and `numeric_recovery_relative_val`, and the ground truth's own
+columns (`skeleton_length`, `ground_truth_mdl`, ...) are empty for it, whether the method answered or failed, and every
+summary leaves the problem out of them. Its fit metrics and numeric recoveries are judged as usual. `has_ground_truth`
+says which problems have one: a skeleton, and a `gt_kind` other than `none`. The relative recoveries need the values
+of the law the catalog states, not its skeleton: they are empty exactly where `gt_kind` is `none`.
+
 ### `symbolic_recovery_mask_fittable`, `symbolic_recovery_mask_none`
 
 The same question with fewer numbers masked. Each level implies the one before it, and a failed

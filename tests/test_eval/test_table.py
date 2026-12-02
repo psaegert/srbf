@@ -88,6 +88,31 @@ def test_a_failed_problem_without_a_ground_truth_takes_no_worst_value(tmp_path, 
     assert ok[at("log10_fvu_val")] != ""                     # the fit metrics are judged as always
 
 
+def test_a_problem_without_a_ground_truth_has_no_rate_that_compares_with_it(tmp_path, engine):
+    """gt_kind none (measured data without a formula): symbolic recovery, its masked versions, recovery relative to the
+    ground truth and the raw skeleton match are empty, answered or failed, never a miss; the fit rates stay. The table
+    says which problems have a ground truth (gt_kind), and a file that records no kind is srbf's default, exact. The
+    2026-12-01 smoke test found every measured problem's symbolic recovery written 0."""
+    snap = _snapshot([["+", "x1", "x2"], None, ["+", "x1", "x2"]])
+    snap["skeleton"] = [None, None, ["+", "x1", "x2"]]
+    snap["ground_truth_prefix"] = [None, None, ["+", "x1", "x2"]]
+    snap["gt_kind"] = ["none", "none", "reference"]
+    answered, failed, with_gt = judge_result_file(_write(tmp_path, "data", "choices_000001.pkl", snap), method="m", engine=engine)
+    at = JUDGED_COLUMNS.index
+    for k in ("symbolic_recovery", "symbolic_recovery_mask_fittable", "symbolic_recovery_mask_none",
+              "numeric_recovery_relative_val", "numeric_recovery_relative_fit", "skeleton_match_raw",
+              "skeleton_length", "ground_truth_mdl"):
+        assert answered[at(k)] == "" and failed[at(k)] == "", k
+        assert with_gt[at(k)] != "", k
+    assert (answered[at("numeric_recovery_val")], failed[at("numeric_recovery_val")]) == (1, 0)
+    assert (answered[at("success")], failed[at("success")]) == (1, 0)
+    assert [r[at("gt_kind")] for r in (answered, failed, with_gt)] == ["none", "none", "reference"]
+    del snap["gt_kind"]
+    snap["skeleton"][0] = snap["ground_truth_prefix"][0] = ["+", "x1", "x2"]
+    first = judge_result_file(_write(tmp_path, "data", "choices_000002.pkl", snap), method="m", engine=engine)[0]
+    assert first[at("gt_kind")] == "exact" and first[at("symbolic_recovery")] == 1
+
+
 def test_index_spelled_variables_are_renamed_when_the_tree_says_how_they_are_counted(tmp_path, engine):
     e2e_style = _snapshot([["+", "x_0", "x_1"]])
     nesymres_style = _snapshot([["+", "x_1", "x_2"]])

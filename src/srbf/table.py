@@ -23,12 +23,16 @@ Row semantics:
   problem: a failed prediction is a miss (0), not a missing value. The exceptions are rates that are not defined: a
   problem without validation points (a data catalog whose authors give no test split, ``n_validation`` 0) has no
   validation-split rates (``numeric_recovery_val``, ``numeric_recovery_relative_val``, ``symbolic_recovery_mask_none``),
-  and a split whose target is the same value on every point has no numeric rates for that split (its FVU is 0/0 or x/0
-  whatever the prediction): they are empty, as that split's analysis columns are. Empty means undefined, never a miss;
+  a split whose target is the same value on every point has no numeric rates for that split (its FVU is 0/0 or x/0
+  whatever the prediction), and a problem without a ground truth (``gt_kind`` none: measured data without a formula)
+  has no rate that compares with it (:data:`_GROUND_TRUTH_RATES`, :data:`_REFERENCE_RATES`, ``skeleton_match_raw``):
+  they are empty, as the
+  analysis columns that read the same points or the same ground truth are. Empty means undefined, never a miss;
 * analysis columns (FVU, R², distances, lengths, MDL, ...) describe the predictions that were made and are empty for a
   failed one, except the metrics whose range has a worst value (:data:`srbf.result_processing.WORST_VALUE`), which a
-  failed prediction takes;
-* ground-truth columns (``skeleton_length``, ``ground_truth_mdl``, ...) are defined for every problem.
+  failed prediction takes where the metric is defined;
+* ground-truth columns (``skeleton_length``, ``ground_truth_mdl``, ...) are defined for every problem with a ground
+  truth, and empty for one without (``gt_kind`` says which: ``exact``, ``reference`` or ``none``).
 
 Description lengths are in bits (certified, f64 parse, default canon). A per-file cache (``cache_dir``) keeps the rows
 of every file judged before; its key names the file (path, size, modification time) and the judge
@@ -68,8 +72,8 @@ ANALYSIS_COLUMNS = ["log10_fvu_val", "log10_fvu_fit", "r2_val", "r2_fit", "mdl_r
                     "total_nestedness_delta", "f1_score_unique_variables", "precision_unique_variables",
                     "recall_unique_variables", "predicted_log_prob", "predicted_score", "predicted_pareto_rank",
                     "fit_time", "generation_time"]
-GROUND_TRUTH_COLUMNS = ["skeleton_length", "ground_truth_mdl", "n_constants", "total_nestedness", "n_variables", "n_support",
-                        "n_validation", "constant_target_fit", "constant_target_val"]
+GROUND_TRUTH_COLUMNS = ["gt_kind", "skeleton_length", "ground_truth_mdl", "n_constants", "total_nestedness", "n_variables",
+                        "n_support", "n_validation", "constant_target_fit", "constant_target_val"]
 #: The expressions themselves, as the judge read them: prefix tokens joined by spaces, numbers at full precision. The
 #: prediction is in the ground truth's variable names and the engine's spelling; empty when the method gave none.
 EXPRESSION_COLUMNS = ["predicted_expression", "ground_truth_expression"]
@@ -81,7 +85,7 @@ CATALOG_COLUMNS = ["benchmark", "subset", "problem_type"]
 #: benchmark, the subset and the problem type, which :func:`build_table` adds from the catalog when it writes the table.
 JUDGED_COLUMNS = [c for c in COLUMNS if c not in CATALOG_COLUMNS]
 #: Bumped whenever a row's content changes without a change to srbf's source (it is part of the cache key).
-TABLE_VERSION = 2   # 2: n_validation, constant targets, and empty rates where they are not defined
+TABLE_VERSION = 3   # 2: n_validation, constant targets, and empty rates where they are not defined; 3: gt_kind
 # A fresh pool counts as stalled when nothing is in flight and nothing finishes for stall_timeout; before its first file
 # has started it gets at least this long, since its workers may still be starting (over 3 s at load 16, 2026-11-17).
 POOL_START_GRACE = 60.0
@@ -89,6 +93,12 @@ POOL_START_GRACE = 60.0
 #: The rates read on the validation points: empty for a problem without them.
 _VALIDATION_RATES = {"numeric_recovery_val", "numeric_recovery_relative_val", "symbolic_recovery_mask_none"}
 _FIT_RATES = {"numeric_recovery_fit", "numeric_recovery_relative_fit"}
+#: The rates that compare with the ground truth's skeleton: empty for a problem without one.
+_GROUND_TRUTH_RATES = {"symbolic_recovery", "symbolic_recovery_mask_fittable", "symbolic_recovery_mask_none"}
+#: The rates relative to the stated law's own misfit: empty for a problem whose catalog states none (gt_kind "none").
+_REFERENCE_RATES = {"numeric_recovery_relative_val", "numeric_recovery_relative_fit"}
+#: A problem's ground truth kind where its result file records none: srbf's own default (srbf.data_sources).
+_DEFAULT_GT_KIND = "exact"
 _RECOVERIES = ["numeric_recovery_val", "numeric_recovery_fit", "numeric_recovery_relative_val", "numeric_recovery_relative_fit",
                "symbolic_recovery", "symbolic_recovery_mask_fittable", "symbolic_recovery_mask_none"]
 _DERIVED_WHEN_ANSWERED = ["log10_fvu_val", "log10_fvu_fit", "r2_val", "r2_fit", "mdl_ratio", "predicted_mdl", "f1_score",
@@ -264,14 +274,20 @@ def judge_result_file(path: str, *, method: str, draw: int = 1, engine: Any, fir
         n_val = got("n_validation", i)
         undefined_val = (n_val is not None and int(n_val) == 0) or bool(got("fit_quality_undefined_val", i))
         undefined_fit = bool(got("fit_quality_undefined_fit", i))
+        # a ground truth to compare with (srbf.result_processing: a skeleton, and gt_kind not "none")
+        has_gt = got("has_ground_truth", i)
+        has_gt = bool(has_gt) if has_gt is not None else (sk is not None and raw("gt_kind", i) != "none")
+        has_reference = raw("gt_kind", i) != "none"
         for k in _RECOVERIES:
             v = got(k, i)
-            if (undefined_val and k in _VALIDATION_RATES) or (undefined_fit and k in _FIT_RATES):
-                r[k] = ""            # no points, or a target without variance: not a miss, not defined
+            if ((undefined_val and k in _VALIDATION_RATES) or (undefined_fit and k in _FIT_RATES)
+                    or (not has_gt and k in _GROUND_TRUTH_RATES) or (not has_reference and k in _REFERENCE_RATES)):
+                r[k] = ""            # no points, a target without variance, or no ground truth: not a miss, not defined
                 continue
             r[k] = int(bool(v)) if (ok and v is not None) else 0
-        r["skeleton_match_raw"] = int(ok and ps is not None and sk is not None and ps == sk)
+        r["skeleton_match_raw"] = int(ok and ps is not None and sk is not None and ps == sk) if has_gt else ""
         # ground truth
+        r["gt_kind"] = (raw("gt_kind", i) or _DEFAULT_GT_KIND) if has_gt else "none"
         r["skeleton_length"] = _number(got("skeleton_length", i)) if got("skeleton_length", i) is not None else (len(sks) if sks else "")
         r["ground_truth_mdl"] = _number(got("ground_truth_mdl", i))
         r["n_constants"] = _number(got("n_constants", i))

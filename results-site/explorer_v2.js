@@ -96,7 +96,7 @@
   function mdef(m) {
     if (!m) { return ""; }
     if (AXIS[m.key]) { return m.desc; }
-    return m.desc + (m.every ? " It is the same for every method." : m.kind === "rate" ? " Every problem counts; a problem without a usable formula counts as a miss." : m.worst !== undefined ? " A problem without a usable formula counts as 0, unless you choose to leave such problems out." : " Measured only on problems where the method returned a usable formula.") +
+    return m.desc + (m.every ? " It is the same for every method." : m.kind === "rate" ? " Every problem it is defined for counts; a problem without a usable formula counts as a miss." : m.worst !== undefined ? " A problem without a usable formula counts as 0 where the metric is defined, unless you choose to leave such problems out." : " Measured only on problems where the method returned a usable formula.") +
       (m.higher === true ? " Higher is better." : m.higher === false ? " Lower is better." : m.ideal !== undefined ? " Closer to " + m.ideal + " is better." : "");
   }
   function mhelp(m) { return help(mdef(m), "What is " + mname(m) + "?"); }

@@ -382,6 +382,24 @@ def test_a_failed_problem_takes_no_worst_value_where_the_metric_is_not_defined()
         assert scored[column][1] is None and scored[column][2] is None, column
 
 
+def test_a_problem_without_a_ground_truth_has_no_metric_that_compares_with_it() -> None:
+    """gt_kind none (measured data without a formula), or no skeleton: symbolic recovery and its masked versions,
+    recovery relative to the ground truth and the ground truth's MDL are None, answered or failed, never a miss; the
+    fit metrics are as always."""
+    snapshot = _three_problems_one_failed(None)
+    snapshot["gt_kind"] = ["exact", "none", "none"]
+    snapshot["skeleton"] = [["+", "x1", "<constant>"], None, None]
+    snapshot["expression"] = [["+", "x1", "1.5"], None, None]
+    scored = derive_metrics(snapshot, operator_arity={"+": 2, "sin": 1})
+    assert list(scored["has_ground_truth"]) == [True, False, False]
+    for column in ("symbolic_recovery", "symbolic_recovery_mask_fittable", "symbolic_recovery_mask_none",
+                   "numeric_recovery_relative_val", "numeric_recovery_relative_fit", "ground_truth_mdl"):
+        if column in scored:
+            assert scored[column][1] is None and scored[column][2] is None, column
+    assert bool(scored["symbolic_recovery"][0]) is True
+    assert scored["numeric_recovery_val"][2] is not None                    # the failed problem: a miss, as always
+
+
 @pytest.mark.parametrize("failed_skeleton", [None, ["+", "x1", "<constant>"]], ids=["nothing returned", "text left behind"])
 def test_a_failed_problem_has_no_value_where_the_range_has_no_end(failed_skeleton) -> None:
     """A length, a ratio of lengths, a raw distance, R^2: each can be arbitrarily bad, so none has a worst value

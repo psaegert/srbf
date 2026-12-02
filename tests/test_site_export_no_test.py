@@ -80,3 +80,24 @@ def test_a_failed_run_takes_no_worst_value_where_its_problem_has_no_validation_p
     failed_mask = np.asarray([not r.get("success") and sx.defined(r, "log10_fvu_val") for r in (no_test, with_test)])
     codes = sx.pp_codes(np.asarray([np.nan, np.nan]), failed_mask, "log10_fvu_val", spec)
     assert list(codes) == [sx.PP_NONE, sx.PP_ABOVE]
+
+
+def test_rows_without_a_ground_truth_are_left_out_of_the_rates_that_compare_with_it(tmp_path):
+    """gt_kind none: srbf's table leaves symbolic recovery and the other ground-truth rates empty; the export reads
+    them as undefined (never a miss), and a failed run there takes no worst value of a metric that needs the ground
+    truth. A table without the gt_kind column reads as before."""
+    rows = [{**_row("m", "data", i, 1, val=v, fit=v, n_val=512), "gt_kind": "none", "symbolic_recovery": "",
+             "symbolic_recovery_mask_fittable": "", "symbolic_recovery_mask_none": "", "numeric_recovery_relative_val": "",
+             "numeric_recovery_relative_fit": "", "skeleton_match_raw": "", "success": v} for i, v in ((0, 1), (1, 0))]
+    data = sx.load_rows(_write(tmp_path, rows))
+    runs = data["m"][("data", 8)]
+    for r in runs.values():
+        for k in ("symbolic_recovery", "symbolic_recovery_mask_none", "numeric_recovery_relative_val", "skeleton_match_raw"):
+            assert r[k] is None, k
+        assert r["numeric_recovery_val"] is not None and not r.defined("f1_score") and r.defined("log10_fvu_val")
+    cell = sx.summarize_cell(runs, expected=None)
+    assert "symbolic_recovery" not in cell["m"] and cell["m"]["numeric_recovery_val"][:2] == [2, 1.0]
+    failed = next(r for r in runs.values() if not r["success"])
+    assert failed["f1_score"] is None and sx.takes_worst(failed, "log10_fvu_val")   # the fit metrics as always
+    legacy = sx.load_rows(_write(tmp_path, [_row("m", "old", 0, 1, val=1, fit=1, n_val=512)]))
+    assert legacy["m"][("old", 8)][(1, 0)]["symbolic_recovery"] == 0.0

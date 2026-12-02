@@ -170,7 +170,10 @@ its own mean with the \(t\) interval over its problems.
 ## Rates
 
 A rate is the share of problems a method solves (numeric and symbolic recovery, success); a problem's value is the share
-of its runs that hit, and a problem without a usable formula is a miss. The rate is averaged like any value,
+of its runs that hit, and a problem without a usable formula is a miss. A problem the rate is not defined for has no
+value and is left out of it, as for any metric: the validation rates of a problem without validation points, and the
+rates that compare with the ground truth (symbolic recovery, recovery relative to the ground truth) of a problem
+without one. The rate is averaged like any value,
 \(\hat{p} = \sum_u w_u\, \hat{p}_u\), with the same stratified variance. Its interval is Korn and Graubard's modified
 Clopper-Pearson interval ([Korn and Graubard 1998](#sources)), as R's `survey` package computes it (`svyciprop`, method
 `"beta"`, [Lumley 2004](https://doi.org/10.18637/jss.v009.i08)): with \(N\) problems in \(H\) strata, the effective
