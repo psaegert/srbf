@@ -50,3 +50,22 @@ def test_rows_without_expressions_publish_nothing(tmp_path):
         fh.write("model,draw,catalog,rung,row,success\nm,1,toy,8,0,1\n")
     pred, truth = export.load_expressions(str(tmp_path), ["m"])
     assert export.write_predictions(str(tmp_path / "out"), "rel", pred, truth, {"toy": 1}) == {}
+
+
+def test_a_catalog_of_data_problems_has_a_truth_file_that_says_it_states_no_formula(tmp_path):
+    """The page reads a catalog's truth file before it shows any of its problems: a catalog whose problems state no
+    formula (measured data) has one too, each problem None, so the Predictions view does not ask for a missing file
+    (a 404 in the 2026-12-01 smoke test)."""
+    _rows(tmp_path / "rows_full_all.csv", [
+        ["m", 1, "data", 8, 0, 1, 0, "", "* 2.0 x1", ""],
+        ["m", 1, "data", 8, 1, 1, 0, "", "x1", ""],
+        ["m", 1, "mixed", 8, 0, 1, 1, 1, "x1", "x1"],
+        ["m", 1, "mixed", 8, 1, 1, 0, "", "x2", ""],
+    ])
+    pred, truth = export.load_expressions(str(tmp_path), ["m"])
+    assert truth == {"data": {0: None, 1: None}, "mixed": {0: "x1", 1: None}}
+    export.write_predictions(str(tmp_path / "out"), "rel", pred, truth, {"data": 2, "mixed": 2})
+    for catalog, want in (("data", {"0": None, "1": None}), ("mixed", {"0": ["x1", None], "1": None})):
+        text = (tmp_path / "out" / "pred" / "truth" / f"{catalog}.0.js").read_text()
+        key = f'"truth|{catalog}|0"]='
+        assert json.loads(text[text.index(key) + len(key):text.rindex(";})();")]) == want

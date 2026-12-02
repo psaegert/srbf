@@ -11,7 +11,9 @@ def test_a_problems_value_is_the_mean_of_its_runs():
     assert ag.problem_value([1.0, 3.0]) == 2.0
     assert ag.problem_value([1.0, math.inf, None, float("nan")]) == 1.0      # only finite values count
     assert ag.problem_value([math.inf, None]) is None
-    assert ag.problem_value([True, False, None], "rate") == pytest.approx(1 / 3)   # a run without a value misses
+    assert ag.problem_value([True, False, None], "rate") == pytest.approx(1 / 2)   # a run without a value is undefined
+    assert ag.problem_value([None, float("nan")], "rate") is None                 # undefined for every run: no value
+    assert ag.problem_value([False, False], "rate") == 0.0                        # a failed run is a miss
     assert ag.problem_value([4.0, 0.25], "ratio") == 0.0                      # log2: the geometric mean is 1
 
 

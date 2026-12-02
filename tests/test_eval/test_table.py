@@ -49,6 +49,26 @@ def _write(tmp_path, catalog, name, snapshot):
     return str(d / name)
 
 
+def _catalog_file(tmp_path, catalog, content=None):
+    """A catalog file under tmp_path/catalogs (its bytes only matter for its sha256)."""
+    d = tmp_path / "catalogs"
+    d.mkdir(exist_ok=True)
+    path = d / f"{catalog}.npz"
+    path.write_bytes(content if content is not None else f"catalog {catalog}".encode())
+    return path
+
+
+def _read_by(catalog_file, snapshot, path=None):
+    """``snapshot`` as a run that read ``catalog_file`` records it: the sha256 in its frozen draws' identity, and the
+    catalog file itself (``path``, default the file) in its inputs."""
+    import hashlib
+
+    sha = hashlib.sha256(open(catalog_file, "rb").read()).hexdigest()
+    snapshot["__meta__"] = {"draws": {"catalog": os.path.basename(catalog_file).split(".")[0], "catalog_sha256": sha},
+                            "inputs": {"catalog": {"path": str(path or catalog_file), "sha256": sha}}}
+    return snapshot
+
+
 def _col(rows, name):
     """A column of judged rows (judge_result_file: every column but the benchmark)."""
     return [r[JUDGED_COLUMNS.index(name)] for r in rows]
@@ -73,6 +93,71 @@ def test_a_failed_problem_is_a_miss_in_the_rates_and_takes_the_worst_value_only_
     assert failed[at("edit_distance")] == ""      # nor for the edit distances
     assert failed[at("ground_truth_mdl")] != ""   # the ground truth is described for every problem
     assert ok[at("success")] == 1 and ok[at("log10_fvu_val")] != ""
+
+
+def test_a_failed_problem_without_a_ground_truth_takes_no_worst_value(tmp_path, engine):
+    """The worst values are overlaps with the ground truth's skeleton: a problem without one has none to take."""
+    snap = _snapshot([["+", "x1", "x2"], None])
+    snap["skeleton"] = [None, None]
+    snap["ground_truth_prefix"] = [None, None]
+    ok, failed = judge_result_file(_write(tmp_path, "data", "choices_000001.pkl", snap), method="m", engine=engine)
+    at = JUDGED_COLUMNS.index
+    for k in ("f1_score", "precision_score", "recall_score", "f1_score_unique_variables", "precision_unique_variables",
+              "recall_unique_variables"):
+        assert failed[at(k)] == "" and ok[at(k)] == "", k
+    assert ok[at("log10_fvu_val")] != ""                     # the fit metrics are judged as always
+
+
+def test_a_problem_without_a_ground_truth_has_no_rate_that_compares_with_it(tmp_path, engine):
+    """gt_kind none (measured data without a formula): symbolic recovery, its masked versions, recovery relative to the
+    ground truth and the raw skeleton match are empty, answered or failed, never a miss; the fit rates stay. The table
+    says which problems have a ground truth (gt_kind), and a file that records no kind is srbf's default, exact. The
+    2026-12-01 smoke test found every measured problem's symbolic recovery written 0."""
+    snap = _snapshot([["+", "x1", "x2"], None, ["+", "x1", "x2"]])
+    snap["skeleton"] = [None, None, ["+", "x1", "x2"]]
+    snap["ground_truth_prefix"] = [None, None, ["+", "x1", "x2"]]
+    snap["gt_kind"] = ["none", "none", "reference"]
+    answered, failed, with_gt = judge_result_file(_write(tmp_path, "data", "choices_000001.pkl", snap), method="m", engine=engine)
+    at = JUDGED_COLUMNS.index
+    for k in ("symbolic_recovery", "symbolic_recovery_mask_fittable", "symbolic_recovery_mask_none",
+              "numeric_recovery_relative_val", "numeric_recovery_relative_fit", "skeleton_match_raw",
+              "skeleton_length", "ground_truth_mdl"):
+        assert answered[at(k)] == "" and failed[at(k)] == "", k
+        assert with_gt[at(k)] != "", k
+    assert (answered[at("numeric_recovery_val")], failed[at("numeric_recovery_val")]) == (1, 0)
+    assert (answered[at("success")], failed[at("success")]) == (1, 0)
+    assert [r[at("gt_kind")] for r in (answered, failed, with_gt)] == ["none", "none", "reference"]
+    del snap["gt_kind"]
+    snap["skeleton"][0] = snap["ground_truth_prefix"][0] = ["+", "x1", "x2"]
+    first = judge_result_file(_write(tmp_path, "data", "choices_000002.pkl", snap), method="m", engine=engine)[0]
+    assert first[at("gt_kind")] == "exact" and first[at("symbolic_recovery")] == 1
+
+
+def test_every_row_says_which_points_its_front_area_is_measured_on(tmp_path, engine):
+    """front_area_split: val with validation points, fit without them (ruled 2026-12-02), empty where the validation
+    targets have no variance (the front area is undefined there, and does not fall back to the fitting points)."""
+    import numpy as np
+
+    snap = _snapshot([["+", "x1", "x2"]] * 3)
+    snap["y_val"][1] = np.empty(0)
+    snap["y_pred_val"][1] = np.empty(0)
+    snap["y_val"][2] = np.full(16, 2.0)
+    rows = judge_result_file(_write(tmp_path, "toy", "choices_000001.pkl", snap), method="m", engine=engine)
+    at = JUDGED_COLUMNS.index
+    assert [r[at("front_area_split")] for r in rows] == ["val", "fit", ""]
+    assert [r[at("n_validation")] for r in rows] == [16, 0, 16] and rows[2][at("constant_target_val")] == 1
+
+
+def test_every_row_says_how_many_inputs_the_problem_has_and_the_method_read(tmp_path, engine):
+    """n_inputs from the problem's variables; n_inputs_used as the method recorded it (flash-ansr reads at most as many
+    columns as its encoder was trained on), answered or failed, and empty where it does not say. Scoring is unchanged."""
+    snap = _snapshot([["+", "x1", "x2"], None, ["+", "x1", "x2"]])
+    snap["n_inputs_used"] = [1, 1, None]
+    rows = judge_result_file(_write(tmp_path, "toy", "choices_000001.pkl", snap), method="m", engine=engine)
+    at = JUDGED_COLUMNS.index
+    assert [r[at("n_inputs")] for r in rows] == [2, 2, 2]
+    assert [r[at("n_inputs_used")] for r in rows] == [1.0, 1.0, ""]
+    assert [r[at("symbolic_recovery")] for r in rows] == [1, 0, 1]
 
 
 def test_index_spelled_variables_are_renamed_when_the_tree_says_how_they_are_counted(tmp_path, engine):
@@ -169,11 +254,12 @@ def test_srbf_table_refuses_a_catalog_it_cannot_read_unless_told_to_leave_its_ce
     from srbf import suites
 
     for catalog in ("srsd", "gone"):
-        _write(tmp_path, catalog, "choices_000001.pkl", _snapshot([["+", "x1", "x2"], ["*", "x1", "x2"]]))
+        _write(tmp_path, catalog, "choices_000001.pkl",
+               _read_by(_catalog_file(tmp_path, catalog), _snapshot([["+", "x1", "x2"], ["*", "x1", "x2"]])))
 
     def read(ref):
-        if ref == "gone":
-            raise FileNotFoundError("no such catalog")
+        if os.path.basename(ref) == "gone.npz":
+            raise ValueError("not a catalog")
         return types.MappingProxyType({"benchmark": "srsd-benchmark"}), ("easy", "hard"), ("scientific", "synthetic")
     monkeypatch.setattr(suites, "_read_catalog", read)
     out = tmp_path / "t.csv"
@@ -197,7 +283,8 @@ def test_srbf_table_refuses_a_problem_without_a_type_unless_told_to_leave_its_ce
     from srbf import __main__ as cli
     from srbf import suites
 
-    _write(tmp_path, "srsd", "choices_000001.pkl", _snapshot([["+", "x1", "x2"], ["*", "x1", "x2"]]))
+    _write(tmp_path, "srsd", "choices_000001.pkl",
+           _read_by(_catalog_file(tmp_path, "srsd"), _snapshot([["+", "x1", "x2"], ["*", "x1", "x2"]])))
     monkeypatch.setattr(suites, "_read_catalog", lambda ref: (types.MappingProxyType({}), ("easy", "hard"), ("measured", None)))
     out = tmp_path / "t.csv"
     argv = ["table", "--tree", f"m:1:{tmp_path / 'tree'}", "-o", str(out), "--engine", ENGINE, "--workers", "1"]
@@ -207,6 +294,63 @@ def test_srbf_table_refuses_a_problem_without_a_type_unless_told_to_leave_its_ce
     cli.main(argv + ["--lenient-metadata"])
     header, *rows = _read(str(out))
     assert sorted(r[header.index("problem_type")] for r in rows) == ["", "measured"]
+
+
+def test_srbf_table_reads_the_catalog_each_run_recorded_and_refuses_one_it_cannot_find(tmp_path, monkeypatch):
+    """The benchmark, subset and type cells come from the catalog the runs read: the file whose sha256 they recorded,
+    found at its recorded path, under --catalog-dir, or named with --catalog. A catalog whose runs recorded none, or
+    two different ones, or whose file cannot be found, is refused (never read by its name from the Hub); with
+    --lenient-metadata its cells stay empty."""
+    import types
+
+    from srbf import __main__ as cli
+    from srbf import suites
+    from srbf.table import CatalogNotRecorded, run_catalogs
+
+    read = []
+    monkeypatch.setattr(suites, "_read_catalog", lambda ref: read.append(ref) or (
+        types.MappingProxyType({"benchmark": "bench"}), ("s", "s"), ("synthetic", "synthetic")))
+    run_read = _catalog_file(tmp_path, "srsd")
+    _write(tmp_path, "srsd", "choices_000001.pkl", _read_by(run_read, _snapshot([["+", "x1", "x2"], ["x1"]])))
+    tree = ResultTree("m", 1, str(tmp_path / "tree"))
+    out = tmp_path / "t.csv"
+    argv = ["table", "--tree", f"m:1:{tmp_path / 'tree'}", "-o", str(out), "--engine", ENGINE, "--workers", "1"]
+    assert run_catalogs([tree]) == {"srsd": str(run_read)}                 # the recorded path
+    cli.main(argv)
+    assert read == [str(run_read)] * len(read) and read
+    header, *rows = _read(str(out))
+    assert {(r[header.index("benchmark")], r[header.index("problem_type")]) for r in rows} == {("bench", "synthetic")}
+
+    moved = tmp_path / "elsewhere"
+    moved.mkdir()
+    os.replace(run_read, moved / "srsd.npz")                              # the recorded path is gone
+    with pytest.raises(CatalogNotRecorded, match="'srsd': no file with the sha256"):
+        run_catalogs([tree])
+    assert run_catalogs([tree], search=[str(moved)]) == {"srsd": str(moved / "srsd.npz")}
+    assert run_catalogs([tree], overrides={"srsd": str(moved / "srsd.npz")}) == {"srsd": str(moved / "srsd.npz")}
+    other = _catalog_file(tmp_path, "other", b"another catalog of the same name")
+    with pytest.raises(CatalogNotRecorded, match="--catalog .* is not the catalog its runs read"):
+        run_catalogs([tree], overrides={"srsd": str(other)})
+    with pytest.raises(SystemExit) as stop:
+        cli.main(argv + ["--catalog", f"srsd={other}"])
+    assert "is not the catalog its runs read" in str(stop.value.code)
+    cli.main(argv + ["--catalog-dir", str(moved)])
+
+    _write(tmp_path, "srsd", "choices_000002.pkl", _read_by(other, _snapshot([["x1"]])))     # a second catalog
+    with pytest.raises(CatalogNotRecorded, match="its runs read 2 different catalogs"):
+        run_catalogs([tree], search=[str(moved)])
+    _write(tmp_path, "srsd", "choices_000002.pkl", _snapshot([["x1"]]))                     # a run that recorded none
+    with pytest.raises(CatalogNotRecorded, match="1 of its 2 result file.s. record no catalog"):
+        run_catalogs([tree], search=[str(moved)])
+    with pytest.raises(SystemExit) as stop:
+        cli.main(argv + ["--catalog-dir", str(moved)])
+    assert "record no catalog" in str(stop.value.code) and "--lenient-metadata" in str(stop.value.code)
+    warned = []
+    assert run_catalogs([tree], lenient=True, warn=warned.append) == {} and "stay empty" in warned[0]
+    read.clear()
+    cli.main(argv + ["--lenient-metadata"])
+    header, *rows = _read(str(out))
+    assert not read and {(r[header.index("benchmark")], r[header.index("problem_type")]) for r in rows} == {("", "")}
 
 
 def test_the_catalogs_of_the_trees_are_their_directories(tmp_path):

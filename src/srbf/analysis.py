@@ -99,6 +99,15 @@ def as_metric(metric: "Metric | str") -> "Metric":
     return Metric(str(metric), str(metric), True)
 
 
+#: What the head of results.md says a cell is: the average of docs/averaging.md (srbf.aggregate.average with the problem
+#: types): the four types counting the same, square-root weights within each.
+AVERAGE_NOTE = ("Each cell is the average over the benchmarks with its 95 % interval, with the four kinds of problem "
+                "counting the same: a problem's value is the mean of its runs, each problem type present weighs the "
+                "same, and within a type a benchmark weighs the square root of its number of problems and every problem "
+                "in it the same (ratios as geometric means, R² as a median). Problems a metric is not defined for (no "
+                "validation points, no ground truth) are left out of it. The interval covers these benchmarks; see "
+                "https://srbf.readthedocs.io/en/latest/averaging/.")
+
 #: The headline metrics the results page reports by default.
 DEFAULT_METRICS: tuple[Metric, ...] = (
     Metric("numeric_recovery_val", "Numeric recovery (val)", True),
@@ -597,10 +606,7 @@ def build_report(
 
     lb = leaderboard(runs, metrics=resolved, engine=engine, operator_arity=operator_arity)
     lines: list[str] = [f"# {title}", ""]
-    lines += ["Each cell is the average over the benchmarks with its 95 % interval: a problem's value is the mean of "
-              "its runs, a benchmark weighs the square root of its number of problems and every problem in it the same "
-              "(ratios as geometric means, R² as a median). The interval covers these benchmarks; see "
-              "https://srbf.readthedocs.io/en/latest/averaging/.", ""]
+    lines += [AVERAGE_NOTE, ""]
 
     has_scaling = any(r.scaling is not None for r in runs)
 
@@ -698,6 +704,29 @@ def _model_name(model_cfg: Mapping[str, Any]) -> str:
     return kind
 
 
+def _read_output(path: str, warn: Any = None) -> dict[str, Any] | None:
+    """A run's results: its output file, or where the run was sharded (``srbf run --shard``) and not merged, its shard
+    files read as one (:func:`srbf.shards.read_shards`; missing shards are reported through ``warn``). None when
+    neither exists yet."""
+    import pickle
+
+    from srbf.shards import read_shards, shard_files
+
+    if os.path.isfile(path):
+        with open(path, "rb") as handle:
+            return pickle.load(handle)
+    shards = shard_files(path)
+    if not shards:
+        if warn is not None:
+            warn(f"no results yet: {path}")
+        return None
+    snapshot, summary = read_shards(shards)
+    if summary["missing"] and warn is not None:
+        warn(f"{path}: read {len(summary['shards'])} of {summary['count']} shards; shards {summary['missing']} have no "
+             "results yet")
+    return snapshot
+
+
 def runs_from_config(config: str, *, model: str | None = None, warn: Any = None,
                      benchmarks: Mapping[str, str] | None = None,
                      subsets: Mapping[str, Sequence[str] | None] | None = None) -> list[RunResult]:
@@ -708,14 +737,13 @@ def runs_from_config(config: str, *, model: str | None = None, warn: Any = None,
     field of its metadata, :func:`srbf.suites.catalog_benchmarks`; the catalog's own name when it names
     none or cannot be read, which ``warn`` reports), ``scaling`` the rung's numeric sweep label
     (``ladder=128`` -> 128), ``model`` the given name or one derived from the adapter block (the
-    checkpoint directory, the worker's name). Outputs that do not exist yet are skipped and reported
-    through ``warn``. ``benchmarks`` ({catalog: benchmark}) is taken instead of the catalogs' metadata. A snapshot
-    without a ``subset`` column (written before runs recorded it) gets one from ``subsets`` ({catalog: the subset of
+    checkpoint directory, the worker's name). A run sharded with ``srbf run --shard`` and not merged is read from its
+    shard files, as ``srbf table`` reads them. Outputs that do not exist yet are skipped and reported through
+    ``warn``, and so are the shards of a run that have no results yet. ``benchmarks`` ({catalog: benchmark}) is taken
+    instead of the catalogs' metadata. A snapshot without a ``subset`` column (written before runs recorded it) gets one from ``subsets`` ({catalog: the subset of
     each problem}, by ``eval_row_index``), by default from its catalog's problems when the catalogs are read
     (:func:`srbf.suites.catalog_subsets`; not when ``benchmarks`` is given).
     """
-    import pickle
-
     from srbf.paths import substitute_root_path
 
     from srbf.config import extract_run_section, load_run_config, select_experiment
@@ -734,17 +762,14 @@ def runs_from_config(config: str, *, model: str | None = None, warn: Any = None,
             if not output:
                 continue
             path = substitute_root_path(str(output))
-            if not os.path.isfile(path):
-                if warn is not None:
-                    warn(f"no results yet: {path}")
+            snapshot = _read_output(path, warn)
+            if snapshot is None:
                 continue
             axis, scaling = "scaling", None
             for key, value in labels.items():
                 if isinstance(value, (int, float)) and not isinstance(value, bool):
                     axis, scaling = str(key), float(value)
                     break
-            with open(path, "rb") as handle:
-                snapshot = pickle.load(handle)
             ref = (run_cfg.get("data_source") or {}).get("catalog", "run")
             catalog = name or str(ref)
             refs.setdefault(catalog, ref)

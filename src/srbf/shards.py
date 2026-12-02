@@ -56,6 +56,23 @@ def _load(path: str) -> tuple[dict[str, list[Any]], dict[str, Any]]:
     return rows, meta
 
 
+def shard_files(path: str) -> list[str]:
+    """The shard files of the output ``path`` (``<stem>.shard-K-of-N<suffix>`` next to it, any K and N), sorted."""
+    p = Path(substitute_root_path(str(path)))
+    pattern = re.compile(re.escape(p.stem) + r"\.shard-(\d+)-of-(\d+)" + re.escape(p.suffix) + "$")
+    if not p.parent.is_dir():
+        return []
+    return sorted(str(f) for f in p.parent.iterdir() if pattern.fullmatch(f.name))
+
+
+def read_shards(paths: Sequence[str]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """The shard files ``paths`` of one run as one snapshot, in memory, as :func:`merge_shards` would write it (rows
+    ordered by ``eval_row_index``, ``__meta__`` with ``shards``), and the summary; shards may be missing (the summary
+    names them)."""
+    merged, meta, summary = _combine(paths, allow_partial=True)
+    return {**merged, "__meta__": meta}, summary
+
+
 def merge_shards(paths: Sequence[str], output: str, *, allow_partial: bool = False) -> dict[str, Any]:
     """Merge shard result files into ``output``; returns a summary of what was merged.
 
@@ -64,6 +81,13 @@ def merge_shards(paths: Sequence[str], output: str, *, allow_partial: bool = Fal
     ``eval_row_index`` (which must be disjoint across shards); the columns must agree, and shards
     that read frozen draws must have read the same file (``draws_sha256``).
     """
+    merged, base_meta, summary = _combine(paths, allow_partial=allow_partial)
+    ResultStore(merged).save(output, meta=base_meta)
+    return {"output": str(output), **summary}
+
+
+def _combine(paths: Sequence[str], *, allow_partial: bool) -> tuple[dict[str, list[Any]], dict[str, Any], dict[str, Any]]:
+    """The rows, the ``__meta__`` and the summary of the shard files ``paths`` merged (:func:`merge_shards`)."""
     if not paths:
         raise ValueError("merge_shards: no shard files given")
     loaded: list[tuple[int, dict[str, list[Any]], dict[str, Any], str]] = []
@@ -108,9 +132,8 @@ def merge_shards(paths: Sequence[str], output: str, *, allow_partial: bool = Fal
     base_meta = {k: v for k, v in loaded[0][2].items() if k != "shard"}
     base_meta["shards"] = {"count": count, "merged": sorted(indices), "partial": bool(missing),
                            "sources": [Path(p).name for _, _, _, p in sorted(loaded, key=lambda item: item[0])]}
-    ResultStore(merged).save(output, meta=base_meta)
     n_rows = len(next(iter(merged.values()))) if merged else 0
-    return {"output": str(output), "rows": n_rows, "shards": sorted(indices), "count": count, "missing": missing}
+    return merged, base_meta, {"rows": n_rows, "shards": sorted(indices), "count": count, "missing": missing}
 
 
-__all__ = ["merge_shards", "parse_shard", "shard_output_path", "shard_share"]
+__all__ = ["merge_shards", "parse_shard", "read_shards", "shard_files", "shard_output_path", "shard_share"]

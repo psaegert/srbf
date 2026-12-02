@@ -369,9 +369,11 @@ def _fingerprint() -> str:
 
 
 def judge_identity(engine_name: str | None = None) -> dict[str, Any]:
-    """What a store records about the judge that judged it."""
-    identity: dict[str, Any] = {"fingerprint": _fingerprint(), "engine": engine_name, "price": "srbf.pricing.price_bits",
-                                "fvu": "srbf.metrics.numeric.fvu"}
+    """What a store records about the judge that judged it: the candidate judge (``"judge": "candidates"``), whose
+    fingerprint differs from the table judge's (:func:`srbf.table.judge_fingerprint`) by design: it covers the code
+    that evaluates and prices candidates, not the code that compares a prediction with its ground truth."""
+    identity: dict[str, Any] = {"judge": "candidates", "fingerprint": _fingerprint(), "engine": engine_name,
+                                "price": "srbf.pricing.price_bits", "fvu": "srbf.metrics.numeric.fvu"}
     for package in ("srbf", "simplipy"):
         try:
             identity[package] = importlib.import_module(package).__version__

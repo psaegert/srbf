@@ -112,10 +112,16 @@ metric of [Metrics](metrics.md) as a column. This is the table the results explo
 Each row also names the benchmark of its catalog, the subset of its problem and its problem type, read from the
 catalog before judging (the `benchmark` field of its metadata, the `subset` and `problem_type` fields of each problem;
 a problem without a subset is in the subset named after its catalog;
-[How results are averaged](averaging.md#benchmarks-problem-types-subsets-and-problems)). A catalog that cannot be read,
-or a problem without a type, stops the command before anything is judged, since a published table must not guess its
-structure; with `--lenient-metadata` the table is written with those cells empty, which the results site's export
-refuses unless it is given the same switch.
+[How results are averaged](averaging.md#benchmarks-problem-types-subsets-and-problems)). The catalog is the one the
+runs read: every result file records its sha256 (in its frozen draws' identity, or with the catalog file among its
+inputs), and srbf table reads the file with that sha256 at the path the run recorded, under a `--catalog-dir`, or
+named with `--catalog`. It never reads a catalog by its name alone: a catalog of the same name elsewhere, such as the
+published one on the Hugging Face Hub, may hold other problems. A catalog whose runs recorded none, or two different
+ones, or whose file cannot be found, a catalog that cannot be read, and a problem without a type stop the command
+before anything is judged, since a published table must not guess its structure; with `--lenient-metadata` the table
+is written with those cells empty, which the results site's export refuses unless it is given the same switch. The
+command prints the fingerprint of the table judge first (it is not the candidate judge's fingerprint that the
+[candidate stores](adapters.md#candidates) record).
 
 ```bash
 srbf table --tree mymethod:1:results/evaluation/scaling/mymethod \
@@ -134,7 +140,9 @@ srbf table --tree mymethod:1:results/evaluation/scaling/mymethod \
 | `--max-rung` | leave out the rungs above this one |
 | `--stall-timeout` | seconds without a finished file before the workers are stopped and the table is written with what was judged; the exit code is then 1 |
 | `--progress` | a file that records every result file as it starts and finishes, so a stall names the files in flight |
-| `--lenient-metadata` | write a catalog whose benchmark and subsets cannot be read, or a problem without a type, with those cells empty instead of stopping (for local use) |
+| `--catalog` | `NAME=PATH`: the catalog file of the result directories named `NAME`; it must have the sha256 their runs recorded. Repeat the flag for more |
+| `--catalog-dir` | a directory to look for a catalog in when the path its runs recorded is gone, as `<catalog>.npz` (or `.yaml`, `.yml`, `.json`), by sha256. Repeat the flag for more |
+| `--lenient-metadata` | write a catalog whose runs did not record it, whose benchmark and subsets cannot be read, or a problem without a type, with those cells empty instead of stopping (for local use) |
 
 A file that cannot be read, such as one that is still being written, is reported and left out. See
 [Results](results.md#one-table-for-every-problem) for the columns.

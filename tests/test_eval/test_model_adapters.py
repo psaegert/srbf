@@ -339,6 +339,12 @@ class TestAnswerProvenanceColumns:
         assert record["predicted_typed_thaw"] == "2"
         assert record["predicted_spelling"] == "c0=/ 231 100"
         assert record["predicted_mdl"] == 19.443          # flash-ansr's thousandths of a bit, stated in bits
+        assert record["n_inputs_used"] is None             # the fake model does not say how many columns it reads
+        FakeModel.n_variables = 1                          # flash-ansr reads the first n_variables columns
+        wide = EvaluationSample(x_support=np.hstack([x, x, x]), y_support=x[:, 0] ** 2.31, x_validation=np.empty((0, 3)),
+                                y_validation=np.empty((0,)), metadata={"variable_names": ["x1", "x2", "x3"]})
+        assert adapter.evaluate_sample(wide).to_mapping()["n_inputs_used"] == 1
+        assert adapter.evaluate_sample(sample).to_mapping()["n_inputs_used"] == 1
 
 
 class _SplitEngine:

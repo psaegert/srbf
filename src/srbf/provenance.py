@@ -42,6 +42,8 @@ def repo_root(start: str | Path) -> Path | None:
     if p.is_file():
         p = p.parent
     for candidate in (p, *p.parents):
+        if candidate.name in ("site-packages", "dist-packages"):
+            return None          # an installed package: a checkout further up holds the environment, not its code
         if (candidate / ".git").exists():
             return candidate
     return None
@@ -91,7 +93,11 @@ def _module_git_provenance(module_name: str) -> dict | None:
     file = spec.origin if spec is not None else None
     if not file:
         return None
-    return git_provenance(repo_root(file))
+    root = repo_root(file)
+    if root is None:             # a wheel: no commit to name (git_provenance(None) would name srbf's own checkout)
+        return {"installed_from_checkout": False, "root": None, "commit": "", "branch": "", "dirty": False,
+                "tracked_diff_sha": None, "worktree_fingerprint": None, "n_dirty_or_untracked": 0}
+    return git_provenance(root)
 
 
 def hash_file(path: str | Path) -> dict | None:
@@ -120,13 +126,30 @@ def hash_file(path: str | Path) -> dict | None:
 
 
 def _resolve_inputs(config_path: str, experiment: str | None) -> dict[str, str]:
+    """The input files of ``experiment`` of a config file, or of its one run when it names no experiments. A config of
+    several experiments read without a name has no single set of inputs: none (every run records its own,
+    :func:`run_inputs`)."""
     cfg = load_config(config_path)
     exps = cfg.get("experiments") if isinstance(cfg, dict) else None
     if exps:
+        if experiment is None and len(exps) != 1:
+            return {}
         item = exps.get(experiment) if experiment else next(iter(exps.values()))
     else:
         item = cfg
     run = item.get("run", item) if isinstance(item, dict) else {}
+    return _run_input_files(run)
+
+
+def run_inputs(run: Any) -> dict[str, dict | None]:
+    """The hashed input files of one resolved run section (``run:`` of a run config, as srbf.benchmark resolves it for
+    every experiment and sweep point): its model's weights and files, and its local data catalog."""
+    return {name: hash_file(path) for name, path in _run_input_files(run).items()}
+
+
+def _run_input_files(run: Any) -> dict[str, str]:
+    """{name: path} of the result-affecting files a run section names."""
+    run = run if isinstance(run, dict) else dict(run or {})
     files: dict[str, str] = {}
     mp = run.get("model_adapter", {}).get("model_path")
     if mp:
@@ -175,17 +198,30 @@ def system_provenance() -> dict:
 _METHOD_PACKAGES = ("flash_ansr",)
 
 
+#: The packages whose code srbf runs from source checkouts as often as from wheels: their version is the one their
+#: checkout declares (srbf._version), and their checkout's commit is recorded next to srbf's own.
+_CHECKOUT_PACKAGES = ("flash_ansr", "simplipy", "symbolic_data", "srbf")
+
+
 def env_provenance() -> dict:
     """The versions in use: srbf's own dependencies from the modules themselves; a method's package from the module
     when the run has loaded it (the result file's provenance is taken after the adapter is built), else from the
-    installed package's metadata."""
+    installed package's metadata. A package run from a source checkout has the version its checkout declares
+    (pyproject.toml), whatever a stale install's metadata or the package's own fallback says ("0.0.0+unknown");
+    "unknown" where nothing declares one (srbf._version)."""
     import importlib
     from importlib import metadata
-    out = {}
+
+    from srbf._version import UNKNOWN, checkout_version
+    out: dict[str, str | None] = {}
     for mod in ("torch", "numpy", "scipy", "flash_ansr", "simplipy", "symbolic_data", "srbf"):
         try:
             module = sys.modules.get(mod) or (None if mod in _METHOD_PACKAGES else importlib.import_module(mod))
-            out[mod] = module.__version__ if module is not None else metadata.version(mod.replace("_", "-"))
+            if module is None:
+                out[mod] = metadata.version(mod.replace("_", "-"))
+                continue
+            declared = checkout_version(getattr(module, "__file__", None), mod) if mod in _CHECKOUT_PACKAGES else None
+            out[mod] = declared or str(getattr(module, "__version__", None) or UNKNOWN)
         except Exception:
             out[mod] = "?"
     out["python"] = sys.version.split()[0]
@@ -197,8 +233,9 @@ def env_provenance() -> dict:
     return out
 
 
-def collect_provenance(config_path: str | None = None, experiment: str | None = None) -> dict:
-    """Gather the run provenance dict (git, system, env, and hashed config/input files)."""
+def collect_provenance(config_path: str | None = None, experiment: str | None = None, *, run: Any = None) -> dict:
+    """Gather the run provenance dict (git, system, env, and hashed config/input files). The input files are those of
+    ``run`` (a resolved run section) when given, else of ``experiment`` of the config file (:func:`_resolve_inputs`)."""
     prov: dict[str, Any] = {
         "timestamp": datetime.now().isoformat(timespec="seconds"),
         "experiment": experiment,
@@ -206,6 +243,9 @@ def collect_provenance(config_path: str | None = None, experiment: str | None = 
         # The model's code is a separate checkout in every deployment so far (editable installs of
         # both repos); its commit decides the ranking/refinement semantics as much as srbf's does.
         "git_flash_ansr": _module_git_provenance("flash_ansr"),
+        # ... and so is the data layer's and the simplifier's, whenever they run from a checkout (None from a wheel)
+        "git_symbolic_data": _module_git_provenance("symbolic_data"),
+        "git_simplipy": _module_git_provenance("simplipy"),
         "system": system_provenance(),
         "env": env_provenance(),
         "inputs": {},
@@ -213,8 +253,11 @@ def collect_provenance(config_path: str | None = None, experiment: str | None = 
     if config_path:
         prov["config"] = config_path
         prov["config_sha"] = (hash_file(config_path) or {}).get("sha256")
-        for name, path in _resolve_inputs(config_path, experiment).items():
-            prov["inputs"][name] = hash_file(path)
+        if run is None:
+            for name, path in _resolve_inputs(config_path, experiment).items():
+                prov["inputs"][name] = hash_file(path)
+    if run is not None:
+        prov["inputs"] = run_inputs(run)
     return prov
 
 
@@ -253,4 +296,4 @@ def emit_provenance(config_path: str | None = None, experiment: str | None = Non
     return prov
 
 
-__all__ = ["collect_provenance", "format_provenance", "emit_provenance", "META_KEY"]
+__all__ = ["collect_provenance", "format_provenance", "emit_provenance", "run_inputs", "META_KEY"]

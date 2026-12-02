@@ -7,16 +7,15 @@ from srbf.benchmark import Benchmark
 from srbf.sweep import Sweep, register_sweep_yaml, resolve_sweeps
 from srbf.reporting import bootstrap_report, draw_distribution
 from srbf.result_processing import compute_derived_metrics, derive_metrics
+from srbf._version import package_version as _package_version
 
 # Register the `!sweep` YAML tag on import so loading any sweep config (e.g. via the shared
 # flash_ansr config loader) parses without first needing an explicit register_sweep_yaml() call.
 register_sweep_yaml()
 
-try:  # single-source from dist metadata (was a hardcoded string that drifted: said 0.6.0 at dist 0.11.1)
-    from importlib.metadata import version as _v
-    __version__ = _v("srbf")
-except Exception:  # editable/unusual installs without metadata
-    __version__ = "0.11.1"
+# The version of the code that runs: a source checkout's pyproject.toml, else the installed metadata, else "unknown"
+# (srbf._version). A literal fallback drifted twice: 0.6.0 at dist 0.11.1, then 0.11.1 at 0.21.0.
+__version__ = _package_version(__file__, "srbf")
 
 __all__ = [
     "Benchmark",

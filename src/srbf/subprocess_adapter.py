@@ -204,6 +204,29 @@ def _json_meta(record: Mapping[str, Any]) -> dict[str, Any]:
     return meta
 
 
+#: What a worker does not take over from the environment srbf runs in. The worker runs another interpreter with
+#: packages of its own: srbf's import path (``PYTHONPATH``, ``PYTHONHOME``) would load srbf's packages into it, and
+#: srbf's caches would hand it engines and downloads of srbf's versions -- SimpliPy keeps its engines under
+#: ``XDG_CACHE_HOME`` and reads ``SIMPLIPY_*`` settings, Hugging Face keeps its downloads under ``HF_HOME`` and the
+#: other cache locations below. Everything else is passed on: ``PATH``, ``HOME``, the CUDA and thread settings, a
+#: Hugging Face token or offline mode, Julia's settings. A run config hands any of these to a worker in its ``env``
+#: block, which is applied last.
+WORKER_ENV_DROPPED = ("PYTHONPATH", "PYTHONHOME", "XDG_CACHE_HOME", "HF_HOME", "HF_HUB_CACHE", "HF_ASSETS_CACHE",
+                      "HF_DATASETS_CACHE", "HF_XET_CACHE", "HUGGINGFACE_HUB_CACHE", "TRANSFORMERS_CACHE")
+#: ... and every variable with one of these prefixes.
+WORKER_ENV_DROPPED_PREFIXES = ("SIMPLIPY_",)
+
+
+def worker_environment(parent: Mapping[str, str], configured: Mapping[str, str] | None = None) -> dict[str, str]:
+    """The environment a worker starts with: ``parent`` (srbf's) without :data:`WORKER_ENV_DROPPED` and the variables
+    with a prefix of :data:`WORKER_ENV_DROPPED_PREFIXES`, then the run config's ``env`` (``configured``) on top, and
+    unbuffered output unless the config says otherwise."""
+    env = {k: v for k, v in parent.items() if k not in WORKER_ENV_DROPPED and not k.startswith(WORKER_ENV_DROPPED_PREFIXES)}
+    env.update({str(k): str(v) for k, v in (configured or {}).items()})
+    env.setdefault("PYTHONUNBUFFERED", "1")
+    return env
+
+
 class WorkerProcess:
     """One worker interpreter: spawn, handshake, request/reply with timeouts, shutdown."""
 
@@ -248,9 +271,7 @@ class WorkerProcess:
 
     # -- lifecycle ---------------------------------------------------------------------------
     def start(self) -> None:
-        env = dict(os.environ)
-        env.update(self.env)
-        env.setdefault("PYTHONUNBUFFERED", "1")
+        env = worker_environment(os.environ, self.env)
         if self.log_path:
             os.makedirs(os.path.dirname(os.path.abspath(self.log_path)) or ".", exist_ok=True)
             self._log = open(self.log_path, "a", encoding="utf-8")
@@ -936,5 +957,6 @@ class SubprocessAdapter(EvaluationModelAdapter):
 
 __all__ = [
     "BUILTIN_WORKERS", "SELECTION_MODES", "SubprocessAdapter", "WorkerCrashed", "WorkerError", "WorkerProcess",
-    "WorkerTimeout", "check_selection", "evaluate_prefix", "resolve_worker", "two_part_score",
+    "WorkerTimeout", "WORKER_ENV_DROPPED", "WORKER_ENV_DROPPED_PREFIXES", "check_selection", "evaluate_prefix",
+    "resolve_worker", "two_part_score", "worker_environment",
 ]
