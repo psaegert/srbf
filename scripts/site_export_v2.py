@@ -63,7 +63,7 @@ import shutil
 import sys
 from array import array
 from collections import defaultdict
-from typing import Any, Mapping, NamedTuple
+from typing import Any, Iterable, Mapping, NamedTuple
 import importlib.util
 import numpy as np
 
@@ -399,6 +399,9 @@ RATE_KEYS = [m[0] for m in METRICS if m[4] == "rate"]
 #: on every point (owner 2026-11-03). srbf's table leaves them empty, and every summary leaves the problem out of them.
 VALIDATION_RATES = {"numeric_recovery_val", "numeric_recovery_relative_val", "symbolic_recovery_mask_none"}
 FIT_RATES = {"numeric_recovery_fit", "numeric_recovery_relative_fit"}
+#: Every metric a split's points decide: undefined for a run without them, or with a target without variance.
+VALIDATION_KEYS = VALIDATION_RATES | {"log10_fvu_val", "r2_val"}
+FIT_KEYS = FIT_RATES | {"log10_fvu_fit", "r2_fit"}
 
 
 def problem_share(runs: list[Mapping[str, Any]], key: str) -> float | None:
@@ -483,9 +486,9 @@ class Row(Mapping[str, Any]):
     A dict per row took 1.85 kB, 5.3 GB for the board's 2.85 million rows (2026-10-09), and the machine's memory guard
     stopped the export; a Row takes about a quarter of that."""
 
-    __slots__ = ("_values", "_missing")
+    __slots__ = ("_values", "_missing", "_undefined")
 
-    def __init__(self, values: Mapping[str, float | None]) -> None:
+    def __init__(self, values: Mapping[str, float | None], undefined: Iterable[str] = ()) -> None:
         self._values = array("d", [0.0]) * len(ROW_KEYS)   # allocated exactly (array("d", bytes(...)) over-allocates)
         missing = 0
         for i, k in enumerate(ROW_KEYS):
@@ -495,6 +498,14 @@ class Row(Mapping[str, Any]):
             else:
                 self._values[i] = v
         self._missing = missing
+        # the metrics not defined for this run's problem whatever the method did (load_rows): no worst value there
+        self._undefined = sum(1 << _ROW_INDEX[k] for k in set(undefined) if k in _ROW_INDEX)
+
+    def defined(self, key: str) -> bool:
+        """Whether `key` is defined for the run's problem: False for a metric the problem cannot have (no validation
+        points, a target without variance), where a failed run takes no worst value either."""
+        i = _ROW_INDEX.get(key)
+        return i is None or not self._undefined >> i & 1
 
     def __getitem__(self, key: str) -> float | None:
         i = _ROW_INDEX[key]
@@ -531,6 +542,20 @@ class Row(Mapping[str, Any]):
 Rows = dict[tuple[int, int], Row]   # (draw, row) -> {metric: value}
 
 
+def defined(run: Mapping[str, Any], key: str) -> bool:
+    """Whether `key` is defined for the run's problem (:meth:`Row.defined`); a plain mapping holds no such mark."""
+    test = getattr(run, "defined", None)
+    return True if test is None else bool(test(key))
+
+
+def takes_worst(run: Mapping[str, Any], key: str) -> bool:
+    """Whether a run counts at the worst value of an unbounded metric (UNBOUNDED_WORST): it failed, has no value, and
+    the metric is defined for its problem. A problem without validation points has no validation FVU for any run."""
+    v = run.get(key)
+    return ((v is None or (isinstance(v, float) and math.isnan(v))) and key in UNBOUNDED_WORST and not run.get("success")
+            and defined(run, key))
+
+
 def load_rows(root: str, benchmarks: dict[str, str] | None = None,
               subsets: dict[str, dict[int, str]] | None = None, strict: bool = False,
               types: dict[str, dict[int, str]] | None = None) -> dict[str, dict[tuple[str, int], Rows]]:
@@ -560,6 +585,7 @@ def load_rows(root: str, benchmarks: dict[str, str] | None = None,
                 vals: dict[str, float | None] = {}
                 no_val = fnum(r.get("n_validation")) == 0 or fnum(r.get("constant_target_val")) == 1
                 no_fit = fnum(r.get("constant_target_fit")) == 1
+                undefined = (VALIDATION_KEYS if no_val else set()) | (FIT_KEYS if no_fit else set())
                 for k in RATE_KEYS:
                     v = fnum(r.get(k))
                     if v is None and ((no_val and k in VALIDATION_RATES) or (no_fit and k in FIT_RATES)):
@@ -569,7 +595,7 @@ def load_rows(root: str, benchmarks: dict[str, str] | None = None,
                 for k in CONT_KEYS:
                     v = fnum(r.get(k))
                     vals[k] = None if v is not None and NOT_COMPUTED.get(k) == v else v
-                data[r["model"]][(r["catalog"], int(r["rung"]))][(int(r.get("draw") or 1), int(r["row"]))] = Row(vals)
+                data[r["model"]][(r["catalog"], int(r["rung"]))][(int(r.get("draw") or 1), int(r["row"]))] = Row(vals, undefined)
                 if benchmarks is not None:
                     catalog = r["catalog"]
                     bench = benchmarks.setdefault(catalog, r.get("benchmark") or catalog)
@@ -909,7 +935,8 @@ def pp_code(v: float | None, key: str, spec: dict[str, Any]) -> int:
 
 def pp_codes(vals: np.ndarray, failed: np.ndarray, key: str, spec: dict[str, Any]) -> np.ndarray:
     """pp_code over a whole column at once (NaN = no value), with pp_run_value's worst value for a failed run of an
-    unbounded metric: the same bytes, value for value (tests/test_site_export_values.py checks it)."""
+    unbounded metric: the same bytes, value for value (tests/test_site_export_values.py checks it). `failed` marks the
+    failed runs whose problem the metric is defined for (takes_worst)."""
     x = np.asarray(vals, dtype=float).copy()
     if key in UNBOUNDED_WORST:
         x[np.isnan(x) & failed] = UNBOUNDED_WORST[key]
@@ -947,10 +974,9 @@ def pp_codes(vals: np.ndarray, failed: np.ndarray, key: str, spec: dict[str, Any
 
 def pp_run_value(run: dict[str, Any], key: str) -> float | None:
     """A run's value as the distributions read it: a failed run of an unbounded metric takes its worst value."""
-    v = run.get(key)
-    if (v is None or (isinstance(v, float) and math.isnan(v))) and key in UNBOUNDED_WORST and not run.get("success"):
+    if takes_worst(run, key):
         return UNBOUNDED_WORST[key]
-    return v
+    return run.get(key)
 
 
 def pp_bytes(codes: Any) -> str:
@@ -995,10 +1021,10 @@ def write_values(out_dir: str, rel: str, data: dict[str, dict[tuple[str, int], R
                 index[m].setdefault(f"{c}|{r}", []).append(d)
                 runs = [rs.get(i) for i in range(n)]
                 obj: dict[str, Any] = {"n": n, "s": pp_bytes([pp_flags(run) for run in runs]), "v": {}}
-                failed = np.asarray([run is not None and not run.get("success") for run in runs])
                 nan = float("nan")
                 for k in PP_RUN_KEYS:
                     vals = np.asarray([nan if run is None or run.get(k) is None else run[k] for run in runs], dtype=float)
+                    failed = np.asarray([run is not None and not run.get("success") and defined(run, k) for run in runs], dtype=bool)
                     codes = pp_codes(vals, failed, k, specs[k])
                     if (codes != PP_NONE).any():
                         obj["v"][k] = pp_bytes(codes)
@@ -1061,9 +1087,7 @@ def hist_of(problems: dict[int, list[Mapping[str, Any]]], key: str, lo: float, h
         for r in runs:
             if answered and not r["success"]:
                 continue
-            v = r[key]
-            if (v is None or (isinstance(v, float) and math.isnan(v))) and key in UNBOUNDED_WORST and not r["success"]:
-                v = UNBOUNDED_WORST[key]
+            v = UNBOUNDED_WORST[key] if takes_worst(r, key) else r[key]
             if v is not None and not (isinstance(v, float) and math.isnan(v)):
                 v = v if math.isinf(v) else transform(v, tf)
             if v is not None and not math.isnan(v):

@@ -75,6 +75,19 @@ def test_a_failed_problem_is_a_miss_in_the_rates_and_takes_the_worst_value_only_
     assert ok[at("success")] == 1 and ok[at("log10_fvu_val")] != ""
 
 
+def test_a_failed_problem_without_a_ground_truth_takes_no_worst_value(tmp_path, engine):
+    """The worst values are overlaps with the ground truth's skeleton: a problem without one has none to take."""
+    snap = _snapshot([["+", "x1", "x2"], None])
+    snap["skeleton"] = [None, None]
+    snap["ground_truth_prefix"] = [None, None]
+    ok, failed = judge_result_file(_write(tmp_path, "data", "choices_000001.pkl", snap), method="m", engine=engine)
+    at = JUDGED_COLUMNS.index
+    for k in ("f1_score", "precision_score", "recall_score", "f1_score_unique_variables", "precision_unique_variables",
+              "recall_unique_variables"):
+        assert failed[at(k)] == "" and ok[at(k)] == "", k
+    assert ok[at("log10_fvu_val")] != ""                     # the fit metrics are judged as always
+
+
 def test_index_spelled_variables_are_renamed_when_the_tree_says_how_they_are_counted(tmp_path, engine):
     e2e_style = _snapshot([["+", "x_0", "x_1"]])
     nesymres_style = _snapshot([["+", "x_1", "x_2"]])

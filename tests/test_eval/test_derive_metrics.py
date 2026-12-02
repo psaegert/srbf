@@ -368,6 +368,20 @@ def test_a_failed_problem_takes_the_worst_value_where_the_range_has_one(failed_s
     assert list(scored["symbolic_recovery"]) == [True, False, False]
 
 
+def test_a_failed_problem_takes_no_worst_value_where_the_metric_is_not_defined() -> None:
+    """Every metric with a worst value compares with the ground truth's skeleton. A problem without one (a data
+    catalog of measurements) has no value there, whether the method answered or failed: a worst value would count
+    it as the worst overlap with a formula that does not exist."""
+    from srbf.result_processing import WORST_VALUE
+    snapshot = _three_problems_one_failed(None)
+    snapshot["skeleton"] = [["+", "x1", "<constant>"], None, None]
+    snapshot["expression"] = [["+", "x1", "1.5"], None, None]
+    scored = derive_metrics(snapshot, operator_arity={"+": 2, "sin": 1})
+    for column, worst in WORST_VALUE.items():
+        assert float(scored[column][0]) == 1.0 - worst, column
+        assert scored[column][1] is None and scored[column][2] is None, column
+
+
 @pytest.mark.parametrize("failed_skeleton", [None, ["+", "x1", "<constant>"]], ids=["nothing returned", "text left behind"])
 def test_a_failed_problem_has_no_value_where_the_range_has_no_end(failed_skeleton) -> None:
     """A length, a ratio of lengths, a raw distance, R^2: each can be arbitrarily bad, so none has a worst value

@@ -425,6 +425,8 @@ def compute_derived_metrics(
     A problem the method failed is a miss on every rate, takes the worst value of the metrics that
     have one (:data:`WORST_VALUE`) and has no value on the others. With ``impute_failed=False`` it has
     no value on any analysis metric, and every one of them describes the predictions that were made.
+    A metric that is not defined for a problem stays without a value whatever the method did: no worst
+    value for a problem without a ground truth skeleton.
 
     Parameters
     ----------
@@ -590,7 +592,7 @@ def compute_derived_metrics(
 
                 # ── Token-level F1 ────────────────────────────────
                 r['f1_score'] = np.array([
-                    f1_score(np.array([ps]), np.array([sk])) if ps is not None else None
+                    f1_score(np.array([ps]), np.array([sk])) if ps is not None and sk is not None else None
                     for ps, sk in zip(pred_skel, skel_sim)
                 ])
 
@@ -739,10 +741,12 @@ def compute_derived_metrics(
                 r['predicted_total_nestedness'] = np.array([_nestedness(ps, operator_arity) for ps in pred_skel])
 
                 # ── A failed problem takes the worst value where the range has one ──
+                # ... and only where the metric is defined for the problem: every metric of WORST_VALUE compares with
+                # the ground truth, so a problem without one stays without a value, failed or not.
                 for column, worst in (WORST_VALUE if impute_failed else {}).items():
                     values = np.array(list(r[column]), dtype=object)
-                    for i, miss in enumerate(failed):
-                        if miss:
+                    for i, (miss, sk) in enumerate(zip(failed, skel_sim)):
+                        if miss and sk is not None:
                             values[i] = worst
                     r[column] = values
 
