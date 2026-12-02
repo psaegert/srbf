@@ -150,6 +150,10 @@ the validation rates `numeric_recovery_val`, `numeric_recovery_relative_val` and
 empty too, neither a miss nor a hit. Every summary leaves the problem out of them; its support-split metrics are
 judged as usual.
 
+The [front area](headline.md#which-points-the-error-is-measured-on) of such a problem is measured on its fitting
+points instead, and the table's `front_area_split` column says so (`fit`; `val` for every problem with validation
+points).
+
 ### `fit_quality_undefined_fit`, `fit_quality_undefined_val`: a target without variance
 
 A split whose target is the same value on every point has no FVU: its denominator is 0, so the FVU would be 0/0 or
@@ -158,7 +162,8 @@ sets where ERBench's integer sampler puts every value on one integer. srbf keeps
 generates them. `fit_quality_undefined_fit` and `fit_quality_undefined_val` are true for a split without points or
 without variance. For that split, `fvu`, `log10_fvu`, `r2` and the numeric recoveries are empty, as without a test
 split, and the table marks the row in `constant_target_fit` and `constant_target_val`. The symbolic metrics and the
-other split are judged as usual.
+other split are judged as usual. The front area of a problem whose validation targets have no variance is undefined
+too, and does not fall back to the fitting points (`front_area_split` empty).
 
 ## Symbolic agreement
 

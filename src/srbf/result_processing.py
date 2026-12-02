@@ -14,6 +14,7 @@ from srbf.metrics.numeric import (
     log10_fvu,
     r2,
     safe_divide,
+    target_has_no_variance,
 )
 from srbf.metrics.symbolic import total_nestedness
 from srbf.metrics.token_prediction import f1_score, precision, recall
@@ -407,11 +408,9 @@ def _has_reference(row_columns: Mapping[str, Any], n_rows: int) -> list[bool]:
 
 
 def _no_variance(y: Any) -> bool:
-    """Whether a split's target cannot define a fit quality: no points, or the same value on every point."""
-    if y is None:
-        return True
-    a = np.asarray(y, dtype=float).ravel()
-    return a.size == 0 or bool(np.all(a == a[0]))
+    """Whether a split's target cannot define a fit quality: no points, or the same value on every point
+    (:func:`srbf.metrics.numeric.target_has_no_variance`, the rule the front area reads too)."""
+    return target_has_no_variance(y)
 
 
 def compute_derived_metrics(

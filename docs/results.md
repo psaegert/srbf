@@ -155,6 +155,7 @@ srbf table --tree mymethod:1:results/evaluation/scaling/mymethod -o table.csv
 | the analysis columns (`log10_fvu_val`, `r2_val`, `mdl_ratio`, `f1_score`, the edit distances, ...) | about the prediction; empty for a failed one, except the metrics with a worst value (token and variable F1, precision, recall), which a failed prediction takes where the problem has a ground truth |
 | `gt_kind` | the problem's ground truth: `exact` (the formula that generated the data), `reference` (a formula the data are measured against) or `none` (measured data without a formula) |
 | `skeleton_length`, `ground_truth_mdl`, `n_constants`, `total_nestedness`, `n_variables`, `n_support` | about the ground truth, for every problem with one; empty for a problem without |
+| `front_area_split` | the points the problem's [front area](headline.md#which-points-the-error-is-measured-on) is measured on: `val`, the validation points; `fit`, the fitting points, for a problem without validation points; empty where the targets it would be measured on have no variance (the front area is undefined there) |
 | `fit_time`, `generation_time` | seconds as the run recorded them |
 
 Description lengths are in bits, everywhere srbf states one: the result file, the derived metrics,

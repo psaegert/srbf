@@ -73,7 +73,7 @@ ANALYSIS_COLUMNS = ["log10_fvu_val", "log10_fvu_fit", "r2_val", "r2_fit", "mdl_r
                     "recall_unique_variables", "predicted_log_prob", "predicted_score", "predicted_pareto_rank",
                     "fit_time", "generation_time"]
 GROUND_TRUTH_COLUMNS = ["gt_kind", "skeleton_length", "ground_truth_mdl", "n_constants", "total_nestedness", "n_variables",
-                        "n_support", "n_validation", "constant_target_fit", "constant_target_val"]
+                        "n_support", "n_validation", "constant_target_fit", "constant_target_val", "front_area_split"]
 #: The expressions themselves, as the judge read them: prefix tokens joined by spaces, numbers at full precision. The
 #: prediction is in the ground truth's variable names and the engine's spelling; empty when the method gave none.
 EXPRESSION_COLUMNS = ["predicted_expression", "ground_truth_expression"]
@@ -234,6 +234,7 @@ def judge_result_file(path: str, *, method: str, draw: int = 1, engine: Any, fir
     """
     import numpy as np  # noqa: F401 - the snapshots hold numpy arrays
 
+    from srbf.headline import front_area_split
     from srbf.metrics.symbolic import total_nestedness
     from srbf.result_processing import WORST_VALUE
 
@@ -297,6 +298,8 @@ def judge_result_file(path: str, *, method: str, draw: int = 1, engine: Any, fir
         r["n_validation"] = _number(n_val)
         r["constant_target_fit"] = int(undefined_fit)
         r["constant_target_val"] = int(bool(got("fit_quality_undefined_val", i)) and not (n_val is not None and int(n_val) == 0))
+        # the points the problem's front area is measured on: val, fit (no validation points), or empty (undefined)
+        r["front_area_split"] = (front_area_split(raw("y_val", i), raw("y", i)) or "") if "y_val" in snap else ""
         pe, ge = raw("predicted_expression_prefix", i), raw("ground_truth_prefix", i)
         r["predicted_expression"] = " ".join(map(str, pe)) if (ok and pe is not None) else ""
         r["ground_truth_expression"] = " ".join(map(str, ge)) if ge is not None else ""

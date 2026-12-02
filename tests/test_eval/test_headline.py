@@ -266,3 +266,38 @@ def test_a_problem_with_several_runs_counts_with_their_mean():
     one = hl.average_over_problems({"a": [0.2, 0.5], "b": [0.1, 0.3, 0.7]})
     assert (several.value, several.lo, several.hi) == pytest.approx((one.value, one.lo, one.hi))
     assert several.n_problems == 5
+
+
+def test_the_front_area_is_undefined_where_the_validation_fvu_is():
+    """Validation targets without variance leave the validation FVU undefined, and so the front area (the 2026-12-01
+    smoke test found it computed on 3 problems with a constant validation target): None, for every run alike, without
+    falling back to the fitting points; the problem's index is None too, and the averages leave it out of the mean."""
+    bits, fvu = _bits([0.3]), _fvu([0.5])
+    area = hl.front_area(bits, fvu, l_lo=L_LO, l_hi=L_HI)
+    varied, constant = [1.0, 2.0, 4.0], [3.0, 3.0, 3.0]
+    box = dict(l_lo=L_LO, l_hi=L_HI)
+    assert hl.front_area_split(varied, varied) == "val"
+    assert hl.problem_front_area(bits, fvu, [np.inf], **box, y_validation=varied, y_fit=varied) == area
+    assert hl.front_area_split(constant, varied) is None
+    assert hl.problem_front_area(bits, [0.0], fvu, **box, y_validation=constant, y_fit=varied) is None
+    assert hl.problem_front_area([], [], [], **box, y_validation=constant, y_fit=varied) is None   # a failed run too
+    assert hl.time_index([1, 2], [0.1, 1.0], [None, None]) is None
+    with pytest.raises(ValueError, match="every budget or for none"):
+        hl.time_index([1, 2], [0.1, 1.0], [None, 0.5])
+    with_undefined = hl.average_over_problems({"a": [0.2, None, 0.5], "b": [0.1, 0.3, 0.7]})
+    assert with_undefined == ag.average({"a": [[0.2], [None], [0.5]], "b": [[0.1], [0.3], [0.7]]}, "mean")
+    assert with_undefined.n_problems == 5                  # left out of the mean; the benchmark's weight counts it
+
+
+def test_a_problem_without_validation_points_is_measured_on_the_fitting_points():
+    """Ruled 2026-12-02: without validation points the error axis is the FVU on the fitting points, in the same box;
+    fitting targets without variance leave it undefined too."""
+    bits, fvu_fit = _bits([0.3]), _fvu([0.5])
+    box = dict(l_lo=L_LO, l_hi=L_HI)
+    for none in (np.empty(0), None, []):
+        assert hl.front_area_split(none, [1.0, 2.0]) == "fit"
+        assert hl.problem_front_area(bits, [np.nan], fvu_fit, **box, y_validation=none, y_fit=[1.0, 2.0]) == \
+            hl.front_area(bits, fvu_fit, **box) > 0
+    assert hl.front_area_split(None, [2.0, 2.0]) is None
+    assert hl.problem_front_area(bits, [np.nan], fvu_fit, **box, y_validation=None, y_fit=[2.0, 2.0]) is None
+    assert hl.problem_front_area([], [], [], **box, y_validation=None, y_fit=[1.0, 2.0]) == 0.0   # a failed run

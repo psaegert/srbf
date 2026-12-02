@@ -113,6 +113,21 @@ def test_a_problem_without_a_ground_truth_has_no_rate_that_compares_with_it(tmp_
     assert first[at("gt_kind")] == "exact" and first[at("symbolic_recovery")] == 1
 
 
+def test_every_row_says_which_points_its_front_area_is_measured_on(tmp_path, engine):
+    """front_area_split: val with validation points, fit without them (ruled 2026-12-02), empty where the validation
+    targets have no variance (the front area is undefined there, and does not fall back to the fitting points)."""
+    import numpy as np
+
+    snap = _snapshot([["+", "x1", "x2"]] * 3)
+    snap["y_val"][1] = np.empty(0)
+    snap["y_pred_val"][1] = np.empty(0)
+    snap["y_val"][2] = np.full(16, 2.0)
+    rows = judge_result_file(_write(tmp_path, "toy", "choices_000001.pkl", snap), method="m", engine=engine)
+    at = JUDGED_COLUMNS.index
+    assert [r[at("front_area_split")] for r in rows] == ["val", "fit", ""]
+    assert [r[at("n_validation")] for r in rows] == [16, 0, 16] and rows[2][at("constant_target_val")] == 1
+
+
 def test_index_spelled_variables_are_renamed_when_the_tree_says_how_they_are_counted(tmp_path, engine):
     e2e_style = _snapshot([["+", "x_0", "x_1"]])
     nesymres_style = _snapshot([["+", "x_1", "x_2"]])
