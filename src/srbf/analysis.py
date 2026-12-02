@@ -99,6 +99,15 @@ def as_metric(metric: "Metric | str") -> "Metric":
     return Metric(str(metric), str(metric), True)
 
 
+#: What the head of results.md says a cell is: the average of docs/averaging.md (srbf.aggregate.average with the problem
+#: types): the four types counting the same, square-root weights within each.
+AVERAGE_NOTE = ("Each cell is the average over the benchmarks with its 95 % interval, with the four kinds of problem "
+                "counting the same: a problem's value is the mean of its runs, each problem type present weighs the "
+                "same, and within a type a benchmark weighs the square root of its number of problems and every problem "
+                "in it the same (ratios as geometric means, R² as a median). Problems a metric is not defined for (no "
+                "validation points, no ground truth) are left out of it. The interval covers these benchmarks; see "
+                "https://srbf.readthedocs.io/en/latest/averaging/.")
+
 #: The headline metrics the results page reports by default.
 DEFAULT_METRICS: tuple[Metric, ...] = (
     Metric("numeric_recovery_val", "Numeric recovery (val)", True),
@@ -597,10 +606,7 @@ def build_report(
 
     lb = leaderboard(runs, metrics=resolved, engine=engine, operator_arity=operator_arity)
     lines: list[str] = [f"# {title}", ""]
-    lines += ["Each cell is the average over the benchmarks with its 95 % interval: a problem's value is the mean of "
-              "its runs, a benchmark weighs the square root of its number of problems and every problem in it the same "
-              "(ratios as geometric means, R² as a median). The interval covers these benchmarks; see "
-              "https://srbf.readthedocs.io/en/latest/averaging/.", ""]
+    lines += [AVERAGE_NOTE, ""]
 
     has_scaling = any(r.scaling is not None for r in runs)
 

@@ -72,6 +72,21 @@ def test_build_report_writes_page_and_figures(tmp_path):
         assert os.path.isfile(os.path.join(tmp_path, "figures", fig))
 
 
+def test_the_report_says_how_its_cells_are_averaged_as_the_docs_do(tmp_path):
+    """results.md names the average it reports: the four problem types counting the same (docs/averaging.md), not the
+    square-root average over benchmarks it replaced."""
+    from pathlib import Path
+
+    from srbf.analysis import AVERAGE_NOTE
+
+    pytest.importorskip("matplotlib")
+    text = open(build_report(_runs(), str(tmp_path), operator_arity=ARITY)).read()
+    assert AVERAGE_NOTE in text
+    docs = (Path(__file__).resolve().parents[2] / "docs" / "averaging.md").read_text(encoding="utf-8")
+    assert "with the four kinds of problem counting the same" in AVERAGE_NOTE
+    assert "the four kinds of problem counting\nthe same" in docs or "the four kinds of problem counting the same" in docs.replace("\n", " ")
+
+
 def test_leaderboard_requires_engine_or_arity():
     with pytest.raises(ValueError):
         leaderboard(_runs())
