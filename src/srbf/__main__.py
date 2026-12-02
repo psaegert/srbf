@@ -129,7 +129,8 @@ def main(argv: list[str] | None = None) -> None:
                 if args.verbose:
                     print(f"Shard {shard[0]} of {shard[1]}: every {shard[1]}-th problem from {shard[0]}")
 
-            from srbf.provenance import collect_provenance, format_provenance
+            from srbf.provenance import collect_provenance, format_provenance, run_inputs
+            # code, system and environment once; the input files are every run's own (below)
             base_prov = collect_provenance(config_path, None)
             print(format_provenance(base_prov), flush=True)
 
@@ -154,10 +155,11 @@ def main(argv: list[str] | None = None) -> None:
                 if args.verbose and tag:
                     print(f"--> {tag}")
                 # `run()` is a no-op (prints "already completed") when the configured target is reached.
+                inputs = run_inputs(benchmark.run_section) if benchmark.run_section is not None else base_prov["inputs"]
                 benchmark.run(
                     verbose=args.verbose,
                     progress=args.verbose,
-                    meta={**base_prov, **benchmark.label},
+                    meta={**base_prov, "inputs": inputs, **benchmark.label},
                 )
                 if args.verbose and not benchmark.completed:
                     destination = substitute_root_path(str(benchmark.output_path)) if benchmark.output_path else 'memory'

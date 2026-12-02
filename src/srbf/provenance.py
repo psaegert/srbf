@@ -120,13 +120,30 @@ def hash_file(path: str | Path) -> dict | None:
 
 
 def _resolve_inputs(config_path: str, experiment: str | None) -> dict[str, str]:
+    """The input files of ``experiment`` of a config file, or of its one run when it names no experiments. A config of
+    several experiments read without a name has no single set of inputs: none (every run records its own,
+    :func:`run_inputs`)."""
     cfg = load_config(config_path)
     exps = cfg.get("experiments") if isinstance(cfg, dict) else None
     if exps:
+        if experiment is None and len(exps) != 1:
+            return {}
         item = exps.get(experiment) if experiment else next(iter(exps.values()))
     else:
         item = cfg
     run = item.get("run", item) if isinstance(item, dict) else {}
+    return _run_input_files(run)
+
+
+def run_inputs(run: Any) -> dict[str, dict | None]:
+    """The hashed input files of one resolved run section (``run:`` of a run config, as srbf.benchmark resolves it for
+    every experiment and sweep point): its model's weights and files, and its local data catalog."""
+    return {name: hash_file(path) for name, path in _run_input_files(run).items()}
+
+
+def _run_input_files(run: Any) -> dict[str, str]:
+    """{name: path} of the result-affecting files a run section names."""
+    run = run if isinstance(run, dict) else dict(run or {})
     files: dict[str, str] = {}
     mp = run.get("model_adapter", {}).get("model_path")
     if mp:
@@ -197,8 +214,9 @@ def env_provenance() -> dict:
     return out
 
 
-def collect_provenance(config_path: str | None = None, experiment: str | None = None) -> dict:
-    """Gather the run provenance dict (git, system, env, and hashed config/input files)."""
+def collect_provenance(config_path: str | None = None, experiment: str | None = None, *, run: Any = None) -> dict:
+    """Gather the run provenance dict (git, system, env, and hashed config/input files). The input files are those of
+    ``run`` (a resolved run section) when given, else of ``experiment`` of the config file (:func:`_resolve_inputs`)."""
     prov: dict[str, Any] = {
         "timestamp": datetime.now().isoformat(timespec="seconds"),
         "experiment": experiment,
@@ -213,8 +231,11 @@ def collect_provenance(config_path: str | None = None, experiment: str | None = 
     if config_path:
         prov["config"] = config_path
         prov["config_sha"] = (hash_file(config_path) or {}).get("sha256")
-        for name, path in _resolve_inputs(config_path, experiment).items():
-            prov["inputs"][name] = hash_file(path)
+        if run is None:
+            for name, path in _resolve_inputs(config_path, experiment).items():
+                prov["inputs"][name] = hash_file(path)
+    if run is not None:
+        prov["inputs"] = run_inputs(run)
     return prov
 
 
@@ -253,4 +274,4 @@ def emit_provenance(config_path: str | None = None, experiment: str | None = Non
     return prov
 
 
-__all__ = ["collect_provenance", "format_provenance", "emit_provenance", "META_KEY"]
+__all__ = ["collect_provenance", "format_provenance", "emit_provenance", "run_inputs", "META_KEY"]

@@ -90,6 +90,9 @@ class Benchmark:
         # The config file this run was built from (set by `from_config` / `runs_from_config`): `run()` records
         # the same provenance for it as `srbf run` does, so a run driven from Python is documented alike.
         self.config_path: Optional[str] = None
+        # The resolved run section this Benchmark runs (set by `from_config`): its input files are what its result
+        # file's provenance hashes, whichever experiment or sweep point of the config it is.
+        self.run_section: Optional[Mapping[str, Any]] = None
         # Resolved run parameters (set by `from_config`; `run()` falls back to these when its own
         # arguments are left None). `completed` => the configured target is already reached and `run()`
         # is a no-op. `total_limit` / `existing_results` are reporting-only (CLI summary).
@@ -133,6 +136,7 @@ class Benchmark:
 
         def built(benchmark: "Benchmark") -> "Benchmark":
             benchmark.config_path = str(config) if isinstance(config, (str, os.PathLike)) else None
+            benchmark.run_section = run_cfg
             return benchmark
 
         raw_config = run_config.load_run_config(config)
@@ -330,7 +334,7 @@ class Benchmark:
             raise RuntimeError("this Benchmark was built with build_adapter=False: it reports progress and cannot run")
         if meta is None and self.config_path is not None:
             from srbf.provenance import collect_provenance
-            meta = {**collect_provenance(self.config_path, None), **self.label}
+            meta = {**collect_provenance(self.config_path, None, run=self.run_section), **self.label}
 
         # The label declared in the config wins (from_config sets it); a directly-constructed
         # Benchmark falls back to a caller-supplied meta label (validated), then to the
