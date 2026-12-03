@@ -8,7 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed (SimpliPy 0.15)
 
-- **Requires SimpliPy 0.15, symbolic-data 0.19 and, for the flash-ansr adapters, flash-ansr 0.20.** SimpliPy 0.15
+- **Requires SimpliPy 0.15.1, symbolic-data 0.19 and, for the flash-ansr adapters, flash-ansr 0.20**
+  (`simplipy>=0.15.1,<0.16`; 0.15.1 finds the fittable constants of a formula written with a defined function such as
+  `sqrt` or `logn`, which the oracle needs for ground truths as their authors wrote them). SimpliPy 0.15
   refuses every pre-0.15 rule file, so the judge's engine moves from `acj-5-4-llm` to `acj-4-llm_0.15` (0.15's default
   rule set, rules to length 4; the length-5 rule set follows in SimpliPy 0.15.1, and results are then judged again)
   everywhere: `srbf table`, `srbf analyze`, the scaffold, `srbf check`, draw acceptance, the shipped configs and the
