@@ -9,6 +9,12 @@ Compared exactly: tokens, slots, counts, flags, which fits converged, the order 
 random draw (bit for bit: a seeded fit must draw the same starting values). Compared to 1e-12 relative: constants,
 losses, FVUs, prices, scores, predictions and the numbers written into an expression (the fits are computed by the same
 code on the same versions of numpy and scipy; the tolerance leaves room for a different CPU's last bits only).
+
+One exception, the fitter's own floor: a perfect fit's residual is round-off, which another CPU or libm computes
+differently (an FVU of 0.0 on one machine, 1.2e-32 on another). Below the floor the scorer applies, the fitter cannot
+tell such values apart: the score clamps an FVU at float64's epsilon, and the spelling radius clamps the residual at
+the same level. So an FVU at or below that epsilon, a fit's loss at or below epsilon times the target's variance, and
+the covariance of such a fit compare as equal; above the floor, the 1e-12 holds.
 """
 from __future__ import annotations
 
@@ -24,6 +30,8 @@ import pytest
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "fit"
 RELATIVE = 1e-12
+FLOOR = float(np.finfo(np.float64).eps)     # srbf.fit.scoring.FLOAT64_EPS, the score's floor
+BELOW_FLOOR = "below the floor"
 _NUMBER = re.compile(r"[-+]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][-+]?\d+)?|[-+]?inf|nan")
 
 
@@ -78,6 +86,55 @@ def _close(a: float, b: float) -> bool:
     if math.isinf(a) or math.isinf(b):
         return False
     return abs(a - b) <= RELATIVE * max(abs(a), abs(b))
+
+
+def _floored(value: Any, loss_floor: float) -> Any:
+    """``value`` (plain, as the fixtures store it) with every residual-scale number below the fitter's floor replaced
+    by one marker: an FVU at or below :data:`FLOOR`, and a fit ``[constants, covariance, loss]`` whose loss is at or
+    below ``loss_floor`` keeps its constants, its covariance and loss become the marker."""
+    def small(x: Any, floor: float) -> bool:
+        return isinstance(x, float) and not isinstance(x, bool) and 0.0 <= x <= floor
+
+    if isinstance(value, dict):
+        out = {}
+        for key, item in value.items():
+            if key == "fvu" and small(item, FLOOR):
+                out[key] = BELOW_FLOOR
+            elif key == "fits" and isinstance(item, list):
+                out[key] = [[fit[0], BELOW_FLOOR, BELOW_FLOOR]
+                            if isinstance(fit, list) and len(fit) == 3 and small(fit[2], loss_floor)
+                            else _floored(fit, loss_floor) for fit in item]
+            else:
+                out[key] = _floored(item, loss_floor)
+        return out
+    if isinstance(value, list):
+        return [_floored(item, loss_floor) for item in value]
+    return value
+
+
+def _loss_floor(y: np.ndarray) -> float:
+    """The residual floor in the target's units: :data:`FLOOR` times the variance of its finite values."""
+    finite = np.asarray(y, dtype=float).ravel()
+    finite = finite[np.isfinite(finite)]
+    return FLOOR * float(np.var(finite)) if finite.size else 0.0
+
+
+def _same(port: Any, reference: Any, path: str, y: np.ndarray) -> str | None:
+    """:func:`_mismatch` of two fit records, residuals below the fitter's floor compared as equal."""
+    floor = _loss_floor(y)
+    return _mismatch(_floored(port, floor), _floored(reference, floor), path)
+
+
+def test_the_floor_compares_only_what_the_fitter_cannot_tell_apart():
+    y = np.array([[1.0], [2.0], [3.0]])
+    floor = _loss_floor(y)
+    assert _same({"fvu": 0.0}, {"fvu": 1.2e-32}, "r", y) is None
+    assert _same({"fvu": 1e-15}, {"fvu": 1.2e-15}, "r", y) is not None              # above the floor: 1e-12 holds
+    tiny = [[[1.0, 2.0], [[1e-40]], 0.0]]
+    assert _same({"fits": tiny}, {"fits": [[[1.0, 2.0], [[3e-38]], floor / 2]]}, "r", y) is None
+    assert _same({"fits": tiny}, {"fits": [[[1.0, 2.5], [[3e-38]], floor / 2]]}, "r", y) is not None   # constants
+    assert _same({"fits": tiny}, {"fits": [[[1.0, 2.0], [[3e-38]], floor * 2]]}, "r", y) is not None   # a real loss
+    assert _same({"score": -15.6}, {"score": -15.6 * (1 + 1e-9)}, "r", y) is not None
 
 
 def _as_number(text: str) -> float | None:
@@ -202,21 +259,21 @@ def test_the_candidate_path_reproduces_the_reference(case, engine, arrays, monke
     with np.errstate(all=numpy_errors) if numpy_errors else np.errstate():
         result, warning = candidate.refine_candidate(job)
     assert warning == case["warning"]
-    found = _mismatch(_plain(result), case["result"], "result")
+    y = arrays[f"y{case['problem_index']}"]
+    found = _same(_plain(result), case["result"], "result", y)
     assert found is None, found
     found = _mismatch(log, case["draws"], "draws", exact=True)
     assert found is None, found
 
-    y = arrays[f"y{case['problem_index']}"]
     n_points = int(np.isfinite(y[:, 0]).sum())
     pool = dedup_respelled(_fitted_rows(result))
     if case["pool"] is None:
         assert pool == []
         return
-    found = _mismatch(_plain(pool), case["pool"], "pool")
+    found = _same(_plain(pool), case["pool"], "pool", y)
     assert found is None, found
     rows = order_rows(pool, n_points)
-    found = _mismatch(_plain(rows), case["rows"], "rows")
+    found = _same(_plain(rows), case["rows"], "rows", y)
     assert found is None, found
 
     # the candidates the oracle builds from the rows: the fitted expression written out
@@ -262,10 +319,11 @@ def test_the_refiner_reproduces_the_reference(case, engine, arrays):
     assert found is None, found
     if error is not None:
         return
-    found = _mismatch(_plain([[c, cov, loss] for c, cov, loss in refiner.all_constants_values]), case["fits"], "fits")
+    found = _same({"fits": _plain([[c, cov, loss] for c, cov, loss in refiner.all_constants_values])},
+                  {"fits": case["fits"]}, "", y)
     assert found is None, found
     assert refiner.valid_fit == case["valid_fit"]
-    assert _close(float(refiner.loss), case["loss"])
+    assert _close(float(refiner.loss), case["loss"]) or max(float(refiner.loss), case["loss"]) <= _loss_floor(y)
     if "predict" in case:
         with np.errstate(all="ignore"):
             found = _mismatch(_plain(np.asarray(refiner.predict(X[:8]), dtype=float)), case["predict"], "predict")
@@ -298,7 +356,7 @@ def test_the_oracle_reproduces_the_reference(case, engine, arrays):
               "constants": c.constants, "fvu": c.fvu, "mdl": c.mdl, "score": c.score, "n_nodes": c.n_nodes,
               "pareto_rank": c.pareto_rank, "spelling": c.spelling, "typed_frozen": c.typed_frozen,
               "typed_thaw": c.typed_thaw} for c in fit.candidates]
-    found = _mismatch(_plain(built), case["candidates"], "candidates")
+    found = _same(_plain(built), case["candidates"], "candidates", arrays[f"y{index}"])
     assert found is None, found
 
 
