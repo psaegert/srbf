@@ -506,11 +506,12 @@ def test_a_problem_whose_attempts_all_fail_a_is_kept_formula_inherent_with_attem
     assert summary["formula_inherent"] == 1 and "unusable" not in summary
     manifest = draws.render([str(catalog)], tmp_path / "draws", settings, attempts=str(out), log=lambda _: None)
     records = draws.read_meta(tmp_path / "draws/toy/repeat-1.npz")["problems"]
-    assert [(r["eq_id"], r["attempt"], r["checked"], r["formula_inherent"]) for r in records] == [
-        ("s", 1, True, True), ("c", 1, True, False)]
+    assert {r["eq_id"]: (r["attempt"], r["checked"], r["formula_inherent"]) for r in records} == {
+        "s": (1, True, True), "c": (1, True, False)}
     assert manifest["catalogs"]["toy"]["acceptance"]["1"]["formula_inherent"] == ["s"]
+    i = [r["eq_id"] for r in records].index("s")                    # the archive keys problems by position
     with np.load(tmp_path / "draws/toy/repeat-1.npz") as data:
-        assert np.all(data["p0__y_support"] == 1.0) and np.all(data["p0__y_validation"] == 1.0)
+        assert np.all(data[f"p{i}__y_support"] == 1.0) and np.all(data[f"p{i}__y_validation"] == 1.0)
 
 
 def test_a_check_without_evidence_writes_the_journal_lines_it_always_wrote(tmp_path):
