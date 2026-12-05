@@ -495,7 +495,7 @@ def test_a_problem_whose_attempts_all_fail_a_is_kept_formula_inherent_with_attem
     catalog.write_text(yaml.safe_dump({"metadata": {"name": "toy", "version": 1}, "expressions": {
         "s": {"prepared": "1 - exp(-1000 * v1)", "vars": {"v1": dict(unit)}},
         "c": {"prepared": "1.5 * v1", "vars": {"v1": dict(unit)}}}}))
-    settings = draws.DrawsSettings(n_support=16, n_validation=8, max_trials=3, simplipy_engine="acj-4")
+    settings = draws.DrawsSettings(n_support=16, n_validation=8, max_trials=3, simplipy_engine="acj-4-llm_0.15")
     out = tmp_path / "attempts.json"
     summary = accept_draws([str(catalog)], out, check_factory=_VarianceCheck, rule="r", settings=settings,
                            log=lambda _: None)
