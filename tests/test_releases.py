@@ -132,3 +132,31 @@ def test_a_route_the_release_does_not_name_is_refused(tmp_path):
     manifest = publish.check_render(release, draws, attempts)
     with pytest.raises(SystemExit, match="does not name"):
         publish.plan(release, draws, attempts, manifest, _licensing())
+
+
+class _Info:
+    def __init__(self, path, sha256):
+        self.path, self.lfs, self.blob_id = path, type("Lfs", (), {"sha256": sha256})(), None
+
+
+class _Hub:
+    """get_paths_info of a hub that hosts ``hosted`` ((repository, path) -> sha256)."""
+
+    def __init__(self, hosted):
+        self.hosted = hosted
+
+    def get_paths_info(self, repo, paths, repo_type):
+        return [_Info(p, self.hosted[repo, p]) for p in paths if (repo, p) in self.hosted]
+
+
+def test_a_publish_is_verified_file_by_file(tmp_path, monkeypatch, capsys):
+    draws, attempts, release = _render(tmp_path)
+    monkeypatch.setitem(RELEASES, release.tag, release)
+    items, _ = publish.plan(release, draws, attempts, publish.check_render(release, draws, attempts), _licensing())
+    complete = {(i.repo, i.path): i.sha256 for i in items}
+    publish.verify(items, api=_Hub(complete))
+    assert "all" in capsys.readouterr().out
+    first, last = sorted(complete)[0], sorted(complete)[-1]
+    for hosted in ({p: h for p, h in complete.items() if p != first}, {**complete, last: "0" * 64}):
+        with pytest.raises(SystemExit, match="not published as planned"):
+            publish.verify(items, api=_Hub(hosted))

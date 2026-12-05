@@ -25,7 +25,8 @@ Checks, every one of which refuses the publish:
 Each repository's folder gets ``manifest.json``, ``attempts.json`` and ``release.json`` (the same bytes everywhere, so
 every download checks against the same pins), a ``README.md`` on how to use the draws and a ``NOTICE.md`` naming
 each catalog's license, and the draws of the catalogs it hosts. A published release folder is never changed: files
-already hosted must have the same bytes, and only missing files are uploaded.
+already hosted must have the same bytes, and only missing files are uploaded. ``--verify`` checks a publish afterwards,
+read-only: every planned file is hosted with the same bytes.
 """
 from __future__ import annotations
 
@@ -374,24 +375,35 @@ def listing(release: Release, items: list[Item], routed: dict[str, list[str]], l
     return "\n".join(lines) + "\n"
 
 
+def compare(items: list[Item], api: Any) -> dict[str, tuple[list[Item], list[str]]]:
+    """Per repository: the planned files not hosted yet, and the hosted ones whose bytes differ (LFS sha256, or the
+    git blob of a small file)."""
+    out = {}
+    for repo in sorted({i.repo for i in items}):
+        mine = [i for i in items if i.repo == repo]
+        hosted = {info.path: info for info in api.get_paths_info(repo, [i.path for i in mine], repo_type="dataset")}
+        missing, different = [], []
+        for item in mine:
+            info = hosted.get(item.path)
+            if info is None:
+                missing.append(item)
+                continue
+            lfs = getattr(info, "lfs", None)
+            if not ((lfs.sha256 == item.sha256) if lfs is not None else (info.blob_id == git_blob_sha1(item.read()))):
+                different.append(item.path)
+        out[repo] = (missing, different)
+    return out
+
+
 def execute(items: list[Item], release: Release) -> None:
     from huggingface_hub import CommitOperationAdd, HfApi
 
     api = HfApi()
-    for repo in sorted({i.repo for i in items}):
-        mine = [i for i in items if i.repo == repo]
-        hosted = {info.path: info for info in api.get_paths_info(repo, [i.path for i in mine], repo_type="dataset")}
-        upload = []
-        for item in mine:
-            info = hosted.get(item.path)
-            if info is None:
-                upload.append(item)
-                continue
-            lfs = getattr(info, "lfs", None)
-            same = (lfs.sha256 == item.sha256) if lfs is not None else (info.blob_id == git_blob_sha1(item.read()))
-            if not same:
-                raise Refused(f"{repo}/{item.path} is already published with other bytes; a release folder is "
-                              f"never changed")
+    state = compare(items, api)
+    changed = [f"{repo}/{path}" for repo, (_, different) in state.items() for path in different]
+    if changed:
+        raise Refused(f"{changed} are already published with other bytes; a release folder is never changed")
+    for repo, (upload, _) in state.items():
         if not upload:
             print(f"{repo}: every file is already published")
             continue
@@ -400,6 +412,20 @@ def execute(items: list[Item], release: Release) -> None:
         api.create_commit(repo_id=repo, repo_type="dataset", operations=ops,
                           commit_message=f"srbf {release.name}: frozen draws ({len(upload)} files)")
         print(f"{repo}: published {len(upload)} files")
+
+
+def verify(items: list[Item], api: Any = None) -> None:
+    """After the publish: every planned file is hosted with the same bytes (read-only)."""
+    if api is None:
+        from huggingface_hub import HfApi
+        api = HfApi()
+    problems = []
+    for repo, (missing, different) in compare(items, api).items():
+        problems += [f"{repo}/{i.path} is not hosted" for i in missing] + [f"{repo}/{p} has other bytes" for p in different]
+        if not missing and not different:
+            print(f"{repo}: all {sum(1 for i in items if i.repo == repo)} files hosted with the same bytes")
+    if problems:
+        raise Refused(f"{len(problems)} files are not published as planned:\n" + "\n".join(problems))
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -412,9 +438,13 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--listing", type=Path, help="also write the listing to this file")
     parser.add_argument("--offline", action="store_true", help="do not compare the hosted notices (dry run only)")
     parser.add_argument("--execute", action="store_true", help="upload (needs a Hugging Face login with write access)")
+    parser.add_argument("--verify", action="store_true",
+                        help="after the publish: every planned file is hosted with the same bytes (read-only)")
     args = parser.parse_args(argv)
-    if args.execute and args.offline:
-        raise Refused("--execute compares the hosted notices; it cannot run --offline")
+    if (args.execute or args.verify) and args.offline:
+        raise Refused("--execute and --verify compare the hosted notices; they cannot run --offline")
+    if args.execute and args.verify:
+        raise Refused("--verify checks a publish; run it after --execute, not with it")
     release = RELEASES[args.release]
     draws, attempts, checkout = (p.expanduser().resolve() for p in (args.draws, args.attempts, args.checkout))
     manifest = check_render(release, draws, attempts)
@@ -442,6 +472,9 @@ def main(argv: list[str] | None = None) -> None:
     print(text, end="")
     if args.listing:
         args.listing.write_text(text, encoding="utf-8")
+    if args.verify:
+        verify(items)
+        return
     if not args.execute:
         print("dry run: nothing uploaded (pass --execute to publish)")
         return

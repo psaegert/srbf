@@ -117,6 +117,7 @@ significant gaps at 10 s per problem move from 64 to 61 of 66 (Numeric Recovery)
     hosted at the version the draws were rendered from.
   - Without `--execute` it only prints what would land where, with sizes and SHA-256. A published release folder
     is never changed.
+  - After a publish, `--verify` checks, read-only, that every planned file is hosted with the same bytes.
 - **The acceptance of frozen draws can be checked again under a new engine without the oracle.** Every journal line
   of `scripts/accept_frozen_draws.py` now keeps an `evidence` field: the judge's identity (the engine's name, a
   fingerprint of the rule sets it serves, srbf's judge fingerprint), the ground truth's canonical forms (the compiled
