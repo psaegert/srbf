@@ -6,7 +6,9 @@ only what the benchmark leaves to chance changes between attempts (input points,
 never the formula or its fixed constants. This module judges each attempt in that order and writes the attempts
 document symbolic-data renders with (``symbolic-data render-draws --attempts``). An attempt is accepted when
 
-(a) every target is finite and the FVU is defined on the fitting and on the held-out points (the targets vary);
+(a) every target is finite and the FVU is defined on the fitting and on the held-out points (the targets vary: a draw
+    on which they vary is preferred, ruling of 2026-12-05; a constant one is kept only as attempt 1 of a problem none
+    of whose attempts is accepted);
 (b) at some restart, srbf's oracle (:mod:`srbf.oracle`: the ground truth with its constants refitted, no checkpoint
     involved) reaches numeric recovery on the held-out points (``is_perfect_fit``), and
 (c) srbf's judge recognizes that restart's refitted formula (``symbolic_recovery``).

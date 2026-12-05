@@ -202,7 +202,10 @@ members of the family of equivalent constants, and the judge recognizes some of 
 attempt is recorded with the first check it fails: `not_finite` or `fvu_undefined` (a), `no_prediction` or `numeric`
 (b), `symbolic` (c), or `time`: an attempt gets at most 1,000 CPU seconds (`srbf.headline.T_MAX`, the end of the
 index's time axis), measured on the machine that runs the check and not calibrated to the reference machine, and one
-that reaches the cap is stopped there and fails, and the next attempt follows. Attempts differ only in what the
+that reaches the cap is stopped there and fails, and the next attempt follows. An attempt whose targets are the same
+number on every point of a split fails (a) like any other and the next attempt follows, so a draw on which the
+targets vary is preferred; a constant one is kept only as attempt 1 of a problem none of whose attempts is accepted
+(ruling of 2026-12-05). Attempts differ only in what the
 benchmark leaves to chance (input
 points, random constants, per-run values), never in the formula or its fixed constants. This is a deviation from
 every benchmark with random values: the points are conditioned on the formula being recoverable from them. A problem
@@ -220,7 +223,10 @@ split: in float64 a formula can saturate, underflow or cancel to a constant on t
 target is "a problem of the evaluation metric, not the problem itself" (ruling of 2026-12-05). Such a problem keeps attempt 1
 and the flag like any other. On the constant split the FVU, R² and the numeric recoveries are undefined, and where it
 is the validation split so are symbolic recovery with no number masked and the front area; all of them are left out
-of the averages, and the other metrics score the problem ([metrics](metrics.md)).
+of the averages, and the other metrics score the problem ([metrics](metrics.md)). srbf reports no mean squared
+error for such a split (ruling of 2026-12-05): it is defined there, but it carries the units of the targets squared,
+and the scales that would let it be averaged over problems, the targets' variance or their mean square, are 0 on a
+constant target or one that is 0 everywhere.
 
 **Checking the draws again under a new engine.** The judge, the oracle and the compiled formulas all depend on the
 SimpliPy engine, so a new engine (new rule files) can change which attempt a problem keeps. The acceptance journal
