@@ -34,10 +34,10 @@ Row semantics:
 * ground-truth columns (``skeleton_length``, ``ground_truth_mdl``, ...) are defined for every problem with a ground
   truth, and empty for one without (``gt_kind`` says which: ``exact``, ``reference`` or ``none``).
 
-Description lengths are in bits (certified, f64 parse, default canon). A per-file cache (``cache_dir``) keeps the rows
-of every file judged before; its key names the file (path, size, modification time) and the judge
-(:func:`judge_fingerprint`: the source of the srbf modules the judge runs, the versions of the libraries they import,
-the engine), so a file is judged again exactly when it or the judge changed.
+Description lengths are in bits, of the expressions as written (:func:`srbf.pricing.price_bits`). A per-file cache
+(``cache_dir``) keeps the rows of every file judged before; its key names the file (path, size, modification time) and
+the judge (:func:`judge_fingerprint`: the source of the srbf modules the judge runs, the versions of the libraries they
+import, the engine), so a file is judged again exactly when it or the judge changed.
 """
 from __future__ import annotations
 
@@ -143,7 +143,8 @@ def result_files(tree: ResultTree, *, max_rung: int | None = None) -> list[str]:
 
 
 def mdl_bits(engine: Any) -> Callable[[list[str]], float]:
-    """The description length the table reports, in bits (:func:`srbf.pricing.price_bits`; NaN on failure)."""
+    """The description length the table reports, in bits: the price of an expression as written
+    (:func:`srbf.pricing.price_bits`; NaN on failure)."""
     from srbf.pricing import pricer
 
     return pricer(engine)
@@ -215,8 +216,10 @@ def _rename_predictions(snapshot: dict[str, Any], first_index: int | None) -> No
 
 def _spell_predictions(snapshot: dict[str, Any], operator_arity: Mapping[str, int]) -> None:
     """Bring the stored predictions into the engine's spelling (:mod:`srbf.spelling`), in place. A file written before
-    the in-process adapters did so carries SymPy's ``sqrt`` and ``Abs``, which the engine can neither price nor judge.
-    Only such predictions are rewritten, into the forms the adapters now store."""
+    the in-process adapters did so carries SymPy's ``sqrt`` and ``Abs``, which an engine without them in its config
+    can neither price nor judge. Only such predictions are rewritten, into the forms the adapters now store;
+    ``operator_arity`` is the engine's :func:`srbf.spelling.written_arity`, so a ``sqrt`` the engine defines stays as
+    written."""
     from symbolic_data.token_ops import normalize_expression, normalize_skeleton
 
     from srbf.spelling import SYMPY_ONLY, engine_spelling
@@ -234,9 +237,10 @@ def judge_snapshot(snap: dict[str, Any], *, engine: Any, first_index: int | None
     spelling (in place), then :func:`srbf.derive_metrics` with the engine and its description length. Returns the
     derived snapshot; :func:`judge_result_file` and the acceptance of frozen draws read it."""
     from srbf.result_processing import derive_metrics
+    from srbf.spelling import written_arity
 
     _rename_predictions(snap, first_index)
-    _spell_predictions(snap, engine.operator_arity)
+    _spell_predictions(snap, written_arity(engine))
     return derive_metrics(snap, engine=engine, mdl_fn=mdl_bits(engine))
 
 
@@ -582,7 +586,7 @@ class TableReport:
     table_judge: str = ""
 
 
-def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-5-4-llm", workers: int = 4,
+def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-4-llm_0.15", workers: int = 4,
                 cache_dir: str | None = None, max_rung: int | None = None, stall_timeout: float = 1800.0,
                 progress_path: str | None = None, log: Callable[[str], None] | None = print,
                 benchmarks: Mapping[str, str] | None = None, subsets: Mapping[str, Sequence[str] | None] | None = None,
