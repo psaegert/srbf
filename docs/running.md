@@ -36,7 +36,7 @@ run:
     config_provenance: upstream_default
     worker: "{{ROOT}}/adapters/mymethod/worker.py"
     python: "{{ROOT}}/envs/mymethod/bin/python"
-    simplipy_engine: acj-5-4-llm
+    simplipy_engine: acj-4-llm_0.15
   runner:
     output: "{{ROOT}}/results/evaluation/mymethod/fastsrb.pkl"
     save_every: 20
@@ -52,6 +52,8 @@ run:
 | `save_every` | none | write the file every N problems; needs `output`. A final save always happens when the run completes |
 | `resume` | `true` | continue an existing result file instead of starting over |
 | `limit` | `null` | the number of problems to evaluate |
+| `candidates` | `true` | where every problem's [candidates](adapters.md#candidates) are judged and stored: next to `output` (`true`), in a directory you name, or nowhere (`false`). A store that cannot be opened, or an adapter without an engine to judge with, stops the run before the method fits anything |
+| `warmup` | `false` | send srbf's warm-up problem through the method before the first timed problem, and again after every worker restart ([Setup before the clock](fairness.md#setup-before-the-clock)). The timing runs turn it on |
 
 The number of problems of a run is the first of these that is set: `--limit` on the command line,
 `runner.limit`, `data_source.target_size`, the size of the catalog. Saves are atomic: a run that is
@@ -70,7 +72,7 @@ run:
   model_adapter:
     type: pysr
     config_provenance: upstream_default
-    simplipy_engine: acj-5-4-llm
+    simplipy_engine: acj-4-llm_0.15
     niterations: !sweep {name: ladder, values: [1, 4, 16, 64]}
   runner:
     output: !sweep
@@ -127,7 +129,7 @@ run:
     config_provenance: upstream_default
     worker: "{{ROOT}}/adapters/mymethod/worker.py"
     python: "{{ROOT}}/envs/mymethod/bin/python"
-    simplipy_engine: acj-5-4-llm
+    simplipy_engine: acj-4-llm_0.15
   runner:
     output: "{{ROOT}}/results/evaluation/mymethod/{catalog}.pkl"
     save_every: 20
@@ -147,7 +149,9 @@ srbf check -c config.yaml --all --sweep-filter ladder=128   # every experiment a
 
 `srbf check` walks the path a run takes, step by step: the config, the sweep rung, the provenance
 label, the output directory, the worker file, its interpreter and options, the judge's engine, the
-catalog, the adapter's start, and then real fits with their metrics. Each step prints `ok` or
+catalog, the adapter's start, and then real fits with their metrics and the method's
+[candidates](adapters.md#candidates), judged as a run judges them; a candidate the judge cannot read
+fails the check. Each step prints `ok` or
 `FAIL` with the fix beside it, and the walk ends at a step that the later ones depend on. It writes
 no result file, and its exit code is non-zero when a step failed, so the error a run would hit
 after hours shows up within a minute. The [Quickstart](quickstart.md) shows its output.
@@ -220,7 +224,7 @@ run:
     config_provenance: upstream_default
     worker: "{{ROOT}}/adapters/mymethod/worker.py"
     python: "{{ROOT}}/envs/mymethod/bin/python"
-    simplipy_engine: acj-5-4-llm
+    simplipy_engine: acj-4-llm_0.15
     options:
       budget: !sweep {name: ladder, values: [1, 4, 16]}
   runner:

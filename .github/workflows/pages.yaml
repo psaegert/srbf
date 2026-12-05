@@ -2,10 +2,14 @@ name: deploy-results-site
 
 # Test-gated Pages deploy: the functionality suite (Playwright, desktop + mobile) and the
 # copy lint must pass against the exact artifact before it ships.
+#
+# FROZEN (2026-12-05): the live site stays the 2026-09 board as last deployed (2026-12-03) while the Release 2026-12
+# site is built. No push deploys it; a deploy is started by hand (workflow_dispatch) once the new site is ready, and then
+# the push trigger comes back:
+#   push:
+#     branches: [main]
+#     paths: ["results-site/**"]
 on:
-  push:
-    branches: [main]
-    paths: ["results-site/**"]
   workflow_dispatch:
 
 permissions:

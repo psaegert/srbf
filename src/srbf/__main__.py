@@ -1,13 +1,16 @@
-"""srbf command-line interface: ``run``, ``new``, ``check``, ``merge``, ``analyze``, ``table`` and ``decontamination``.
+"""srbf command-line interface: ``run``, ``new``, ``check``, ``status``, ``merge``, ``analyze``, ``table``, ``rejudge``
+and ``decontamination``.
 
 ``run`` executes an evaluation from a unified config (the raw stage); ``analyze`` renders the
 standardized results page from run outputs (the analysis stage); ``table`` judges result trees into one
-table, a row per problem and rung with every metric (what the results site is built from); ``decontamination`` verifies a
+table, a row per problem and rung with every metric (what the results site is built from); ``rejudge`` judges the
+candidates a run stored again with this srbf's candidate judge; ``decontamination`` verifies a
 training catalog's holdout covers the benchmark set (fail-closed; see ``srbf.decontamination``). flash-ansr keeps the rest of its
 CLI (train / import-data / install / ...); only these evaluation-bound commands live here. The
 benchmark imports are ``srbf.*``; the flash-ansr ``utils`` imports are the cross-repo contract.
 """
 import argparse
+import os
 import sys
 
 
@@ -40,14 +43,18 @@ def build_parser() -> argparse.ArgumentParser:
     analyze_parser.add_argument('-c', '--config', action='append', default=None, help='A run config: its experiments and sweep rungs whose outputs exist become the runs (repeat for several methods)')
     analyze_parser.add_argument('--model', action='append', default=None, help='The model name for the -c config in the same position (default: derived from its adapter block)')
     analyze_parser.add_argument('-o', '--out-dir', type=str, required=True, help='Output directory for results.md + figures/')
-    analyze_parser.add_argument('--engine', type=str, default='acj-5-4-llm', help='SimpliPy engine used for skeleton simplification + operator arities')
+    analyze_parser.add_argument('--engine', type=str, default='acj-4-llm_0.15', help='SimpliPy engine used for skeleton simplification + operator arities')
     analyze_parser.add_argument('--title', type=str, default='Results', help='Title of the rendered results page')
+    analyze_parser.add_argument('--weighting-sensitivity', action='store_true',
+                                help="Append the separate weighting analysis: the averages with a split benchmark's parts counted on their own, "
+                                     "without types, and within each type with each benchmark equal and each problem equal, and the pairs "
+                                     "whose order or significance changes")
 
     table_parser = subparsers.add_parser("table", help="Judge result trees into one table: a row per problem and rung, every metric")
     table_parser.add_argument('--tree', action='append', required=True, metavar='METHOD:DRAW:PATH',
                               help='A result tree (PATH/<catalog>/choices_<rung>.pkl) of one method and draw; repeat for more')
     table_parser.add_argument('-o', '--out', type=str, required=True, help='The CSV to write')
-    table_parser.add_argument('--engine', type=str, default='acj-5-4-llm', help='SimpliPy engine the predictions are judged with')
+    table_parser.add_argument('--engine', type=str, default='acj-4-llm_0.15', help='SimpliPy engine the predictions are judged with')
     table_parser.add_argument('--workers', type=int, default=4, help='Processes that judge files in parallel (default: 4)')
     table_parser.add_argument('--cache', type=str, default=None, metavar='DIR',
                               help='Keep the rows of every judged file here and read them back while neither the file nor the judge changed')
@@ -56,9 +63,25 @@ def build_parser() -> argparse.ArgumentParser:
                                    "only files written by srbf versions that did not rename them at the source need it")
     table_parser.add_argument('--max-rung', type=int, default=None, help='Leave out the rungs above this one')
     table_parser.add_argument('--stall-timeout', type=float, default=1800.0,
-                              help='Seconds without a finished file before the workers are stopped and the table is written with what was judged')
+                              help='Seconds a file may run; a file still running is judged once more in a fresh worker, and left out '
+                                   '(STALLED) if it does not finish again')
     table_parser.add_argument('--progress', type=str, default=None, metavar='FILE',
-                              help='Record every file as it starts and finishes, so a stall names the files in flight')
+                              help='Record every file as it starts and finishes (default: a temporary file), so a file that runs too long is found')
+    table_parser.add_argument('--catalog', action='append', default=None, metavar='NAME=PATH',
+                              help="The catalog file of the result directories named NAME; it must be the catalog their runs "
+                                   "recorded (same sha256). Repeat for more")
+    table_parser.add_argument('--catalog-dir', action='append', default=None, metavar='DIR',
+                              help="Look for a catalog its runs recorded but whose recorded path is gone as DIR/<catalog>.npz "
+                                   "(.yaml, .yml, .json), by sha256. Repeat for more")
+    table_parser.add_argument('--lenient-metadata', action='store_true',
+                              help="Write a catalog whose benchmark and subsets cannot be read, whose runs did not record it, "
+                                   "or a problem without a problem type, with those cells empty, instead of refusing it (local "
+                                   "use; the site export refuses such a table unless given the same switch)")
+
+    rejudge_parser = subparsers.add_parser("rejudge", help="Judge the candidates stored with result files again, with this srbf's judge")
+    rejudge_parser.add_argument('results', type=str, nargs='+', help='Result files whose stored candidates to judge again (a shard file judges its shard)')
+    rejudge_parser.add_argument('--engine', type=str, default=None,
+                                help='SimpliPy engine to judge with (default: the engine the store names)')
 
     new_parser = subparsers.add_parser("new", help="Scaffold an adapter: a worker, its suite config, requirements and a smoke test")
     new_parser.add_argument('name', type=str, help='The method name, a lowercase identifier (e.g. mymethod)')
@@ -88,6 +111,14 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _name_value(spec: str, option: str) -> tuple[str, str]:
+    """``NAME=VALUE`` as (NAME, VALUE); both must be non-empty."""
+    name, sep, value = spec.partition("=")
+    if not sep or not name or not value:
+        raise ValueError(f"{option} takes NAME=VALUE, not {spec!r}")
+    return name, value
+
+
 def main(argv: list[str] | None = None) -> None:
     """CLI entry point: parse the arguments and dispatch the subcommand."""
     parser = build_parser()
@@ -112,7 +143,8 @@ def main(argv: list[str] | None = None) -> None:
                 if args.verbose:
                     print(f"Shard {shard[0]} of {shard[1]}: every {shard[1]}-th problem from {shard[0]}")
 
-            from srbf.provenance import collect_provenance, format_provenance
+            from srbf.provenance import collect_provenance, format_provenance, run_inputs
+            # code, system and environment once; the input files are every run's own (below)
             base_prov = collect_provenance(config_path, None)
             print(format_provenance(base_prov), flush=True)
 
@@ -137,10 +169,11 @@ def main(argv: list[str] | None = None) -> None:
                 if args.verbose and tag:
                     print(f"--> {tag}")
                 # `run()` is a no-op (prints "already completed") when the configured target is reached.
+                inputs = run_inputs(benchmark.run_section) if benchmark.run_section is not None else base_prov["inputs"]
                 benchmark.run(
                     verbose=args.verbose,
                     progress=args.verbose,
-                    meta={**base_prov, **benchmark.label},
+                    meta={**base_prov, "inputs": inputs, **benchmark.label},
                 )
                 if args.verbose and not benchmark.completed:
                     destination = substitute_root_path(str(benchmark.output_path)) if benchmark.output_path else 'memory'
@@ -184,24 +217,89 @@ def main(argv: list[str] | None = None) -> None:
                 runs = []
                 for index, config_path in enumerate(args.config):
                     model_name = names[index] if index < len(names) else None
-                    runs.extend(runs_from_config(config_path, model=model_name, warn=lambda text: print(f"skip: {text}")))
+                    runs.extend(runs_from_config(config_path, model=model_name, warn=lambda text: print(f"analyze: {text}")))
             if not runs:
                 sys.exit("analyze: no run outputs found")
             engine = SimpliPyEngine.load(args.engine, install=True)
-            out = build_report(runs, args.out_dir, engine=engine, title=args.title)
+            out = build_report(runs, args.out_dir, engine=engine, title=args.title, weighting_sensitivity=args.weighting_sensitivity)
             print(f"Wrote {out}")
         case 'table':
-            from srbf.table import ResultTree, build_table, parse_index_bases
+            from srbf.suites import UnreadableCatalogs, UntypedCatalogs, catalog_problem_types, catalog_structure
+            from srbf.table import CatalogNotRecorded, ResultTree, build_table, parse_index_bases, run_catalogs, tree_catalogs
 
             try:
                 bases = parse_index_bases(args.index_variables)
                 trees = [ResultTree.parse(spec) for spec in args.tree]
+                overrides = dict(_name_value(spec, "--catalog") for spec in args.catalog or [])
             except ValueError as exc:
                 parser.error(str(exc))
             trees = [ResultTree(t.method, t.draw, t.path, bases.get(t.method)) for t in trees]
+            # every catalog's benchmark, from its metadata, and every problem's subset within it: the units the site
+            # and srbf analyze average over. The catalog is the one the runs read, by the sha256 they recorded, never
+            # one of the same name from elsewhere
+            try:
+                catalogs = run_catalogs(trees, overrides=overrides, search=args.catalog_dir or (), cache_dir=args.cache,
+                                        max_rung=args.max_rung, lenient=args.lenient_metadata,
+                                        warn=lambda text: print(f"WARN {text}"))
+            except CatalogNotRecorded as exc:
+                sys.exit(f"table: {exc}. Pass --lenient-metadata to write the table with their benchmark, subset and "
+                         "type cells empty")
+            unresolved = sorted(set(tree_catalogs(trees)) - set(catalogs))
+            # strict by default: a published table must not guess a catalog's benchmark, subsets or problem types;
+            # with --lenient-metadata an unreadable catalog's cells stay empty, and so does a problem's missing type,
+            # which the site export refuses unless told
+            try:
+                benchmarks, subsets = catalog_structure(catalogs, warn=lambda text: print(f"WARN {text}"),
+                                                        strict=not args.lenient_metadata)
+                types = catalog_problem_types(catalogs, warn=lambda text: print(f"WARN {text}"), strict=not args.lenient_metadata)
+            except UnreadableCatalogs as exc:
+                sys.exit(f"table: {exc}. Fix the catalog references, or pass --lenient-metadata to write the table with "
+                         "their benchmark and subset cells empty")
+            except UntypedCatalogs as exc:
+                sys.exit(f"table: {exc}. Use catalogs whose problems name their problem_type (symbolic-data's problem "
+                         "types), or pass --lenient-metadata to write the table with those cells empty")
+            benchmarks = {c: ("" if subsets[c] is None else b) for c, b in benchmarks.items()}
+            for c in unresolved:                   # --lenient-metadata: a catalog its runs did not record stays empty
+                benchmarks[c], subsets[c], types[c] = "", None, None
+            n_subsets = len({(benchmarks[c] or c, u) for c, labels in subsets.items() for u in (labels or [c])})
+            print(f"{len(benchmarks)} catalogs in {len({b or c for c, b in benchmarks.items()})} benchmarks, {n_subsets} subsets")
             report = build_table(trees, args.out, engine=args.engine, workers=args.workers, cache_dir=args.cache,
-                                 max_rung=args.max_rung, stall_timeout=args.stall_timeout, progress_path=args.progress)
+                                 max_rung=args.max_rung, stall_timeout=args.stall_timeout, progress_path=args.progress,
+                                 benchmarks=benchmarks, subsets=subsets, types=types)
             if report.stalled:
+                sys.exit(1)
+        case 'rejudge':
+            from simplipy import SimpliPyEngine
+
+            from srbf.candidates import candidate_store_path, read_manifests, rejudge_candidates
+            from srbf.paths import substitute_root_path
+
+            engines: dict[str, object] = {}
+            without = 0
+            for result_file in args.results:
+                path = substitute_root_path(result_file)
+                if not os.path.isfile(path):
+                    sys.exit(f"rejudge: no result file {result_file}")
+                store = candidate_store_path(path)
+                if not any(store.glob("*.log")):
+                    print(f"{result_file}: no stored candidates in {store}")
+                    without += 1
+                    continue
+                named = sorted({str(m["judge"]["engine"]) for m in read_manifests(path).values()
+                                if (m.get("judge") or {}).get("engine")})
+                if args.engine is None and len(named) != 1:
+                    what = f"names the engines {', '.join(named)}" if named else "names no engine"
+                    sys.exit(f"rejudge: the candidate store of {result_file} {what}; choose one with --engine")
+                name = args.engine or named[0]
+                if name not in engines:
+                    engines[name] = SimpliPyEngine.load(name, install=True)
+                judged = rejudge_candidates(path, engine=engines[name], engine_name=name)
+                if judged:
+                    print(f"{result_file}: judged the candidates of {judged} problem(s) again with {name} ({store})")
+                else:
+                    print(f"{result_file}: none of its problems has stored candidates in {store}")
+                    without += 1
+            if without:
                 sys.exit(1)
         case 'new':
             from srbf.scaffold import scaffold_adapter

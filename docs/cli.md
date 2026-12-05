@@ -1,7 +1,7 @@
 # Command line
 
 ```text
-srbf {new, check, run, status, merge, analyze, decontamination}
+srbf {new, check, run, status, merge, analyze, table, rejudge, decontamination}
 ```
 
 `python -m srbf` is the same program. Every command prints its own `--help`.
@@ -88,15 +88,20 @@ files of one or several configs.
 | `-c`, `--config` | a config; every experiment and rung whose result file exists becomes a run. Repeat the flag to compare methods |
 | `--model` | the method's name for the `-c` in the same position; by default derived from the adapter block |
 | `-o`, `--out-dir` | the output directory (required) |
-| `--engine` | the SimpliPy engine the expressions are judged with; by default `acj-5-4-llm` |
+| `--engine` | the SimpliPy engine the expressions are judged with; by default `acj-4-llm_0.15` |
 | `--title` | the title of the report |
+| `--weighting-sensitivity` | append the separate weighting analysis: the averages with a split benchmark's parts counted on their own, without types, and within each type with every benchmark equal and every problem equal, and the pairs whose order or significance changes ([How results are averaged](averaging.md#weighting-sensitivity-separate-analysis)) |
 
 Instead of `-c`, a manifest file can list the runs by hand:
 
 ```yaml
 runs:
   - {model: mymethod, benchmark: nguyen, scaling: 32, path: results/mymethod/nguyen.pkl}
+  - {model: mymethod, benchmark: nguyen, catalog: nguyen-points, scaling: 32, path: results/mymethod/nguyen-points.pkl}
 ```
+
+`benchmark` is the problem set the run is averaged in; `catalog`, by default the benchmark itself, names the catalog
+of a benchmark stored in several. With `-c`, each catalog's benchmark is read from its metadata.
 
 Figures need the `analysis` extra. See [Results](results.md#the-standard-report).
 
@@ -104,6 +109,19 @@ Figures need the `analysis` extra. See [Results](results.md#the-standard-report)
 
 Judge the result files of whole evaluations into one CSV: a row per problem and rung, with every
 metric of [Metrics](metrics.md) as a column. This is the table the results explorer is built from.
+Each row also names the benchmark of its catalog, the subset of its problem and its problem type, read from the
+catalog before judging (the `benchmark` field of its metadata, the `subset` and `problem_type` fields of each problem;
+a problem without a subset is in the subset named after its catalog;
+[How results are averaged](averaging.md#benchmarks-problem-types-subsets-and-problems)). The catalog is the one the
+runs read: every result file records its sha256 (in its frozen draws' identity, or with the catalog file among its
+inputs), and srbf table reads the file with that sha256 at the path the run recorded, under a `--catalog-dir`, or
+named with `--catalog`. It never reads a catalog by its name alone: a catalog of the same name elsewhere, such as the
+published one on the Hugging Face Hub, may hold other problems. A catalog whose runs recorded none, or two different
+ones, or whose file cannot be found, a catalog that cannot be read, and a problem without a type stop the command
+before anything is judged, since a published table must not guess its structure; with `--lenient-metadata` the table
+is written with those cells empty, which the results site's export refuses unless it is given the same switch. The
+command prints the fingerprint of the table judge first (it is not the candidate judge's fingerprint that the
+[candidate stores](adapters.md#candidates) record).
 
 ```bash
 srbf table --tree mymethod:1:results/evaluation/scaling/mymethod \
@@ -115,16 +133,37 @@ srbf table --tree mymethod:1:results/evaluation/scaling/mymethod \
 |---|---|
 | `--tree` | `METHOD:DRAW:PATH`, the result files of one method and draw: `PATH/<catalog>/choices_<rung>.pkl`, shards included. Repeat the flag for more (required) |
 | `-o`, `--out` | the CSV to write (required) |
-| `--engine` | the SimpliPy engine the predictions are judged with; by default `acj-5-4-llm` |
+| `--engine` | the SimpliPy engine the predictions are judged with; by default `acj-4-llm_0.15` |
 | `--workers` | processes that judge files in parallel; by default 4 |
 | `--cache` | a directory that keeps the rows of every judged file; a file is judged again only when it or the judge changed (the judge is the installed srbf source, the simplipy, sympy and numpy versions and the engine) |
 | `--index-variables` | `METHOD=FIRST`: the method's result files spell the variables `x_<i>` by column index, counted from `FIRST` (E2E counts from 0, NeSymReS from 1). srbf renames them when it records a prediction, so only files written by older versions need it |
 | `--max-rung` | leave out the rungs above this one |
 | `--stall-timeout` | seconds without a finished file before the workers are stopped and the table is written with what was judged; the exit code is then 1 |
 | `--progress` | a file that records every result file as it starts and finishes, so a stall names the files in flight |
+| `--catalog` | `NAME=PATH`: the catalog file of the result directories named `NAME`; it must have the sha256 their runs recorded. Repeat the flag for more |
+| `--catalog-dir` | a directory to look for a catalog in when the path its runs recorded is gone, as `<catalog>.npz` (or `.yaml`, `.yml`, `.json`), by sha256. Repeat the flag for more |
+| `--lenient-metadata` | write a catalog whose runs did not record it, whose benchmark and subsets cannot be read, or a problem without a type, with those cells empty instead of stopping (for local use) |
 
 A file that cannot be read, such as one that is still being written, is reported and left out. See
 [Results](results.md#one-table-for-every-problem) for the columns.
+
+## `srbf rejudge`
+
+Judge the [candidates](adapters.md#candidates) a run stored again, with the candidate judge of the
+installed srbf, for example after the price changed:
+
+```bash
+srbf rejudge results/evaluation/scaling/mymethod/fastsrb/niter_*.pkl
+```
+
+| flag | meaning |
+|---|---|
+| `--engine` | the SimpliPy engine to judge with; by default the engine the store names |
+
+Each result file judges the candidates of its own problems, from the strings in the store and the
+points the result file keeps; a shard's file judges its shard. The store's logs are rewritten in
+place, and every record then carries the fingerprint of this judge. The exit code is 1 when a file
+has no stored candidates.
 
 ## `srbf decontamination`
 

@@ -12,6 +12,17 @@ on first use, checked against its SHA-256 and cached.
 `suite: srbf` names 29 catalogs with 6,660 expressions. In every one of them the targets are computed
 from the ground truth, so a perfect prediction exists for every problem.
 
+### Benchmarks and catalogs
+
+A catalog names the benchmark it belongs to in the `benchmark` field of its metadata. Most benchmarks are one catalog.
+A benchmark stored in several, for its licence (`-restricted`, `-share-alike`), for its fixed data points (`-points`)
+or as a formula and a data half, names the same benchmark in each of them, and results are averaged over benchmarks,
+with their catalogs as subsets ([How results are averaged](averaging.md#benchmarks-problem-types-subsets-and-problems)).
+A catalog without the field is a benchmark of its own. A benchmark its authors published in parts names a problem's
+part in the `subset` field of its rows; the parts are then the benchmark's subsets. Every problem names its type
+(synthetic, scientific, handcrafted or measured) in its `problem_type` field, and the types count the same in every
+average ([How results are averaged](averaging.md#why-problem-types)).
+
 ### Physics
 
 | catalog | expressions | variables | what it is | source and license |
@@ -145,37 +156,138 @@ Points are drawn from each variable's declared range (uniform, log-uniform or in
 declared sign) and rejected one by one where the ground truth is not finite, so the accepted points follow
 the declared distribution on the ground truth's valid domain.
 
-Sampling is not seeded: two runs of the same config see the same expressions at different points. A
-number therefore comes with an interval ([Results](results.md#summaries-with-intervals)), and
+Without `draws`, sampling is not seeded: two runs of the same config see the same expressions at different
+points. A number therefore comes with an interval ([Results](results.md#summaries-with-intervals)), and
 running a config again under another root is a genuine repeat.
 
-### The same points for several methods
+### `draws`: the same data for every method
 
-To give several methods identical points, draw the problems once, save them, and point every
-config at the file:
-
-```python
-from types import SimpleNamespace
-
-from simplipy import SimpliPyEngine
-from symbolic_data import ProblemCatalog
-from srbf.config import build_catalog_source
-
-engine = SimpliPyEngine.load("acj-5-4-llm", install=True)
-source = build_catalog_source(
-    {"catalog": "nguyen", "sampling": {"n_support": 512, "n_validation": 512}}, target_size=None, skip=0)
-source.prepare(adapter=SimpleNamespace(get_simplipy_engine=lambda: engine))
-ProblemCatalog.from_problems(list(source.problem_source), name="nguyen-frozen").save("nguyen_frozen.npz")
-```
+`draws` reads each problem's data from a render of **frozen draws** instead of drawing it. The render is made once by
+symbolic-data (`symbolic-data render-draws`) and holds, for every problem of a catalog, one draw: the 512 fitting
+and 512 held-out points, the values the benchmark's authors draw anew in every run (with the ground truth written
+with them), and one standard normal noise vector per side; for a data catalog, the rows of one draw from its pools
+(a random split cut, a fold picked, at most `n_support` fitting and `n_validation` test rows; an authors' test split
+is used as it is). Every method, budget, shard and machine that reads the same render evaluates on the same data,
+and nothing is drawn while a run runs.
 
 ```yaml
 data_source:
-  catalog: "{{ROOT}}/data/nguyen_frozen.npz"
+  catalog: fastsrb
+  sampling: {n_support: 512, n_validation: 512, noise: 0.01}
+  draws:
+    root: "{{ROOT}}/data/draws"      # the folder holding the render's manifest.json
+    repeat: 1                        # the default: one draw per problem
+    manifest_sha256: null            # optional: pin the render
 ```
 
-Every run on that file sees the same points, its SHA-256 is stored with each result, and a paired
-comparison verifies that both sides used the same file
-([Paired comparisons](paired.md#pairing-is-checked)).
+The render's layout is `<root>/manifest.json` and `<root>/<catalog>/repeat-<r>.npz`; the manifest records the
+SHA-256 of each catalog file the draws were rendered from and of each draws file. The catalog is found by the
+SHA-256 of the file the run's `catalog` resolves to, so a name, a pinned version and a local path all work, and a
+catalog of another version is not mistaken for this one. `{{ROOT}}` and `~` are expanded in `root`.
+
+**Releases.** A release publishes one render under a name people can cite (`srbf.releases`): Release 2026-12 is
+the render whose `manifest.json` has the SHA-256 `9f144ad7668aa7cfb88aafb8071a863b9ec8c5a2f2c77f5b372051b147f082ce`.
+Its draws are in the folder `draws/2026-12` of the Hugging Face dataset repositories that host its catalogs, each
+catalog's draws under that catalog's license:
+[psaegert/symbolic-data-assets](https://huggingface.co/datasets/psaegert/symbolic-data-assets) holds 86 catalogs'
+draws, [psaegert/symbolic-data-assets-sa](https://huggingface.co/datasets/psaegert/symbolic-data-assets-sa) the two
+share-alike ones. Download both into one folder and name it as `root`, with the manifest's SHA-256 as
+`manifest_sha256`. Name each catalog at the version the draws were rendered from (its `version` in `manifest.json`);
+a later version of a catalog has no draws in the release. Every result records the manifest's SHA-256, and
+`srbf.releases.release_of` gives the release it belongs to.
+
+```bash
+hf download psaegert/symbolic-data-assets --repo-type dataset --include "draws/2026-12/*" --local-dir srbf-data
+hf download psaegert/symbolic-data-assets-sa --repo-type dataset --include "draws/2026-12/*" --local-dir srbf-data
+```
+
+A noise level `s` gives the targets `y + s * std(y) * noise` per side from the stored vector, the same definition as
+`noise` without draws, so every noise level of a sweep scales the same vector. Data problems are not noised.
+
+**Every draw lets its own formula be recognized.** With one draw per problem, a draw on which the true formula
+cannot be recovered would waste the problem for every method. So each problem's draw is the first of a fixed,
+seeded sequence of attempts on which (a) every target is finite and the FVU is defined on the fitting and on the
+held-out points, and at some restart (b) the [oracle](models.md#the-oracle) (the ground truth with its constants
+refitted; no checkpoint takes part, so a formula over any number of variables is checked) reaches numeric recovery on
+the held-out points and (c) the judge recognizes that restart's refitted formula symbolically. The oracle runs restart
+by restart, restart `r` from the seed `(seed, r)`, and stops at the first restart that passes both: the check only
+asks whether the formula can be recovered from the draw, and the first success answers that. An attempt fails only
+when none of its 1,024 restarts passes both (`srbf.oracle.first_recovery`), so that the verdict is the draw's and not
+one restart's: where only a product or ratio of a law's constants is fixed by the data, restarts land on different
+members of the family of equivalent constants, and the judge recognizes some of them and not others. Each failed
+attempt is recorded with the first check it fails: `not_finite` or `fvu_undefined` (a), `no_prediction` or `numeric`
+(b), `symbolic` (c), or `time`: an attempt gets at most 1,000 CPU seconds (`srbf.headline.T_MAX`, the end of the
+index's time axis), measured on the machine that runs the check and not calibrated to the reference machine, and one
+that reaches the cap is stopped there and fails, and the next attempt follows. An attempt whose targets are the same
+number on every point of a split fails (a) like any other and the next attempt follows, so a draw on which the
+targets vary is preferred; a constant one is kept only as attempt 1 of a problem none of whose attempts is accepted
+(ruling of 2026-12-05). Attempts differ only in what the
+benchmark leaves to chance (input
+points, random constants, per-run values), never in the formula or its fixed constants. This is a deviation from
+every benchmark with random values: the points are conditioned on the formula being recoverable from them. A problem
+on which no attempt within `max_trials` passes keeps its first attempt and is flagged formula-inherent: what defeats
+recovery there is the formula, not the draw. Formulas that are constants by construction and data catalogs are not
+checked. `scripts/accept_frozen_draws.py` (`srbf.draw_acceptance`) chooses the attempts and writes the document
+symbolic-data renders with. Every problem is an independent task: `--shard K/N` judges every N-th problem of the plan
+with a journal of its own, one line per attempt, from which a restarted shard resumes, in the middle of a problem if
+it stopped there, and `--merge` writes the document from the shards' journals.
+
+The document gives every checked problem one of two outcomes: `accepted`, or `formula_inherent` when no attempt within
+`max_trials` was accepted, with the kind of each failed attempt (`failures`). No outcome drops a problem. That
+includes a problem none of whose attempts passed (a) because its targets are the same number on every point of a
+split: in float64 a formula can saturate, underflow or cancel to a constant on the benchmark's inputs. A constant
+target is "a problem of the evaluation metric, not the problem itself" (ruling of 2026-12-05). Such a problem keeps attempt 1
+and the flag like any other. On the constant split the FVU, R² and the numeric recoveries are undefined, and where it
+is the validation split so are symbolic recovery with no number masked and the front area; all of them are left out
+of the averages, and the other metrics score the problem ([metrics](metrics.md)). srbf reports no mean squared
+error for such a split (ruling of 2026-12-05): it is defined there, but it carries the units of the targets squared,
+and the scales that would let it be averaged over problems, the targets' variance or their mean square, are 0 on a
+constant target or one that is 0 everywhere.
+
+**Checking the draws again under a new engine.** The judge, the oracle and the compiled formulas all depend on the
+SimpliPy engine, so a new engine (new rule files) can change which attempt a problem keeps. The acceptance journal
+keeps, for every attempt, what is needed to check that without running the oracle again: the canonical forms the
+engine gave the true formula, every refitted formula the judge read with its verdict on it (up to 16 it did not
+recognize, and the one it did), and the identity of the judge (the engine's name, a fingerprint of its rule sets and
+srbf's judge fingerprint). Keeping it changes no verdict and no choice. `scripts/recheck_acceptance.py` reads the
+journals with the new engine:
+
+1. Each attempt is drawn again and the true formula's canonical forms are compared. Where they differ, the oracle
+   would fit a different formula, so the problem is listed for the oracle again (`rerun`, reason `truth`).
+2. Otherwise the stored refits are judged again with the new engine and each attempt's verdict is recomputed.
+3. The choice is made again from those verdicts: it stands (`unchanged`), it changes (`changes`, with the new
+   choice), or the journal cannot settle it (`rerun`, reason `undetermined`, with the attempt to start from), for
+   example when the new engine does not recognize the refit that was accepted and the restarts after it never ran.
+
+The report lists every problem with its old and new choice and the reason, plus counts; the script exits with status 1
+when any choice moves. With the engine the run used, it reports no change. Only the problems it lists need their
+acceptance run again and their draws rendered again; the journals, the attempts document and the rendered draws are
+not touched.
+
+```
+python scripts/recheck_acceptance.py --plan plan.json --journal journals/*.jsonl --engine NEW_ENGINE --out recheck.json
+```
+
+A run is refused, before the model loads, when:
+
+- `root` has no `manifest.json`, or `manifest_sha256` is given and differs;
+- the render holds no draws of the catalog, or not the `repeat` asked for;
+- the draws file is missing, its SHA-256 differs from the manifest, or it names another catalog, repeat or settings;
+- `sampling` asks for something else than what was rendered: another `n_support`, `n_validation`, `layout` or
+  `max_trials`, more than one problem per expression, another `method` than `iterate`, a noise mixture, or keys
+  such as `size`;
+- `holdouts` are given (the render is the problem set) or `catalog` is a mapping;
+- the output file already holds rows read from other draws, or drawn without draws; `srbf merge` likewise refuses
+  shards that read different draws.
+
+Shards address the problems by their position in the render, which is the catalog's order, so `--shard K/N` and a
+subset of rows pick the same problems on every machine. Every row records `draws_sha256` (the draws file's SHA-256),
+`draws_repeat`, `draws_attempt` (the attempt the problem keeps), `draws_formula_inherent` and `draws_failures` (the kind of each failed attempt), and `__meta__` records the draws under `draws` and as the input `catalog_draws`, so a paired
+comparison verifies that both sides read the same file ([Paired comparisons](paired.md#pairing-is-checked)).
+
+Another way to share points is a frozen catalog file: draw the problems once with symbolic-data, save them with
+`ProblemCatalog.save`, and give the file as `catalog`. Its SHA-256 is stored with each result as well, but it holds
+no noise vector, so every noise level draws its own noise.
 
 ### `holdouts`
 

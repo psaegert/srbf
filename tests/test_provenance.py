@@ -64,3 +64,43 @@ def test_model_weights_are_hashed_whichever_format(tmp_path):
     assert files["model/model.safetensors"] == str(mdir / "model.safetensors")
     assert "model/state_dict.pt" not in files
     assert files["model/tokenizer.yaml"] == str(mdir / "tokenizer.yaml")
+
+
+def _saved_catalog(path, name):
+    import numpy as np
+    from symbolic_data import Problem, ProblemSource
+
+    x = np.arange(8, dtype=np.float64).reshape(8, 1)
+    problem = Problem(x_support=x, y_support=x.copy(), y_support_noisy=x.copy(), x_validation=x[:2], y_validation=x[:2].copy(),
+                      y_validation_noisy=x[:2].copy(), skeleton=["x1"], expression=["x1"], constants=[], variables=["x1"],
+                      complexity=1, eq_id=f"{name}-1")
+    ProblemSource({"problems": [problem.to_dict()]}).to_catalog(name=name).save(path)
+    return path
+
+
+def test_every_experiment_records_the_hash_of_its_own_inputs(tmp_path, monkeypatch):
+    """A config of one experiment per catalog: each result file records the catalog IT read, not the first
+    experiment's (the 2026-12-01 smoke test found ai-descartes-real-data's hash in every file of 179 catalogs)."""
+    import pickle
+
+    from srbf import config as run_config
+    from srbf.__main__ import main
+
+    class _Fake:
+        def evaluate_sample(self, sample):
+            return {**sample.clone_metadata(), "prediction_success": True}
+
+    monkeypatch.setattr(run_config, "build_model_adapter", lambda cfg: _Fake())
+    catalogs = {name: _saved_catalog(tmp_path / f"{name}.npz", name) for name in ("first", "second")}
+    cfg = {"experiments": {name: {"data_source": {"catalog": str(path)},
+                                  "model_adapter": {"type": "flash_ansr", "simplipy_engine": "acj-4-llm_0.15"},
+                                  "runner": {"output": str(tmp_path / "out" / name / "run.pkl"), "candidates": False}}
+                           for name, path in catalogs.items()}}
+    path = tmp_path / "runs.yaml"
+    path.write_text(yaml.safe_dump(cfg), encoding="utf-8")
+    assert _resolve_inputs(str(path), None) == {}                # several experiments, none named: no single inputs
+    main(["run", "-c", str(path)])
+    for name, catalog in catalogs.items():
+        with open(tmp_path / "out" / name / "run.pkl", "rb") as fh:
+            meta = pickle.load(fh)["__meta__"]
+        assert meta["experiment"] == name and meta["inputs"]["catalog"]["path"] == str(catalog), name

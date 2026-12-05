@@ -173,14 +173,6 @@
             curves; PySR's iterations do not fit on it, so PySR's curves are drawn against time. Tables
             and the same-budget ranking list PySR by its number of iterations.
           </p>
-          <p>
-            The explorer's Over the years view uses these times to show how the field has moved. You set
-            one time per problem, and each method becomes one point: its result at that time, placed at
-            the date the method was first made public (its first preprint, paper, public code, package or
-            model, whichever came first; the view lists each date with a link to it). A method that has
-            no value at that time, or has no publication date, such as the Oracle, is named instead of
-            drawn.
-          </p>
         </div>
       </section>
 
@@ -231,20 +223,30 @@
         <h3>How values are averaged</h3>
         <div>
           <p>
-            The problems come in problem sets, and the sets differ a lot, in difficulty and in size:
-            the largest holds 5,301 of the 6,660 problems. A plain average over all problems would
-            mostly describe that one set. Every value is therefore averaged in three steps: each
-            problem's runs, then each problem set's problems, then the problem sets. The last step is
-            the random-effects average used to combine studies of different populations: every set
-            counts about the same whatever its size, and a set of only a few problems counts less,
-            because its own average is uncertain.
+            The problems come from benchmarks, and the benchmarks differ a lot, in difficulty, in size and
+            in kind: some hold thousands of formulas produced by a generator, others a handful of
+            measurements. A plain average over all problems would mostly describe the largest benchmark,
+            and an average in which every benchmark counts the same would let a benchmark of three problems
+            count as much as one of thousands. Every value is therefore averaged in steps: each problem's
+            runs, then the problems, every problem of a benchmark counting the same.
           </p>
           <p>
-            Rates, the share of problems a method solves, are averaged with a model made for rates, the
-            beta-binomial model, so a set where a method solves every problem, or none, counts as it is.
-            One problem set on its own shows its plain rate, 8 of 8 as 100 %. Ratios, such as the MDL
-            ratio, are averaged as geometric means: a ratio of 2 and one of 0.5 average to 1. Medians
-            and distributions weigh each problem set as the average does.
+            Every problem has one of four types: <em>synthetic</em> (formulas produced by a procedure,
+            such as a generator or a grammar), <em>scientific</em> (known laws and formulas from science,
+            engineering or mathematics), <em>handcrafted</em> (functions designed by hand to test
+            methods) and <em>measured</em> (data without a known formula). The types present count the
+            same, so the type with the most problems cannot decide every average. Within a type, each
+            benchmark is weighted by the square root of its number of problems: a benchmark four times
+            larger counts twice as much. A benchmark with problems of several types brings to each type
+            the square root of all its problems times its share of problems there, so splitting a benchmark
+            across types cannot raise its weight. The weights come from the numbers of problems alone, so
+            they are the same for every method and every metric. A release that names no types (2026-09)
+            weighs each benchmark by the square root of its number of problems.
+          </p>
+          <p>
+            Rates, the share of problems a method solves, are averaged the same way. Ratios, such as the
+            MDL ratio, are averaged as geometric means: a ratio of 2 and one of 0.5 average to 1. Medians
+            and distributions weigh every problem as the average does.
           </p>
           <p>
             The formulas, why they were chosen and the literature they rest on are in the
@@ -260,11 +262,12 @@
           <p>
             Every value comes with a 95 % interval. It shows how precisely the value is known on the
             problem sets you selected: only the variation between the problems within each set counts,
-            so a value is a claim about srbf's own problem sets, not about problem sets in general.
-            Tables and tooltips also show where the value of one more problem set would fall, once at
-            least three problem sets are selected. That range is much wider than the interval: the
-            interval says how precisely the average is known, the range how far single problem sets
-            spread around it.
+            so a value is a claim about srbf's own problem sets, not about problem sets in general. In
+            simulations on the structure of the suite the intervals held their value 93 to 97 % of the
+            time. They are less reliable for a selection of a few small problem sets whose problems
+            vary very differently: in the most extreme setting tried they held it 85 to 91 % of the
+            time (<a href="https://srbf.readthedocs.io/en/latest/averaging/#known-limitation"
+            target="_blank" rel="noopener">details</a>).
           </p>
         </div>
       </section>

@@ -13,13 +13,15 @@ function collectErrors(page) {
 }
 const V2 = '#results-explorer-v2';
 // every metric is chosen through the same picker: open the control, click the entry
+// the explorer computes the intervals of rate averages in idle time and draws again once they are in: a test that
+// reads or taps a drawing waits for that, so it sees the page at rest
 async function pick(page, trigger, key) {
   await trigger.click();
   await expect(page.locator('.v2picker')).toBeVisible();
   await page.locator(`.v2picker .v2pickitem[data-k="${key}"]`).click();
   await expect(page.locator('.v2picker')).toHaveCount(0);
 }
-const VIEWS = ['curves', 'years', 'table', 'matrix', 'dist', 'corr', 'ranks', 'paired'];
+const VIEWS = ['curves', 'table', 'matrix', 'dist', 'corr', 'ranks', 'paired'];
 // the metric floor: the 20 metrics every release carries (those of the site's first release, under schema-2 keys)
 const LEGACY_METRICS = ['numeric_recovery_val', 'expr_length_ratio', 'log10_fvu_val', 'log10_fvu_fit', 'numeric_recovery_fit', 'success',
   'skeleton_match_raw', 'f1_score', 'precision_score', 'recall_score', 'edit_distance_norm', 'zss_edit_distance', 'expr_length_ratio_abserr',
@@ -842,29 +844,316 @@ test('a link or a reload leaves the release title in view', async ({ page }) => 
   expect(await clear()).toEqual({ y: 0, clear: true });
 });
 
-// ---- Averaging over problem sets -------------------------------------------------------------------------------------
-// The explorer's own averaging (random effects over problem sets) against the reference, scripts/site_random_effects.py,
-// on the cases the reference wrote (scripts/site_random_effects_fixture.py): the page's code is cut out and run as it is.
-test('the explorer averages over problem sets exactly as the reference does', () => {
+// ---- Averaging over benchmarks -----------------------------------------------------------------------------------------
+// The explorer's own averaging (the design-based average: sqrt(n) benchmark weights, the stratified variance, Korn and
+// Graubard's interval for a rate) against the reference, src/srbf/aggregate.py, on the cases scripts/site_averaging_fixture.py
+// wrote: the page's code is cut out and run as it is, and agrees to 1e-9.
+function averagingCore() {
   const src = readFileSync(new URL('../explorer_v2.js', import.meta.url), 'utf8');
-  const a = src.indexOf('  var EPS_VAR = '), b = src.indexOf('  function binVal(');
+  const a = src.indexOf('  function lgamma('), b = src.indexOf('  function binVal(');
   expect(a).toBeGreaterThan(0); expect(b).toBeGreaterThan(a);
-  const core = new Function(src.slice(a, b) + '\nreturn { reCombine: reCombine, holm: holm };')();
-  const cases = JSON.parse(readFileSync(new URL('./fixtures/random_effects_cases.json', import.meta.url), 'utf8'));
-  expect(cases.length).toBeGreaterThan(40);
-  const close = (x, y) => Math.abs(x - y) <= 1e-6 * Math.max(1, Math.abs(y));
+  return new Function(src.slice(a, b) + '\nreturn { reCombine: reCombine, holm: holm, designWeights: designWeights, partWeights: partWeights };')();
+}
+function againstReference(file) {
+  const core = averagingCore();
+  const cases = JSON.parse(readFileSync(new URL('./fixtures/' + file, import.meta.url), 'utf8'));
+  const num = (x) => (x === 'inf' ? Infinity : x === '-inf' ? -Infinity : x);
+  const close = (x, y) => (x === y) || Math.abs(x - y) <= 1e-9 * Math.max(1, Math.abs(y));
   const off = [];
-  cases.forEach((c, i) => {
-    const got = core.reCombine(c.sets, c.scale);
+  (cases.cases || cases).forEach((c, i) => {
+    const groups = c.groups.map((g, b) => { const h = g.map((st) => Object.assign({}, st)); if (c.sizes) { h.N = c.sizes[b]; }
+      if (c.NT) { h.N = c.N[b]; h.NT = c.NT[b]; } return h; });
+    const got = core.reCombine(groups, c.scale);
     if (c.out === null) { if (got !== null) { off.push(i + ': expected nothing'); } return; }
-    if (got.S !== c.out.S) { off.push(i + ': S ' + got.S + ' vs ' + c.out.S); }
-    for (const k of ['mu', 'lo', 'hi', 'tau2', 'p', 'piLo', 'piHi']) {
-      const want = c.out[k], have = got[k];
+    for (const k of ['S', 'U', 'n']) { if (got[k] !== c.out[k]) { off.push(i + ': ' + k + ' ' + got[k] + ' vs ' + c.out[k]); } }
+    for (const k of ['mu', 'lo', 'hi', 'se', 'df', 'p']) {
+      const want = num(c.out[k]), have = got[k];
       if (want === null ? have !== null : !close(have, want)) { off.push(i + ' ' + c.scale + ': ' + k + ' ' + have + ' vs ' + want); }
     }
+    got.w.forEach((x, j) => { if (!close(x, c.out.w[j])) { off.push(i + ': weight of benchmark ' + j); } });
+    const sw = got.sw.flat(), want = c.out.sw.flat();
+    if (sw.length !== want.length) { off.push(i + ': ' + sw.length + ' subset weights vs ' + want.length); }
+    sw.forEach((x, j) => { if (!close(x, want[j])) { off.push(i + ': weight of subset ' + j); } });
+    if (c.out.types !== undefined) {
+      const have = got.types || null, wantT = c.out.types;
+      if ((have === null) !== (wantT === null)) { off.push(i + ': type shares ' + JSON.stringify(have) + ' vs ' + JSON.stringify(wantT)); }
+      else if (wantT) { Object.keys(wantT).forEach((t) => { if (!close(have[t], wantT[t])) { off.push(i + ': share of ' + t); } }); }
+    }
   });
+  return { core: core, cases: cases, off: off };
+}
+test('the explorer averages over problem sets exactly as the reference does', () => {
+  const r = againstReference('averaging_cases.json');
+  expect(r.cases.length).toBeGreaterThan(40);
+  expect(r.off).toEqual([]);
+  expect(r.core.holm([0.01, 0.04, 0.03]).map((x) => +x.toFixed(6))).toEqual([0.03, 0.06, 0.06]);
+  expect(r.core.designWeights([100, 25, 1]).map((x) => +x.toFixed(12))).toEqual([0.625, 0.3125, 0.0625]);
+});
+
+test('the explorer averages over benchmarks and their subsets exactly as the reference does', () => {
+  const r = againstReference('averaging_nested_cases.json');
+  expect(r.cases.length).toBeGreaterThan(50);
+  expect(r.off).toEqual([]);
+});
+
+// The four problem types counted equally (owner 2026-12-01): within a type a benchmark's problems weigh 1 / sqrt(N_b),
+// N_b all its problems, so a benchmark split across types gains nothing; a missing type is one untyped group, and with
+// one type the average is the square-root one. The cases hold split benchmarks, missing types, parts without a value
+// and a single type (scripts/site_averaging_fixture.py).
+test('the explorer averages over problem types exactly as the reference does', () => {
+  const r = againstReference('averaging_typed_cases.json');
+  expect(r.cases.cases.length).toBeGreaterThan(60);
+  expect(r.cases.cases.filter((c) => c.out && c.out.types).length).toBeGreaterThan(30);   // typed: the four, two, or with untyped
+  expect(r.cases.cases.filter((c) => c.out && !c.out.types).length).toBeGreaterThan(10);  // one type: the square-root average
+  expect(r.off).toEqual([]);
+  // a distribution weighs its parts as the reference's median does: each benchmark's weight and each subset's
+  const close = (x, y) => Math.abs(x - y) <= 1e-9 * Math.max(1, Math.abs(y));
+  const off = [];
+  r.cases.weights.forEach((c, i) => {
+    if (c.weights === null) { return; }
+    const parts = r.core.partWeights(c.parts.map((pt) => Object.assign({}, pt)), { size: c.size, tsize: c.tsize, T: c.T });
+    const bw = {}, sw = {};
+    parts.forEach((pt) => { bw[pt.b] = (bw[pt.b] || 0) + pt.w; sw[pt.b + '/' + pt.u] = (sw[pt.b + '/' + pt.u] || 0) + pt.w; });
+    Object.keys(c.weights).forEach((b) => { if (!close(bw[b], c.weights[b])) { off.push(i + ': benchmark ' + b + ' ' + bw[b] + ' vs ' + c.weights[b]); } });
+    Object.keys(c.subset_weights).forEach((b) => Object.keys(c.subset_weights[b]).forEach((u) => {
+      if (!close(sw[b + '/' + u], c.subset_weights[b][u])) { off.push(i + ': subset ' + b + '/' + u); } }));
+  });
+  expect(r.cases.weights.filter((c) => c.T > 1).length).toBeGreaterThan(10);
   expect(off).toEqual([]);
-  expect(core.holm([0.01, 0.04, 0.03]).map((x) => +x.toFixed(6))).toEqual([0.03, 0.06, 0.06]);
+});
+
+// The average at the next release's size (113 benchmarks of 201 subsets, scripts/averaging_structure.json): a mean
+// and a rate, well within a drawing's budget.
+test('an average over the release\'s benchmarks and subsets is quick enough to draw', () => {
+  const core = averagingCore();
+  const sizes = JSON.parse(readFileSync(new URL('../../scripts/averaging_structure.json', import.meta.url), 'utf8')).real;
+  expect([sizes.length, sizes.reduce((x, g) => x + g.length, 0)]).toEqual([113, 201]);
+  let seed = 7; const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  for (const m of [0.005, 0.3, 0.995]) {
+    const groups = sizes.map((g) => g.map((n) => { let k = 0; for (let i = 0; i < n; i++) { if (rnd() < m) { k++; } } return { n: n, s1: k, s2: k }; }));
+    const means = groups.map((g) => g.map((st) => ({ n: st.n, s1: 1.3 * st.s1, s2: 2 * st.s1 + st.n })));
+    const t0 = performance.now();
+    const done = core.reCombine(groups, 'rate');
+    const t1 = performance.now();
+    core.reCombine(means, 'normal');
+    const t2 = performance.now();
+    expect(done.lo).toBeLessThanOrEqual(done.mu); expect(done.hi).toBeGreaterThanOrEqual(done.mu);
+    expect(t1 - t0).toBeLessThan(50); expect(t2 - t1).toBeLessThan(20);
+  }
+});
+
+// The same at the next release's size with its problem types (112 benchmarks, 196 subsets, 207 parts of a subset and a
+// type, scripts/averaging_structure_types.json): the typed average is as quick to draw.
+test('an average over the release\'s problem types is quick enough to draw', () => {
+  const core = averagingCore();
+  const real = JSON.parse(readFileSync(new URL('../../scripts/averaging_structure_types.json', import.meta.url), 'utf8')).real;
+  expect([real.length, real.reduce((x, g) => x + new Set(g.map((p) => p[0])).size, 0), real.reduce((x, g) => x + g.length, 0)]).toEqual([112, 196, 207]);
+  let seed = 11; const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const shape = (groups) => { groups.forEach((g, b) => { g.N = real[b].reduce((x, p) => x + p[2], 0); g.NT = {}; real[b].forEach((p) => { g.NT[p[1]] = (g.NT[p[1]] || 0) + p[2]; }); }); groups.T = 4; return groups; };
+  for (const m of [0.005, 0.3, 0.995]) {
+    const groups = shape(real.map((g) => g.map((p) => { let k = 0; for (let i = 0; i < p[2]; i++) { if (rnd() < m) { k++; } } return { n: p[2], s1: k, s2: k, t: p[1] }; })));
+    const means = shape(groups.map((g) => g.map((st) => ({ n: st.n, s1: 1.3 * st.s1, s2: 2 * st.s1 + st.n, t: st.t }))));
+    const t0 = performance.now();
+    const done = core.reCombine(groups, 'rate');
+    const t1 = performance.now();
+    const mean = core.reCombine(means, 'normal');
+    const t2 = performance.now();
+    expect(Object.keys(done.types).sort()).toEqual(['handcrafted', 'measured', 'scientific', 'synthetic']);
+    Object.values(mean.types).forEach((x) => expect(Math.abs(x - 0.25)).toBeLessThan(1e-12));
+    expect(done.lo).toBeLessThanOrEqual(done.mu); expect(done.hi).toBeGreaterThanOrEqual(done.mu);
+    expect(t1 - t0).toBeLessThan(50); expect(t2 - t1).toBeLessThan(20);
+  }
+  // and the page's grouping of a selection of the whole release, one set per benchmark split into its parts
+  const CAT = {}, cells = {};
+  real.forEach((g, b) => {
+    const rows = []; g.forEach((p, i) => { for (let k = 0; k < p[2]; k++) { rows.push(i); } });
+    CAT['s' + b] = g.length > 1 ? { laws: rows.length, subsets: g.map((p) => p[0] + ':' + p[1]), subset_names: g.map((p) => String(p[0])), subset_types: g.map((p) => p[1]), subset_rows: rows }
+      : { laws: rows.length, type: g[0][1] };
+    g.forEach((p) => { const k = Math.round(p[2] * 0.3); cells[g.length > 1 ? 's' + b + '/' + p[0] + ':' + p[1] : 's' + b] = { n: p[2], s1: k, s2: k }; });
+  });
+  const page = benchCore(CAT), cs = Object.keys(CAT), of = (c) => cells[c] || null;
+  page.reCombine(page.byBench(cs, of), 'rate');   // the first call counts each set's types
+  const t3 = performance.now();
+  const whole = page.reCombine(page.byBench(cs, of), 'rate');
+  const t4 = performance.now();
+  expect([whole.S, whole.U, whole.n]).toEqual([112, 207, 14261]);
+  Object.values(whole.types).forEach((x) => expect(Math.abs(x - 0.25)).toBeLessThan(1e-12));
+  expect(t4 - t3).toBeLessThan(50);
+});
+
+// The main results use the square-root weights only: the weighting sensitivity is a separate analysis (srbf analyze
+// --weighting-sensitivity), so no view shows other weightings or marks what depends on them.
+test('the main results show no weighting sensitivity', async ({ page }) => {
+  const errors = collectErrors(page);
+  for (const view of ['table&rows=cats&pm=budget&r=4096', 'table&rows=rungs', 'ranks', 'paired']) {
+    await page.goto('/explorer.html?release=2026-09&v=' + view + '&p=numeric_recovery_val&c=all&m=PySR,T8-20M,T8-120M');
+    await expect(page.locator(V2 + ' .v2view')).toBeVisible({ timeout: 15000 });
+    await expect(page.locator(V2 + ' tr.v2sens, ' + V2 + ' .v2weigh')).toHaveCount(0);
+    expect(await page.locator(V2).innerText()).not.toMatch(/each benchmark equal|each problem equal|depends on weighting/i);
+  }
+  const src = readFileSync(new URL('../explorer_v2.js', import.meta.url), 'utf8');
+  expect(src).not.toMatch(/Q_SENSITIVITY|depends on weighting|each benchmark equal/);
+  expect(errors).toEqual([]);
+});
+
+// ---- Benchmarks > subsets: the units of every average --------------------------------------------------------------
+// A benchmark published as several problem sets (for licence or format reasons) has them as its subsets: problems
+// within subsets within benchmarks, every problem once. The page's grouping (byBench) is cut out with reCombine and run
+// on stand-in sets, then on the release with two of its sets declared one benchmark, against what the page shows.
+function benchCore(CAT) {
+  const src = readFileSync(new URL('../explorer_v2.js', import.meta.url), 'utf8');
+  const a = src.indexOf('  function benchOf('), b = src.indexOf('  function binVal(');
+  expect(a).toBeGreaterThan(0); expect(b).toBeGreaterThan(a);
+  return new Function('CAT', src.slice(a, b) + '\nreturn { byBench: byBench, reCombine: reCombine, benchText: benchText, unitsOf: unitsOf, benchTypes: benchTypes };')(CAT);
+}
+
+test('the problem sets of one benchmark are its subsets, and a set split into subsets is read subset by subset', () => {
+  const sets = { feynman: { n: 100, s1: 40, s2: 40 }, 'feynman-points': { n: 20, s1: 2, s2: 2 }, nguyen: { n: 12, s1: 9, s2: 9 },
+    keijzer: { n: 15, s1: 3, s2: 3 }, empty: { n: 0 }, 'srsd/easy': { n: 30, s1: 20, s2: 20 }, 'srsd/hard': { n: 30, s1: 4, s2: 4 }, srsd: { n: 60, s1: 24, s2: 24 } };
+  const cs = ['feynman', 'feynman-points', 'nguyen', 'keijzer', 'empty', 'srsd'], of = (c) => sets[c];
+  const split = benchCore({ feynman: { benchmark: 'feynman' }, 'feynman-points': { benchmark: 'feynman' }, nguyen: {}, keijzer: { benchmark: 'keijzer' },
+    srsd: { benchmark: 'srsd', subsets: ['easy', 'hard'] } });
+  const own = benchCore({});
+  expect(split.byBench(cs, of).map((g) => g.map((q) => [q.b, q.u, q.n, q.s1]))).toEqual([
+    [['feynman', 'feynman', 100, 40], ['feynman', 'feynman-points', 20, 2]], [['nguyen', 'nguyen', 12, 9]], [['keijzer', 'keijzer', 15, 3]],
+    [['srsd', 'easy', 30, 20], ['srsd', 'hard', 30, 4]]]);
+  expect(split.unitsOf('srsd')).toEqual([['srsd/easy', 'easy', 'untyped'], ['srsd/hard', 'hard', 'untyped']]);
+  for (const scale of ['rate', 'normal']) {
+    const got = split.reCombine(split.byBench(cs, of), scale);
+    const want = split.reCombine([[sets.feynman, sets['feynman-points']], [sets.nguyen], [sets.keijzer], [sets['srsd/easy'], sets['srsd/hard']]], scale);   // nested by hand
+    expect([got.S, got.n, got.mu, got.lo, got.hi]).toEqual([4, 207, want.mu, want.lo, want.hi]);
+    // every set its own benchmark of one subset (a release without the fields): exactly the average over the sets
+    const plain = own.reCombine(cs.map(of), scale), same = own.reCombine(own.byBench(cs, of), scale);
+    expect([same.S, same.n, same.mu, same.lo, same.hi]).toEqual([plain.S, plain.n, plain.mu, plain.lo, plain.hi]);
+    expect(got.mu).not.toBe(plain.mu);
+  }
+  // a set the release splits into subsets without cells per subset is taken whole
+  const whole = benchCore({ srsd: { subsets: ['easy', 'hard'] } });
+  expect(whole.byBench(['srsd'], (c) => (c === 'srsd' ? sets.srsd : null)).map((g) => g.map((q) => [q.u, q.n]))).toEqual([[['srsd', 60]]]);
+  expect([own.benchText(1), own.benchText(29), own.benchText(29, 29), own.benchText(3, 5)]).toEqual(['1 benchmark', '29 benchmarks', '29 benchmarks', '3 benchmarks, 5 subsets']);
+  expect(split.reCombine(split.byBench(cs, of), 'normal').U).toBe(6);   // feynman's two, nguyen, keijzer, srsd's two
+});
+
+test('the problem types count equally, a set split by type is read part by part, and one type is the square-root average', () => {
+  // srsd: 60 problems in two subsets, its easy half scientific and its hard half measured, hard in two parts by type;
+  // nguyen handcrafted, keijzer measured
+  const sets = { 'srsd/easy': { n: 30, s1: 20, s2: 20 }, 'srsd/hard:scientific': { n: 10, s1: 4, s2: 4 }, 'srsd/hard:measured': { n: 20, s1: 1, s2: 1 },
+    nguyen: { n: 12, s1: 9, s2: 9 }, keijzer: { n: 15, s1: 3, s2: 3 } };
+  const rows = [].concat(Array(30).fill(0), Array(10).fill(1), Array(20).fill(2));
+  const CAT = { srsd: { laws: 60, subsets: ['easy', 'hard:scientific', 'hard:measured'], subset_names: ['easy', 'hard', 'hard'],
+    subset_types: ['scientific', 'scientific', 'measured'], subset_rows: rows }, nguyen: { laws: 12, type: 'handcrafted' }, keijzer: { laws: 15, type: 'measured' } };
+  const core = benchCore(CAT), cs = ['srsd', 'nguyen', 'keijzer'], of = (c) => sets[c] || null;
+  expect(core.unitsOf('srsd')).toEqual([['srsd/easy', 'easy', 'scientific'], ['srsd/hard:scientific', 'hard', 'scientific'], ['srsd/hard:measured', 'hard', 'measured']]);
+  const bt = core.benchTypes(cs);
+  expect([bt.T, bt.tsize.srsd]).toEqual([3, { scientific: 40, measured: 20 }]);
+  const g = core.byBench(cs, of);
+  expect(g.map((x) => x.map((q) => [q.b, q.u, q.t, q.n]))).toEqual([[['srsd', 'easy', 'scientific', 30], ['srsd', 'hard', 'scientific', 10], ['srsd', 'hard', 'measured', 20]],
+    [['nguyen', 'nguyen', 'handcrafted', 12]], [['keijzer', 'keijzer', 'measured', 15]]]);
+  const f = core.reCombine(g, 'rate');
+  // scientific: srsd alone, 1/3; handcrafted: nguyen alone, 1/3; measured: srsd 20 / sqrt(60) against keijzer 15 / sqrt(15)
+  const a = 20 / Math.sqrt(60), b = 15 / Math.sqrt(15), want = (24 / 40 + 9 / 12 + (a * 1 / 20 + b * 3 / 15) / (a + b)) / 3;
+  expect(Math.abs(f.mu - want)).toBeLessThan(1e-12);
+  expect(Math.abs(f.w[0] - (1 / 3 + a / (a + b) / 3))).toBeLessThan(1e-12);
+  expect(Object.keys(f.types).sort()).toEqual(['handcrafted', 'measured', 'scientific']);
+  // one type among the selection: the square-root average over the benchmarks, whatever the types are called
+  const one = benchCore({ nguyen: { laws: 12, type: 'measured' }, keijzer: { laws: 15, type: 'measured' } }), plain = benchCore({ nguyen: { laws: 12 }, keijzer: { laws: 15 } });
+  const x = one.reCombine(one.byBench(['nguyen', 'keijzer'], of), 'rate'), y = plain.reCombine(plain.byBench(['nguyen', 'keijzer'], of), 'rate');
+  expect([x.mu, x.lo, x.hi, x.types]).toEqual([y.mu, y.lo, y.hi, undefined]);
+});
+
+test('two problem sets declared one benchmark are its subsets in the explorer\'s averages, and keep their own rows', async ({ page }) => {
+  const errors = collectErrors(page);
+  const text = readFileSync(new URL('../data/2026-09/results.js', import.meta.url), 'utf8');
+  const D = new Function('window', text + '\nreturn window.RESULTS_V2;')({});
+  const pair = ['feynman', 'feynman-bonus'], m = 'e2e', r = '16', key = 'numeric_recovery_val';
+  const cs = D.catalogs.map((c) => c.key), of = (c) => { const t = D.cells[m][c][r].m[key]; return { n: t[0], s1: t[1], s2: t[2] }; };
+  const CAT = {}; D.catalogs.forEach((c) => { CAT[c.key] = pair.includes(c.key) ? { benchmark: 'feynman' } : {}; });
+  const merged = benchCore(CAT), apart = benchCore({});
+  const want = merged.reCombine(merged.byBench(cs, of), 'rate'), plain = apart.reCombine(apart.byBench(cs, of), 'rate');
+  const pct = (x) => (100 * x).toFixed(1) + ' %';
+  expect(want.S).toBe(cs.length - 1);
+  expect(pct(want.mu)).not.toBe(pct(plain.mu));   // the nesting moves the shown number, so this test can fail
+  await page.route('**/data/2026-09/results.js', async (route) => {
+    const res = await route.fetch();
+    const add = `;window.RESULTS_V2.catalogs.forEach(function (c) { if (${JSON.stringify(pair)}.indexOf(c.key) >= 0) { c.benchmark = "feynman"; } });`;
+    await route.fulfill({ response: res, body: (await res.text()) + add });
+  });
+  await page.goto(`/explorer.html?release=2026-09&v=table&rows=rungs&p=${key}&x=rung&m=${m}&c=all`);
+  const row = page.locator(V2 + ' .v2table tbody tr').filter({ has: page.locator('td:first-child', { hasText: new RegExp('^' + r + '$') }) });
+  await expect(row).toBeVisible({ timeout: 15000 });
+  await expect(row.locator('td').nth(2)).toContainText(pct(want.mu));
+  // the per-set rows stay one per problem set: a split benchmark's sets are shown on their own
+  await page.goto(`/explorer.html?release=2026-09&v=table&rows=cats&p=${key}&pm=budget&r=${r}&m=${m}&c=all`);
+  for (const c of pair) { await expect(page.locator(V2 + ' .v2table tbody td:first-child', { hasText: new RegExp('^' + c + '$') })).toHaveCount(1); }
+  expect(errors).toEqual([]);
+});
+
+test('a release that types its problems counts the types the same in the explorer\'s averages', async ({ page }) => {
+  const errors = collectErrors(page);
+  const text = readFileSync(new URL('../data/2026-09/results.js', import.meta.url), 'utf8');
+  const D = new Function('window', text + '\nreturn window.RESULTS_V2;')({});
+  const m = 'e2e', r = '16', key = 'numeric_recovery_val';
+  const kindOf = { physics: 'scientific', classical: 'handcrafted', synthetic: 'synthetic' };
+  const cs = D.catalogs.map((c) => c.key), of = (c) => { const t = D.cells[m][c][r].m[key]; return { n: t[0], s1: t[1], s2: t[2] }; };
+  const typedCat = {}, plainCat = {};
+  D.catalogs.forEach((c) => { typedCat[c.key] = { laws: c.laws, type: kindOf[c.group] }; plainCat[c.key] = { laws: c.laws }; });
+  const typed = benchCore(typedCat), plain = benchCore(plainCat);
+  const want = typed.reCombine(typed.byBench(cs, of), 'rate'), base = plain.reCombine(plain.byBench(cs, of), 'rate');
+  const pct = (x) => (100 * x).toFixed(1) + ' %';
+  expect(Object.keys(want.types).sort()).toEqual(['handcrafted', 'scientific', 'synthetic']);
+  expect(pct(want.mu)).not.toBe(pct(base.mu));   // the types move the shown number, so this test can fail
+  await page.route('**/data/2026-09/results.js', async (route) => {
+    const res = await route.fetch();
+    const add = `;window.RESULTS_V2.catalogs.forEach(function (c) { c.type = ${JSON.stringify(kindOf)}[c.group]; });`;
+    await route.fulfill({ response: res, body: (await res.text()) + add });
+  });
+  await page.goto(`/explorer.html?release=2026-09&v=table&rows=rungs&p=${key}&x=rung&m=${m}&c=all`);
+  const row = page.locator(V2 + ' .v2table tbody tr').filter({ has: page.locator('td:first-child', { hasText: new RegExp('^' + r + '$') }) });
+  await expect(row).toBeVisible({ timeout: 15000 });
+  await expect(row.locator('td').nth(2)).toContainText(pct(want.mu));
+  // the curves and the distributions draw with the typed weights too, without errors
+  for (const view of ['curves', 'dist', 'ranks', 'paired', 'corr']) {
+    await page.goto(`/explorer.html?release=2026-09&v=${view}&p=log10_fvu_val&x=rung&m=${m},PySR&c=all`);
+    await expect(page.locator(V2 + ' .v2view')).toBeVisible({ timeout: 15000 });
+  }
+  expect(errors).toEqual([]);
+});
+
+test('a problem set the release splits into subsets is averaged subset by subset in the explorer', async ({ page }) => {
+  const errors = collectErrors(page);
+  const text = readFileSync(new URL('../data/2026-09/results.js', import.meta.url), 'utf8');
+  const D = new Function('window', text + '\nreturn window.RESULTS_V2;')({});
+  const m = 'e2e', r = '16', key = 'numeric_recovery_val', t = D.cells[m].feynman[r].m[key];
+  // feynman's problems in two subsets that differ: the first half solved far more often than the second
+  const half = Math.floor(t[0] / 2), a = [half, Math.min(half, t[1]), Math.min(half, t[1])], b = [t[0] - half, t[1] - a[1], t[1] - a[1]];
+  const parts = { 'feynman/a': { [r]: { state: 'complete', d: 1, n: a[0], ok: a[0], m: { [key]: a } } }, 'feynman/b': { [r]: { state: 'complete', d: 1, n: b[0], ok: b[0], m: { [key]: b } } } };
+  const cs = D.catalogs.map((c) => c.key), cells = Object.assign({}, D.cells[m], parts);
+  const of = (c) => { const x = cells[c] && cells[c][r], u = x && x.m[key]; return u ? { n: u[0], s1: u[1], s2: u[2] } : null; };
+  const CAT = {}; D.catalogs.forEach((c) => { CAT[c.key] = c.key === 'feynman' ? { subsets: ['a', 'b'] } : {}; });
+  const want = benchCore(CAT).reCombine(benchCore(CAT).byBench(cs, of), 'rate'), plain = benchCore({}).reCombine(benchCore({}).byBench(cs, of), 'rate');
+  const pct = (x) => (100 * x).toFixed(1) + ' %';
+  expect(want.S).toBe(cs.length); expect(want.U).toBe(cs.length + 1);
+  expect(Math.abs(want.mu - plain.mu)).toBeLessThan(1e-12);   // the subsets are strata: the mean is over the problems,
+  expect(want.hi - want.lo).toBeLessThan(plain.hi - plain.lo);   // and they take the difference between them out of the interval
+  await page.route('**/data/2026-09/results.js', async (route) => {
+    const res = await route.fetch();
+    const add = `;(function (D) { D.catalogs.forEach(function (c) { if (c.key === "feynman") { c.subsets = ["a", "b"]; c.subset_rows = []; } });
+      Object.assign(D.cells[${JSON.stringify(m)}], ${JSON.stringify(parts)}); })(window.RESULTS_V2);`;
+    await route.fulfill({ response: res, body: (await res.text()) + add });
+  });
+  await page.goto(`/explorer.html?release=2026-09&v=table&rows=rungs&p=${key}&x=rung&m=${m}&c=all`);
+  const row = page.locator(V2 + ' .v2table tbody tr').filter({ has: page.locator('td:first-child', { hasText: new RegExp('^' + r + '$') }) });
+  await expect(row).toBeVisible({ timeout: 15000 });
+  await expect(row.locator('td').nth(2)).toContainText(pct(want.mu));
+  // the problem set keeps its one row, its value the average over its two subsets
+  await page.goto(`/explorer.html?release=2026-09&v=table&rows=cats&p=${key}&pm=budget&r=${r}&m=${m}&c=all`);
+  await expect(page.locator(V2 + ' .v2table tbody td:first-child', { hasText: /^feynman$/ })).toHaveCount(1);
+  await expect(page.locator(V2 + ' .v2table tbody td:first-child', { hasText: /feynman\/a/ })).toHaveCount(0);
+  // the tooltips count the subsets where a benchmark has more than one
+  await page.goto(`/explorer.html?release=2026-09&v=curves&p=${key}&x=rung&m=${m}&c=all`);
+  const n = D.catalogs.length;
+  await expect(page.locator(V2 + ' svg.v2chart title', { hasText: new RegExp(n + ' benchmarks, ' + (n + 1) + ' subsets') }).first()).toBeAttached({ timeout: 15000 });
+  expect(errors).toEqual([]);
 });
 
 // ---- Positions between budgets -------------------------------------------------------------------------------------
@@ -944,7 +1233,7 @@ test('Ranks and Paired differences read every method at the position, between it
 
 // The numbers themselves, against Python: tests/fixtures/pairpos holds three methods' per-problem files on feynman and the
 // exporter's cells along the slots (scripts/site_pairpos_fixture.py), and expected.json what the exporter's code and the
-// page's pooling (scripts/site_random_effects.py) give at four positions: at budgets two of them ran and the third did
+// page's pooling (src/srbf/aggregate.py, loaded by scripts/site_averaging.py) give at four positions: at budgets two of them ran and the third did
 // not, between budgets for all three, and at a time.
 const PAIRPOS = new URL('./fixtures/pairpos/', import.meta.url);
 const PAIRPOS_EXPECTED = JSON.parse(readFileSync(new URL('expected.json', PAIRPOS), 'utf8'));
@@ -1374,7 +1663,7 @@ test('the text of an option selects the option: hints never sit inside a label',
 
 test('axis ticks are round values with room between their labels', async ({ page }) => {
   await page.setViewportSize({ width: 1360, height: 1000 });
-  for (const view of ['curves', 'years', 'dist', 'ranks', 'paired']) {
+  for (const view of ['curves', 'dist', 'ranks', 'paired']) {
     await page.goto(`/explorer.html?release=2026-09&v=${view}&c=all`);
     await expect(page.locator(V2 + ' .v2tab.active')).toHaveAttribute('data-view', view);
     await expect(page.locator('.explorer-v2 svg.v2chart').first()).toBeVisible({ timeout: 15000 });
@@ -1408,7 +1697,7 @@ test('axis ticks are round values with room between their labels', async ({ page
 
 test('a chart hugs its data: neither a reference line nor a snapped axis leaves it mostly empty', async ({ page }) => {
   await page.setViewportSize({ width: 1360, height: 1000 });
-  for (const view of ['curves', 'years', 'paired']) {
+  for (const view of ['curves', 'paired']) {
     await page.goto(`/explorer.html?release=2026-09&v=${view}&c=all`);
     await expect(page.locator(V2 + ' .v2view svg.v2chart').first()).toBeVisible({ timeout: 15000 });
     await page.waitForTimeout(800);
@@ -1836,8 +2125,7 @@ test('every text of the 2026-09 explorer uses the reader\'s words', async ({ pag
   test.setTimeout(120_000);
   const urls = ['v=curves&x=time', 'v=curves&x=rung', 'v=table&rows=rungs', 'v=table&rows=cats', 'v=matrix', 'v=matrix&r=1448', 'v=table&rows=cats&r=1448', 'v=dist&pm=time&pt=2', 'v=matrix&pm=time&pt=0.5',
     'v=dist&dm=log10_fvu_val&dv=hist', 'v=dist&dm=log10_fvu_val&dv=ecdf', 'v=dist&dm=log10_fvu_val&dv=cats',
-    'v=dist&dm=log10_fvu_val&dv=rungs', 'v=dist&dm=numeric_recovery_val&dv=cats', 'v=ranks&x=rung&r=16', 'v=ranks&x=time', 'v=paired', 'v=preds',
-    'v=years', 'v=years&pt=0.2&m=e2e,PySR,T8-120M,oracle'];
+    'v=dist&dm=log10_fvu_val&dv=rungs', 'v=dist&dm=numeric_recovery_val&dv=cats', 'v=ranks&x=rung&r=16', 'v=ranks&x=time', 'v=paired', 'v=preds'];
   const found = [];
   for (const u of [...urls, 'home']) {   // every display of the explorer, then the home page's headline
     if (u === 'home') {
@@ -2039,199 +2327,3 @@ test('one metric under two methods: the diagonal, and the problems both solve ex
   await expect(page.locator(V2 + ' .v2view')).toContainText('Paired differences');
 });
 
-
-// ---- Over the years: every method at one time per problem, against the date it was first made public ---------------
-// data/publication_dates.js dates the published methods; the view reads every method at the time set on its bar (the
-// same reading as every display at a position: between two budgets by blending them, nothing outside its timed budgets,
-// only once every selected problem set is finished), one point per method and plot.
-const ALL_PUBLIC = 'e2e,nesymres-100M,PySR,operon,gpgomea,dsr,udsr,rilsrols,qlattice,T8-3M,T8-20M,T8-120M,T8-120M-pysr,oracle';
-const YEARS = '/explorer.html?release=2026-09&v=years&m=' + ALL_PUBLIC;
-// the first word of a point's tooltip is its method's name, then ", first made public"
-const pointNames = (svg) => svg.locator('circle title').evaluateAll((ts) => ts.map((t) => t.textContent.split(', first made public')[0]));
-const notDrawn = (page) => page.locator(V2 + ' .v2view > p.v2hint').allTextContents();
-
-test('Over the years: the tab opens a view whose x axis is the publication date, one point per dated method', async ({ page }) => {
-  const errors = collectErrors(page);
-  await page.goto('/explorer.html?release=2026-09&v=curves&m=' + ALL_PUBLIC + '&pm=time&pt=9');
-  const tab = page.locator(V2 + ' .v2tab[data-view="years"]');
-  await expect(tab).toHaveText('Over the years');
-  await tab.click();
-  await expect(page.locator(V2 + ' .v2tab.active')).toHaveAttribute('data-view', 'years');
-  expect(new URL(page.url()).searchParams.get('v')).toBe('years');
-  const charts = page.locator(V2 + ' .v2view svg.v2yearschart');
-  await expect(charts.first()).toBeVisible({ timeout: 15000 });
-  const dates = await page.evaluate(() => window.PUBLICATION_DATES);
-  const labels = await page.evaluate(() => Object.fromEntries(window.RESULTS_V2.methods.map((m) => [m.key, m.label])));
-  expect(Object.keys(dates).length).toBe(13);
-  expect(dates.oracle).toBeUndefined();   // a reference, not a published method
-  for (const [k, e] of Object.entries(dates)) {
-    expect(labels[k], k).toBeTruthy();
-    expect(e.date, k).toMatch(/^\d{4}-\d{2}(-\d{2})?$/); expect(e.precision, k).toBe(e.date.length === 10 ? 'day' : 'month');
-    expect(e.event.length, k).toBeGreaterThan(5); expect(e.url, k).toMatch(/^https:\/\//);
-  }
-  const first = charts.first();
-  const texts = await first.locator('text').allTextContents();
-  expect(texts.some((t) => /first made public/.test(t)), 'x label').toBe(true);   // never a budget or a time
-  expect(texts.some((t) => /budget|time per problem|\(s/.test(t)), 'no budget or time axis').toBe(false);
-  const years = texts.filter((t) => /^20\d\d$/.test(t)).map(Number);
-  expect(years.length).toBeGreaterThanOrEqual(3);
-  expect(years).toEqual([...years].sort((a, b) => a - b));
-  expect(years[0]).toBeLessThanOrEqual(2019); expect(years[years.length - 1]).toBeGreaterThanOrEqual(2025);
-  // every dated method that has an answer at this time is exactly one point on every chart; every other one is named
-  const notes = (await notDrawn(page)).join(' ');
-  expect(notes).toContain('Oracle is a reference that is given the true formula, not a published method, so it has no publication date and is not drawn.');
-  const n = await charts.count();
-  expect(n).toBe(await page.evaluate(() => window.RESULTS_V2.metrics.filter((m) => m.tier === 'main').length));
-  for (let i = 0; i < n; i++) {
-    const names = await pointNames(charts.nth(i));
-    const card = page.locator(V2 + ' .v2plot').nth(i), gone = (await card.locator('.v2yearsgone').allTextContents()).join(' ');
-    expect(new Set(names).size, `chart ${i}: one point per method`).toBe(names.length);
-    expect(names).not.toContain('Oracle');
-    for (const k of Object.keys(dates)) {
-      const drawn = names.includes(labels[k]);
-      expect(drawn || notes.includes(labels[k] + ' ha') || notes.includes(labels[k] + ',') || gone.includes(labels[k]), `chart ${i}: ${labels[k]} drawn or named`).toBe(true);
-    }
-  }
-  // at 9 s per problem every dated method of this release has an answer (E2E's budgets take up to 9.75 s, uDSR*'s from 8.54 s)
-  const names0 = await pointNames(first);
-  expect(names0.length).toBe(13);
-  for (const k of Object.keys(dates)) { expect(names0, k).toContain(labels[k]); }
-  const tip = await first.locator('circle title').first().textContent();
-  expect(tip).toMatch(/, first made public (\d{1,2} )?[A-Z][a-z]+ 20\d\d \(.+\), at 9 s per problem \((budget [\d,]+|≈ interpolated between budgets [\d,]+ and [\d,]+)\): [\d.]+ % \(95 % interval [\d.]+ % to [\d.]+ %/);
-  expect(tip).toMatch(/From [\d,]+ problems in 29 problem sets/);
-  // the x of a point is its date: the earliest method sits furthest left
-  const xOf = (label) => first.evaluate((svg, lab) => { const t = [...svg.querySelectorAll('circle title')].find((x) => x.textContent.startsWith(lab + ', first')); return t ? +t.parentElement.getAttribute('cx') : null; }, label);
-  expect(await xOf('GP-GOMEA')).toBeLessThan(await xOf('PySR'));
-  expect(await xOf('PySR')).toBeLessThan(await xOf('E2E 93M'));
-  expect(await xOf('E2E 93M')).toBeLessThan(await xOf('Flash-ANSR T8-120M'));
-  // where each date comes from: a table, oldest first, each event linked
-  await page.locator(V2 + ' .v2dates summary').click();
-  const rows = page.locator(V2 + ' .v2dates tbody tr');
-  await expect(rows).toHaveCount(13);
-  await expect(rows.first()).toContainText('GP-GOMEA');
-  expect(await rows.locator('a[href^="https://"]').count()).toBe(13);
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
-  expect(errors).toEqual([]);
-});
-
-test('Over the years reads every method at the time set on its bar, never at a budget', async ({ page }) => {
-  const errors = collectErrors(page);
-  await page.goto(YEARS + '&yp=numeric_recovery_val&pm=time&pt=9');
-  const chart = page.locator(V2 + ' .v2view svg.v2yearschart').first(), val = page.locator(V2 + ' .v2viewbar .v2posval');
-  await expect(chart).toBeVisible({ timeout: 15000 });
-  await expect(val).toHaveValue('9');
-  await expect(page.locator(V2 + ' .v2viewbar .v2posunit')).toHaveText('s');
-  await expect(page.locator(V2 + ' .v2viewbar button[data-set^="pm:"]')).toHaveCount(0);   // budgets are not comparable between methods
-  const tips = async () => Object.fromEntries((await chart.locator('circle title').allTextContents()).map((t) => [t.split(', first made public')[0], t]));
-  const before = await tips();
-  await page.locator(V2 + ' .v2viewbar .v2stepbtn[aria-label="longer time"]').click();
-  await expect(val).toHaveValue('10');
-  expect(new URL(page.url()).searchParams.get('pt')).toBe('10');
-  await expect.poll(async () => Object.values(await tips()).every((t) => t.includes('at 10 s per problem'))).toBe(true);
-  const after = await tips();
-  const value = (t) => t.match(/\): ([\d.]+ %)/)[1];
-  const moved = Object.keys(after).filter((k) => before[k] && value(before[k]) !== value(after[k]));
-  expect(moved.length, 'values move with the time').toBeGreaterThan(5);
-  // E2E's budgets take at most 9.75 s per problem: at 10 s it has no answer, and the view says so
-  expect(Object.keys(after)).not.toContain('E2E 93M');
-  expect((await notDrawn(page)).join(' ')).toMatch(/E2E 93M has no value at 10 s per problem \(its budgets take [\d.]+ to [\d.]+ s per problem\)\./);
-  // a time between two budgets is read by blending them, and the view names the two
-  await expect(page.locator(V2 + ' .v2view')).toContainText(/≈ Interpolated: .*PySR between budgets [\d,]+ and [\d,]+/);
-  // a link that asks for a budget still opens this display at a time
-  await page.goto(YEARS + '&yp=numeric_recovery_val&pm=budget&r=64');
-  await expect(chart).toBeVisible({ timeout: 15000 });
-  await expect(page.locator(V2 + ' .v2viewbar .v2posunit')).toHaveText('s');
-  expect(new URL(page.url()).searchParams.get('pm')).toBe('time');
-  expect(+new URL(page.url()).searchParams.get('pt')).toBeGreaterThan(0);
-  expect(errors).toEqual([]);
-});
-
-test('Over the years: plots are added, removed and given another metric, and the link carries them', async ({ page }) => {
-  const errors = collectErrors(page);
-  await page.goto(YEARS + '&yp=numeric_recovery_val&pt=3');
-  const cards = page.locator(V2 + ' .v2plot'), yp = () => new URL(page.url()).searchParams.get('yp');
-  await expect(cards).toHaveCount(1, { timeout: 15000 });
-  await expect(cards.first().locator('.v2ysel')).toHaveAttribute('data-k', 'numeric_recovery_val');
-  await expect(cards.first().locator('.v2xfix')).toHaveText('publication date');
-  await expect(cards.first().locator('.v2xsel')).toHaveCount(0);   // the x axis is always the date
-  await page.locator(V2 + ' .v2addplot').click();
-  await expect(cards).toHaveCount(2);
-  expect(yp().split(',').length).toBe(2);
-  await pick(page, cards.nth(1).locator('.v2ysel'), 'mdl_ratio');
-  await expect(cards.nth(1).locator('.v2ysel')).toHaveAttribute('data-k', 'mdl_ratio');
-  expect(yp()).toBe('numeric_recovery_val,mdl_ratio');
-  await expect(cards.nth(1).locator('svg.v2yearschart')).toContainText(/MDL/);
-  await page.locator(V2 + ' .v2rmplot').first().click();
-  await expect(cards).toHaveCount(1);
-  expect(yp()).toBe('mdl_ratio');
-  // the link opens the same view, plots and time; the Curves plots are left as they were
-  const p = new URL(page.url()).searchParams.get('p');
-  await page.goto(YEARS + '&yp=log10_fvu_val,mdl_ratio&pm=time&pt=3');
-  await expect(cards).toHaveCount(2, { timeout: 15000 });
-  await page.reload();
-  await expect(page.locator(V2 + ' .v2tab.active')).toHaveAttribute('data-view', 'years');
-  await expect(cards).toHaveCount(2, { timeout: 15000 });
-  expect([await cards.nth(0).locator('.v2ysel').getAttribute('data-k'), await cards.nth(1).locator('.v2ysel').getAttribute('data-k')]).toEqual(['log10_fvu_val', 'mdl_ratio']);
-  await expect(page.locator(V2 + ' .v2viewbar .v2posval')).toHaveValue('3');
-  expect(new URL(page.url()).searchParams.get('p')).toBe(p);
-  // the last plot removed: the tile to add one stays
-  await page.locator(V2 + ' .v2rmplot').first().click();
-  await page.locator(V2 + ' .v2rmplot').first().click();
-  await expect(cards).toHaveCount(0);
-  await expect(page.locator(V2 + ' .v2addplot')).toBeVisible();
-  await expect(page.locator(V2 + ' .v2view')).toContainText('No plot yet');
-  expect(yp()).toBe('');
-  await page.reload();
-  await expect(page.locator(V2 + ' .v2addplot')).toBeVisible();
-  await expect(cards).toHaveCount(0);
-  // another display's link carries no plots of this one
-  await page.locator(V2 + ' .v2tab[data-view="curves"]').click();
-  expect(new URL(page.url()).searchParams.has('yp')).toBe(false);
-  expect(errors).toEqual([]);
-});
-
-test('Over the years names every method it does not draw, and why', async ({ page }) => {
-  const errors = collectErrors(page);
-  await page.goto(YEARS + '&yp=numeric_recovery_val&pm=time&pt=0.2');
-  const chart = page.locator(V2 + ' .v2view svg.v2yearschart').first();
-  await expect(chart).toBeVisible({ timeout: 15000 });
-  const notes = (await notDrawn(page)).join(' ');
-  expect(notes).toMatch(/E2E 93M has no value at 0\.2 s per problem \(its budgets take [\d.]+ to [\d.]+ s per problem\)\./);
-  expect(notes).toMatch(/PySR has no value at 0\.2 s per problem/);
-  expect(notes).toContain('Oracle is a reference that is given the true formula, not a published method, so it has no publication date and is not drawn.');
-  const names = await pointNames(chart);
-  for (const gone of ['E2E 93M', 'PySR', 'Oracle']) { expect(names).not.toContain(gone); }
-  expect(names.length).toBeGreaterThan(0);
-  // a method without an entry in the dates (here a fixture added to the release) is named, not drawn
-  await withHalfAnswered(page);
-  await page.goto('/explorer.html?release=2026-09&v=years&m=fixture-half,T8-120M&yp=numeric_recovery_val&pt=3');
-  await expect(page.locator(V2 + ' .v2view svg.v2yearschart').first()).toBeVisible({ timeout: 15000 });
-  expect((await notDrawn(page)).join(' ')).toContain('Fixture half answered has no publication date here, so it is not drawn.');
-  expect(await pointNames(page.locator(V2 + ' .v2view svg.v2yearschart').first())).toEqual(['Flash-ANSR T8-120M']);
-  // no problem set selected: nothing to average, and the view says what to do
-  await page.locator(V2 + ' button[data-act="none"]').click();
-  await expect(page.locator(V2 + ' .v2view')).toContainText('Select at least one problem set in the side panel.');
-  await expect(page.locator(V2 + ' .v2view svg.v2yearschart')).toHaveCount(0);
-  expect(errors).toEqual([]);
-});
-
-test('Over the years carries only the controls it can use, and its points follow the interval switches', async ({ page }) => {
-  const shown = () => page.evaluate(() => [...document.querySelectorAll('#results-explorer-v2 [data-uses]')]
-    .filter((e) => !e.hidden).flatMap((e) => e.dataset.uses.split(' ')));
-  await page.goto(YEARS + '&yp=numeric_recovery_val&pt=9&band=1&cross=0');
-  const chart = page.locator(V2 + ' .v2view svg.v2yearschart').first();
-  await expect(chart).toBeVisible({ timeout: 15000 });
-  const uses = await shown();
-  for (const k of ['stat', 'ci', 'valid']) { expect(uses, k).toContain(k); }
-  for (const k of ['plots', 'xaxis', 'focus', 'rung', 'base', 'rows']) { expect(uses, k).not.toContain(k); }
-  const n = await chart.locator('circle').count();
-  expect(await chart.locator('rect[opacity]').count()).toBe(n);   // a band: one shaded bar per point
-  await page.locator(V2 + ' .v2cross').check();
-  await expect(chart.locator('line[stroke-opacity]')).toHaveCount(n);   // a cross: one line per point
-  await page.locator(V2 + ' .v2band').uncheck();
-  await expect(chart.locator('rect[opacity]')).toHaveCount(0);
-  await page.locator(V2 + ' .v2cross').uncheck();
-  await expect(chart.locator('line[stroke-opacity]')).toHaveCount(0);
-  await expect(chart.locator('circle')).toHaveCount(n);
-});

@@ -5,17 +5,22 @@ standardized second stage (:func:`srbf.derive_metrics`): it takes raw snapshots 
 a benchmark, and an optional scaling coordinate, derives the metrics, and produces the four
 standardized views --
 
-* :func:`leaderboard` -- one row per model/baseline, each metric a bootstrap median + CI pooled over
-  the benchmarks (at a chosen scaling coordinate);
+* :func:`leaderboard` -- one row per model/baseline, each metric averaged over the benchmarks with its 95 % interval
+  (at a chosen scaling coordinate);
 * :func:`scaling_table` / :func:`scaling_figure` -- a metric vs the scaling coordinate (e.g. inference
-  compute), one line per model, with a bootstrap CI band;
+  compute), one line per model, with its interval band;
 * :func:`per_benchmark_table` / :func:`per_benchmark_figure` -- the metric split by benchmark;
 * :func:`distribution_figure` -- the per-expression metric distribution per model (violin).
 
 :func:`build_report` renders all four to a Markdown page + PNG figures for the docs / github.io site.
 
-Reproducibility follows the package policy: sources are unseeded, so every headline is a DISTRIBUTION
-over expressions with a bootstrap confidence interval, not a single seeded point.
+The averages are the results site's (:mod:`srbf.aggregate`, docs/averaging.md): a problem's value is the mean of its
+runs, problems sit within subsets within benchmarks (a problem's subset is the ``subset`` column of its rows when they
+carry one, else its catalog, so the catalogs of a benchmark split over several are its subsets), and a benchmark
+weighs the square root of its number of problems, every problem of it the same (rates with Korn and Graubard's
+interval, ratios as geometric means, medians weighted the same way), with an interval over these benchmarks. A
+separate analysis, :func:`weighting_sensitivity_lines` (``srbf analyze --weighting-sensitivity``), shows how much the
+averages depend on those weights; the main results never show it.
 """
 from __future__ import annotations
 
@@ -27,8 +32,9 @@ from typing import Any, Iterable, Mapping, Sequence
 import numpy as np
 import pandas as pd
 
-from srbf.reporting import bootstrap_report
+from srbf.aggregate import Q_DESIGN, SPLIT_DEFAULT, Average, average, problem_value
 from srbf.result_processing import derive_metrics
+from srbf.table import RATE_COLUMNS
 
 
 def _plt() -> Any:
@@ -59,6 +65,27 @@ class Metric:
     #: The statistic a report takes over the expressions: ``"mean"``, or ``"median"`` for a column without a lower or
     #: upper bound, where one diverging prediction would decide the mean.
     statistic: str = "mean"
+    #: How the metric is averaged over benchmarks (:func:`srbf.aggregate.average`): ``"mean"``, ``"rate"``, ``"ratio"`` or
+    #: ``"median"``; None reads it from the column (:func:`metric_kind`).
+    kind: str | None = None
+
+
+#: Columns that are ratios to the ground truth: averaged in log2, as geometric means.
+RATIO_COLUMNS = frozenset({"mdl_ratio", "expr_length_ratio", "n_constants_ratio"})
+
+
+def metric_kind(metric: "Metric") -> str:
+    """How ``metric`` is averaged over benchmarks: its own ``kind``, else a median for a median statistic, a rate for a
+    hit-or-miss column (``srbf.table.RATE_COLUMNS``), a geometric mean for a ratio, and the mean otherwise."""
+    if metric.kind is not None:
+        return metric.kind
+    if metric.statistic == "median":
+        return "median"
+    if metric.key in RATE_COLUMNS:
+        return "rate"
+    if metric.key in RATIO_COLUMNS:
+        return "ratio"
+    return "mean"
 
 
 def as_metric(metric: "Metric | str") -> "Metric":
@@ -71,6 +98,15 @@ def as_metric(metric: "Metric | str") -> "Metric":
             return known
     return Metric(str(metric), str(metric), True)
 
+
+#: What the head of results.md says a cell is: the average of docs/averaging.md (srbf.aggregate.average with the problem
+#: types): the four types counting the same, square-root weights within each.
+AVERAGE_NOTE = ("Each cell is the average over the benchmarks with its 95 % interval, with the four kinds of problem "
+                "counting the same: a problem's value is the mean of its runs, each problem type present weighs the "
+                "same, and within a type a benchmark weighs the square root of its number of problems and every problem "
+                "in it the same (ratios as geometric means, R² as a median). Problems a metric is not defined for (no "
+                "validation points, no ground truth) are left out of it. The interval covers these benchmarks; see "
+                "https://srbf.readthedocs.io/en/latest/averaging/.")
 
 #: The headline metrics the results page reports by default.
 DEFAULT_METRICS: tuple[Metric, ...] = (
@@ -87,6 +123,10 @@ DEFAULT_METRICS: tuple[Metric, ...] = (
 class RunResult:
     """One raw ``Benchmark.run()`` snapshot tagged with its coordinates in the results grid.
 
+    ``benchmark`` names the benchmark the run's problems belong to, the unit the views average over, and ``catalog``
+    the catalog the run read (empty: the benchmark's own name). Within its benchmark a problem belongs to a subset: the
+    ``subset`` column of the snapshot when it has one (the part of the benchmark its authors placed the problem in),
+    else its catalog, so a benchmark split over several catalogs (for hosting or format reasons) has them as subsets.
     ``scaling`` is the x-value of this run's sweep ``axis`` (e.g. inference-compute time, noise level,
     or n-support), or ``None`` for a single-point benchmark. ``axis`` names which sweep it belongs to
     (so one dataset can carry several sweeps -- ``"compute"``, ``"noise"``, ``"n_support"``, ...).
@@ -100,7 +140,12 @@ class RunResult:
     scaling: float | None = None
     axis: str = "scaling"
     version: str = "-"
+    catalog: str = ""
     scored: dict[str, Any] | None = field(default=None, repr=False)
+
+    def __post_init__(self) -> None:
+        if not self.catalog:
+            self.catalog = self.benchmark
 
 
 # --- deriving + pooling -----------------------------------------------------------------------
@@ -112,32 +157,125 @@ def _score(run: RunResult, *, engine: Any, operator_arity: Mapping[str, int] | N
     return run.scored
 
 
-def _pool(scored_snapshots: Iterable[Mapping[str, Sequence[Any]]], metric_key: str) -> dict[str, list]:
-    """Concatenate several scored snapshots into one, keeping only the metric + grouping columns and
-    namespacing ``benchmark_eq_id`` per source so per-expression grouping never collides across
-    benchmarks."""
-    values: list[Any] = []
-    groups: list[Any] = []
-    placeholders: list[Any] = []
-    for i, snap in enumerate(scored_snapshots):
+#: The snapshot column that names a problem's subset within its benchmark (absent: the problem's catalog).
+SUBSET_FIELD = "subset"
+#: The snapshot column that names a problem's problem type (absent or empty: untyped).
+TYPE_FIELD = "problem_type"
+
+
+def _keyed_problems(scored_snapshots: Iterable[Mapping[str, Sequence[Any]]], metric_key: str,
+                    types: dict[Any, str | None] | None = None) -> tuple[dict[Any, list[Any]], dict[Any, str | None]]:
+    """The runs' values of each problem of one catalog, and each problem's subset, keyed by the problem: a problem is a
+    catalog row (``eval_row_index``, else the expression ``benchmark_eq_id``, else the row's position), its runs are
+    its rows across the snapshots (the draws), and its subset is the ``subset`` column of its rows (None where they
+    have none; two runs of one problem in two subsets is an error). Placeholder rows are left out. ``types``, when
+    given, receives each problem's problem type the same way (the ``problem_type`` column)."""
+    by_problem: dict[Any, list[Any]] = {}
+    subset_of: dict[Any, str | None] = {}
+    for snap in scored_snapshots:
         if metric_key not in snap:
             continue
         col = snap[metric_key]
-        n = len(col)
+        rows = snap.get("eval_row_index")
         eq = snap.get("benchmark_eq_id")
         ph = snap.get("placeholder")
-        values.extend(col)
-        groups.extend((f"{i}:{eq[j]}" if (eq is not None and j < len(eq)) else f"{i}:{j}") for j in range(n))
-        placeholders.extend(bool(ph[j]) if (ph is not None and j < len(ph)) else False for j in range(n))
-    return {metric_key: values, "benchmark_eq_id": groups, "placeholder": placeholders}
+        sub = snap.get(SUBSET_FIELD)
+        kind = snap.get(TYPE_FIELD)
+        for j, v in enumerate(col):
+            if ph is not None and j < len(ph) and bool(ph[j]):
+                continue
+            key = rows[j] if rows is not None and j < len(rows) else (eq[j] if eq is not None and j < len(eq) else j)
+            by_problem.setdefault(key, []).append(v)
+            for column, out, what in ((sub, subset_of, "subsets"), (kind, types, "problem types")):
+                if out is None:
+                    continue
+                label = str(column[j]) if column is not None and j < len(column) and column[j] not in (None, "") else None
+                prev = out.get(key)
+                if label is not None and prev is not None and prev != label:
+                    raise ValueError(f"problem {key!r} is in two {what}: {prev!r} and {label!r}")
+                out[key] = label if label is not None else prev
+    return by_problem, subset_of
 
 
-def _ci(scored_snapshots: Iterable[Mapping[str, Sequence[Any]]], metric: Metric, *, n_bootstrap: int, interval: float) -> dict[str, float]:
-    """Bootstrap ``(median, ci_lower, ci_upper, n_groups)`` of the metric's statistic over pooled snapshots."""
-    pooled = _pool(scored_snapshots, metric.key)
-    statistic = np.nanmedian if metric.statistic == "median" else np.nanmean
-    report = bootstrap_report(pooled, metric.key, aggregate=statistic, reduce=statistic, n=n_bootstrap, interval=interval)
-    return {"median": report["median"], "ci_lower": report["ci_lower"], "ci_upper": report["ci_upper"], "n_groups": report["n_groups"]}
+def _problems_and_subsets(scored_snapshots: Iterable[Mapping[str, Sequence[Any]]],
+                          metric_key: str) -> tuple[list[list[Any]], list[str | None]]:
+    """The runs' values of each problem of one catalog, and each problem's subset (:func:`_keyed_problems`)."""
+    by_problem, subset_of = _keyed_problems(scored_snapshots, metric_key)
+    return list(by_problem.values()), [subset_of.get(key) for key in by_problem]
+
+
+def _problems_subsets_types(scored_snapshots: Iterable[Mapping[str, Sequence[Any]]], metric_key: str
+                            ) -> tuple[list[list[Any]], list[str | None], list[str | None]]:
+    """The runs' values of each problem of one catalog, each problem's subset and its problem type."""
+    types: dict[Any, str | None] = {}
+    by_problem, subset_of = _keyed_problems(scored_snapshots, metric_key, types)
+    return list(by_problem.values()), [subset_of.get(key) for key in by_problem], [types.get(key) for key in by_problem]
+
+
+def _problems(scored_snapshots: Iterable[Mapping[str, Sequence[Any]]], metric_key: str) -> list[list[Any]]:
+    """The runs' values of each problem of one catalog (:func:`_problems_and_subsets`)."""
+    return _problems_and_subsets(scored_snapshots, metric_key)[0]
+
+
+def _benchmark_of(runs: Iterable[RunResult]) -> dict[str, str]:
+    """{catalog: benchmark} of ``runs``; a catalog the runs place in two benchmarks is an error."""
+    out: dict[str, str] = {}
+    for run in runs:
+        if out.setdefault(run.catalog, run.benchmark) != run.benchmark:
+            raise ValueError(f"catalog {run.catalog!r} is in two benchmarks: {out[run.catalog]!r} and {run.benchmark!r}")
+    return out
+
+
+def _by_catalog(runs: Iterable[RunResult], *, engine: Any,
+                operator_arity: Mapping[str, int] | None) -> dict[str, list[Mapping[str, Sequence[Any]]]]:
+    """The scored snapshots of each catalog of ``runs`` (the runs of one catalog are its draws)."""
+    out: dict[str, list[Mapping[str, Sequence[Any]]]] = {}
+    for run in runs:
+        out.setdefault(run.catalog, []).append(_score(run, engine=engine, operator_arity=operator_arity))
+    return out
+
+
+@dataclass(frozen=True)
+class Weighting:
+    """How the averages weigh the problems: the power ``q`` of a benchmark's size, whether the problem types count
+    equally (``typed``), and how a benchmark split across types weighs within them (``split``,
+    :data:`srbf.aggregate.SPLIT_RULES`). The main results use :data:`HEADLINE`."""
+    label: str
+    q: float = Q_DESIGN
+    typed: bool = True
+    split: str = SPLIT_DEFAULT
+
+
+#: The main results' weighting: the four problem types equally, a benchmark's square-root budget shared among its types.
+HEADLINE = Weighting("four types, square root, split benchmarks shared (main results)")
+#: The weightings the separate sensitivity analysis compares with the main results.
+SENSITIVITY = (Weighting("four types, square root, a split benchmark's parts on their own", split="part"),
+               Weighting("no types, square root (the whole suite)", typed=False),
+               Weighting("four types, each benchmark equal within a type", q=0.0),
+               Weighting("four types, each problem equal within a type", q=1.0))
+
+
+def _summary(runs: Sequence[RunResult], metric: Metric, *, engine: Any, operator_arity: Mapping[str, int] | None,
+             q: float = Q_DESIGN, weighting: Weighting | None = None) -> Average | None:
+    """``metric`` averaged over the benchmarks of ``runs``, the results site's average (:func:`srbf.aggregate.average`):
+    benchmarks > subsets > problems, a problem's subset and problem type from its rows (else its catalog, and
+    untyped), the problem types counting equally, and the runs of one catalog are its draws. ``weighting`` (default
+    :data:`HEADLINE` with power ``q``) for :func:`weighting_sensitivity_lines`."""
+    wt = weighting or Weighting(HEADLINE.label, q=q)
+    found = {cat: _problems_subsets_types(snaps, metric.key) for cat, snaps in
+             _by_catalog(runs, engine=engine, operator_arity=operator_arity).items()}
+    found = {cat: ps for cat, ps in found.items() if ps[0]}
+    subsets = {cat: subs for cat, (_, subs, _) in found.items() if any(subs)}
+    types = {cat: kinds for cat, (_, _, kinds) in found.items()} if wt.typed else None
+    return average({cat: p for cat, (p, _, _) in found.items()}, metric_kind(metric), benchmarks=_benchmark_of(runs),
+                   subsets=subsets, q=wt.q, types=types, split=wt.split)
+
+
+def _cells(avg: Average | None) -> tuple[float, float, float, int]:
+    """(value, lo, hi, problems) of an average; NaN and 0 when there is none."""
+    if avg is None:
+        return float("nan"), float("nan"), float("nan"), 0
+    return avg.value, avg.lo, avg.hi, avg.n_problems
 
 
 def _select_scaling(runs: Sequence[RunResult], model: str, scaling: float | str | None) -> float | None:
@@ -161,8 +299,14 @@ def _models(runs: Sequence[RunResult]) -> list[str]:
     return sorted({r.model for r in runs})
 
 
-def _benchmarks(runs: Sequence[RunResult]) -> list[str]:
-    return sorted({r.benchmark for r in runs})
+#: How the per-benchmark views split the runs: by benchmark (the problem sets the averages are over), or by catalog.
+SPLITS = ("benchmark", "catalog")
+
+
+def _split_key(by: str) -> Any:
+    if by not in SPLITS:
+        raise ValueError(f"by must be one of {SPLITS}, not {by!r}")
+    return (lambda r: r.benchmark) if by == "benchmark" else (lambda r: r.catalog)
 
 
 # --- views ------------------------------------------------------------------------------------
@@ -174,34 +318,36 @@ def leaderboard(
     engine: Any = None,
     operator_arity: Mapping[str, int] | None = None,
     scaling: float | str | None = "max",
-    n_bootstrap: int = 10_000,
-    interval: float = 0.95,
+    q: float = Q_DESIGN,
+    weighting: Weighting | None = None,
 ) -> pd.DataFrame:
-    """One row per model: each metric's bootstrap median + CI, pooled over benchmarks.
+    """One row per model: each metric averaged over the benchmarks, with its 95 % interval over them.
 
-    ``scaling`` picks the scaling coordinate per model (``'max'`` by default); pass a value to fix it.
-    Returns a tidy DataFrame with ``model``, ``n_expressions``, and ``<metric> median/lower/upper``.
+    ``scaling`` picks the scaling coordinate per model (``'max'`` by default); pass a value to fix it. ``q`` is the
+    benchmark weights' power within a problem type (1/2; 0: every benchmark equal, 1: every problem equal), and
+    ``weighting`` a whole :class:`Weighting` instead (the main results: :data:`HEADLINE`). Returns a tidy DataFrame with
+    ``model``, ``scaling``, ``n_expressions`` (the problems behind the averages), ``n_benchmarks``, and
+    ``<metric label>``, ``<metric label> lo``, ``<metric label> hi`` per metric.
     """
     resolved: list[Metric] = [as_metric(m) for m in metrics]
     rows = []
     for model in _models(runs):
         s = _select_scaling(runs, model, scaling)
-        scored = [_score(r, engine=engine, operator_arity=operator_arity) for r in _runs_at(runs, model, s)]
+        at = _runs_at(runs, model, s)
         row: dict[str, Any] = {"model": model, "scaling": s}
         n_expr = 0
         for m in resolved:
-            ci = _ci(scored, m, n_bootstrap=n_bootstrap, interval=interval)
-            row[f"{m.label} median"] = ci["median"]
-            row[f"{m.label} lo"] = ci["ci_lower"]
-            row[f"{m.label} hi"] = ci["ci_upper"]
-            n_expr = max(n_expr, int(ci["n_groups"]))
+            value, lo, hi, n = _cells(_summary(at, m, engine=engine, operator_arity=operator_arity, q=q, weighting=weighting))
+            row[m.label], row[f"{m.label} lo"], row[f"{m.label} hi"] = value, lo, hi
+            n_expr = max(n_expr, n)
         row["n_expressions"] = n_expr
+        row["n_benchmarks"] = len({r.benchmark for r in at})
         rows.append(row)
     df = pd.DataFrame(rows)
     # rank by the first metric (respecting its polarity)
     if resolved and not df.empty:
         first = resolved[0]
-        df = df.sort_values(f"{first.label} median", ascending=not first.higher_is_better).reset_index(drop=True)
+        df = df.sort_values(first.label, ascending=not first.higher_is_better).reset_index(drop=True)
     return df
 
 
@@ -211,19 +357,16 @@ def scaling_table(
     *,
     engine: Any = None,
     operator_arity: Mapping[str, int] | None = None,
-    n_bootstrap: int = 10_000,
-    interval: float = 0.95,
 ) -> pd.DataFrame:
-    """A metric vs the scaling coordinate: one row per (model, scaling) with a bootstrap median + CI
-    pooled over benchmarks. Returns empty if the runs carry no scaling axis."""
+    """A metric vs the scaling coordinate: one row per (model, scaling) with the average over benchmarks and its 95 %
+    interval (``value``, ``lo``, ``hi``). Returns empty if the runs carry no scaling axis."""
     metric = as_metric(metric)
     rows = []
     for model in _models(runs):
         scalings = sorted({r.scaling for r in runs if r.model == model and r.scaling is not None})
         for s in scalings:
-            scored = [_score(r, engine=engine, operator_arity=operator_arity) for r in _runs_at(runs, model, s)]
-            ci = _ci(scored, metric, n_bootstrap=n_bootstrap, interval=interval)
-            rows.append({"model": model, "scaling": s, "median": ci["median"], "lo": ci["ci_lower"], "hi": ci["ci_upper"]})
+            value, lo, hi, _n = _cells(_summary(_runs_at(runs, model, s), metric, engine=engine, operator_arity=operator_arity))
+            rows.append({"model": model, "scaling": s, "value": value, "lo": lo, "hi": hi})
     return pd.DataFrame(rows)
 
 
@@ -234,36 +377,33 @@ def per_benchmark_table(
     engine: Any = None,
     operator_arity: Mapping[str, int] | None = None,
     scaling: float | str | None = "max",
-    n_bootstrap: int = 10_000,
-    interval: float = 0.95,
+    by: str = "benchmark",
 ) -> pd.DataFrame:
-    """A metric split by benchmark: rows = models, columns = benchmarks (bootstrap median)."""
+    """A metric split by benchmark: rows = models, columns = benchmarks, each cell the benchmark's own value, the
+    average over its subsets (one subset: its plain rate, its mean, its median), its problem types counting the same
+    where it has several, as a selection of the benchmark averages. ``by="catalog"`` splits by catalog instead, one
+    column per catalog of a benchmark split over several."""
     metric = as_metric(metric)
+    key = _split_key(by)
     rows = []
     for model in _models(runs):
         s = _select_scaling(runs, model, scaling)
         row: dict[str, Any] = {"model": model}
-        for bench in _benchmarks(runs):
-            scored = [_score(r, engine=engine, operator_arity=operator_arity)
-                      for r in _runs_at(runs, model, s) if r.benchmark == bench]
-            row[bench] = _ci(scored, metric, n_bootstrap=n_bootstrap, interval=interval)["median"] if scored else float("nan")
+        for col in sorted({key(r) for r in runs}):
+            at = [r for r in _runs_at(runs, model, s) if key(r) == col]
+            row[col] = _cells(_summary(at, metric, engine=engine, operator_arity=operator_arity))[0] if at else float("nan")
         rows.append(row)
     return pd.DataFrame(rows).set_index("model")
 
 
-def _per_expression_values(scored_snapshots: Iterable[Mapping[str, Sequence[Any]]], metric_key: str) -> np.ndarray:
-    """One value per expression (mean over its non-placeholder draws) for a distribution plot."""
-    from collections import defaultdict
-    by_group: dict[Any, list[float]] = defaultdict(list)
-    pooled = _pool(scored_snapshots, metric_key)
-    vals, groups, phs = pooled[metric_key], pooled["benchmark_eq_id"], pooled["placeholder"]
-    for v, g, ph in zip(vals, groups, phs):
-        if ph or v is None:
-            continue
-        fv = float(v)
-        if np.isfinite(fv):
-            by_group[g].append(fv)
-    return np.array([float(np.mean(vs)) for vs in by_group.values() if vs], dtype=float)
+def _per_expression_values(runs: Iterable[RunResult], metric_key: str, *, engine: Any,
+                           operator_arity: Mapping[str, int] | None) -> np.ndarray:
+    """One value per problem (the mean of its runs' finite values), over every catalog of ``runs``, for a
+    distribution plot."""
+    by_catalog = _by_catalog(runs, engine=engine, operator_arity=operator_arity)
+    vals = [v for snaps in by_catalog.values() for v in (problem_value(r) for r in _problems(snaps, metric_key))
+            if v is not None]
+    return np.array(vals, dtype=float)
 
 
 # --- figures ----------------------------------------------------------------------------------
@@ -278,7 +418,7 @@ def scaling_figure(runs: Sequence[RunResult], metric: Metric | str, *, engine: A
     if not table.empty:
         for model, g in table.groupby("model"):
             g = g.sort_values("scaling")
-            ax.plot(g["scaling"], g["median"], marker="o", label=model)
+            ax.plot(g["scaling"], g["value"], marker="o", label=model)
             ax.fill_between(g["scaling"], g["lo"], g["hi"], alpha=0.18)
         ax.set_xscale("log")
         ax.legend(fontsize=8)
@@ -323,8 +463,7 @@ def distribution_figure(runs: Sequence[RunResult], metric: Metric | str, *, engi
     data, labels = [], []
     for model in models:
         s = _select_scaling(runs, model, scaling)
-        scored = [_score(r, engine=engine, operator_arity=operator_arity) for r in _runs_at(runs, model, s)]
-        vals = _per_expression_values(scored, metric.key)
+        vals = _per_expression_values(_runs_at(runs, model, s), metric.key, engine=engine, operator_arity=operator_arity)
         if vals.size:
             data.append(vals)
             labels.append(model)
@@ -343,10 +482,101 @@ def distribution_figure(runs: Sequence[RunResult], metric: Metric | str, *, engi
 
 # --- report -----------------------------------------------------------------------------------
 
-def _fmt_ci(median: float, lo: float, hi: float) -> str:
-    if median is None or (isinstance(median, float) and np.isnan(median)):
+def _fmt_ci(value: float, lo: float, hi: float) -> str:
+    if value is None or (isinstance(value, float) and np.isnan(value)):
         return "--"
-    return f"{median:.3f} [{lo:.3f}, {hi:.3f}]"
+    return f"{value:.3f} [{lo:.3f}, {hi:.3f}]"
+
+
+#: How often a true difference of zero came out significant with every benchmark equal, at a nominal 5 %, on the next
+#: release's structure (the weighting sweep, docs/averaging.md).
+Q0_FALSE_SIGNIFICANT = "7.6 %"
+
+
+def _paired_significant(runs: Sequence[RunResult], a: str, b: str, metric: Metric, weighting: Weighting, *, engine: Any,
+                        operator_arity: Mapping[str, int] | None) -> bool | None:
+    """Whether model a and model b differ on ``metric`` under ``weighting``: each problem both have a value on gives one
+    difference (of their values: a rate's shares of hits, a ratio's log2, any other the mean of the runs' finite
+    values), averaged over the benchmarks as every value is; significant where its 95 % interval excludes 0. Every
+    problem of a benchmark counts in its weight, with a difference or not. None when no problem pairs up."""
+    kind = metric_kind(metric)
+    kind = kind if kind in ("rate", "ratio") else "mean"
+    sides: list[dict[str, tuple[tuple[dict[Any, list[Any]], dict[Any, str | None]], dict[Any, str | None]]]] = []
+    for model in (a, b):
+        at = _runs_at(runs, model, _select_scaling(runs, model, "max"))
+        side = {}
+        for cat, snaps in _by_catalog(at, engine=engine, operator_arity=operator_arity).items():
+            types: dict[Any, str | None] = {}
+            side[cat] = (_keyed_problems(snaps, metric.key, types), types)
+        sides.append(side)
+    problems: dict[str, list[list[Any]]] = {}
+    subsets: dict[str, list[str | None]] = {}
+    kinds: dict[str, list[str | None]] = {}
+    paired = 0
+    for cat in sides[0]:
+        if cat not in sides[1]:
+            continue
+        ((pa, sa), ta), ((pb, sb), tb) = sides[0][cat], sides[1][cat]
+        rows, labels, ks = [], [], []
+        for key in list(pa) + [k for k in pb if k not in pa]:
+            va = problem_value(pa[key], kind) if key in pa else None
+            vb = problem_value(pb[key], kind) if key in pb else None
+            rows.append([va - vb] if va is not None and vb is not None else [None])
+            paired += va is not None and vb is not None
+            labels.append(sa.get(key) if key in sa else sb.get(key))
+            ks.append(ta.get(key) if key in ta else tb.get(key))
+        problems[cat] = rows
+        kinds[cat] = ks
+        if any(labels):
+            subsets[cat] = labels
+    if not paired:
+        return None
+    benchmarks = {r.catalog: r.benchmark for r in runs if r.model in (a, b)}
+    avg = average(problems, "mean", benchmarks=benchmarks, subsets=subsets, q=weighting.q,
+                  types=kinds if weighting.typed else None, split=weighting.split)
+    return None if avg is None else bool(avg.lo > 0 or avg.hi < 0)
+
+
+def weighting_sensitivity_lines(runs: Sequence[RunResult], lb: pd.DataFrame, metrics: Sequence[Metric], *,
+                                engine: Any = None, operator_arity: Mapping[str, int] | None = None) -> list[str]:
+    """The weighting sensitivity, a separate analysis (``srbf analyze --weighting-sensitivity``): every model's
+    averages under the main results' weighting (:data:`HEADLINE`) and under each of :data:`SENSITIVITY` (a split
+    benchmark's parts on their own, no types, and within each type every benchmark equal and every problem equal), at
+    the leaderboard's scaling; and per metric the pairs of models whose order is not the same under all of them, and
+    the pairs whose difference is significant under some and not under others."""
+    alt = {wt: leaderboard(runs, metrics=metrics, engine=engine, operator_arity=operator_arity, weighting=wt) for wt in SENSITIVITY}
+    lines = ["## Weighting sensitivity (separate analysis)", "",
+             "The averages above count the four problem types equally and, within a type, weigh each benchmark by the "
+             "square root of its number of problems, shared among its types by problem share. This analysis repeats them "
+             "under other weightings, to show how much a result depends on that choice; the main results do not use them.", ""]
+    header = ["Model", "Weights"] + [m.label for m in metrics]
+    lines += ["| " + " | ".join(header) + " |", "|" + "|".join(["---"] * len(header)) + "|"]
+    for model in lb["model"]:
+        r0 = lb[lb["model"] == model].iloc[0]
+        lines.append("| " + " | ".join([str(model), HEADLINE.label]
+                                       + [_fmt_ci(r0[m.label], r0[f"{m.label} lo"], r0[f"{m.label} hi"]) for m in metrics]) + " |")
+        for wt, df in alt.items():
+            r = df[df["model"] == model].iloc[0]
+            lines.append("| " + " | ".join([str(model), wt.label]
+                                           + [_fmt_ci(r[m.label], r[f"{m.label} lo"], r[f"{m.label} hi"]) for m in metrics]) + " |")
+    lines.append("")
+    tables = {HEADLINE: lb, **alt}
+    lines += ["| Metric | Order differs between the weightings | Significance flips between the weightings |", "|---|---|---|"]
+    for m in metrics:
+        val = {wt: dict(zip(df["model"], df[m.label])) for wt, df in tables.items()}
+        models = [x for x in lb["model"] if all(not pd.isna(val[wt].get(x)) for wt in tables)]
+        order, flips = [], []
+        for i, a in enumerate(models):
+            for b in models[i + 1:]:
+                if len({int(np.sign(val[wt][a] - val[wt][b])) for wt in tables}) > 1:
+                    order.append(f"{a} and {b}")
+                sig = {_paired_significant(runs, a, b, m, wt, engine=engine, operator_arity=operator_arity) for wt in tables}
+                if None not in sig and len(sig) > 1:
+                    flips.append(f"{a} and {b}")
+        lines.append(f"| {m.label} | {'; '.join(order) or 'none'} | {'; '.join(flips) or 'none'} |")
+    lines += ["", "A pair's significance with each benchmark equal is over-reported at this structure: in srbf's weighting "
+              f"sweep, a true difference of zero came out significant {Q0_FALSE_SIGNIFICANT} of the time at a nominal 5 %.", ""]
+    return lines
 
 
 def build_report(
@@ -358,14 +588,15 @@ def build_report(
     metrics: Sequence[Metric | str] = DEFAULT_METRICS,
     figures_subdir: str = "figures",
     title: str = "Results",
-    n_bootstrap: int = 10_000,
+    weighting_sensitivity: bool = False,
 ) -> str:
     """Render the four standardized views to a Markdown page (``<out_dir>/results.md``) + PNG figures
     (``<out_dir>/<figures_subdir>/``). Returns the path to the written Markdown page.
 
-    Each headline is a bootstrap median with a 95% CI over expressions (unseeded sources -> report the
-    distribution, not a point). Pass an ``engine`` (its ``operator_arity`` + ``simplify`` are used) or
-    an explicit ``operator_arity``.
+    Each headline is an average over the benchmarks with its 95 % interval, as the results site averages
+    (docs/averaging.md). Pass an ``engine`` (its ``operator_arity`` + ``simplify`` are used) or an explicit
+    ``operator_arity``. ``weighting_sensitivity`` appends the separate weighting analysis
+    (:func:`weighting_sensitivity_lines`) after the main results.
     """
     resolved: list[Metric] = [as_metric(m) for m in metrics]
     plt = _plt()
@@ -373,10 +604,9 @@ def build_report(
     fig_dir = os.path.join(out_dir, figures_subdir)
     os.makedirs(fig_dir, exist_ok=True)
 
-    lb = leaderboard(runs, metrics=resolved, engine=engine, operator_arity=operator_arity, n_bootstrap=n_bootstrap)
+    lb = leaderboard(runs, metrics=resolved, engine=engine, operator_arity=operator_arity)
     lines: list[str] = [f"# {title}", ""]
-    lines += ["Each cell is a bootstrap median with a 95% confidence interval over the expressions. Problems are "
-              "sampled afresh in every run, so a cell describes a distribution, not one seeded draw.", ""]
+    lines += [AVERAGE_NOTE, ""]
 
     has_scaling = any(r.scaling is not None for r in runs)
 
@@ -390,7 +620,7 @@ def build_report(
         if has_scaling:
             cells.append("" if r["scaling"] is None or pd.isna(r["scaling"]) else f"{r['scaling']:g}")
         for m in resolved:
-            cells.append(_fmt_ci(r[f"{m.label} median"], r[f"{m.label} lo"], r[f"{m.label} hi"]))
+            cells.append(_fmt_ci(r[m.label], r[f"{m.label} lo"], r[f"{m.label} hi"]))
         lines.append("| " + " | ".join(cells) + " |")
     lines.append("")
 
@@ -398,14 +628,14 @@ def build_report(
 
     # 2. Scaling curves
     if has_scaling:
-        fig = scaling_figure(runs, headline, engine=engine, operator_arity=operator_arity, n_bootstrap=n_bootstrap)
+        fig = scaling_figure(runs, headline, engine=engine, operator_arity=operator_arity)
         p = os.path.join(figures_subdir, "scaling.png")
         fig.savefig(os.path.join(out_dir, p), dpi=130)
         plt.close(fig)
         lines += ["## Scaling", "", f"![scaling]({p})", ""]
 
     # 3. Per-benchmark breakdown
-    fig = per_benchmark_figure(runs, headline, engine=engine, operator_arity=operator_arity, n_bootstrap=n_bootstrap)
+    fig = per_benchmark_figure(runs, headline, engine=engine, operator_arity=operator_arity)
     p = os.path.join(figures_subdir, "per_benchmark.png")
     fig.savefig(os.path.join(out_dir, p), dpi=130)
     plt.close(fig)
@@ -417,6 +647,9 @@ def build_report(
     fig.savefig(os.path.join(out_dir, p), dpi=130)
     plt.close(fig)
     lines += ["## Distribution", "", f"![distribution]({p})", ""]
+
+    if weighting_sensitivity:
+        lines += weighting_sensitivity_lines(runs, lb, resolved, engine=engine, operator_arity=operator_arity)
 
     out_path = os.path.join(out_dir, "results.md")
     with open(out_path, "w", encoding="utf-8") as handle:
@@ -432,9 +665,11 @@ def load_runs(manifest_path: str) -> list[RunResult]:
         runs:
           - {model: flash-ansr-120M, benchmark: fastsrb, scaling: 4096, path: fastsrb_4096.pkl}
           - {model: brute-force,      benchmark: fastsrb,               path: bf_fastsrb.pkl}
+          - {model: brute-force,      benchmark: nguyen, catalog: nguyen-points, path: bf_nguyen_points.pkl}
 
     Each ``path`` (relative to the manifest) is a pickled RAW snapshot -- the dict-of-lists a
-    ``Benchmark.run()`` returns (also what ``ResultStore.snapshot()`` yields). ``scaling`` is optional.
+    ``Benchmark.run()`` returns (also what ``ResultStore.snapshot()`` yields). ``scaling`` is optional, and so is
+    ``catalog``: the catalog of a benchmark split over several (by default the benchmark's own name).
     """
     import pickle
 
@@ -450,7 +685,7 @@ def load_runs(manifest_path: str) -> list[RunResult]:
             path = os.path.join(base, path)
         with open(path, "rb") as handle:
             snapshot = pickle.load(handle)
-        runs.append(RunResult(model=entry["model"], benchmark=entry["benchmark"],
+        runs.append(RunResult(model=entry["model"], benchmark=entry["benchmark"], catalog=entry.get("catalog") or "",
                               scaling=entry.get("scaling"), snapshot=snapshot))
     return runs
 
@@ -469,16 +704,46 @@ def _model_name(model_cfg: Mapping[str, Any]) -> str:
     return kind
 
 
-def runs_from_config(config: str, *, model: str | None = None, warn: Any = None) -> list[RunResult]:
-    """The RunResult of every (experiment, sweep rung) of a run config whose output exists.
-
-    The manifest ``srbf analyze`` otherwise reads is derived from the config: ``benchmark`` is the
-    experiment name (the catalog), ``scaling`` the rung's numeric sweep label (``ladder=128`` ->
-    128), ``model`` the given name or one derived from the adapter block (the checkpoint directory,
-    the worker's name). Outputs that do not exist yet are skipped and reported through ``warn``.
-    """
+def _read_output(path: str, warn: Any = None) -> dict[str, Any] | None:
+    """A run's results: its output file, or where the run was sharded (``srbf run --shard``) and not merged, its shard
+    files read as one (:func:`srbf.shards.read_shards`; missing shards are reported through ``warn``). None when
+    neither exists yet."""
     import pickle
 
+    from srbf.shards import read_shards, shard_files
+
+    if os.path.isfile(path):
+        with open(path, "rb") as handle:
+            return pickle.load(handle)
+    shards = shard_files(path)
+    if not shards:
+        if warn is not None:
+            warn(f"no results yet: {path}")
+        return None
+    snapshot, summary = read_shards(shards)
+    if summary["missing"] and warn is not None:
+        warn(f"{path}: read {len(summary['shards'])} of {summary['count']} shards; shards {summary['missing']} have no "
+             "results yet")
+    return snapshot
+
+
+def runs_from_config(config: str, *, model: str | None = None, warn: Any = None,
+                     benchmarks: Mapping[str, str] | None = None,
+                     subsets: Mapping[str, Sequence[str] | None] | None = None) -> list[RunResult]:
+    """The RunResult of every (experiment, sweep rung) of a run config whose output exists.
+
+    The manifest ``srbf analyze`` otherwise reads is derived from the config: ``catalog`` is the
+    experiment name (the catalog), ``benchmark`` the benchmark that catalog belongs to (the ``benchmark``
+    field of its metadata, :func:`srbf.suites.catalog_benchmarks`; the catalog's own name when it names
+    none or cannot be read, which ``warn`` reports), ``scaling`` the rung's numeric sweep label
+    (``ladder=128`` -> 128), ``model`` the given name or one derived from the adapter block (the
+    checkpoint directory, the worker's name). A run sharded with ``srbf run --shard`` and not merged is read from its
+    shard files, as ``srbf table`` reads them. Outputs that do not exist yet are skipped and reported through
+    ``warn``, and so are the shards of a run that have no results yet. ``benchmarks`` ({catalog: benchmark}) is taken
+    instead of the catalogs' metadata. A snapshot without a ``subset`` column (written before runs recorded it) gets one from ``subsets`` ({catalog: the subset of
+    each problem}, by ``eval_row_index``), by default from its catalog's problems when the catalogs are read
+    (:func:`srbf.suites.catalog_subsets`; not when ``benchmarks`` is given).
+    """
     from srbf.paths import substitute_root_path
 
     from srbf.config import extract_run_section, load_run_config, select_experiment
@@ -488,6 +753,7 @@ def runs_from_config(config: str, *, model: str | None = None, warn: Any = None)
     experiments = raw.get("experiments")
     names: list[str | None] = list(experiments) if experiments else [None]
     runs: list[RunResult] = []
+    refs: dict[str, Any] = {}
     for name in names:
         section = select_experiment(raw, name) if name is not None else dict(raw)
         for resolved, labels in resolve_sweeps(section):
@@ -496,20 +762,31 @@ def runs_from_config(config: str, *, model: str | None = None, warn: Any = None)
             if not output:
                 continue
             path = substitute_root_path(str(output))
-            if not os.path.isfile(path):
-                if warn is not None:
-                    warn(f"no results yet: {path}")
+            snapshot = _read_output(path, warn)
+            if snapshot is None:
                 continue
             axis, scaling = "scaling", None
             for key, value in labels.items():
                 if isinstance(value, (int, float)) and not isinstance(value, bool):
                     axis, scaling = str(key), float(value)
                     break
-            with open(path, "rb") as handle:
-                snapshot = pickle.load(handle)
-            benchmark = name or str((run_cfg.get("data_source") or {}).get("catalog", "run"))
+            ref = (run_cfg.get("data_source") or {}).get("catalog", "run")
+            catalog = name or str(ref)
+            refs.setdefault(catalog, ref)
             runs.append(RunResult(model=model or _model_name(run_cfg.get("model_adapter") or {}),
-                                  benchmark=benchmark, snapshot=snapshot, scaling=scaling, axis=axis))
+                                  benchmark=catalog, catalog=catalog, snapshot=snapshot, scaling=scaling, axis=axis))
+    if benchmarks is None:   # the catalogs are read; a caller who names the benchmarks names the subsets too
+        from srbf.suites import catalog_structure
+
+        benchmarks, read = catalog_structure(refs, warn=warn)
+        subsets = read if subsets is None else subsets
+    for run in runs:
+        run.benchmark = benchmarks.get(run.catalog, run.catalog)
+        labels = (subsets or {}).get(run.catalog)
+        rows = run.snapshot.get("eval_row_index")
+        if SUBSET_FIELD not in run.snapshot and labels and rows is not None:
+            run.snapshot = {**run.snapshot, SUBSET_FIELD: [labels[int(r)] if r is not None and 0 <= int(r) < len(labels) else None
+                                                           for r in rows]}
     return runs
 
 
@@ -528,30 +805,26 @@ def export_data(
     metrics: Sequence[Metric | str] = DEFAULT_METRICS,
     engine: Any = None,
     operator_arity: Mapping[str, int] | None = None,
-    n_bootstrap: int = 2000,
-    interval: float = 0.95,
 ) -> str:
-    """Export tidy aggregated records as JSON for the interactive results explorer.
+    """Export tidy aggregated records as JSON for an interactive results page.
 
-    One record per run = one ``(series, benchmark, axis, x)`` point, carrying each metric's bootstrap
-    median + CI (over expressions) and the run's ``version`` tag. The interactive page filters these
-    client-side (pick an axis / metric / benchmark / series). Returns the written path. The payload is::
+    One record per run = one ``(series, benchmark, catalog, axis, x)`` point, carrying each metric's value over that
+    run's problems with its 95 % interval (a rate: the plain rate with the Wilson interval) and the run's ``version``
+    tag. Returns the written path. The payload is::
 
         {"metrics": [{"key", "label", "higher_is_better"}, ...],
          "axes":    [<axis names present>],
-         "records": [{"series", "version", "benchmark", "axis", "x",
-                      "<metric.key>": {"median", "lo", "hi", "n"}, ...}, ...]}
+         "records": [{"series", "version", "benchmark", "catalog", "axis", "x",
+                      "<metric.key>": {"value", "lo", "hi", "n"}, ...}, ...]}
     """
     resolved: list[Metric] = [as_metric(m) for m in metrics]
     records: list[dict[str, Any]] = []
     for run in runs:
-        scored = _score(run, engine=engine, operator_arity=operator_arity)
-        rec: dict[str, Any] = {"series": run.model, "version": run.version,
-                               "benchmark": run.benchmark, "axis": run.axis, "x": _json_num(run.scaling)}
+        rec: dict[str, Any] = {"series": run.model, "version": run.version, "benchmark": run.benchmark,
+                               "catalog": run.catalog, "axis": run.axis, "x": _json_num(run.scaling)}
         for m in resolved:
-            ci = _ci([scored], m, n_bootstrap=n_bootstrap, interval=interval)
-            rec[m.key] = {"median": _json_num(ci["median"]), "lo": _json_num(ci["ci_lower"]),
-                          "hi": _json_num(ci["ci_upper"]), "n": int(ci["n_groups"])}
+            value, lo, hi, n = _cells(_summary([run], m, engine=engine, operator_arity=operator_arity))
+            rec[m.key] = {"value": _json_num(value), "lo": _json_num(lo), "hi": _json_num(hi), "n": int(n)}
         records.append(rec)
 
     payload = {

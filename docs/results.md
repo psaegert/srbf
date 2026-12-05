@@ -29,11 +29,13 @@ frame = pd.DataFrame({key: snapshot[key] for key in ("benchmark_eq_id", "predict
 | columns | meaning |
 |---|---|
 | `benchmark_eq_id`, `eval_row_index` | the ground truth's id in its catalog and the problem's position in the run |
+| `subset` | the subset of its benchmark the problem belongs to, as its catalog names it (empty where it names none: the catalog's own name then stands for it) |
 | `skeleton`, `expression`, `ground_truth_prefix`, `ground_truth_infix` | the ground truth: its skeleton with constants masked, and the expression with its constants, in prefix and infix notation |
 | `variables` | the names of the columns as the catalog writes them, for example `v1, v2`; skeletons and predictions name the same columns `x1, x2, ...` by position |
 | `x`, `y`, `x_val`, `y_val` | the support and validation points, without noise |
 | `y_noisy`, `y_noisy_val` | the targets with the run's noise. A method is given `y_noisy` when the run adds noise, and never any validation target |
 | `n_support`, `noise_level` | the sampling parameters of the problem |
+| `draws_sha256`, `draws_repeat`, `draws_attempt`, `draws_formula_inherent`, `draws_failures` | with [frozen draws](benchmarks.md#draws-the-same-data-for-every-method): the SHA-256 of the draws file the problem was read from, its repeat, the attempt the problem keeps, whether no attempt let its formula be recognized, and the kind of each failed attempt in order (`numeric`, `symbolic`, ...) |
 | `complexity` | the number of tokens of the ground truth's skeleton |
 | `predicted_expression` | the prediction as an infix string, in the names `x1, x2, ...` |
 | `predicted_expression_prefix`, `predicted_skeleton_prefix` | the prediction in prefix notation, with its constants and with constants masked |
@@ -41,10 +43,17 @@ frame = pd.DataFrame({key: snapshot[key] for key in ("benchmark_eq_id", "predict
 | `prediction_success`, `error` | whether a prediction could be parsed and evaluated, and why not |
 | `fit_time` | seconds for the problem |
 | `predicted_constants`, `predicted_score`, `predicted_log_prob` | what the method reports about its prediction, where it does |
+| `predicted_mdl` | the prediction's description length in bits, as the method priced it (Flash-ANSR); `derive_metrics` and `srbf table` price it again with the judge's engine, in bits |
 | `placeholder`, `placeholder_reason` | see below |
+| `n_candidates`, `candidates_judge_time`, `candidates_dropped`, `candidates_error` | how many [candidates](adapters.md#candidates) of the problem were stored, the seconds srbf took to judge them (not part of `fit_time`), how many the method returned beyond the limits, and why none were stored if that failed |
 
 An adapter may add columns of its own; the Flash-ANSR adapter records `generation_time` and
 `refinement_time`, and a worker's `extra` dict is merged into the row.
+
+Every expression a method ends with, its answer among them, is stored next to the result file in
+`<name>.candidates/`, one record per problem, with srbf's judgement of each: its price in bits and its
+FVU on the support and validation points. `srbf.candidates.iter_candidates(path)` reads them back
+([Candidates](adapters.md#candidates)).
 
 ### Failures and placeholders
 
@@ -70,10 +79,12 @@ are left out of every summary, for every method alike.
 | `config_provenance` | who chose the configuration ([Fairness](fairness.md#configuration-provenance-labels)) |
 | `env` | versions of Python, torch, numpy, scipy, srbf, flash-ansr, simplipy and symbolic-data |
 | `git`, `git_flash_ansr` | commit, branch and dirty state, when installed from a checkout |
-| `inputs` | size and SHA-256 of the model weights, the tokenizer and a local catalog file |
+| `inputs` | size and SHA-256 of the model weights, the tokenizer, a local catalog file and the frozen draws file (`catalog_draws`) |
+| `draws` | with frozen draws: the catalog, its file's SHA-256, the repeat, the draws file's path and SHA-256, the manifest's SHA-256, the render's settings, the noise level and the acceptance the attempts were chosen by |
 | `system` | hostname, platform, CPU count and GPU |
 | `worker` | what a worker's `info()` returned: its interpreter and versions |
-| `ranking` | the resolved ranking of a Flash-ANSR run |
+| `ranking`, `inference_precision` | the resolved ranking of a Flash-ANSR run and the arithmetic its transformer ran in |
+| `setup` | the setup before the clock ([Fairness](fairness.md#setup-before-the-clock)): `warmup` (whether the warm-up problem ran), `build_time` and `prepare_time` (seconds spent building and preparing the adapter), and `events`, one record per start of the method: `reason` (`start`, `restart`, `restart after a hang`), a worker's `load_time` and `setup_time`, and the warm-up's `warmup_time`, `warmup_fit_time` and `warmup_error` |
 | `shard`, `shards` | for a shard file, its index and count; for a merged file, what was merged |
 | `timestamp` | when the run was started |
 
@@ -83,7 +94,7 @@ are left out of every summary, for every method alike.
 from simplipy import SimpliPyEngine
 from srbf import derive_metrics
 
-engine = SimpliPyEngine.load("acj-5-4-llm", install=True)
+engine = SimpliPyEngine.load("acj-4-llm_0.15", install=True)
 scored = derive_metrics(snapshot, engine=engine)      # a new dict: the raw columns plus the metrics
 
 print(scored["fvu_val"][:3], scored["numeric_recovery_val"][:3], scored["symbolic_recovery"][:3])
@@ -119,10 +130,10 @@ not finite is left out, which for `log10_fvu_val` means the expressions that wer
 
 ## Averages over problem sets
 
-`bootstrap_report`, and `srbf analyze` below, take every expression of a run alike, across its benchmarks. The
-[results explorer](https://psaegert.github.io/srbf/) averages over problem sets (catalogs) instead, so that one large
-catalog does not decide the number: [How results are averaged](averaging.md) describes the method, why it was chosen,
-and the literature it rests on.
+`bootstrap_report` takes every expression it is given alike. `srbf analyze` below, like the
+[results explorer](https://psaegert.github.io/srbf/), averages over the benchmarks instead, and within each benchmark
+over its subsets, so that one large catalog does not decide the number (`srbf.aggregate`):
+[How results are averaged](averaging.md) describes the method, why it was chosen, and the literature it rests on.
 
 ## One table for every problem
 
@@ -136,14 +147,23 @@ srbf table --tree mymethod:1:results/evaluation/scaling/mymethod -o table.csv
 | columns | meaning |
 |---|---|
 | `model`, `draw`, `catalog`, `rung`, `shard`, `row` | where the row comes from: the method and draw named in `--tree`, the catalog directory, the rung and shard of the file, and the problem's `eval_row_index` |
+| `benchmark` | the benchmark the catalog belongs to, from the `benchmark` field of the catalog's metadata, else the catalog itself: the unit results are averaged over ([How results are averaged](averaging.md#benchmarks-problem-types-subsets-and-problems)) |
+| `subset` | the subset of its benchmark the problem belongs to, from the problem's `subset` field in its catalog, else the catalog itself; empty for a catalog that could not be read |
+| `problem_type` | the problem's type (synthetic, scientific, handcrafted or measured), from the problem's `problem_type` field in its catalog; empty where it names none (only with `--lenient-metadata`) |
 | `sha` | the first 8 hex digits of the model weights' sha256, when the run recorded one |
-| `success`, the recoveries, `skeleton_match_raw` | rates: 1 or 0 for every problem, a failed prediction is 0 |
-| the analysis columns (`log10_fvu_val`, `r2_val`, `mdl_ratio`, `f1_score`, the edit distances, ...) | about the prediction; empty for a failed one, except the metrics with a worst value (token and variable F1, precision, recall), which a failed prediction takes |
-| `skeleton_length`, `ground_truth_mdl`, `n_constants`, `total_nestedness`, `n_variables`, `n_support` | about the ground truth, for every problem |
+| `success`, the recoveries, `skeleton_match_raw` | rates: 1 or 0 for every problem they are defined for, a failed prediction is 0; empty where they are not defined: the validation rates of a problem without validation points or with a validation target without variance, the support rates of a support target without variance, and the rates that compare with the ground truth (the symbolic recoveries, `numeric_recovery_relative_*`, `skeleton_match_raw`) of a problem without one |
+| the analysis columns (`log10_fvu_val`, `r2_val`, `mdl_ratio`, `f1_score`, the edit distances, ...) | about the prediction; empty for a failed one, except the metrics with a worst value (token and variable F1, precision, recall), which a failed prediction takes where the problem has a ground truth |
+| `gt_kind` | the problem's ground truth: `exact` (the formula that generated the data), `reference` (a formula the data are measured against) or `none` (measured data without a formula) |
+| `skeleton_length`, `ground_truth_mdl`, `n_constants`, `total_nestedness`, `n_variables`, `n_support` | about the ground truth, for every problem with one; empty for a problem without |
+| `front_area_split` | the points the problem's [front area](headline.md#which-points-the-error-is-measured-on) is measured on: `val`, the validation points; `fit`, the fitting points, for a problem without validation points; empty where the targets it would be measured on have no variance (the front area is undefined there) |
 | `fit_time`, `generation_time` | seconds as the run recorded them |
+| `n_inputs`, `n_inputs_used` | how many input columns the problem hands the method, and how many of them the method read, where it says (flash-ansr reads at most as many as its encoder was trained on, the first ones, and its answer is scored as returned); `n_inputs_used` is empty where the method does not say. The site export counts the runs with `n_inputs_used` < `n_inputs` per method and budget (`inputs_unread` in the release data) |
 
-Description lengths are in bits. From Python, `srbf.table.build_table` does the same and
-`srbf.table.judge_result_file` judges a single file.
+Description lengths are in bits, everywhere srbf states one: the result file, the derived metrics,
+the table and the candidate stores. From Python, `srbf.table.build_table` does the same (its `benchmarks`
+argument maps a catalog to its benchmark; `srbf.suites.catalog_benchmarks` reads them from the catalogs) and
+`srbf.table.judge_result_file` judges a single file, without the `benchmark` column. The per-file cache holds
+the judged rows only, so a catalog whose benchmark changes needs no file judged again.
 
 ## The standard report
 
@@ -156,10 +176,13 @@ srbf analyze -c mymethod.yaml --model mymethod \
 
 Every experiment and rung of a config whose result file exists becomes a run; the rest is skipped
 with a note, so the report can be built while an evaluation is still going. The experiment's name
-is the benchmark, a numeric sweep label is the budget, and the method's name comes from `--model`
-or from the adapter block. `report/results.md` holds one row per method at its largest budget,
-pooled over the benchmarks, each cell a bootstrap median with its 95 % interval, for numeric
-recovery, symbolic recovery, skeleton F1, the MDL ratio, log10 FVU and R². `report/figures/` holds the
+is the catalog, its benchmark comes from the `benchmark` field of the catalog's metadata (else the
+catalog is a benchmark of its own), a numeric sweep label is the budget, and the method's name comes
+from `--model` or from the adapter block. `report/results.md` holds one row per method at its largest budget,
+each cell the average over the benchmarks with its 95 % interval, as the results explorer averages
+([How results are averaged](averaging.md)): the problem types count the same, and within a type a benchmark weighs the
+square root of its number of problems, for
+numeric recovery, symbolic recovery, skeleton F1, the MDL ratio, log10 FVU and R². `report/figures/` holds the
 metric along the budget, per benchmark, and as a distribution over expressions.
 
 ### From Python
@@ -170,11 +193,15 @@ from srbf.analysis import runs_from_config, leaderboard, scaling_table, per_benc
 runs = runs_from_config("mymethod.yaml", model="mymethod")
 table = leaderboard(runs, engine=engine)                       # one row per method
 along = scaling_table(runs, "numeric_recovery_val", engine=engine)
-by_catalog = per_benchmark_table(runs, "numeric_recovery_val", engine=engine)
+by_benchmark = per_benchmark_table(runs, "numeric_recovery_val", engine=engine)
+by_catalog = per_benchmark_table(runs, "numeric_recovery_val", engine=engine, by="catalog")
 build_report(runs, "report", engine=engine)                    # results.md and figures/
 ```
 
-A metric is named by its column. A run is a `RunResult(model, benchmark, snapshot, scaling=None)`,
-so results from anywhere can be put into the same tables. `scaling_figure`, `per_benchmark_figure` and `distribution_figure` return
+A metric is named by its column. A run is a `RunResult(model, benchmark, snapshot, scaling=None, catalog="")`,
+so results from anywhere can be put into the same tables: the catalogs of one benchmark (`catalog` names each, by
+default the benchmark itself) are its subsets, a snapshot's `subset` column, where it has one, places each problem
+in a subset of its benchmark instead, and its `problem_type` column gives each problem's type (a run writes both from
+its catalog; a problem without a type is untyped, a group of its own). `scaling_figure`, `per_benchmark_figure` and `distribution_figure` return
 matplotlib figures, and `export_data(runs, "data.json", engine=engine)` writes the summaries as
 JSON. Figures need `pip install "srbf[analysis]"`.

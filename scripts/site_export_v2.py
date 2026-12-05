@@ -3,11 +3,20 @@
 Reads the per-problem judged rows of a campaign root (rows_full_<name>.csv or <name>_rows_full.csv, written by
 `srbf table`: one row per problem and rung, every metric) and writes
 
-  <out.js>                       window.RESULTS_V2: release, catalogs, rungs, methods, the METRIC REGISTRY, and per
-                                 method x catalog x rung cell: n problems, n successful, and for every metric
+  <out.js>                       window.RESULTS_V2: release, catalogs (each with the benchmark it belongs to, from the
+                                 rows' benchmark column: the unit the page averages over, and its subsets within it, from
+                                 the rows' subset column, and the problem type of its problems, from the rows'
+                                 problem_type column: a catalog of several subsets or types has "subsets" (its parts,
+                                 one per subset and type), "subset_rows" and "subset_types", and its cells, histograms
+                                 and pair cells are also written per part, keyed "<catalog>/<part>"; part_cells), rungs,
+                                 methods, the METRIC
+                                 REGISTRY, and per method x catalog x rung cell: n problems, n successful, and for every metric
                                  [n defined, n finite, sum, sum of squares] (rates: [hits, n]); "e": the problems a
                                  metric can be defined for, where that is not every problem; "w": how many values of a
-                                 worst-value metric were filled in for failed predictions; status; timing.
+                                 worst-value metric were filled in for failed predictions; status; timing;
+                                 "inputs_unread", per method and budget [the runs that read fewer of a problem's input
+                                 columns than it has, the runs that say how many they read] (the table's n_inputs_used
+                                 and n_inputs: flash-ansr reads at most as many as its encoder was trained on).
   <out dir>/hist/<metric>.js     per-metric histograms of the same cells (pooled medians and the distribution view),
                                  loaded by the page on demand.
   <out dir>/pp/<method>/...      every problem's value of every continuous metric, one byte each, per method x catalog x
@@ -41,7 +50,11 @@ A unit's slots are the release's budgets, the time limits and the budgets of its
 method's. unit.js pushes the overlay onto window.RESULTS_V2_PRIVATE_UNITS, so any number of units load side by side.
 
 usage: site_export_v2.py <root> <release id> <out.js> [--title ...] [--notes ...] [--sizes catalog_mu.json]
-       [--public e2e,nesymres-100M,...] [--private KEY[,KEY] --private-dir DIR --methods-file FILE]"""
+       [--public e2e,nesymres-100M,...] [--private KEY[,KEY] --private-dir DIR --methods-file FILE] [--lenient-metadata]
+
+STRICT BY DEFAULT. Every row must name its benchmark, its subset and its problem type (srbf table reads them from the
+catalogs, and refuses a catalog it cannot read or a problem without a type); a table whose rows leave them empty is
+refused unless --lenient-metadata says to take each catalog's name instead and count an untyped problem as untyped."""
 import argparse
 import csv
 import datetime as dt
@@ -53,7 +66,7 @@ import shutil
 import sys
 from array import array
 from collections import defaultdict
-from typing import Any, Mapping, NamedTuple
+from typing import Any, Iterable, Mapping, NamedTuple
 import importlib.util
 import numpy as np
 
@@ -178,7 +191,7 @@ RELEASE_VERSIONS = ("PySR: version 2.3.0, with SymbolicRegression.jl 2.4.0. ",
                     ("dsr", "DSR and uDSR*: DSO 3.0.0 (deep-symbolic-optimization), with three fixes srbf documents. "),
                     ("rilsrols", "RILS-ROLS: version 1.6.7, the release its authors submitted to SRBench. "),
                     ("qlattice", "QLattice: feyn 3.5.0 (community edition, for non-commercial use). "),
-                    "Simplification: SimpliPy (a formula-simplification library), with its rule set acj-5-4-llm.")
+                    "Simplification: SimpliPy (a formula-simplification library), with its rule set acj-4-llm_0.15.")
 
 
 def release_versions(keys: Any) -> str:
@@ -267,7 +280,7 @@ METRICS = [
      "down to -100 %: the share of the best error it saves. Problems without held-out points have no value."),
     # ---- comparisons of the prediction with the ground truth ----
     ("mdl_ratio", "MDL Ratio", "MDL Ratio", "Size Compared to the Ground Truth", "cont", None, "main", "ratio", (-4.0, 4.0, "log2"),
-     "The length of the predicted formula in bits divided by the length of the true formula. Length in bits (MDL, minimum description length) is how many bits it takes to write the formula down, including the digits of its numbers, measured by SimpliPy after simplification. 1 means as long as the true formula, 2 twice as long. Means are taken on a log scale, so ×2 and ×0.5 cancel. Flash-ANSR picks its prediction with this same length measure."),
+     "The length of the predicted formula in bits divided by the length of the true formula. Length in bits (MDL, minimum description length) is how many bits it takes to write the formula down, including the digits of its numbers, measured by SimpliPy on each formula exactly as written, nothing simplified. 1 means as long as the true formula, 2 twice as long. Means are taken on a log scale, so ×2 and ×0.5 cancel."),
     ("expr_length_ratio", "Token Count Ratio", "Token Ratio", "Size Compared to the Ground Truth", "cont", None, "main", "ratio", (-4.0, 4.0, "log2"),
      "The number of symbols in the predicted formula divided by the number in the simplified true formula; every operator, variable and number counts as one symbol. 1 means the same length. Means are taken on a log scale, so ×2 and ×0.5 cancel."),
     ("expr_length_ratio_abserr", "Token Count Mismatch", "|log2 Ratio|", "Size Compared to the Ground Truth", "cont", False, "more", "num2", (0.0, 4.0, None),
@@ -298,9 +311,9 @@ METRICS = [
      "The cost of turning the predicted formula's tree into the simplified true formula's tree by inserting, deleting or renaming nodes (Zhang-Shasha tree edit distance). In such a tree each operator is a node, and its arguments are its children. The cost follows the spelling of the node names: each step costs the number of characters it changes, so deleting sin costs 3 and renaming sin to tan costs 2."),
     # ---- properties of ONE expression, the prediction or the ground truth: no comparison ----
     ("predicted_mdl", "MDL of the Prediction", "Prediction MDL", "Expression Properties", "cont", False, "more", "num1", (0.0, 256.0, None),
-     "The length of the predicted formula in bits: how many bits it takes to write the formula down (MDL, minimum description length), measured by SimpliPy after simplification."),
+     "The length of the predicted formula in bits: how many bits it takes to write the formula down (MDL, minimum description length), measured by SimpliPy on the formula exactly as the method wrote it, nothing simplified."),
     ("ground_truth_mdl", "MDL of the Ground Truth", "GT MDL", "Expression Properties", "cont", None, "more", "num1", (0.0, 256.0, None),
-     "The length of the true formula in bits, measured the same way."),
+     "The length of the true formula in bits, measured the same way, on the formula as its benchmark writes it."),
     ("predicted_skeleton_prefix_length", "Token Count of the Prediction", "Prediction Tokens", "Expression Properties", "cont", False, "more", "num1", (0.0, 64.0, None),
      "The number of symbols in the predicted formula; every operator, variable and number counts as one."),
     ("skeleton_length", "Token Count of the Ground Truth", "GT Tokens", "Expression Properties", "cont", None, "more", "num1", (0.0, 64.0, None),
@@ -342,7 +355,7 @@ MEDIAN_ONLY = {"r2_val": "log10_fvu_val", "r2_fit": "log10_fvu_fit"}
 # A metric that is undefined for some problems whatever the method does: the problems it could be defined for are the base of
 # its share of valid results. (The constant-count ratio needs a ground truth with at least one constant.)
 ELIGIBLE = {"n_constants_ratio": lambda row: bool(row.get("n_constants"))}
-# Properties of the ground truth alone: defined for every problem, whatever the method did.
+# Properties of the ground truth alone: defined for every problem with a ground truth, whatever the method did.
 EVERY_PROBLEM = {"ground_truth_mdl", "skeleton_length", "n_constants", "total_nestedness", "n_variables"}
 # Unbounded metrics a failed run takes the worst value of, in the medians, distributions, ranks and comparisons (owner
 # 2026-09-27); their means leave failures out, as ruled.
@@ -384,6 +397,31 @@ def listed_metrics(cells: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 RATE_KEYS = [m[0] for m in METRICS if m[4] == "rate"]
+#: Rates that are not defined for a run: the validation rates of a problem without validation points (a data catalog
+#: whose authors give no test split, owner 2026-10-17), and the numeric rates of a split whose target is the same value
+#: on every point (owner 2026-11-03). srbf's table leaves them empty, and every summary leaves the problem out of them.
+VALIDATION_RATES = {"numeric_recovery_val", "numeric_recovery_relative_val", "symbolic_recovery_mask_none"}
+FIT_RATES = {"numeric_recovery_fit", "numeric_recovery_relative_fit"}
+#: Every metric a split's points decide: undefined for a run without them, or with a target without variance.
+VALIDATION_KEYS = VALIDATION_RATES | {"log10_fvu_val", "r2_val"}
+FIT_KEYS = FIT_RATES | {"log10_fvu_fit", "r2_fit"}
+#: The rates that compare with the ground truth: undefined for a problem without one (gt_kind "none": measured data
+#: without a formula), and the table leaves them empty there. A table written before the gt_kind column holds no such
+#: mark, and reads as before.
+GROUND_TRUTH_RATES = {"symbolic_recovery", "symbolic_recovery_mask_fittable", "symbolic_recovery_mask_none",
+                      "numeric_recovery_relative_val", "numeric_recovery_relative_fit", "skeleton_match_raw"}
+#: Every metric that compares with the ground truth: no value and no worst value for a problem without one.
+GROUND_TRUTH_KEYS = GROUND_TRUTH_RATES | set(WORST) | {
+    "mdl_ratio", "edit_distance", "edit_distance_norm", "zss_edit_distance", "expr_length_ratio", "expr_length_ratio_abserr",
+    "n_constants_ratio", "n_constants_delta", "total_nestedness_delta"}
+
+
+def problem_share(runs: list[Mapping[str, Any]], key: str) -> float | None:
+    """A problem's share of hits over the runs where the rate is defined; None where it is defined for none."""
+    defined = [r[key] for r in runs if r[key] is not None]
+    return sum(1.0 if v else 0.0 for v in defined) / len(defined) if defined else None
+
+
 CONT_KEYS = [m[0] for m in METRICS if m[4] == "cont"]
 HIST_SPECS = {m[0]: m[8] for m in METRICS if m[8]}
 METRIC_HIGHER = {m[0]: m[5] for m in METRICS}
@@ -460,9 +498,9 @@ class Row(Mapping[str, Any]):
     A dict per row took 1.85 kB, 5.3 GB for the board's 2.85 million rows (2026-10-09), and the machine's memory guard
     stopped the export; a Row takes about a quarter of that."""
 
-    __slots__ = ("_values", "_missing")
+    __slots__ = ("_values", "_missing", "_undefined")
 
-    def __init__(self, values: Mapping[str, float | None]) -> None:
+    def __init__(self, values: Mapping[str, float | None], undefined: Iterable[str] = ()) -> None:
         self._values = array("d", [0.0]) * len(ROW_KEYS)   # allocated exactly (array("d", bytes(...)) over-allocates)
         missing = 0
         for i, k in enumerate(ROW_KEYS):
@@ -472,6 +510,14 @@ class Row(Mapping[str, Any]):
             else:
                 self._values[i] = v
         self._missing = missing
+        # the metrics not defined for this run's problem whatever the method did (load_rows): no worst value there
+        self._undefined = sum(1 << _ROW_INDEX[k] for k in set(undefined) if k in _ROW_INDEX)
+
+    def defined(self, key: str) -> bool:
+        """Whether `key` is defined for the run's problem: False for a metric the problem cannot have (no validation
+        points, a target without variance), where a failed run takes no worst value either."""
+        i = _ROW_INDEX.get(key)
+        return i is None or not self._undefined >> i & 1
 
     def __getitem__(self, key: str) -> float | None:
         i = _ROW_INDEX[key]
@@ -508,23 +554,193 @@ class Row(Mapping[str, Any]):
 Rows = dict[tuple[int, int], Row]   # (draw, row) -> {metric: value}
 
 
-def load_rows(root: str) -> dict[str, dict[tuple[str, int], Rows]]:
+def defined(run: Mapping[str, Any], key: str) -> bool:
+    """Whether `key` is defined for the run's problem (:meth:`Row.defined`); a plain mapping holds no such mark."""
+    test = getattr(run, "defined", None)
+    return True if test is None else bool(test(key))
+
+
+def takes_worst(run: Mapping[str, Any], key: str) -> bool:
+    """Whether a run counts at the worst value of an unbounded metric (UNBOUNDED_WORST): it failed, has no value, and
+    the metric is defined for its problem. A problem without validation points has no validation FVU for any run."""
+    v = run.get(key)
+    return ((v is None or (isinstance(v, float) and math.isnan(v))) and key in UNBOUNDED_WORST and not run.get("success")
+            and defined(run, key))
+
+
+def load_rows(root: str, benchmarks: dict[str, str] | None = None,
+              subsets: dict[str, dict[int, str]] | None = None, strict: bool = False,
+              types: dict[str, dict[int, str]] | None = None,
+              inputs: dict[tuple[str, str, int], list[int]] | None = None) -> dict[str, dict[tuple[str, int], Rows]]:
     """{method: {(catalog, rung): {(draw, row): {metric: value}}}}: every draw the rows carry (a model is run twice
-    with different seeds; a cell averages each problem's runs, see problems_of)."""
+    with different seeds; a cell averages each problem's runs, see problems_of).
+
+    ``benchmarks``, when given, is filled with {catalog: benchmark} from the rows' benchmark column (srbf table): the
+    benchmark each catalog belongs to, which the page averages over. A catalog whose rows name none (rows written
+    before the column) is a benchmark of its own; a catalog the rows place in two benchmarks is an error.
+    ``subsets``, when given, is filled with {catalog: {row: subset}} from the rows' subset column, where they name one:
+    the subset of its benchmark a problem belongs to (problems within subsets within benchmarks); a problem the rows
+    place in two subsets is an error. ``types``, when given, is filled the same way from the rows' problem_type column
+    (the problem's type: synthetic, scientific, handcrafted or measured), where they name one. With ``strict`` (the
+    release's default), a row that names no benchmark, no subset or no problem type is refused: its catalog was not
+    read when the table was written (an older table, or srbf table --lenient-metadata), and what publishes must not
+    fall back to the catalog's name, nor count a problem as untyped. ``inputs``, when given, is filled with
+    {(method, catalog, rung): [runs that read fewer input columns than the problem has, runs that say how many they
+    read]} from the rows' n_inputs_used and n_inputs columns."""
     data: dict[str, dict[tuple[str, int], Rows]] = defaultdict(lambda: defaultdict(dict))
     files = sorted(set(glob.glob(os.path.join(root, "rows_full_*.csv")) + glob.glob(os.path.join(root, "*_rows_full.csv"))))
+    unnamed: dict[str, set[str]] = defaultdict(set)   # catalog -> the columns its rows leave empty
     for path in files:
         with open(path) as fh:
             for r in csv.DictReader(fh):
+                if strict:
+                    for column in ("benchmark", "subset", "problem_type"):
+                        if not r.get(column):
+                            unnamed[r["catalog"]].add(column)
                 vals: dict[str, float | None] = {}
+                no_val = fnum(r.get("n_validation")) == 0 or fnum(r.get("constant_target_val")) == 1
+                no_fit = fnum(r.get("constant_target_fit")) == 1
+                no_gt = r.get("gt_kind") == "none"
+                undefined = ((VALIDATION_KEYS if no_val else set()) | (FIT_KEYS if no_fit else set())
+                             | (GROUND_TRUTH_KEYS if no_gt else set()))
                 for k in RATE_KEYS:
                     v = fnum(r.get(k))
+                    if v is None and ((no_val and k in VALIDATION_RATES) or (no_fit and k in FIT_RATES)
+                                      or (no_gt and k in GROUND_TRUTH_RATES)):
+                        vals[k] = None   # not defined for this run (no test split, a target without variance, no ground
+                        continue         # truth): not a miss
                     vals[k] = (0.0 if v is None else v) if k in r else None   # a column these rows do not have is no rate of 0
                 for k in CONT_KEYS:
                     v = fnum(r.get(k))
                     vals[k] = None if v is not None and NOT_COMPUTED.get(k) == v else v
-                data[r["model"]][(r["catalog"], int(r["rung"]))][(int(r.get("draw") or 1), int(r["row"]))] = Row(vals)
+                data[r["model"]][(r["catalog"], int(r["rung"]))][(int(r.get("draw") or 1), int(r["row"]))] = Row(vals, undefined)
+                used = fnum(r.get("n_inputs_used"))
+                if inputs is not None and used is not None:
+                    given = fnum(r.get("n_inputs"))
+                    count = inputs.setdefault((r["model"], r["catalog"], int(r["rung"])), [0, 0])
+                    count[0] += int(given is not None and used < given)
+                    count[1] += 1
+                if benchmarks is not None:
+                    catalog = r["catalog"]
+                    bench = benchmarks.setdefault(catalog, r.get("benchmark") or catalog)
+                    if bench != (r.get("benchmark") or catalog):
+                        raise ValueError(f"{path}: catalog {catalog!r} is in two benchmarks, {bench!r} and {r.get('benchmark')!r}")
+                if subsets is not None and r.get("subset"):
+                    row = int(r["row"])
+                    if subsets.setdefault(r["catalog"], {}).setdefault(row, r["subset"]) != r["subset"]:
+                        raise ValueError(f"{path}: problem {row} of catalog {r['catalog']!r} is in two subsets, "
+                                         f"{subsets[r['catalog']][row]!r} and {r['subset']!r}")
+                if types is not None and r.get("problem_type"):
+                    row = int(r["row"])
+                    if types.setdefault(r["catalog"], {}).setdefault(row, r["problem_type"]) != r["problem_type"]:
+                        raise ValueError(f"{path}: problem {row} of catalog {r['catalog']!r} has two problem types, "
+                                         f"{types[r['catalog']][row]!r} and {r['problem_type']!r}")
+    if unnamed:
+        listed = "; ".join(f"{c} (no {' and no '.join(sorted(cols))})" for c, cols in sorted(unnamed.items()))
+        raise ValueError(f"the rows of {len(unnamed)} catalog(s) name no benchmark, subset or problem type: {listed}. "
+                         "Write the table with srbf table, which reads them from the catalogs, or pass "
+                         "--lenient-metadata to take each catalog's name instead and count its problems as untyped")
     return data
+
+
+# ---- subsets and problem types: the levels between a benchmark and its problems -------------------------------------
+# A catalog whose problems lie in several subsets of their benchmark (the authors' parts of it), or in several problem
+# types, is averaged part by part, a part being the problems of one subset and one type (benchmarks > types > subsets >
+# problems, srbf.aggregate). Its cells, histograms and pair cells are written once more per part under
+# "<catalog>/<part>", from its rows restricted to that part, so the page combines them like any cell; its pv/ and pp/
+# files stay per catalog, and the page picks a part's problems out of them by "subset_rows".
+PART_SEP = "/"
+#: Between a subset's name and its type's in the name of a part, where one subset of a catalog spans two types.
+TYPE_SEP = ":"
+#: The problem types (srbf.aggregate.PROBLEM_TYPES), and the group of a problem without one.
+PROBLEM_TYPES = ("synthetic", "scientific", "handcrafted", "measured")
+UNTYPED = "untyped"
+
+
+def catalog_subsets(subsets: Mapping[str, Mapping[int, str]], sizes: Mapping[str, int],
+                    types: Mapping[str, Mapping[int, str]] | None = None,
+                    held: Mapping[str, Iterable[int]] | None = None) -> dict[str, dict[str, Any]]:
+    """{catalog: {"subsets": [part names], "rows": [each row's index into them], "types": [each part's problem type]}}
+    for the catalogs of several parts, a part being the problems of one subset and one problem type (a problem the
+    rows name no subset for is in the subset named after its catalog; one they name no type for is untyped, None),
+    named after its subset, or "<subset>:<type>" where its subset spans two types ("names": each part's subset, then);
+    and {catalog: {"subset": name, "type": type}} for a catalog all of whose problems lie in one part (each key only
+    where it names something: a subset named otherwise than its catalog, a type).
+
+    ``held`` names the rows the table holds of each catalog (default: every row). A row it does not hold (a catalog
+    run on a shard, or still running) is in no part, its "rows" entry None: the table does not say its subset or type,
+    and taking it for an untyped problem of the subset named after its catalog would make a part without rows."""
+    out: dict[str, dict[str, Any]] = {}
+    held_rows = {c: set(rows) for c, rows in held.items()} if held is not None else None
+    for c in sorted(set(subsets) | set(types or {})):
+        by_row = subsets.get(c, {})
+        kinds = (types or {}).get(c, {})
+        slashed = sorted({x for x in by_row.values() if PART_SEP in x})
+        if slashed:   # the page keys a part's cells "<catalog>/<part>"
+            raise ValueError(f"catalog {c!r}: subsets may not contain {PART_SEP!r}: {slashed}")
+        odd = sorted({t for t in kinds.values() if t not in PROBLEM_TYPES})
+        if odd:
+            raise ValueError(f"catalog {c!r}: problem types must be among {PROBLEM_TYPES}, not {odd}")
+        n = max(sizes.get(c, 0), max(by_row, default=-1) + 1, max(kinds, default=-1) + 1)
+        rows_held = held_rows.get(c, set()) if held_rows is not None else range(n)
+        labels = [(by_row.get(i, c), kinds.get(i)) if i in rows_held else None for i in range(n)]
+        combos = list(dict.fromkeys(x for x in labels if x is not None))
+        if len(combos) > 1:
+            spans = {u for u in {u for u, _ in combos} if sum(1 for v, _ in combos if v == u) > 1}
+            names = [f"{u}{TYPE_SEP}{t or UNTYPED}" if u in spans else u for u, t in combos]
+            if len(set(names)) < len(names):
+                raise ValueError(f"catalog {c!r}: its parts' names collide: {names}")
+            out[c] = {"subsets": names, "rows": [None if x is None else combos.index(x) for x in labels],
+                      "types": [t for _, t in combos]}
+            if spans:
+                out[c]["names"] = [u for u, _ in combos]
+        elif combos:
+            one: dict[str, Any] = {}
+            if combos[0][0] != c:
+                one["subset"] = combos[0][0]
+            if combos[0][1]:
+                one["type"] = combos[0][1]
+            if one:
+                out[c] = one
+    return out
+
+
+def part_cells(data: dict[str, dict[tuple[str, int], Rows]], parts: Mapping[str, Mapping[str, Any]]
+               ) -> tuple[dict[str, dict[tuple[str, int], Rows]], dict[str, int]]:
+    """The rows of every catalog of several subsets, cut by subset: ({method: {("<catalog>/<subset>", rung): rows}},
+    {"<catalog>/<subset>": its problems}). A row keeps its (draw, row) key."""
+    out: dict[str, dict[tuple[str, int], Rows]] = defaultdict(dict)
+    sizes: dict[str, int] = {}
+    for c, p in parts.items():
+        if "subsets" not in p:
+            continue
+        for i, name in enumerate(p["subsets"]):
+            sizes[c + PART_SEP + name] = sum(1 for j in p["rows"] if j == i)
+    for m, cells in data.items():
+        for (c, r), rows in cells.items():
+            split = parts.get(c)
+            if not split or "subsets" not in split:
+                continue
+            for i, name in enumerate(split["subsets"]):
+                keep = {k: v for k, v in rows.items() if (k[1] if isinstance(k, tuple) else k) < len(split["rows"])
+                        and split["rows"][k[1] if isinstance(k, tuple) else k] == i}
+                if keep:
+                    out[m][(c + PART_SEP + name, r)] = keep
+    return dict(out), sizes
+
+
+def with_part_places(at: dict[str, dict[str, dict[str, list[float]]]], parts: Mapping[str, Mapping[str, Any]],
+                     data: Mapping[str, Mapping[tuple[str, int], Any]] | None = None
+                     ) -> dict[str, dict[str, dict[str, list[float]]]]:
+    """The brackets of `at` (brackets()) with every subset of a catalog placed where its catalog is: where the method
+    holds rows of that subset at both rungs of the bracket, when ``data`` (part_cells' cells, with the catalogs') is
+    given. A method that ran only some of a catalog's problems may hold none of one subset."""
+    def holds(m: str, part: str, b: list[float]) -> bool:
+        return data is None or ((part, int(b[0])) in data.get(m, {}) and (part, int(b[1])) in data.get(m, {}))
+
+    return {m: {slot: {**per, **{c + PART_SEP + name: b for c, b in per.items() for name in parts.get(c, {}).get("subsets", [])
+                                 if holds(m, c + PART_SEP + name, b)}}
+                for slot, per in by_slot.items()} for m, by_slot in at.items()}
 
 
 def improvability_pool(public: list[str]) -> list[str]:
@@ -582,13 +798,13 @@ def round_prefix(expr: str) -> str:
 Expressions = dict[tuple[str, str, int, int], dict[int, list[Any] | None]]
 
 
-def load_expressions(root: str, keys: list[str]) -> tuple[Expressions, dict[str, dict[int, str]]]:
+def load_expressions(root: str, keys: list[str]) -> tuple[Expressions, dict[str, dict[int, str | None]]]:
     """(pred, truth): pred[(method, catalog, rung, draw)][row] = [expression, flags] for the methods in `keys`, and
     truth[catalog][row] = the ground truth's expression as the benchmark states it, unrounded (the page rounds it; the
-    canonical form is computed from it). Both are empty when the rows carry no expressions (a table written before
-    `srbf table` stored them)."""
+    canonical form is computed from it), None for a problem that states none (measured data). Both are empty when the
+    rows carry no expressions (a table written before `srbf table` stored them)."""
     pred: Expressions = defaultdict(dict)
-    truth: dict[str, dict[int, str]] = defaultdict(dict)
+    truth: dict[str, dict[int, str | None]] = defaultdict(dict)
     want = set(keys)
     files = sorted(set(glob.glob(os.path.join(root, "rows_full_*.csv")) + glob.glob(os.path.join(root, "*_rows_full.csv"))))
     for path in files:
@@ -603,8 +819,8 @@ def load_expressions(root: str, keys: list[str]) -> tuple[Expressions, dict[str,
             for r in rd:
                 cat, row = r[at["catalog"]], int(r[at["row"]])
                 gt = r[at["ground_truth_expression"]]
-                if gt and row not in truth[cat]:
-                    truth[cat][row] = gt
+                if truth[cat].get(row) is None:
+                    truth[cat][row] = gt or None
                 if r[at["model"]] not in want:
                     continue
                 expr = r[at["predicted_expression"]] if r[at["success"]] in ("1", "1.0") else ""
@@ -615,7 +831,7 @@ def load_expressions(root: str, keys: list[str]) -> tuple[Expressions, dict[str,
     return pred, truth
 
 
-def canonical_truths(truth: dict[str, dict[int, str]], engine_name: str, cache_path: str | None,
+def canonical_truths(truth: Mapping[str, Mapping[int, str | None]], engine_name: str, cache_path: str | None,
                      engine: Any = None) -> dict[str, str | None]:
     """Every ground truth in its canonical form: the SimpliPy engine the judge uses (`srbf table`'s default engine)
     simplifies the expression WITH its numbers -- the judge's first step (srbf.result_processing._judged_form, then it
@@ -647,11 +863,13 @@ def canonical_truths(truth: dict[str, dict[int, str]], engine_name: str, cache_p
     return cache
 
 
-def write_predictions(out_dir: str, rel: str, pred: Expressions, truth: dict[str, dict[int, str]],
+def write_predictions(out_dir: str, rel: str, pred: Expressions, truth: Mapping[str, Mapping[int, str | None]],
                       sizes: dict[str, int], canonical: dict[str, str | None] | None = None) -> dict[str, dict[str, list[int]]]:
     """Write the Predictions view's files next to the release; returns the index the page reads:
     {method: {"catalog|rung": [the runs whose files exist]}}. A run still in progress is left out. A ground truth is
-    written as [as stated, canonical form] (both rounded for the page; the canonical form None where there is none)."""
+    written as [as stated, canonical form] (both rounded for the page; the canonical form None where there is none),
+    and a problem that states none (measured data) as None: the page reads a catalog's truth file before it shows any
+    of its problems, so every catalog whose rows the table holds has one, a catalog of data problems included."""
     def put(path: str, key: str, obj: Any) -> None:
         text = "window.RESULTS_V2_PRED=window.RESULTS_V2_PRED||{};(function(){var R=window.RESULTS_V2_PRED;R[%s]=R[%s]||{};R[%s][%s]=%s;})();\n" % (
             json.dumps(rel), json.dumps(rel), json.dumps(rel), json.dumps(key), json.dumps(obj, separators=(",", ":")))
@@ -676,10 +894,10 @@ def write_predictions(out_dir: str, rel: str, pred: Expressions, truth: dict[str
             put(os.path.join(out_dir, "pred", m, c, f"{r}.{d}.{b}.js"), f"{m}|{c}|{r}|{d}|{b}", chunk)
     for c, stated in sorted(truth.items()):
         if c in sizes:
-            formulas: dict[int, list[str | None]] = {}
+            formulas: dict[int, list[str | None] | None] = {}
             for i, e in stated.items():
-                form = (canonical or {}).get(e)
-                formulas[i] = [round_prefix(e), round_prefix(form) if form else None]
+                form = (canonical or {}).get(e) if e else None
+                formulas[i] = [round_prefix(e), round_prefix(form) if form else None] if e else None
             for b, chunk in blocks(formulas).items():
                 put(os.path.join(out_dir, "pred", "truth", f"{c}.{b}.js"), f"truth|{c}|{b}", chunk)
     # A method this release no longer holds leaves no files behind: a withheld method would otherwise stay published.
@@ -758,7 +976,8 @@ def pp_code(v: float | None, key: str, spec: dict[str, Any]) -> int:
 
 def pp_codes(vals: np.ndarray, failed: np.ndarray, key: str, spec: dict[str, Any]) -> np.ndarray:
     """pp_code over a whole column at once (NaN = no value), with pp_run_value's worst value for a failed run of an
-    unbounded metric: the same bytes, value for value (tests/test_site_export_values.py checks it)."""
+    unbounded metric: the same bytes, value for value (tests/test_site_export_values.py checks it). `failed` marks the
+    failed runs whose problem the metric is defined for (takes_worst)."""
     x = np.asarray(vals, dtype=float).copy()
     if key in UNBOUNDED_WORST:
         x[np.isnan(x) & failed] = UNBOUNDED_WORST[key]
@@ -796,10 +1015,9 @@ def pp_codes(vals: np.ndarray, failed: np.ndarray, key: str, spec: dict[str, Any
 
 def pp_run_value(run: dict[str, Any], key: str) -> float | None:
     """A run's value as the distributions read it: a failed run of an unbounded metric takes its worst value."""
-    v = run.get(key)
-    if (v is None or (isinstance(v, float) and math.isnan(v))) and key in UNBOUNDED_WORST and not run.get("success"):
+    if takes_worst(run, key):
         return UNBOUNDED_WORST[key]
-    return v
+    return run.get(key)
 
 
 def pp_bytes(codes: Any) -> str:
@@ -844,10 +1062,10 @@ def write_values(out_dir: str, rel: str, data: dict[str, dict[tuple[str, int], R
                 index[m].setdefault(f"{c}|{r}", []).append(d)
                 runs = [rs.get(i) for i in range(n)]
                 obj: dict[str, Any] = {"n": n, "s": pp_bytes([pp_flags(run) for run in runs]), "v": {}}
-                failed = np.asarray([run is not None and not run.get("success") for run in runs])
                 nan = float("nan")
                 for k in PP_RUN_KEYS:
                     vals = np.asarray([nan if run is None or run.get(k) is None else run[k] for run in runs], dtype=float)
+                    failed = np.asarray([run is not None and not run.get("success") and defined(run, k) for run in runs], dtype=bool)
                     codes = pp_codes(vals, failed, k, specs[k])
                     if (codes != PP_NONE).any():
                         obj["v"][k] = pp_bytes(codes)
@@ -910,9 +1128,7 @@ def hist_of(problems: dict[int, list[Mapping[str, Any]]], key: str, lo: float, h
         for r in runs:
             if answered and not r["success"]:
                 continue
-            v = r[key]
-            if (v is None or (isinstance(v, float) and math.isnan(v))) and key in UNBOUNDED_WORST and not r["success"]:
-                v = UNBOUNDED_WORST[key]
+            v = UNBOUNDED_WORST[key] if takes_worst(r, key) else r[key]
             if v is not None and not (isinstance(v, float) and math.isnan(v)):
                 v = v if math.isinf(v) else transform(v, tf)
             if v is not None and not math.isnan(v):
@@ -976,7 +1192,7 @@ def summarize_cell(rows: Mapping[Any, Mapping[str, Any]], expected: int | None) 
                             "ok": int(sum(1 for runs in problems.values() if any(r["success"] for r in runs))), "m": {}}
     for k in RATE_KEYS:
         if any(r[k] is not None for runs in problems.values() for r in runs):
-            xs = [sum(1.0 if r[k] else 0.0 for r in runs) / len(runs) for runs in problems.values()]
+            xs = [x for x in (problem_share(runs, k) for runs in problems.values()) if x is not None]
             cell["m"][k] = [len(xs)] + _sums(xs)
     for k in CONT_KEYS:
         tf = HIST_SPECS[k][2] if k in HIST_SPECS else None
@@ -1080,10 +1296,11 @@ def value_matrix(rows: dict[Any, dict[str, Any]], key: str, answered: bool = Fal
 
 
 def rate_matrix(rows: dict[Any, dict[str, Any]], key: str) -> tuple[np.ndarray, np.ndarray]:
-    """(problem ids, each problem's share of hits over its runs)."""
+    """(problem ids, each problem's share of hits over its runs; NaN where the rate is defined for none of them)."""
     def build() -> tuple[np.ndarray, np.ndarray]:
         ids, runs = _problem_runs(rows)
-        return ids, np.asarray([sum(1.0 if r[key] else 0.0 for r in rs) / len(rs) for rs in runs])
+        shares = [problem_share(rs, key) for rs in runs]
+        return ids, np.asarray([np.nan if x is None else x for x in shares], dtype=float)
     return _cached(rows, ("rate", key), build)
 
 
@@ -1209,6 +1426,7 @@ def paired_cell_at(a: Position, b: Position, cache: dict[Any, Any] | None = None
             def share(rows: Any, k: str = k) -> np.ndarray:
                 return rate_matrix(rows, k)[1]
             ds = _at_problems(a, ja, share) - _at_problems(b, jb, share)
+            ds = ds[np.isfinite(ds)]          # a problem without validation points has no validation rate to compare
             out[k] = [int(ds.size)] + _sums(list(ds)) + [int((ds > 0).sum()), int((ds < 0).sum())]
             continue
         for name, answered in [(k, False)] + ([(k + ANSWERED, True)] if k in WORST else []):
@@ -1637,14 +1855,45 @@ def summary_payload(payload: dict[str, Any]) -> dict[str, Any]:
             "summary": payload["summary"]}
 
 
-def catalog_meta(sizes_path: str | None, present: dict[str, int]) -> list[dict[str, Any]]:
+def inputs_unread(inputs: Mapping[tuple[str, str, int], list[int]], keys: Iterable[str],
+                  usable_cell: Any = lambda _key, _rung: True) -> dict[str, dict[str, list[int]]]:
+    """{method: {budget: [runs that read fewer input columns than their problem has, runs that say how many they
+    read]}} over every catalog (load_rows' ``inputs``), for the methods ``keys`` at their published budgets; a method
+    whose rows never say is left out. flash-ansr reads at most as many columns as its encoder was trained on, the first
+    ones, and its answer is scored as returned (ruled 2026-12-02): this is how often that happened."""
+    out: dict[str, dict[str, list[int]]] = {}
+    wanted = set(keys)
+    for (key, _catalog, rung), (short, known) in sorted(inputs.items()):
+        if key not in wanted or not usable_cell(key, rung):
+            continue
+        cell = out.setdefault(key, {}).setdefault(str(rung), [0, 0])
+        cell[0] += short
+        cell[1] += known
+    return out
+
+
+def catalog_meta(sizes_path: str | None, present: dict[str, int], benchmarks: Mapping[str, str] | None = None,
+                 parts: Mapping[str, Mapping[str, Any]] | None = None) -> list[dict[str, Any]]:
+    """Every catalog the page lists: its problems ("laws"), its group, its ground truths' description lengths, the
+    benchmark it belongs to (``benchmarks``; a catalog it does not name is a benchmark of its own), the unit the page
+    averages over, and its parts within that benchmark (``parts``, catalog_subsets: "subsets", "subset_rows" and
+    "subset_types", with "subset_names" where a part's name is not its subset's; or one "subset" and one "type"; by
+    default the catalog is one subset named after itself, untyped)."""
     groups = {c: g for g, cs in CATALOG_GROUPS.items() for c in cs}
     per = json.load(open(sizes_path)).get("per_catalog", {}) if sizes_path and os.path.exists(sizes_path) else {}
     cats: list[dict[str, Any]] = []
     for c in sorted(set(per) | set(present), key=lambda c: (-(len(per.get(c, [])) or present.get(c, 0)), c)):   # size, then name: deterministic
         mu = np.asarray(per.get(c, []), float)
         cats.append({"key": c, "laws": int(mu.size) if mu.size else int(present.get(c, 0)), "group": groups.get(c, "other"),
+                     "benchmark": (benchmarks or {}).get(c, c),
                      "mu": [round(float(np.percentile(mu, q)), 1) for q in (25, 50, 75)] if mu.size else None})
+        p = (parts or {}).get(c, {})
+        if "subsets" in p:
+            cats[-1].update(subsets=p["subsets"], subset_rows=p["rows"], subset_types=p["types"])
+            if "names" in p:
+                cats[-1]["subset_names"] = p["names"]
+        else:
+            cats[-1].update({k: p[k] for k in ("subset", "type") if k in p})
     return cats
 
 
@@ -1683,13 +1932,17 @@ def main() -> None:
     ap.add_argument("out")
     ap.add_argument("--title", default=None)
     ap.add_argument("--notes", default="")
-    ap.add_argument("--engine", default="acj-5-4-llm", help="the SimpliPy engine the judge used (srbf table's default): the ground truths' canonical forms")
+    ap.add_argument("--engine", default="acj-4-llm_0.15", help="the SimpliPy engine the judge used (srbf table's default): the ground truths' canonical forms")
     ap.add_argument("--sizes", default=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "results-site", "data", "catalog_mu.json"),
                     help="every catalog's ground-truth description lengths (scripts/catalog_mu.py; default: results-site/data/catalog_mu.json)")
     ap.add_argument("--site-dir", default=None, help="results-site directory (default: two levels above out.js); the private overlay's base path is relative to it (the release's is data/<release>/)")
     ap.add_argument("--public", default=",".join(m[0] for m in METHODS))
     ap.add_argument("--private", default="")
     ap.add_argument("--private-dir", default=None)
+    ap.add_argument("--lenient-metadata", action="store_true",
+                    help="take a catalog's own name for a row that names no benchmark or subset, and count a row that names "
+                         "no problem type as untyped (local builds); by default such rows are refused, since a release "
+                         "must not guess them")
     ap.add_argument("--methods-file", default=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "results-site", "private", "methods.json"),
                     help="JSON list of local-only method entries, shaped like METHODS (default: results-site/private/methods.json, if it exists)")
     a = ap.parse_args()
@@ -1710,14 +1963,27 @@ def main() -> None:
     dpath = os.path.join(a.root, "dnf.json")
     if os.path.exists(dpath):
         DNF.update({k: int(v["rung"]) for k, v in json.load(open(dpath)).items() if isinstance(v, dict) and "rung" in v})
-    data = load_rows(a.root)
+    benchmarks: dict[str, str] = {}
+    row_subsets: dict[str, dict[int, str]] = {}
+    row_types: dict[str, dict[int, str]] = {}
+    inputs_read: dict[tuple[str, str, int], list[int]] = {}
+    data = load_rows(a.root, benchmarks, row_subsets, strict=not a.lenient_metadata, types=row_types, inputs=inputs_read)
     derive_improvability(data, improvability_pool(public), usable)
     present: dict[str, int] = defaultdict(int)
     for mk in data:
         for (c, r), rows in data[mk].items():
             present[c] = max([present[c]] + [len(rs) for rs in by_draw(rows).values()])
-    cats = catalog_meta(a.sizes, present)
+    sizes0 = {c["key"]: c["laws"] for c in catalog_meta(a.sizes, present, benchmarks)}
+    held: dict[str, set[int]] = defaultdict(set)     # the rows the table holds of each catalog
+    for mk in data:
+        for (c, _r), rows in data[mk].items():
+            held[c].update(k[1] if isinstance(k, tuple) else k for k in rows)
+    parts = catalog_subsets(row_subsets, sizes0, row_types, held)
+    cats = catalog_meta(a.sizes, present, benchmarks, parts)
     sizes = {c["key"]: c["laws"] for c in cats}
+    pdata, psizes = part_cells(data, parts)   # the catalogs of several parts, cut by part
+    data_all = {m: {**data.get(m, {}), **pdata.get(m, {})} for m in set(data) | set(pdata)}
+    sizes_all = {**sizes, **psizes}
 
     tpath0 = os.path.join(a.root, "timing.json")
     timing_all: dict[str, Any] = {}
@@ -1733,11 +1999,11 @@ def main() -> None:
         plans: dict[str, set[tuple[int, str, int]] | None] = {}
         for key, label, param, color, group, prov, ukey, _sel in methods:
             cells[key] = {}
-            for (c, r), rows in sorted(data.get(key, {}).items()):
+            for (c, r), rows in sorted(data_all.get(key, {}).items()):
                 if not usable(key, r):
                     continue
-                cells[key].setdefault(c, {})[str(r)] = summarize_cell(rows, sizes.get(c))
-                problems = problems_of(rows, sizes.get(c))[0]
+                cells[key].setdefault(c, {})[str(r)] = summarize_cell(rows, sizes_all.get(c))
+                problems = problems_of(rows, sizes_all.get(c))[0]
                 for hk, (lo, hi, _tf) in HIST_SPECS.items():
                     for name, answered in [(hk, False)] + ([(hk + ANSWERED, True)] if hk in WORST else []):
                         h = hist_of(problems, hk, lo, hi, answered)
@@ -1747,6 +2013,7 @@ def main() -> None:
             published = {cr: rows for cr, rows in data.get(key, {}).items() if usable(key, cr[1])}
             status[key] = status_of(published, sizes, plans[key])
             progress[key] = progress_of(published, sizes, plans[key])
+        unread = inputs_unread(inputs_read, [m[0] for m in methods], usable)
         timing: dict[str, Any] = {}
         timing_note = ""
         tpath = os.path.join(a.root, "timing.json")
@@ -1772,7 +2039,8 @@ def main() -> None:
                                 # the budgets its run plan holds (None without a plan): a budget outside them is never run
                                 "budgets": sorted({r for _, _, r in plan}) if (plan := plans.get(k)) else None, **METHOD_STYLE.get(k, {})}
                                for k, l, p, col, g, prov, _, sel in methods],
-                   "cells": cells, "status": status, "progress": progress, "timing": timing, "timing_note": timing_note}
+                   "cells": cells, "status": status, "progress": progress, "timing": timing, "timing_note": timing_note,
+                   "inputs_unread": unread}
         payload["summary"] = progress_summary(payload["methods"], status, timing)
         return payload, hists
 
@@ -1802,7 +2070,8 @@ def main() -> None:
     slots = [str(r) for r in payload["rungs"]] + [budget_key(t) for t in TIME_SLOTS]
     at = brackets(data, public, sizes, timing_all, slots)
     pub = order(public)
-    cells = slot_cells(data, [(ka, kb) for i, ka in enumerate(pub) for kb in pub[i + 1:]], at, slots, payload["rank_keys"])
+    cells = slot_cells(data_all, [(ka, kb) for i, ka in enumerate(pub) for kb in pub[i + 1:]], with_part_places(at, parts, data_all), slots,
+                       payload["rank_keys"])
     payload["slots"] = {"rungs": payload["rungs"], "budgets": [budget_key(t) for t in TIME_SLOTS], "seconds": TIME_SLOTS,
                         "at": at, "stamp": stamps(at), "basis": {}}
     pred_all, truth = load_expressions(a.root, public + private)   # the rows are read once; each side keeps its own
@@ -1831,7 +2100,8 @@ def main() -> None:
         pslots = [str(r) for r in sorted(set(payload["rungs"]).union(*(units[m][0]["rungs"] for m in priv)))] + times
         pat = brackets(data, priv + pub, sizes, timing_all, pslots)
         pairs = [(ka, kb) for i, ka in enumerate(priv) for kb in priv[i + 1:]]
-        pcells = slot_cells(data, pairs + [(ka, kb) for ka in priv for kb in pub], pat, pslots, payload["rank_keys"])
+        pcells = slot_cells(data_all, pairs + [(ka, kb) for ka in priv for kb in pub], with_part_places(pat, parts, data_all), pslots,
+                            payload["rank_keys"])
 
         def cut(take: Any, keep: set[str]) -> tuple[dict[str, Any], dict[str, Any]]:
             """The cells of the pairs `take(pair key)` accepts, at the slots in `keep`."""

@@ -69,8 +69,9 @@ $$
 
 0 is a perfect fit, 1 is as good as predicting the mean, and the measure does not depend on the
 scale of the targets. Both sums are rescaled before they are squared, so very large and very small
-targets neither overflow nor underflow. A prediction with a non-finite value has FVU \(\infty\). A
-constant target has FVU 0 when it is matched exactly and \(\infty\) otherwise. FVU is never NaN.
+targets neither overflow nor underflow. A prediction with a non-finite value has FVU \(\infty\). On a split whose
+target is the same value on every point the FVU is not defined and the column is empty (`fit_quality_undefined_*`,
+below); elsewhere it is never NaN.
 
 ### `log10_fvu_fit`, `log10_fvu_val`
 
@@ -142,6 +143,31 @@ numerically recovered predictions tie, so round-off below the recovery bar canno
 validation points has no value. It is not a column of `derive_metrics`: it needs the pool, so the site export derives it
 (`scripts/improvability.py`, outside the srbf package so that a site metric does not change the judge), with the release's public methods without the Oracle as the pool.
 
+### `n_validation`: problems without a test split
+
+The number of validation (test) points of the problem. It is 0 for a data catalog whose authors give no test split
+or procedure: srbf then does not invent one. Such a problem has no validation metrics at all: `fvu_val`, `log10_fvu_val` and `r2_val` are empty, and
+the validation rates `numeric_recovery_val`, `numeric_recovery_relative_val` and `symbolic_recovery_mask_none` are
+empty too, neither a miss nor a hit. Every summary leaves the problem out of them; its support-split metrics are
+judged as usual.
+
+The [front area](headline.md#which-points-the-error-is-measured-on) of such a problem is measured on its fitting
+points instead, and the table's `front_area_split` column says so (`fit`; `val` for every problem with validation
+points).
+
+### `fit_quality_undefined_fit`, `fit_quality_undefined_val`: a target without variance
+
+A split whose target is the same value on every point has no FVU: its denominator is 0, so the FVU would be 0/0 or
+x/0 whatever the prediction. This happens on ERBench windows where a formula saturates in float64, and in point
+sets where ERBench's integer sampler puts every value on one integer. srbf keeps those problems as the benchmark
+generates them. `fit_quality_undefined_fit` and `fit_quality_undefined_val` are true for a split without points or
+without variance. For that split, `fvu`, `log10_fvu`, `r2` and the numeric recoveries are empty, as without a test
+split, and the table marks the row in `constant_target_fit` and `constant_target_val`. The symbolic metrics and the
+other split are judged as usual. The front area of a problem whose validation targets have no variance is undefined
+too, and does not fall back to the fitting points (`front_area_split` empty). A constant target is a problem of the
+evaluation metric, not of the problem (ruling of 2026-12-05): the problem stays, and srbf reports no mean squared error
+in place of the FVU, as an average over problems would need a scale the constant target does not have.
+
 ## Symbolic agreement
 
 All columns of this group compare the **judged skeleton** of the prediction with \(\bar\tau\),
@@ -166,6 +192,13 @@ is kept in `predicted_skeleton_prefix_as_emitted`.
 \(\mathbb{1}[\hat\tau = \bar\tau]\): the two skeletons are the same token sequence. Constants are
 masked on both sides, so the structure has to match and the values of the constants do not enter;
 whether the constants are right is what numeric recovery measures.
+
+A problem without a ground truth (`gt_kind` none: measured data without a formula) has nothing to recover: every
+column of this group, `numeric_recovery_relative_fit` and `numeric_recovery_relative_val`, and the ground truth's own
+columns (`skeleton_length`, `ground_truth_mdl`, ...) are empty for it, whether the method answered or failed, and every
+summary leaves the problem out of them. Its fit metrics and numeric recoveries are judged as usual. `has_ground_truth`
+says which problems have one: a skeleton, and a `gt_kind` other than `none`. The relative recoveries need the values
+of the law the catalog states, not its skeleton: they are empty exactly where `gt_kind` is `none`.
 
 ### `symbolic_recovery_mask_fittable`, `symbolic_recovery_mask_none`
 
@@ -231,14 +264,38 @@ one the ground truth needs.
 | `n_constants_delta` | predicted minus true number of constants; positive means excess free parameters |
 | `total_nestedness`, `predicted_total_nestedness` | the most functions of one argument on any path from the root to a leaf: `sin(x)` counts 1, `sin(cos(x))` 2, `sin(x) + cos(x)` 1, `sin(x + cos(y))` 2. `neg` and `inv`, SimpliPy's spelling of subtraction and division, do not count, and powers and roots are binary operators |
 
-### `predicted_mdl`, `ground_truth_mdl`, `mdl_ratio`
+### Formula length: `predicted_mdl`, `ground_truth_mdl`, `mdl_ratio`
 
-The description length of an expression, with its constants, as priced by the SimpliPy engine
-(`engine.complexity`), in thousandths of a bit. Unlike a token count it charges a long constant
-more than a short one: with `acj-5-4-llm`, `x1` costs 6 bits, `sin(x1)` 12 bits, `x1 + 1.5` 13.6
-bits and `x1 + 3.14159` 30.8 bits. `mdl_ratio` is the prediction's length over the ground truth's; 1 is as
-long as the ground truth. These columns need an engine and are added only when `derive_metrics` is given
-one.
+The description length of an expression exactly as it is written, with its constants, in bits: the SimpliPy
+engine's written price (`engine.written_complexity`), its code book applied to the expression without simplifying
+it. Unlike a token count it charges a long constant more than a short one: with `acj-4-llm_0.15`, `x1` costs 6 bits,
+`sin(x1)` 12 bits, `x1 + 1.5` 13.6 bits and `x1 + 3.14159` 30.8 bits. Since nothing is simplified, a longer way of
+writing the same function costs more: `-x1 - x2` costs 17 bits and `-(x1 + x2)` 16, `x1 * x1` 15 bits and `x1 ** 2`
+11.6, `2*x1 + 3*x1` 26.6 bits and `5*x1` 12.6. The canonical form is not always the shorter one:
+`x1*x2/(4*pi*x3)` costs 34.3 bits as written and 35.3 in the engine's canonical form, which spreads the reciprocal
+over the factors. `mdl_ratio` is the prediction's length over the ground truth's; 1 is as long as the ground truth.
+These columns need an engine and are added only when `derive_metrics` is given one.
+
+Both sides are priced in the form they were written in:
+
+| column | the expression that is priced |
+|---|---|
+| `predicted_mdl` | the method's answer as it returned it: the string read by the engine's reader (`engine.read_infix`), or the prefix tokens an in-process method returns, with the variables renamed to the ground truth's `x1, x2, ...` |
+| `ground_truth_mdl` | the formula as the benchmark's catalog writes it (its `prepared` expression), read by the same reader, with the values of the run written in where the catalog draws them per run |
+
+The reading changes the notation and nothing else: `x1^2`, `x1**2` and `pow(x1, 2)` are one expression, SymPy's
+`Abs` is `abs` and its `E` is the constant `e`. The square root is the one function whose spelling depends on the
+engine. An engine whose config defines it (`defined_functions:`, which declares `sqrt` with `cot`, `sec`, `csc` and
+their inverses) reads `sqrt(u)` and prices it as written, at 12 bits for a variable `u`; for an engine without that
+section srbf writes it `rootn(u, 2)`, the operator the engine has, at 14.6 bits. The catalogs' square roots reach
+srbf as `rootn(u, 2)`, the spelling symbolic-data gives them when it reads a catalog.
+
+Every price srbf computes goes through one function, `srbf.pricing.price_bits`: these columns, the price of every
+stored candidate, the `selection: {mode: mdl}` rule for a worker's candidates
+([Adapters](adapters.md)) and the box of the [headline index](headline.md). srbf never simplifies an expression before
+pricing it; the canonical forms belong to [symbolic agreement](#symbolic-agreement), which asks whether two
+expressions are one function. An expression the engine refuses to price, such as a function it neither declares nor
+defines, has no length: the column is empty, and a stored candidate is `unpriced`, with the engine's reason.
 
 ## What the method reports itself
 

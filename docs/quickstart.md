@@ -54,7 +54,7 @@ srbf check: bench/adapters/mymethod/config.yaml
   ok   worker: .../bench/adapters/mymethod/worker.py
   ok   python: .../bin/python
   ok   options: {}
-  ok   engine: acj-5-4-llm in 5.5s
+  ok   engine: acj-4-llm_0.15 in 5.5s
   ok   catalog: fastsrb: 2 problem(s) in 1.8s
   ok   adapter: subprocess ready in 6.0s; worker info {"worker": "mymethod", "numpy": "2.5.2", ...}
   ok   fit: II.38.3: -1.451171665650517e-06*x1 + -0.09355526213720297*x2 + 0.06288670740... | fit 0.01s | FVU val 0.935 | not recovered
@@ -73,8 +73,8 @@ srbf run     -c bench/adapters/mymethod/config.yaml --experiment nguyen -v
 srbf analyze -c bench/adapters/mymethod/config.yaml -o report
 ```
 
-`report/results.md` holds one row per method, each cell a bootstrap median with its 95 % interval
-over the expressions, and `report/figures/` the plots:
+`report/results.md` holds one row per method, each cell the average over the benchmarks with its 95 %
+interval ([How results are averaged](averaging.md)), and `report/figures/` the plots:
 
 ```text
 | Model    | N expr | Numeric recovery (val) | Symbolic recovery    | Skeleton F1          | MDL ratio            | log10 FVU (val)         | Median R² (val)      |

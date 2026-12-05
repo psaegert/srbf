@@ -14,6 +14,7 @@ from srbf.metrics.numeric import (
     log10_fvu,
     r2,
     safe_divide,
+    target_has_no_variance,
 )
 from srbf.metrics.symbolic import total_nestedness
 from srbf.metrics.token_prediction import f1_score, precision, recall
@@ -383,6 +384,35 @@ def _nestedness(prefix: Any, operator_arity: Mapping[str, int]) -> int | None:
         return None
 
 
+def _has_ground_truth(row_columns: Mapping[str, Any], n_rows: int) -> list[bool]:
+    """Which problems have a ground truth to compare a prediction with: a skeleton, and a ``gt_kind`` other than
+    ``"none"`` where the file records one (symbolic-data's kinds: ``"exact"``, ``"reference"``, ``"none"``). A data
+    catalog of measurements without a formula has none: its problems have no symbolic metric and no metric relative
+    to a reference, neither a miss nor a worst value."""
+    skeletons = row_columns.get('skeleton')
+    kinds = row_columns.get('gt_kind')
+    out = []
+    for i in range(n_rows):
+        has_skeleton = skeletons is not None and i < len(skeletons) and skeletons[i] is not None
+        kind = kinds[i] if kinds is not None and i < len(kinds) else None
+        out.append(bool(has_skeleton) and kind != 'none')
+    return out
+
+
+def _has_reference(row_columns: Mapping[str, Any], n_rows: int) -> list[bool]:
+    """Which problems have a reference to measure recovery relative to (``y_ref``, the values of the law the catalog
+    states): every problem whose ``gt_kind`` is not ``"none"``. A data catalog of measurements without a formula has no
+    law and no reference; a problem with one needs no skeleton for it."""
+    kinds = row_columns.get('gt_kind')
+    return [not (kinds is not None and i < len(kinds) and kinds[i] == 'none') for i in range(n_rows)]
+
+
+def _no_variance(y: Any) -> bool:
+    """Whether a split's target cannot define a fit quality: no points, or the same value on every point
+    (:func:`srbf.metrics.numeric.target_has_no_variance`, the rule the front area reads too)."""
+    return target_has_no_variance(y)
+
+
 def compute_derived_metrics(
     results: dict[str, Any],
     test_sets: Sequence[str],
@@ -417,6 +447,10 @@ def compute_derived_metrics(
     A problem the method failed is a miss on every rate, takes the worst value of the metrics that
     have one (:data:`WORST_VALUE`) and has no value on the others. With ``impute_failed=False`` it has
     no value on any analysis metric, and every one of them describes the predictions that were made.
+    A metric that is not defined for a problem stays without a value whatever the method did: no rate
+    and no worst value. That holds for the validation metrics of a problem without validation points,
+    the numeric metrics of a split whose target has no variance, and every metric that compares with
+    the ground truth on a problem without one (``has_ground_truth``).
 
     Parameters
     ----------
@@ -546,8 +580,50 @@ def compute_derived_metrics(
                         if column in r:
                             r[column] = np.asarray(r[column], dtype=bool) & answered
 
+                # ── Undefined fit quality: no test split, or a target without variance ──
+                # A data catalog whose authors give no test split has no validation points (owner 2026-10-17: "if
+                # people fail to tell us what to test on, we don't"). A target that is the same number on every point
+                # (ERBench windows on which a formula saturates in float64) has an FVU of 0/0 or x/0 whatever the
+                # prediction (owner 2026-11-03: "The FVU can be undefined then"). Either way the split's fit-quality
+                # metrics are not a miss and not a perfect fit; they do not exist: NaN for the analysis metrics, None
+                # for the recovery rates.
+                if 'y_val' in r:
+                    r['n_validation'] = np.array([0 if yv is None else int(np.asarray(yv).shape[0]) for yv in r['y_val']])
+                for split, saved_split_name in [('fit', ''), ('val', '_val')]:
+                    y_key = f'y{saved_split_name}'
+                    if y_key not in r:
+                        continue
+                    undefined = np.array([_no_variance(yt) for yt in r[y_key]], dtype=bool)
+                    r[f'fit_quality_undefined_{split}'] = undefined
+                    if not undefined.any():
+                        continue
+                    for column in (f'fvu_{split}', f'log10_fvu_{split}', f'r2_{split}', f'only_approx_fvu_{split}',
+                                   f'only_approx_log10_fvu_{split}', f'reference_fvu_{split}'):
+                        if column in r:
+                            r[column] = np.where(undefined, np.nan, np.asarray(r[column], dtype=float))
+                    for column in (f'numeric_recovery_{split}', f'numeric_recovery_relative_{split}'):
+                        if column in r:
+                            r[column] = np.array([None if u else (None if v is None else bool(v))
+                                                  for v, u in zip(r[column], undefined)], dtype=object)
+
                 if 'skeleton_simplified' not in r:
                     r['skeleton_simplified'] = list(r['skeleton'])
+
+                # ── No ground truth: nothing to compare a prediction with (`_has_ground_truth`) ──
+                # Every metric below that reads the ground truth's skeleton is then undefined, and so is recovery
+                # relative to the law's own misfit where the catalog states no law (`_has_reference`): None (NaN for
+                # the reference FVU), never a miss.
+                has_gt = _has_ground_truth(r, len(r['skeleton_simplified']))
+                has_ref = _has_reference(r, len(r['skeleton_simplified']))
+                r['has_ground_truth'] = np.array(has_gt, dtype=bool)
+                r['skeleton_simplified'] = [sk if has else None for sk, has in zip(r['skeleton_simplified'], has_gt)]
+                for split in ('fit', 'val'):
+                    if f'numeric_recovery_relative_{split}' in r:
+                        r[f'numeric_recovery_relative_{split}'] = np.array(
+                            [None if not has or v is None else bool(v)
+                             for v, has in zip(r[f'numeric_recovery_relative_{split}'], has_ref)], dtype=object)
+                    if f'reference_fvu_{split}' in r:
+                        r[f'reference_fvu_{split}'] = np.where(has_ref, np.asarray(r[f'reference_fvu_{split}'], dtype=float), np.nan)
 
                 skel_sim = r['skeleton_simplified']
                 # The columns below describe predictions. A failed prediction is none, whatever text it left behind.
@@ -556,7 +632,7 @@ def compute_derived_metrics(
 
                 # ── Token-level F1 ────────────────────────────────
                 r['f1_score'] = np.array([
-                    f1_score(np.array([ps]), np.array([sk])) if ps is not None else None
+                    f1_score(np.array([ps]), np.array([sk])) if ps is not None and sk is not None else None
                     for ps, sk in zip(pred_skel, skel_sim)
                 ])
 
@@ -596,12 +672,13 @@ def compute_derived_metrics(
                 ])
 
                 # ── Symbolic recovery ─────────────────────────────
-                # A RATE: defined for every problem. A problem without a prediction is a miss, as it is
-                # for numeric recovery; conditioning on success would reward failing on the hard problems.
+                # A RATE: defined for every problem with a ground truth. A problem without a prediction is a miss, as
+                # it is for numeric recovery; conditioning on success would reward failing on the hard problems. A
+                # problem without a ground truth has no symbolic recovery (None): there is nothing to recover.
                 r['symbolic_recovery'] = np.array([
-                    ps is not None and ps == sk
+                    None if sk is None else (ps is not None and ps == sk)
                     for ps, sk in zip(pred_skel, skel_sim)
-                ])
+                ], dtype=object)
 
                 # ── The same question with fewer numbers masked ───
                 # `symbolic_recovery` masks every number: the structure is right. With only the fittable constants
@@ -612,14 +689,15 @@ def compute_derived_metrics(
                 # through the tree, `1.5 * x2` is `(3 * x2) / 2`.) Each level implies the one before it.
                 if fittable_mask_fn is not None and fittable_pairs:
                     r['symbolic_recovery_mask_fittable'] = np.array([
-                        bool(agrees) and not miss and fp[0] is not None and fp[0] == fp[1]
+                        None if agrees is None else bool(agrees) and not miss and fp[0] is not None and fp[0] == fp[1]
                         for agrees, miss, fp in zip(r['symbolic_recovery'], failed, fittable_pairs)
-                    ])
+                    ], dtype=object)
                     if 'numeric_recovery_val' in r:
+                        # "all numbers right" is read on the validation points: without them it is not defined
                         r['symbolic_recovery_mask_none'] = np.array([
-                            bool(typed) and bool(numeric)
+                            None if numeric is None or typed is None else bool(typed) and bool(numeric)
                             for typed, numeric in zip(r['symbolic_recovery_mask_fittable'], r['numeric_recovery_val'])
-                        ])
+                        ], dtype=object)
 
                 # ── Length ratio ──────────────────────────────────
                 r['skeleton_length_ratio'] = np.array([
@@ -629,10 +707,12 @@ def compute_derived_metrics(
                     )
                 ])
 
-                # ── MDL: the description length of the REALIZED expressions ──
-                # ``mdl_fn`` is the engine's complexity (milli-bits, simplipy's native unit; the
-                # same pricing the flash-ansr ranking modes score with). Priced on the realized
-                # expressions, numeric constants inlined: a prefix that still carries a
+                # ── MDL: the description length of the REALIZED expressions, as written ──
+                # ``mdl_fn`` is the price in bits (``srbf.pricing.price_bits`` unless the caller
+                # passes its own). Priced on the realized expressions as they were written, numeric
+                # constants inlined: the stored prediction (the method's answer as the engine's reader
+                # read it, in the engine grammar) and the ground truth as its catalog writes it, never
+                # the judged forms above, which are simplified. A prefix that still carries a
                 # ``<constant>`` placeholder is not priced (a skeleton price would masquerade as a
                 # realized one), and an unpriceable expression is None, never a made-up number.
                 if mdl_fn is not None:
@@ -640,7 +720,8 @@ def compute_derived_metrics(
                         _price_mdl(mdl_fn, pe) for pe in r.get('predicted_expression_prefix', [None] * len(pred_skel))
                     ], dtype=object)
                     r['ground_truth_mdl'] = np.array([
-                        _price_mdl(mdl_fn, ge) for ge in r.get('ground_truth_prefix', [None] * len(pred_skel))
+                        _price_mdl(mdl_fn, ge) if has else None
+                        for ge, has in zip(r.get('ground_truth_prefix', [None] * len(pred_skel)), has_gt)
                     ], dtype=object)
                     r['mdl_ratio'] = np.array([
                         safe_divide(pm, gm) if pm is not None and gm is not None else None
@@ -704,10 +785,12 @@ def compute_derived_metrics(
                 r['predicted_total_nestedness'] = np.array([_nestedness(ps, operator_arity) for ps in pred_skel])
 
                 # ── A failed problem takes the worst value where the range has one ──
+                # ... and only where the metric is defined for the problem: every metric of WORST_VALUE compares with
+                # the ground truth, so a problem without one stays without a value, failed or not.
                 for column, worst in (WORST_VALUE if impute_failed else {}).items():
                     values = np.array(list(r[column]), dtype=object)
-                    for i, miss in enumerate(failed):
-                        if miss:
+                    for i, (miss, sk) in enumerate(zip(failed, skel_sim)):
+                        if miss and sk is not None:
                             values[i] = worst
                     r[column] = values
 
@@ -748,6 +831,10 @@ def derive_metrics(
     simplify_fn : callable, optional
         Skeleton simplifier; defaults to the engine's ``simplify`` when an ``engine`` is given, else
         ``None`` (simplified skeletons then fall back to the raw skeletons).
+    mdl_fn : callable, optional
+        The price of a realized prefix as written, for ``predicted_mdl``, ``ground_truth_mdl`` and ``mdl_ratio``;
+        defaults to :func:`srbf.pricing.price_bits` with the engine (bits) when an ``engine`` is given, else no price.
+        It is given ``predicted_expression_prefix`` and ``ground_truth_prefix`` as stored, never a simplified form.
     convert_fn : callable, optional
         Converts the stored predicted prefixes into the engine grammar before they are judged or
         priced; defaults to the engine's ``convert_expression`` when an ``engine`` is given (the
@@ -770,9 +857,9 @@ def derive_metrics(
     if simplify_fn is None and engine is not None:
         simplify_fn = engine.simplify
     if mdl_fn is None and engine is not None:
-        # The price the flash-ansr ranking modes use: certified, f64 parse, the public Default canon.
-        def mdl_fn(tokens: list[str], _engine: Any = engine) -> float:
-            return float(_engine.complexity(list(tokens), certified=True, mode='f64', canon='default'))
+        from srbf.pricing import pricer
+
+        mdl_fn = pricer(engine)   # the price in bits, as the table reports it
 
     if convert_fn is None and engine is not None:
         convert_fn = engine.convert_expression

@@ -12,9 +12,9 @@ variables are sampled from. A **problem** is one realization of a ground truth: 
 catalogs; the `srbf` suite holds all 29. See [Benchmarks](benchmarks.md).
 
 Problems are drawn when a run starts, and the draw is not seeded: two runs see the same expressions at
-different points. Numbers therefore come with intervals, and
-[Benchmarks](benchmarks.md#the-same-points-for-several-methods) shows how to give several methods
-identical points.
+different points. Numbers therefore come with intervals. With frozen draws, every problem is drawn once ahead of time
+and every run reads that draw; [Benchmarks](benchmarks.md#draws-the-same-data-for-every-method) shows how to give
+several methods identical data.
 
 ## Method, adapter, worker
 
@@ -58,8 +58,8 @@ float32 precision. **Is it the ground truth?** Prediction and ground truth are b
 so that `2.1*sin(x1)` and `3*sin(x1)` are the same structure. The engine is a fixed set of rewrite
 rules, [published](https://huggingface.co/datasets/psaegert/simplipy-assets) and downloaded on first
 use; judging involves no learned model. It is named in the config as `simplipy_engine`, and the
-catalogs of the srbf suite are judged with `acj-5-4-llm`. The engine also measures how long an
-prediction is, as a **description length** in bits (MDL) that charges for operators, variables and the
+catalogs of the srbf suite are judged with `acj-4-llm_0.15`. The engine also measures how long a
+prediction is as written, as a **description length** in bits (MDL) that charges for operators, variables and the
 digits of constants. See [Metrics](metrics.md).
 
 ## Success metrics and analysis metrics

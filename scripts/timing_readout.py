@@ -24,18 +24,49 @@ from pathlib import Path
 import numpy as np
 
 
+def read_rung_file(path: Path) -> dict | None:
+    """A rung's result file, or where the rung was run with ``srbf run --shard`` and not merged, its shard files read
+    as one (srbf.shards.read_shards); None when neither exists."""
+    if path.exists():
+        with open(path, "rb") as fh:
+            return pickle.load(fh)
+    from srbf.shards import read_shards, shard_files
+
+    shards = shard_files(str(path))
+    return read_shards(shards)[0] if shards else None
+
+
+def subset_positions(snap: dict, entry: dict, catalog: str) -> dict[int, int]:
+    """{row as the file names it: its position in the subset}. A file that read the frozen subset (the subset's own
+    catalog file) names its rows 0..count-1; a file written by ``srbf run --shard`` on the whole catalog names the
+    catalog's rows, which the manifest's ``source_row_index`` places (row source_row_index[j] is position j)."""
+    meta = snap.get("__meta__") or {}
+    if meta.get("shard") is None and meta.get("shards") is None:
+        return {i: i for i in range(int(entry["count"]))}
+    source = entry.get("source_row_index")
+    if source is None:
+        raise ValueError(f"{catalog}: the file holds catalog rows (a shard of the whole catalog) and the manifest "
+                         "records no source_row_index to place them")
+    return {int(r): j for j, r in enumerate(source)}
+
+
 def load_rung(root: Path, results_dir: str, model: str, catalogs: dict, rung: int, pattern: str, strict: bool) -> Any:
-    """Per catalog: arrays of fit / generation / refinement time (NaN where missing) in eval_row_index order."""
+    """Per catalog: arrays of fit / generation / refinement time (NaN where missing) in subset order (position j is the
+    subset's row j: subset_positions). A row the subset does not hold is never dropped silently: its catalog is
+    reported short, as one with rows missing."""
     out, missing_files, short = {}, [], []
     for e, m in catalogs.items():
-        path = root / results_dir / model / e / pattern.format(rung=rung)
-        if not path.exists():
+        snap = read_rung_file(root / results_dir / model / e / pattern.format(rung=rung))
+        if snap is None:
             missing_files.append(e)
             continue
-        with open(path, "rb") as fh:
-            snap = pickle.load(fh)
         n = int(m["count"])
-        idx = snap.get("eval_row_index") or list(range(len(snap["fit_time"])))
+        rows = snap.get("eval_row_index") or list(range(len(snap["fit_time"])))
+        at = subset_positions(snap, m, e)
+        foreign = sorted({int(i) for i in rows if i is not None and int(i) not in at})
+        if foreign:
+            short.append(f"{e}: rows {foreign[:5]}{' ...' if len(foreign) > 5 else ''} are not in the subset")
+        idx = [None if i is None or int(i) not in at else at[int(i)] for i in rows]
         # Failures do not count towards the time. A row fails when it carries an error or
         # prediction_success is False -- whether or not a fit_time was recorded: a fit that returned nothing still
         # has one, and the out-of-process worker protocol times every row. Decided here, once, for every adapter.
@@ -54,8 +85,9 @@ def load_rung(root: Path, results_dir: str, model: str, catalogs: dict, rung: in
                     continue
                 arr[int(i)] = f if np.isfinite(f) else np.nan
             cols[key] = arr
-        if len(snap["fit_time"]) < n:
-            short.append(f"{e}:{len(snap['fit_time'])}/{n}")
+        covered = len({i for i in idx if i is not None})
+        if covered < n:
+            short.append(f"{e}:{covered}/{n}")
         out[e] = cols
     if strict and (missing_files or short):
         raise SystemExit(f"{model} rung {rung}: missing {missing_files}, short {short}")
