@@ -14,7 +14,7 @@ from srbf.model_adapters import FlashANSRAdapter, OracleAdapter  # noqa: E402
 from srbf.oracle import first_recovery, oracle_candidate, refine_config, refit_formula  # noqa: E402
 from srbf.warmup import warmup_sample  # noqa: E402
 
-ENGINE = "acj-5-4-llm"
+ENGINE = "acj-4-llm_0.15"
 #: 2.5 * x1^2 + sin(x2): one fittable constant, one structural exponent
 LAW = ["+", "*", "2.5", "pow", "x1", "2", "sin", "x2"]
 #: 0.7 * x18 + 1.3 / (x19 * x20) over 20 columns: variables beyond any Flash-ANSR checkpoint's vocabulary
@@ -110,8 +110,10 @@ def test_the_first_recovery_stops_at_the_first_restart_whose_answer_reproduces_t
 
 
 def test_the_first_recovery_counts_what_the_constant_ladder_recovers(engine):
-    """A product of constants of very different sizes: the plain fit from N(0, 5^2) starting values cannot move the tiny
-    one, the constant ladder re-spells one constant and refits the rest, and the answer recovers on the first restart."""
+    """Constants that enter only through their product (Coulomb's law, ``x1 / (4 * pi * eps0 * x2)``): their joint fit
+    is degenerate and stops far from the law, the canonical form merges them into one constant, and flash-ansr 0.20.1
+    fits that merged form again, which recovers the law (with or without the ladder). The constant ladder then spells
+    the fitted constant, and that spelling is the answer."""
     law = ["/", "x1", "*", "*", "*", "4", "3.1415926535897", "8.854e-12", "x2"]
     sample = _sample(law, f=lambda X: X[:, 0] / (4 * 3.1415926535897 * 8.854e-12 * X[:, 1]), n_columns=2)
     recovery = first_recovery(law, sample.x_support, sample.y_support, sample.x_validation, sample.y_validation,

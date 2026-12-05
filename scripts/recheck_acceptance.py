@@ -6,7 +6,7 @@ is the oracle's engine and the judge's), and writes a report that says, per prob
 changes (and to what), or needs the oracle again (``srbf.draw_acceptance.recheck_acceptance``). Nothing the run wrote
 is changed: the journals, the attempts document and the rendered draws stay as they are.
 
-  recheck_acceptance.py --plan plan.json --journal journals/*.jsonl --engine acj-5-4-llm --out recheck.json
+  recheck_acceptance.py --plan plan.json --journal journals/*.jsonl --engine acj-4-llm_0.15 --out recheck.json
   recheck_acceptance.py CATALOG [CATALOG ...] --journal j.jsonl --engine NAME --out recheck.json [--attempts attempts.json]
 
 Exit status 0 when every choice stands, 1 when some change or need the oracle again.

@@ -185,6 +185,22 @@ SHA-256 of each catalog file the draws were rendered from and of each draws file
 SHA-256 of the file the run's `catalog` resolves to, so a name, a pinned version and a local path all work, and a
 catalog of another version is not mistaken for this one. `{{ROOT}}` and `~` are expanded in `root`.
 
+**Releases.** A release publishes one render under a name people can cite (`srbf.releases`): Release 2026-12 is
+the render whose `manifest.json` has the SHA-256 `9f144ad7668aa7cfb88aafb8071a863b9ec8c5a2f2c77f5b372051b147f082ce`.
+Its draws are in the folder `draws/2026-12` of the Hugging Face dataset repositories that host its catalogs, each
+catalog's draws under that catalog's license:
+[psaegert/symbolic-data-assets](https://huggingface.co/datasets/psaegert/symbolic-data-assets) holds 86 catalogs'
+draws, [psaegert/symbolic-data-assets-sa](https://huggingface.co/datasets/psaegert/symbolic-data-assets-sa) the two
+share-alike ones. Download both into one folder and name it as `root`, with the manifest's SHA-256 as
+`manifest_sha256`. Name each catalog at the version the draws were rendered from (its `version` in `manifest.json`);
+a later version of a catalog has no draws in the release. Every result records the manifest's SHA-256, and
+`srbf.releases.release_of` gives the release it belongs to.
+
+```bash
+hf download psaegert/symbolic-data-assets --repo-type dataset --include "draws/2026-12/*" --local-dir srbf-data
+hf download psaegert/symbolic-data-assets-sa --repo-type dataset --include "draws/2026-12/*" --local-dir srbf-data
+```
+
 A noise level `s` gives the targets `y + s * std(y) * noise` per side from the stored vector, the same definition as
 `noise` without draws, so every noise level of a sweep scales the same vector. Data problems are not noised.
 

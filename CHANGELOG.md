@@ -6,6 +6,55 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-05
+
+### Changed (SimpliPy 0.15)
+
+- **Requires SimpliPy 0.15.1, symbolic-data 0.19 and, for the flash-ansr adapters, flash-ansr 0.20.1**
+  (`simplipy>=0.15.1,<0.16`; 0.15.1 finds the fittable constants of a formula written with a defined function such as
+  `sqrt` or `logn`, which the oracle needs for ground truths as their authors wrote them). SimpliPy 0.15
+  refuses every pre-0.15 rule file, so the judge's engine moves from `acj-5-4-llm` to `acj-4-llm_0.15` (0.15's default
+  rule set, rules to length 4; the length-5 rule set follows in SimpliPy 0.15.1, and results are then judged again)
+  everywhere: `srbf table`, `srbf analyze`, the scaffold, `srbf check`, draw acceptance, the shipped configs and the
+  docs. The test helper's small engine moves from `acj-4-3` to `acj-4-llm_0.15`.
+- **flash-ansr 0.20.1 fits a merged canonical form as itself.** When fitted constants let SimpliPy 0.15 collapse a
+  formula to one with fewer constants (`x1 / (c1 * c2 * c3 * x2)` -> `c * x1 / x2`), flash-ansr 0.20.0 carried the
+  merged values from the longer form's fit, wherever that fit had stopped. 0.20.1 fits the merged form again and keeps
+  the better fit, for the oracle and for the flash-ansr adapters alike. The acceptance of the Release 2026-12 draws
+  ran before this fix. Checked again with it, about 7 of the 13,196 problems would keep an earlier attempt. The
+  draws ship as they were rendered.
+- **flash-ansr 0.20: a `softmax_sampling` config without `max_len` now decodes up to the model's own length limit**
+  (was 64). State `max_len` to keep the old truncation. Every config srbf ships states `max_len: 160`.
+- **The description length is the price of the formula as written** (`srbf.pricing.price_bits` calls SimpliPy 0.15's
+  `engine.written_complexity`: the engine's code book applied to the expression without simplifying it). MDL is
+  measured on the form exactly as written, for both sides: a ground truth as its catalog writes it (the prepared
+  formula, read by the engine's reader), and a prediction as the method returned it (its string read by the engine's
+  reader, or the prefix an in-process method returns), every stored candidate likewise. srbf never simplifies before
+  pricing; symbolic recovery still decides equivalence on canonical forms. A longer spelling of one function costs
+  more: `-x1 - x2` 17 bits against `-(x1 + x2)` 16, `x1*x1` 15 against `x1**2` 11.6, `2*x1 + 3*x1` 26.6 against
+  `5*x1` 12.6, and the written form can be the shorter one (`x1*x2/(4*pi*x3)`: 34.3 bits written, 35.3 canonical).
+  **MDL values are not comparable across the 0.15 bump, neither with earlier releases (canonical price, 0.14) nor
+  with the canonical 0.15 price: every row is re-priced** (ground_truth_mdl, predicted_mdl, the MDL ratio, the stored
+  candidates' bits, the `selection: {mode: mdl}` scores, the headline box's left edge, the results explorer's
+  catalog sizes and everything built on them).
+- **A square root is priced as written where the engine defines it.** An engine whose config declares
+  `defined_functions:` (`sqrt`, `cot`, `sec`, `csc` and their inverses) reads, prices and evaluates them with their
+  own heads: the candidate judge, the subprocess adapter, the E2E and NeSymReS adapters and the table keep `sqrt(u)`
+  (12 bits for a variable `u`). For an engine without the section srbf writes `rootn(u, 2)` as before (14.6 bits).
+  `srbf.spelling.written_arity(engine)` is the operators plus the defined functions; `srbf.spelling.spell_square_roots`
+  makes the one rewrite; `srbf.candidates.evaluate_prefix` evaluates a defined function as its definition
+  (`engine.to_realization`). The catalogs' square roots still reach srbf as `rootn(u, 2)` (symbolic-data's catalog
+  reader).
+- **The E2E adapter stores the expression E2E wrote**: its operator words are translated to infix symbols and nothing
+  else, where a SymPy round trip used to collect terms, fold numbers and print the constants to 15 digits before the
+  answer was stored and priced.
+- **A candidate the engine refuses to price is `unpriced` with the engine's reason** (`the engine does not price it:
+  ValueError: ...`); `price_bits(engine, prefix, refusals=[])` appends the refusal's first line and still returns NaN.
+- `explicit_constant_placeholders` lost `convert_numbers_to_constant=` (0.15 never converts numerals); the
+  decontamination probe drops the keyword.
+- Every judged number changes with the engine: the release re-judges every result once (the judge fingerprint names
+  the SimpliPy version and the engine).
+
 ### Changed
 - **The four problem types count the same in every average.** This changes every published average at the 0.22
   switch. Every problem has a type, synthetic, scientific, handcrafted or measured (symbolic-data's problem types, the
@@ -55,6 +104,24 @@ significant gaps at 10 s per problem move from 64 to 61 of 66 (Numeric Recovery)
   `scripts/site_averaging.py`; `scripts/averaging_simulation.py` is removed.
 
 ### Added
+- **Releases** (`srbf.releases`). A release names one render of frozen draws by the month its draws were frozen
+  ("Release 2026-12", tag `2026-12`). Its record names the render by the SHA-256 of its `manifest.json` and of the
+  acceptance document it was rendered from, and says where the render is hosted. The record sits beside the render,
+  never inside it, so the manifest's hash, which every result records, does not change. `release_of(manifest_sha256)`
+  gives the release a result belongs to.
+- **`scripts/publish_frozen_draws.py` publishes a release's draws** to the Hugging Face repositories that host its
+  catalogs. Each catalog's draws carry that catalog's license, so they go where symbolic-data's license pass sent
+  the catalog: the share-alike catalogs to the share-alike repository, and the rest to the main one.
+  - Each folder holds `manifest.json`, `attempts.json`, `release.json`, a README on how to use the draws, and a
+    NOTICE naming each catalog's license.
+  - It refuses to publish when the render is not the release's or a draws file differs from the manifest.
+  - It also refuses when a catalog's source is not the one the draws were rendered from, or a catalog has no
+    repository its license allows.
+  - It also refuses when the notices that go with the draws are stale or not published, or a catalog is not
+    hosted at the version the draws were rendered from.
+  - Without `--execute` it only prints what would land where, with sizes and SHA-256. A published release folder
+    is never changed.
+  - After a publish, `--verify` checks, read-only, that every planned file is hosted with the same bytes.
 - **The acceptance of frozen draws can be checked again under a new engine without the oracle.** Every journal line
   of `scripts/accept_frozen_draws.py` now keeps an `evidence` field: the judge's identity (the engine's name, a
   fingerprint of the rule sets it serves, srbf's judge fingerprint), the ground truth's canonical forms (the compiled
