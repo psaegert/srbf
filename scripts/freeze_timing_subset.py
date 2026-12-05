@@ -5,11 +5,17 @@ measurement runs on the same instances and is paired by instance across methods 
 
   freeze_timing_subset.py -c configs/evaluation/scaling/flash-ansr-v25.0-T8-20M_srbf.yaml --out-dir DIR
   freeze_timing_subset.py -c ... --from-frozen OTHER_DIR --out-dir DIR     # nest it in an existing frozen subset
+  freeze_timing_subset.py -c ... --from-draws --out-dir DIR                 # shard 0 of N of a release's frozen draws
   freeze_timing_subset.py --check --out-dir DIR                            # verify the files against the manifest
 
 With ``--from-frozen`` the rows are taken from an existing frozen subset (``source_row_index % N == 0``, N a
 multiple of that subset's shard count): the very same instances. Without it the problems are drawn fresh from the
 catalog, which samples new support points for the same laws.
+
+With ``--from-draws`` the config reads one render of frozen draws (every experiment's ``data_source.draws``, pinned
+by ``manifest_sha256``: a release's draws): the subset is shard 0 of N of each catalog's draws (rows 0, N, 2N, ...),
+read in place by ``srbf run --shard 0/N`` (scripts/run_timing_ladder.py), so the timed instances are the very rows the
+accuracy runs read. Only the manifest is written; it records the render (``draws``: root, repeat, manifest_sha256).
 
 The manifest ``<out-dir>/timing_subset.json`` records the rule, every catalog's full size (the stratum weight the
 read-out uses), shard, count and source rows, the benchmark the catalog belongs to (its metadata's ``benchmark``, else
@@ -83,6 +89,25 @@ def freeze_from_frozen(src: Path, experiment: str, n: int, out: Path, sampling: 
     return _rows(keep)
 
 
+def draws_of(experiment_cfg: Any, experiment: str) -> dict[str, Any]:
+    """The experiment's ``data_source.draws`` block (srbf.frozen_draws.parse_draws_config), its render pinned."""
+    from srbf.frozen_draws import parse_draws_config
+
+    block = (experiment_cfg.get("data_source") or {}).get("draws")
+    if block is None:
+        raise RuntimeError(f"{experiment}: --from-draws needs data_source.draws (the config reads no frozen draws)")
+    spec = parse_draws_config(block)
+    if spec["manifest_sha256"] is None:
+        raise RuntimeError(f"{experiment}: data_source.draws.manifest_sha256 must pin the render the subset is taken from")
+    return spec
+
+
+def sha256_of(path: Path) -> str:
+    from srbf.frozen_draws import sha256_file
+
+    return sha256_file(path)
+
+
 def freeze_from_source(cfg: Any, experiment: str, n: int, out: Path, engine_ref: str) -> list[int]:
     """Fresh instances: shard 0 of n of the experiment's catalog source ."""
     from simplipy import SimpliPyEngine
@@ -114,7 +139,36 @@ def _save(catalog: Any, out: Path) -> None:
     tmp.replace(out)
 
 
+def verify_draws(manifest: dict) -> int:
+    """A subset of frozen draws: every catalog is shard 0 of its N (rows 0, N, 2N, ... of its full size), and where the
+    render is on this machine, its manifest has the pinned SHA-256 and holds every catalog at the recorded size."""
+    draws = manifest["draws"]
+    root = Path(draws["root"]) / "manifest.json"
+    rendered = None
+    if root.exists():
+        if sha256_of(root) != draws["manifest_sha256"]:
+            print(f"  RENDER DIFFERS {root}: not the pinned manifest {draws['manifest_sha256'][:12]}")
+            return 1
+        rendered = json.loads(root.read_text())["catalogs"]
+    bad = 0
+    for e, m in manifest["catalogs"].items():
+        rows = list(range(0, int(m["size"]), int(m["shard"])))
+        if list(m["source_row_index"]) != rows or int(m["count"]) != len(rows):
+            print(f"  NOT SHARD 0 OF {m['shard']} {e}: {m['count']} rows recorded, {len(rows)} expected")
+            bad += 1
+        elif rendered is not None and (e not in rendered or int(rendered[e]["problems"]) != int(m["size"])):
+            print(f"  SIZE DIFFERS {e}: the render holds {rendered.get(e, {}).get('problems')} problems, the subset {m['size']}")
+            bad += 1
+    total = sum(m["count"] for m in manifest["catalogs"].values())
+    where = "render checked" if rendered is not None else "render not on this machine: rows checked only"
+    print(f"{'OK' if not bad else 'FAILED'}: {len(manifest['catalogs'])} catalogs, {total} problems of the draws "
+          f"{draws['manifest_sha256'][:12]} ({where}), {bad} problems found")
+    return 1 if bad else 0
+
+
 def verify(out_dir: Path, manifest: dict) -> int:
+    if manifest.get("draws"):
+        return verify_draws(manifest)
     from symbolic_data.catalog import load_catalog
 
     bad = 0
@@ -142,6 +196,8 @@ def main() -> int:
     ap.add_argument("-c", "--config", help="a run config naming every catalog (sizes come from its data sources)")
     ap.add_argument("--out-dir", required=True, help="where <catalog>.npz and timing_subset.json go")
     ap.add_argument("--from-frozen", help="an existing frozen subset: nest the timing rows in its files")
+    ap.add_argument("--from-draws", action="store_true",
+                    help="the config reads frozen draws: the subset is shard 0 of N of each catalog's draws, read in place")
     ap.add_argument("--subset-rule", default=DEFAULT_RULE)
     ap.add_argument("--experiments", help="comma-separated subset of the config's experiments (default: all)")
     ap.add_argument("--engine", default="acj-4-llm_0.15", help="simplipy engine for a fresh (non-nested) freeze")
@@ -169,10 +225,26 @@ def main() -> int:
     suite = sum(sizes.values())
     existing = json.loads(manifest_path.read_text()) if manifest_path.exists() else None
     catalogs = dict(existing["catalogs"]) if existing else {}
+    if a.from_frozen and a.from_draws:
+        sys.exit("pass at most one of --from-frozen and --from-draws")
+    draws = None
+    if a.from_draws:
+        specs = {e: draws_of(select_experiment(cfg, e), e) for e in experiments}
+        renders = {(s["root"], s["repeat"], s["manifest_sha256"]) for s in specs.values()}
+        if len(renders) != 1:
+            sys.exit(f"--from-draws: the experiments read {len(renders)} renders; a timing subset is taken from one")
+        draws = next(iter(specs.values()))
+    if existing and (existing.get("draws") or None) != draws:
+        sys.exit(f"{manifest_path} was built from {existing.get('built_from')}; this freeze would mix sources")
     for e in experiments:
         n = subset_count(sizes[e], rule)
         out = out_dir / f"{e}.npz"
         t0 = time.time()
+        if draws is not None and e in catalogs:
+            catalogs[e]["benchmark"], catalogs[e]["subsets"] = benchmarks[e], subset_record(subsets[e], e)
+            catalogs[e]["types"] = type_record(kinds[e])
+            print(f"  kept   {e}: {catalogs[e]['count']} problems (1 in {catalogs[e]['shard']} of {sizes[e]})", flush=True)
+            continue
         if out.exists():
             if e not in catalogs:
                 raise RuntimeError(f"{out} exists without a manifest entry; remove it or restore the manifest")
@@ -181,18 +253,24 @@ def main() -> int:
             print(f"  kept   {e}: {catalogs[e]['count']} problems (1 in {catalogs[e]['shard']} of {sizes[e]})", flush=True)
             continue
         sampling = dict(select_experiment(cfg, e)["data_source"].get("sampling") or {})
-        if a.from_frozen:
+        if draws is not None:
+            rows = list(range(0, sizes[e], n))        # read in place: srbf run --shard 0/n on the draws
+        elif a.from_frozen:
             rows = freeze_from_frozen(Path(a.from_frozen) / f"{e}.npz", e, n, out, sampling)
         else:
             rows = freeze_from_source(cfg, e, n, out, a.engine)
         catalogs[e] = {"size": sizes[e], "shard": n, "count": len(rows), "weight": sizes[e] / suite, "benchmark": benchmarks[e],
                        "subsets": subset_record(subsets[e], e), "types": type_record(kinds[e]),
-                       "nested_in": str(Path(a.from_frozen) / f"{e}.npz") if a.from_frozen else None,
+                       "nested_in": (str(Path(a.from_frozen) / f"{e}.npz") if a.from_frozen
+                                     else f"draws:{draws['manifest_sha256']}" if draws is not None else None),
                        "source_row_index": rows}
         print(f"  frozen {e}: {len(rows)} problems (1 in {n} of {sizes[e]}) {time.time() - t0:.1f}s", flush=True)
-    manifest = {"rule": a.subset_rule, "built_from": f"frozen:{a.from_frozen}" if a.from_frozen else "source",
+    built_from = (f"frozen:{a.from_frozen}" if a.from_frozen else f"draws:{draws['manifest_sha256']}" if draws is not None
+                  else "source")
+    manifest = {"rule": a.subset_rule, "built_from": built_from, **({"draws": draws} if draws is not None else {}),
                 "config": str(a.config), "suite_size": suite, "total_problems": sum(m["count"] for m in catalogs.values()),
                 "created": time.strftime("%Y-%m-%dT%H:%M:%S"), "catalogs": catalogs}
+    out_dir.mkdir(parents=True, exist_ok=True)
     manifest_path.write_text(json.dumps(manifest, indent=1))
     print(f"{manifest['total_problems']} problems in {len(catalogs)} catalogs (suite {suite}); manifest {manifest_path}")
     return verify(out_dir, manifest)

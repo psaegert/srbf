@@ -17,6 +17,10 @@ first problem (`runner.warmup: true`, in every worker process, after every resta
 `runner.warmup` itself. Loading, compiling and the warm-up are recorded in each result file's __meta__['setup'], never
 in a fit time.
 
+A subset taken from frozen draws (``freeze_timing_subset.py --from-draws``: its manifest records ``draws``) is read in
+place: every experiment keeps its data source (the render the manifest pins) and each unit runs ``srbf run --shard 0/N``
+with the catalog's N, so its result file (``<rung file>.shard-0-of-N.pkl``) names the catalog's rows.
+
 Writes <root>/timing/<model-name>/<config stem>.timing.yaml (every experiment's data source pointed at its frozen
 file, model_path overridden when given, refiner_workers pinned, the warm-up on, outputs under
 {{ROOT}}/results/evaluation/timing/<model-name>/<catalog>/<rung file>) and runs `srbf run` per unit, with markers
@@ -26,6 +30,7 @@ With --host, it refuses to measure on any other machine.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import socket
 import subprocess
@@ -104,18 +109,49 @@ def budget_decision(rung_seconds: dict[int, float], done_rungs: list[int], next_
     return True, f"rung {next_rung} projected {projected / 3600:.1f} h, spent {spent / 3600:.1f} h of {budget_seconds / 3600:.1f} h"
 
 
+def subset_manifest(data_dir: Path | None) -> dict | None:
+    """The subset's manifest (``timing_subset.json``), or None (--full-suite, or a subset dir without one)."""
+    path = None if data_dir is None else data_dir / "timing_subset.json"
+    return json.loads(path.read_text()) if path is not None and path.exists() else None
+
+
+def subset_draws(subset: dict | None) -> dict | None:
+    """The render a subset of frozen draws is read from (``draws``: root, repeat, manifest_sha256), or None."""
+    return (subset or {}).get("draws") or None
+
+
+def shard_args(subset: dict | None, experiment: str) -> list[str]:
+    """``--shard 0/N`` for a unit of a subset of frozen draws (N: the catalog's shard), else nothing."""
+    if subset is None or subset_draws(subset) is None:
+        return []
+    entry = subset["catalogs"].get(experiment)
+    if entry is None:
+        raise KeyError(f"{experiment}: not in the timing subset's manifest")
+    return ["--shard", f"0/{int(entry['shard'])}"]
+
+
 def timing_config(cfg: Any, experiments: list[str], data_dir: Path | None, model_name: str, model_path: str | None,
-                  refiner_workers: int | None) -> dict:
+                  refiner_workers: int | None, subset: dict | None = None) -> dict:
     """The derived config: every data source pointed at its frozen file (``data_dir``), or left as the config
-    draws it -- the whole catalog -- when ``data_dir`` is None (--full-suite). Every unit warms the method up before its
+    draws it -- the whole catalog -- when ``data_dir`` is None (--full-suite), or, for a subset of frozen draws, left
+    reading the render the subset pins (checked here; the units shard it). Every unit warms the method up before its
     first timed problem (``runner.warmup``), unless the config says otherwise."""
     import copy
 
+    from srbf.frozen_draws import parse_draws_config
+
+    draws = subset_draws(subset)
     out = copy.deepcopy(cfg)
     for e in experiments:
         block = out["experiments"][e]
         block["data_source"] = dict(block.get("data_source") or select_experiment(cfg, e)["data_source"])
-        if data_dir is not None:
+        if draws is not None:
+            reads = block["data_source"].get("draws")
+            spec = parse_draws_config(reads) if reads is not None else None
+            if spec is None or (spec["root"], spec["repeat"], spec["manifest_sha256"]) != \
+                    (draws["root"], draws["repeat"], draws["manifest_sha256"]):
+                raise ValueError(f"{e}: the config reads {spec}, the timing subset was taken from {draws}")
+        elif data_dir is not None:
             frozen = data_dir / f"{e}.npz"
             if not frozen.exists():
                 raise FileNotFoundError(f"{frozen}: freeze the subset first (scripts/freeze_timing_subset.py)")
@@ -139,7 +175,8 @@ def timing_config(cfg: Any, experiments: list[str], data_dir: Path | None, model
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("-c", "--config", required=True, help="a scaling config with a `ladder` sweep axis")
-    ap.add_argument("--data-dir", help="the frozen timing subset (<catalog>.npz + timing_subset.json); required unless --full-suite")
+    ap.add_argument("--data-dir", help="the frozen timing subset (timing_subset.json, with <catalog>.npz unless it was taken "
+                    "from frozen draws); required unless --full-suite")
     ap.add_argument("--full-suite", action="store_true",
                     help="run every catalog as the config draws it (the whole suite) instead of the frozen subset: a "
                          "method whose full run on the measuring machine is its time measurement")
@@ -177,7 +214,8 @@ def main() -> int:
     work = Path(a.root) / ("suite" if a.full_suite else "timing") / a.model_name
     marks = work / "marks"
     marks.mkdir(parents=True, exist_ok=True)
-    derived = timing_config(cfg, experiments, data_dir, a.model_name, a.model_path, a.refiner_workers)
+    subset = subset_manifest(data_dir)
+    derived = timing_config(cfg, experiments, data_dir, a.model_name, a.model_path, a.refiner_workers, subset)
     config_path = work / (Path(a.config).stem + ".timing.yaml")
     scope = "the whole suite" if data_dir is None else f"the frozen subset {data_dir}"
     header = (f"# Timing ladder of {a.model_name} on {scope}; derived from {a.config} by "
@@ -222,7 +260,8 @@ def main() -> int:
             if marker.exists():
                 skipped += 1
                 continue
-            cmd = ["srbf", "run", "-c", str(config_path), "--experiment", e, "--sweep-filter", f"ladder={c}", "-v"]
+            cmd = ["srbf", "run", "-c", str(config_path), "--experiment", e, "--sweep-filter", f"ladder={c}", "-v",
+                   *shard_args(subset, e)]
             if a.dry_run:
                 print("  ", " ".join(cmd[1:]))
                 continue

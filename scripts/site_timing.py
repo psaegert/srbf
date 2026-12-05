@@ -207,8 +207,12 @@ def rungs_in(directory: Path, pattern: str) -> list[int]:
         raise ValueError(f"a rung-file pattern names the rung exactly once: {pattern!r}")
     head, tail = parts
     rx = re.compile("^" + re.escape(head) + r"(\d+)" + re.escape(tail) + "$")
-    found = {int(m.group(1)) for p in directory.glob("*/*")
-             if (m := rx.match(p.name)) and pattern.format(rung=int(m.group(1))) == p.name}
+    found = set()
+    for p in directory.glob("*/*"):
+        # a rung run with `srbf run --shard` keeps <rung file>.shard-K-of-N<suffix> (timing_readout reads it as one)
+        name = re.sub(r"\.shard-\d+-of-\d+(?=" + re.escape(Path(p.name).suffix) + "$)", "", p.name)
+        if (m := rx.match(name)) and pattern.format(rung=int(m.group(1))) == name:
+            found.add(int(m.group(1)))
     return sorted(found)
 
 
