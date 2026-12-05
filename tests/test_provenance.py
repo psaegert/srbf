@@ -7,7 +7,9 @@ nothing. A local catalog artifact must now be hashed; a bare NAME/HF ref is capt
 """
 import yaml
 
-from srbf.provenance import _resolve_inputs
+from srbf.provenance import _resolve_inputs, collect_provenance, format_provenance
+from srbf import releases
+from srbf.releases import PROTOCOL_DEV
 
 
 def _write_cfg(tmp_path, data_source):
@@ -104,3 +106,16 @@ def test_every_experiment_records_the_hash_of_its_own_inputs(tmp_path, monkeypat
         with open(tmp_path / "out" / name / "run.pkl", "rb") as fh:
             meta = pickle.load(fh)["__meta__"]
         assert meta["experiment"] == name and meta["inputs"]["catalog"]["path"] == str(catalog), name
+
+
+def test_every_run_records_the_protocol_it_ran_under(monkeypatch):
+    """A run records the protocol's dev id, and its public id once that dev is published: only those runs' results are
+    published."""
+    monkeypatch.setattr(releases, "PROTOCOLS", {})
+    prov = collect_provenance()
+    assert prov["protocol_dev"] == PROTOCOL_DEV
+    assert prov["protocol"] is None and "not published" in format_provenance(prov)
+    public = f"{releases.dev_key(PROTOCOL_DEV)[0]}.1"
+    monkeypatch.setattr(releases, "PROTOCOLS", {public: PROTOCOL_DEV})
+    prov = collect_provenance()
+    assert prov["protocol"] == public and f"(Protocol {public})" in format_provenance(prov)
