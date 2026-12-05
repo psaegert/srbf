@@ -8,6 +8,8 @@
              tokenizer, benchmark / dataset files) - sha256, streamed and cached by size+mtime.
   - SYSTEM : hostname, platform, GPU (name/driver/CUDA), CPU count.
   - ENV    : python / torch / numpy / scipy versions.
+  - PROTOCOL: the benchmark protocol's dev id the run ran under (``protocol_dev``, :data:`srbf.releases.PROTOCOL_DEV`)
+             and its public id, None until that dev is published (:func:`srbf.releases.public_protocol`).
 
 The dict is printed at run start and embedded into each result pickle under the reserved
 `__meta__` key (a non-list value; `ResultStore.save` injects it, resume strips it, and
@@ -228,9 +230,14 @@ def env_provenance() -> dict:
 def collect_provenance(config_path: str | None = None, experiment: str | None = None, *, run: Any = None) -> dict:
     """Gather the run provenance dict (git, system, env, and hashed config/input files). The input files are those of
     ``run`` (a resolved run section) when given, else of ``experiment`` of the config file (:func:`_resolve_inputs`)."""
+    from srbf.releases import PROTOCOL_DEV, public_protocol
+
     prov: dict[str, Any] = {
         "timestamp": datetime.now().isoformat(timespec="seconds"),
         "experiment": experiment,
+        # what a published result must name: results are published only for runs under a published protocol
+        "protocol_dev": PROTOCOL_DEV,
+        "protocol": public_protocol(PROTOCOL_DEV),
         "git": git_provenance(),
         # The data layer's and the simplifier's commits, whenever they run from a checkout (None from a wheel)
         "git_symbolic_data": _module_git_provenance("symbolic_data"),
@@ -257,6 +264,10 @@ def format_provenance(prov: dict) -> str:
     git_state = (f"DIRTY tracked_diff={g.get('tracked_diff_sha')} wt_fp={g.get('worktree_fingerprint')} "
                  f"({g.get('n_dirty_or_untracked')} files)") if g.get("dirty") else "clean"
     lines.append(f"  git    : {str(g.get('commit'))[:12]} ({g.get('branch')}) {git_state}")
+    if prov.get("protocol_dev"):
+        public = prov.get("protocol")
+        lines.append(f"  protocol: {prov['protocol_dev']} "
+                     + (f"(Protocol {public})" if public else "(not published: its results are not either)"))
     if prov.get("ranking") is not None:
         lines.append(f"  ranking: {prov['ranking']}")
     lines.append(f"  system : {s.get('hostname')} | {s.get('gpu')} | {s.get('platform')} | {s.get('cpu_count')} cpu")

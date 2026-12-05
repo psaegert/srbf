@@ -30,6 +30,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   worker environment (docs/adapters.md). docs/models.md lists the T8 checkpoints with their pinned revisions.
 - `model_adapter.seed` on a `flash_ansr_worker` block seeds every fit of the worker, as `options: {seed: N}` does;
   given in both places, the two must agree.
+- **Protocol ids** (`srbf.releases`). Every change a result can depend on (the draws and their acceptance, the judge's
+  engine and metric definitions, the run rules) moves the dev id `YYYY-MM.dev_N`, `srbf.releases.PROTOCOL_DEV`, dated
+  by the calendar month of the change; a refactor, the docs or one method's adapter do not. Once a dev id has proven
+  stable it is published as "Protocol YYYY-MM.x" (`srbf.releases.PROTOCOLS`, checked against the scheme on import),
+  and results are published only for runs under a published protocol. Every run records `protocol_dev` and
+  `protocol` (None until published) in its provenance, and the run banner shows them. `Release` gains `dev` and
+  `format_version`, and its `protocol` is its dev's public id. Release 2026-12 is 2026-12.dev_1, not yet published
+  under a public id; its `release.json` keeps its bytes (a test pins its SHA-256).
 
 ### Changed
 
