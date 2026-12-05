@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-05
+
 ### Changed (SimpliPy 0.15)
 
 - **Requires SimpliPy 0.15.1, symbolic-data 0.19 and, for the flash-ansr adapters, flash-ansr 0.20.1**
@@ -21,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the better fit, for the oracle and for the flash-ansr adapters alike. The acceptance of the Release 2026-12 draws
   ran before this fix. Checked again with it, about 7 of the 13,196 problems would keep an earlier attempt. The
   draws ship as they were rendered.
+- **flash-ansr 0.20: a `softmax_sampling` config without `max_len` now decodes up to the model's own length limit**
+  (was 64). State `max_len` to keep the old truncation. Every config srbf ships states `max_len: 160`.
 - **The description length is the price of the formula as written** (`srbf.pricing.price_bits` calls SimpliPy 0.15's
   `engine.written_complexity`: the engine's code book applied to the expression without simplifying it). MDL is
   measured on the form exactly as written, for both sides: a ground truth as its catalog writes it (the prepared
