@@ -175,7 +175,7 @@ def test_every_journal_line_keeps_the_evidence_a_recheck_reads(run, acj4):
     assert p[0] != ["*", "1.5", "x1"]                                # a per-run value is drawn per attempt
     doc = json.loads(run["attempts"].read_text())["catalogs"]["toy"]["attempts"]["1"]
     assert {i: c["outcome"] for i, c in doc.items()} == {"c": "accepted", "p": "accepted", "g": "accepted",
-                                                         "h": "formula_inherent", "u": "unusable"}
+                                                         "h": "formula_inherent", "u": "formula_inherent"}
 
 
 # ------------------------------------------------------------------------------------------------ the same engine

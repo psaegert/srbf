@@ -69,8 +69,9 @@ $$
 
 0 is a perfect fit, 1 is as good as predicting the mean, and the measure does not depend on the
 scale of the targets. Both sums are rescaled before they are squared, so very large and very small
-targets neither overflow nor underflow. A prediction with a non-finite value has FVU \(\infty\). A
-constant target has FVU 0 when it is matched exactly and \(\infty\) otherwise. FVU is never NaN.
+targets neither overflow nor underflow. A prediction with a non-finite value has FVU \(\infty\). On a split whose
+target is the same value on every point the FVU is not defined and the column is empty (`fit_quality_undefined_*`,
+below); elsewhere it is never NaN.
 
 ### `log10_fvu_fit`, `log10_fvu_val`
 
@@ -163,7 +164,9 @@ generates them. `fit_quality_undefined_fit` and `fit_quality_undefined_val` are 
 without variance. For that split, `fvu`, `log10_fvu`, `r2` and the numeric recoveries are empty, as without a test
 split, and the table marks the row in `constant_target_fit` and `constant_target_val`. The symbolic metrics and the
 other split are judged as usual. The front area of a problem whose validation targets have no variance is undefined
-too, and does not fall back to the fitting points (`front_area_split` empty).
+too, and does not fall back to the fitting points (`front_area_split` empty). A constant target is a problem of the
+evaluation metric, not of the problem (ruling of 2026-12-05): the problem stays, and srbf reports no mean squared error
+in place of the FVU, as an average over problems would need a scale the constant target does not have.
 
 ## Symbolic agreement
 
