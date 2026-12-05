@@ -69,8 +69,9 @@ $$
 
 0 is a perfect fit, 1 is as good as predicting the mean, and the measure does not depend on the
 scale of the targets. Both sums are rescaled before they are squared, so very large and very small
-targets neither overflow nor underflow. A prediction with a non-finite value has FVU \(\infty\). A
-constant target has FVU 0 when it is matched exactly and \(\infty\) otherwise. FVU is never NaN.
+targets neither overflow nor underflow. A prediction with a non-finite value has FVU \(\infty\). On a split whose
+target is the same value on every point the FVU is not defined and the column is empty (`fit_quality_undefined_*`,
+below); elsewhere it is never NaN.
 
 ### `log10_fvu_fit`, `log10_fvu_val`
 

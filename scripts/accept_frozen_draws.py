@@ -8,8 +8,7 @@ and ``srbf.headline.T_MAX`` (1,000) CPU seconds of this machine per attempt, sto
 the held-out points and is recognized by the judge. The journal holds one line per attempt: a run started again on it
 resumes in the middle of a problem. Each line also keeps what a later re-check with another engine needs (the ground
 truth's canonical forms and the refits the judge read): ``recheck_acceptance.py`` reads the journals. The document
-gives each checked problem's outcome (accepted, formula_inherent or unusable); ``acceptance_drops.py`` writes the
-unusable ones as drop-list rows.
+gives each checked problem's outcome (accepted or formula_inherent); no outcome drops a problem.
 
   accept_frozen_draws.py --plan plan.json --out attempts.json --jobs 10 [--journal j.jsonl] [--timing t.json]
   accept_frozen_draws.py CATALOG [CATALOG ...] --out attempts.json
@@ -60,7 +59,7 @@ def main() -> None:
     if a.merge:
         summary = merge_journals(refs, a.out, a.merge, rule=rule, settings=DrawsSettings(), ids=ids)
         print(f"{summary['problems']} problems, {summary['checked']} checked, {summary['later_attempt']} on a later "
-              f"attempt, {summary['formula_inherent']} formula-inherent ({summary['unusable']} of them unusable) -> {a.out}")
+              f"attempt, {summary['formula_inherent']} formula-inherent -> {a.out}")
         return
     shard = None
     if a.shard:
@@ -72,7 +71,7 @@ def main() -> None:
     if a.timing:
         Path(a.timing).write_text(json.dumps({k: v for k, v in summary.items()}, indent=1) + "\n", encoding="utf-8")
     print(f"{summary['problems']} problems, {summary['checked']} checked, {summary['later_attempt']} on a later attempt, "
-          f"{summary['formula_inherent']} formula-inherent ({summary['unusable']} of them unusable), "
+          f"{summary['formula_inherent']} formula-inherent, "
           f"{summary['time']} attempts at the time cap, "
           f"{summary['wall_seconds']:.0f} s -> {a.out}")
 

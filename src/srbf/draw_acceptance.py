@@ -25,12 +25,14 @@ converged), ``numeric`` (no restart reproduced the held-out points), ``symbolic`
 
 The first accepted attempt within the render's ``max_trials`` is kept. When none is accepted, attempt 1 is kept and
 the problem is flagged ``formula_inherent``. The attempts document records, for every checked problem, the kind of
-each failed attempt in order (``failures``) and its ``outcome`` (:data:`OUTCOMES`): ``accepted``; ``formula_inherent``
-when some attempt had usable data (it passed (a)) but none passed (b) and (c); ``unusable`` when no attempt had usable
-data (every one failed (a)). An unusable problem keeps attempt 1 and the flag like a formula-inherent one, and is
-dropped from the release: :func:`unusable_drops` writes its drop-list row. Its attempt 1 failed (a) by construction; a
-formula-inherent problem's attempt 1 may have failed (a) too, and is kept all the same. Formulas that are constant by
-construction and data problems are not checked. symbolic-data never imports srbf: the two meet in
+each failed attempt in order (``failures``) and its ``outcome`` (:data:`OUTCOMES`): ``accepted`` or
+``formula_inherent``. No problem is dropped for its outcome, including one none of whose attempts passed (a) because
+its targets are the same number on every point of a split (a formula that saturates, underflows or cancels to a
+constant in float64 on the benchmark's inputs): a constant target is "a problem of the evaluation metric, not the problem itself"
+(ruling of 2026-12-05). Such a problem keeps attempt 1 and the flag like any other; the metrics that divide by the
+targets' variance are undefined on that split and the others score it (docs/metrics.md). A formula-inherent problem's
+attempt 1 may have failed (a), and is kept all the same. Formulas that are constant by construction and data problems
+are not checked. symbolic-data never imports srbf: the two meet in
 ``CatalogDraws.draw`` and the attempts document.
 
 Every problem is an independent task: a run can be split into shards (``shard=(k, n)``), each with a journal of its
@@ -91,13 +93,9 @@ ACCEPTED = "accepted"
 REASONS = ("placeholder", "not_finite", "fvu_undefined", "no_prediction", "numeric", "symbolic", "time")
 #: The failure kind of an attempt that reached its CPU-time cap.
 TIME = "time"
-#: The failure kinds of (a): the attempt's data are not usable (no data, a target that is not finite, or an FVU that is
-#: not defined).
-UNUSABLE = ("placeholder", "not_finite", "fvu_undefined")
-#: A checked problem's outcome, as the attempts document records it (``outcome``): an attempt was accepted; none was,
-#: although some attempt had usable data (attempt 1, flagged ``formula_inherent``); or no attempt had usable data
-#: (attempt 1, flagged ``formula_inherent`` as well, and the problem is dropped: :func:`unusable_drops`).
-OUTCOMES = ("accepted", "formula_inherent", "unusable")
+#: A checked problem's outcome, as the attempts document records it (``outcome``): an attempt was accepted, or none was
+#: (attempt 1, flagged ``formula_inherent``; ``failures`` says why each attempt failed). Neither drops the problem.
+OUTCOMES = ("accepted", "formula_inherent")
 #: The most restarts per attempt the journal keeps among those that recovered the held-out points numerically and that
 #: the judge did not recognize (the first ones, in restart order). The restart it recognized is always kept, and the
 #: journal counts every restart the judge read, so a re-check knows when the kept ones are not all of them.
@@ -463,9 +461,8 @@ def _attempt_task(task: tuple[str, int, int, int]) -> Attempt:
 def problem_choice(attempts: Mapping[int, Attempt], max_trials: int) -> tuple[bool, dict[str, Any] | None, int]:
     """A problem's state from its judged attempts (by attempt number): ``(done, choice, next attempt)``. ``choice`` is
     what the attempts document lists, None for a problem the rule does not apply to: the attempt kept, the flag, the
-    kind of each failed attempt and the ``outcome`` (:data:`OUTCOMES`). When no attempt is accepted, attempt 1 is kept
-    and flagged either way; the outcome is ``unusable`` when every attempt failed (a) (:data:`UNUSABLE`), attempt 1
-    among them, else ``formula_inherent``."""
+    kind of each failed attempt and the ``outcome`` (:data:`OUTCOMES`). When no attempt is accepted, attempt 1 is kept,
+    flagged ``formula_inherent``, whatever the attempts failed (a problem none of whose attempts passed (a) included)."""
     failures: list[str] = []
     for k in range(1, int(max_trials) + 1):
         entry = attempts.get(k)
@@ -477,19 +474,15 @@ def problem_choice(attempts: Mapping[int, Attempt], max_trials: int) -> tuple[bo
         if verdict == ACCEPTED:
             return True, {"attempt": k, "formula_inherent": False, "failures": failures, "outcome": "accepted"}, k
         failures.append(str(verdict))
-    outcome = "unusable" if failures and all(kind in UNUSABLE for kind in failures) else "formula_inherent"
-    return True, {"attempt": 1, "formula_inherent": True, "failures": failures, "outcome": outcome}, int(max_trials)
+    return True, {"attempt": 1, "formula_inherent": True, "failures": failures, "outcome": "formula_inherent"}, int(max_trials)
 
 
 def choice_outcome(choice: Mapping[str, Any]) -> str:
-    """A problem's outcome (:data:`OUTCOMES`) from its entry of an attempts document, derived from the flag and the
-    failures for a document written before the field."""
+    """A problem's outcome (:data:`OUTCOMES`) from its entry of an attempts document, derived from the flag for a
+    document written before the field."""
     if "outcome" in choice:
         return str(choice["outcome"])
-    if not choice.get("formula_inherent"):
-        return "accepted"
-    failures = list(choice.get("failures") or [])
-    return "unusable" if failures and all(kind in UNUSABLE for kind in failures) else "formula_inherent"
+    return "formula_inherent" if choice.get("formula_inherent") else "accepted"
 
 
 def _timing(attempts: Mapping[int, Attempt]) -> dict[str, float]:
@@ -602,7 +595,6 @@ def _document(out: str | os.PathLike[str], catalogs: dict[str, Any], order: Mapp
     chosen = [c for entry in catalogs.values() for per in entry["attempts"].values() for c in per.values()]
     return {"problems": sum(len(v) for v in seconds.values()), "checked": len(chosen),
             "later_attempt": sum(c["attempt"] > 1 for c in chosen), "formula_inherent": sum(c["formula_inherent"] for c in chosen),
-            "unusable": sum(c["outcome"] == "unusable" for c in chosen),
             "time": sum(c["failures"].count(TIME) for c in chosen), "seconds": seconds}
 
 
@@ -725,34 +717,6 @@ def merge_journals(refs: Sequence[str], out: str | os.PathLike[str], journals: S
     if missing:
         raise ValueError(f"{len(missing)} of {len(keys)} problems are not finished in any journal, e.g. {missing[:3]}")
     return _document(out, catalogs, order, problems, settings, rule)
-
-
-# ------------------------------------------------------------------------------------------------ the drop list
-def unusable_drops(attempts: str | os.PathLike[str] | Mapping[str, Any]) -> list[dict[str, Any]]:
-    """The drop-list rows of the unusable problems of an attempts document (a path or the parsed mapping; the outcome is
-    derived for a document written before the field, :func:`choice_outcome`), in the document's order:
-    ``{catalog, eq_id, kind: "removed", reason}``, the reason naming the attempts and the kind of each failure, e.g.
-    ``no usable data in any of 100 attempts: not_finite (98), fvu_undefined (2)``. With more than one repeat, a row per
-    repeat in which the problem is unusable, its reason naming the repeat."""
-    from collections import Counter
-
-    from symbolic_data.draws import ATTEMPTS_FORMAT
-
-    doc = attempts if isinstance(attempts, Mapping) else json.loads(Path(attempts).read_text(encoding="utf-8"))
-    if doc.get("format") != ATTEMPTS_FORMAT:
-        raise ValueError(f"not a {ATTEMPTS_FORMAT} document")
-    several = len(doc.get("repeats") or []) > 1
-    rows: list[dict[str, Any]] = []
-    for name, entry in doc["catalogs"].items():
-        for repeat, per in entry["attempts"].items():
-            for eq_id, choice in per.items():
-                if choice_outcome(choice) != "unusable":
-                    continue
-                failures = [str(kind) for kind in choice.get("failures") or []]
-                kinds = ", ".join(f"{kind} ({n})" for kind, n in Counter(failures).items())
-                reason = f"no usable data in any of {len(failures)} attempts: {kinds}" + (f" (repeat {repeat})" if several else "")
-                rows.append({"catalog": name, "eq_id": eq_id, "kind": "removed", "reason": reason})
-    return rows
 
 
 # ------------------------------------------------------------------------------------------------ the re-check
@@ -977,6 +941,6 @@ def recheck_acceptance(refs: Sequence[str], journals: Sequence[str | os.PathLike
 
 
 __all__ = ["ACCEPTED", "JOURNAL", "KEPT_RECOVERIES", "OUTCOMES", "RECHECK_FORMAT", "RECHECK_REASONS", "RECHECK_STATUSES",
-           "REASONS", "RULE", "TIME", "TRUTH_FORMS", "UNDETERMINED", "UNUSABLE", "AttemptTimeout", "OracleCheck",
+           "REASONS", "RULE", "TIME", "TRUTH_FORMS", "UNDETERMINED", "AttemptTimeout", "OracleCheck",
            "accept_draws", "choice_outcome", "cpu_time_cap", "engine_fingerprint", "judge_attempt", "merge_journals",
-           "oracle_adapter_config", "oracle_check", "problem_choice", "recheck_acceptance", "unusable_drops"]
+           "oracle_adapter_config", "oracle_check", "problem_choice", "recheck_acceptance"]

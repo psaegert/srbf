@@ -213,11 +213,14 @@ symbolic-data renders with. Every problem is an independent task: `--shard K/N` 
 with a journal of its own, one line per attempt, from which a restarted shard resumes, in the middle of a problem if
 it stopped there, and `--merge` writes the document from the shards' journals.
 
-The document gives every checked problem one of three outcomes: `accepted`; `formula_inherent` when some attempt had
-usable data (it passed (a)) but none could be recovered; `unusable` when no attempt had usable data (every attempt
-failed (a)). An unusable problem is dropped from the release and listed with its reason in the drop list;
-`scripts/acceptance_drops.py` writes those rows from the document, for example "no usable data in any of 100
-attempts: not_finite (100)".
+The document gives every checked problem one of two outcomes: `accepted`, or `formula_inherent` when no attempt within
+`max_trials` was accepted, with the kind of each failed attempt (`failures`). No outcome drops a problem. That
+includes a problem none of whose attempts passed (a) because its targets are the same number on every point of a
+split: in float64 a formula can saturate, underflow or cancel to a constant on the benchmark's inputs. A constant
+target is "a problem of the evaluation metric, not the problem itself" (ruling of 2026-12-05). Such a problem keeps attempt 1
+and the flag like any other. On the constant split the FVU, R² and the numeric recoveries are undefined, and where it
+is the validation split so are symbolic recovery with no number masked and the front area; all of them are left out
+of the averages, and the other metrics score the problem ([metrics](metrics.md)).
 
 **Checking the draws again under a new engine.** The judge, the oracle and the compiled formulas all depend on the
 SimpliPy engine, so a new engine (new rule files) can change which attempt a problem keeps. The acceptance journal
