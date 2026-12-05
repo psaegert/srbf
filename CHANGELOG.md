@@ -6,6 +6,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`srbf.fit`: srbf's own constant fitter**, a port of flash-ansr 0.20.1's candidate path (tag `v0.20.1`): which
+  literals a fit may move, the restart search (seven optimizers, four kinds of starting-value noise), the canonical form
+  and the refit of a merged one, the MDL price, the score and the two-part code's order, the constant ladder and the
+  typed-span duplicate. It reproduces flash-ansr 0.20.1 fit by fit: `tests/test_fit_fixtures.py` checks it against
+  golden fixtures recorded from flash-ansr 0.20.1 itself (`scripts/make_fitter_fixtures.py`, Release 2026-12 formula
+  problems): the same draws bit for bit, the same results to 1e-12. Each seeded stage draws from its own
+  `numpy.random.RandomState`, seeded as flash-ansr seeds numpy's global stream, so a seeded fit no longer touches the
+  global stream. The oracle and the refining baselines move onto it in the next step; flash-ansr is then no longer
+  imported by srbf.
+
 ## [0.22.0] - 2026-12-05
 
 ### Changed (SimpliPy 0.15)
