@@ -15,8 +15,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   golden fixtures recorded from flash-ansr 0.20.1 itself (`scripts/make_fitter_fixtures.py`, Release 2026-12 formula
   problems): the same draws bit for bit, the same results to 1e-12. Each seeded stage draws from its own
   `numpy.random.RandomState`, seeded as flash-ansr seeds numpy's global stream, so a seeded fit no longer touches the
-  global stream. The oracle and the refining baselines move onto it in the next step; flash-ansr is then no longer
-  imported by srbf.
+  global stream. One check is added: a starting-value noise that is neither a known name nor None raises
+  `ValueError` (flash-ansr 0.20.1 fitted from an unperturbed start instead); it changes no valid fit. The fitter ranks
+  the spellings of a fit by SimpliPy's certified price of their canonical form, through
+  `srbf.pricing.fitter_ranking_price`; the judge's price stays `srbf.pricing.price_bits`.
+
+### Changed
+
+- **The oracle and the refining baselines (`lample_charton`, `brute_force`) fit with `srbf.fit`** and no longer need
+  flash-ansr. `tests/test_fit_fixtures.py` runs `srbf.oracle.refit_formula` on the 300 recorded oracle fits and gets
+  every candidate flash-ansr 0.20.1 gave (expression, constants, FVU, price, score, order, spelling). The oracle orders
+  its candidates by the two-part code only: its `ranking` block says `{mode: mdl}`; any other mode, or a fixed
+  `mdl_strength`, now raises where flash-ansr would have ranked by it (every shipped oracle config says `mode: mdl`).
+  The run records the same ranking as before, `{mode: mdl, mdl_strength: null}`.
+
+### Removed
+
+- `LampleChartonModel.save_results` and `load_results`, which wrote and read flash-ansr's results file. Nothing in
+  srbf called them.
 
 ## [0.22.0] - 2026-12-05
 

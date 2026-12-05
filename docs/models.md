@@ -17,8 +17,8 @@ block. To enter a method of your own, see [Adding your method](adapters.md).
 | `subprocess`, `worker: gpgomea` | [GP-GOMEA](#gp-gomea) | `scripts/envs/build_gpgomea_env.sh envs/gpgomea`: a conda environment of its own, compiled from source |
 | `subprocess`, `worker: qlattice` | [QLattice](#qlattice) | `scripts/envs/build_qlattice_env.sh envs/qlattice`: a virtual environment with Python 3.12 |
 | `subprocess`, `worker: bingo` | [Bingo](#bingo) | `scripts/envs/build_bingo_env.sh`, a conda environment of its own |
-| `lample_charton`, `brute_force` | [prior sampling and enumeration](#sampling-and-enumeration-baselines) | `pip install "srbf[flash-ansr]"` (they fit constants with its refiner) |
-| `oracle` | [the oracle](#the-oracle), a reference given the true formula | `pip install "srbf[flash-ansr]"` (it fits constants with its refiner); no checkpoint |
+| `lample_charton`, `brute_force` | [prior sampling and enumeration](#sampling-and-enumeration-baselines) | nothing: they fit constants with srbf's fitter (`srbf.fit`) |
+| `oracle` | [the oracle](#the-oracle), a reference given the true formula | nothing: it fits constants with srbf's fitter (`srbf.fit`); no checkpoint |
 | `subprocess` | [any method, in its own environment](adapters.md) | yours |
 
 Two keys are common to every block. `config_provenance` states who chose the configuration
@@ -181,11 +181,7 @@ rest), which is how the ratio was chosen.
 
 The adapter type `oracle` is a reference, not a method. It is given each problem's ground truth, the true formula,
 and only has to fit its constants. It shows how often fitting alone recovers a formula whose form is known, which
-bounds what a method that first has to find the form can reach. It needs flash-ansr's refiner and no checkpoint:
-
-```bash
-pip install "srbf[flash-ansr]"
-```
+bounds what a method that first has to find the form can reach. It needs no checkpoint and nothing beyond srbf:
 
 ```yaml
 model_adapter:
@@ -201,9 +197,10 @@ model_adapter:
 
 Each fittable literal of the ground truth (a coefficient or an offset: what SimpliPy's `mask_fittable` policy masks)
 becomes a free constant, and each structural literal (a pow exponent, a root index) stays as written. The constants
-are then fitted by the path every Flash-ANSR candidate takes (`srbf.oracle`): `n_restarts` Levenberg-Marquardt fits
-from random starting values, the best fit in its canonical form, the constant ladder, a duplicate with the exponents
-free, and the ranking, which picks the answer among these spellings. The answer and every spelling go to the run as
+are then fitted by srbf's fitter (`srbf.fit`, which reproduces flash-ansr 0.20.1's candidate path fit by fit):
+`n_restarts` Levenberg-Marquardt fits from random starting values, the best fit in its canonical form, the constant
+ladder, a duplicate with the exponents free, and the two-part code, which picks the answer among these spellings. The
+oracle ranks by the two-part code only: its `ranking` block says `{mode: mdl}` and nothing else. The answer and every spelling go to the run as
 the problem's candidates ([Candidates](adapters.md#candidates)). No checkpoint, tokenizer or vocabulary takes part: a
 formula over any number of variables, with any operator the engine reads, is fitted as it is written. A problem
 without a ground truth (a data catalog) gets no answer.
@@ -935,8 +932,8 @@ evaluations in doublings from 2^14 up to about 100 s per problem on the referenc
 ## Sampling and enumeration baselines
 
 `lample_charton` fits expressions sampled from a generative `symbolic-data` catalog and
-`brute_force` enumerates them. Neither has weights, and both fit their constants with flash-ansr's refiner
-(`pip install "srbf[flash-ansr]"`). Both need `simplipy_engine` and a `catalog` to
+`brute_force` enumerates them. Neither has weights, and both fit their constants with srbf's fitter
+(`srbf.fit`). Both need `simplipy_engine` and a `catalog` to
 draw from; this is the adapter's own key and unrelated to `data_source.catalog`, which names the
 expressions being evaluated.
 

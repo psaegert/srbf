@@ -88,7 +88,6 @@ def _build_sample() -> EvaluationSample:
     )
 
 
-@needs_flash_ansr
 def test_lample_charton_adapter_identity(simplipy_engine: SimpliPyEngine) -> None:
     pool = _build_toy_pool(simplipy_engine)
     from srbf.baselines import LampleChartonModel
@@ -118,7 +117,6 @@ def test_lample_charton_adapter_identity(simplipy_engine: SimpliPyEngine) -> Non
     assert values["predicted_skeleton_prefix"] is not None
 
 
-@needs_flash_ansr
 def test_brute_force_adapter_identity(simplipy_engine: SimpliPyEngine) -> None:
     pool = _build_toy_pool(simplipy_engine)
     from srbf.baselines import BruteForceModel
@@ -152,7 +150,6 @@ def test_brute_force_adapter_identity(simplipy_engine: SimpliPyEngine) -> None:
     assert values["candidate_expressions"][0].split() == list(model.get_expression(nth_best=0, return_prefix=True, precision=None))
 
 
-@needs_flash_ansr
 @pytest.mark.parametrize("which", ["brute_force", "lample_charton"])
 def test_the_recorded_answer_carries_its_constants_at_full_precision(simplipy_engine: SimpliPyEngine, which) -> None:
     """The answer the table prices and judges is the formula behind y_pred: its constants are written at full float64

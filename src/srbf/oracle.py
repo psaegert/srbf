@@ -3,10 +3,11 @@
 The oracle is a reference, not a method. It is handed what no method is handed, the problem's ground truth (its formula
 over the columns ``x1 .. xN``, with its literals spelled), and only has to fit the constants. Every literal a fit may move
 (SimpliPy's ``mask_fittable`` policy: a coefficient, an offset) becomes a free constant; a structural literal (a pow
-exponent, a root index) stays as written. The constants are then fitted, priced and ranked by flash-ansr's own candidate
-path, the one each Flash-ANSR candidate takes: ``n_restarts`` fits from random starting values, the fit in its canonical
-form, the constant ladder (integers, fractions, multiples of pi and e), the duplicate with the typed literals free, and the
-ranking that picks the answer among them. The number of restarts is the oracle's budget.
+exponent, a root index) stays as written. The constants are then fitted, priced and ranked by srbf's fitter
+(:mod:`srbf.fit`, flash-ansr 0.20.1's candidate path, ported and frozen): ``n_restarts`` fits from random starting values,
+the fit in its canonical form, the constant ladder (integers, fractions, multiples of pi and e), the duplicate with the
+typed literals free, and the two-part code that picks the answer among them. The number of restarts is the oracle's
+budget.
 
 No checkpoint, tokenizer or vocabulary takes part: a formula over any number of variables, with any operator the SimpliPy
 engine knows, is fitted as it is written.
@@ -31,7 +32,7 @@ CONSTANT = "<constant>"
 def oracle_candidate(expression: Sequence[str], engine: Any) -> list[str] | None:
     """The ground truth as the refiner's candidate: each fittable literal (``mask_fittable``) a ``<constant>``, every
     other token as written. ``None`` when the engine cannot read the formula."""
-    from flash_ansr.refine import refinement_slots
+    from srbf.fit.refiner import refinement_slots
 
     tokens = [str(token) for token in expression]
     try:
@@ -104,9 +105,9 @@ def _arrays(X: Any, y: Any) -> tuple[np.ndarray, np.ndarray]:
 
 
 def _prepared_candidate(expression: Sequence[str], engine: Any, typed_spans: str) -> tuple[list[str], int] | None:
-    """The candidate as the refiner fits it first and the number of typed literals it keeps as written (Flash-ANSR's
-    ``typed_frozen``): under ``typed_spans: refine`` the typed literals are freed before the first fit."""
-    from flash_ansr.refine import thaw_typed_literals, typed_literal_sites
+    """The candidate as the refiner fits it first and the number of typed literals it keeps as written
+    (``typed_frozen``): under ``typed_spans: refine`` the typed literals are freed before the first fit."""
+    from srbf.fit.refiner import thaw_typed_literals, typed_literal_sites
 
     candidate = oracle_candidate(expression, engine)
     if candidate is None:
@@ -122,23 +123,23 @@ def _prepared_candidate(expression: Sequence[str], engine: Any, typed_spans: str
 
 
 def _candidate_seed(seed: int | Sequence[int] | None) -> int:
-    """The seed of the candidate's fit, from which flash-ansr also derives its duplicate's and its ladder's: ``seed``
+    """The seed of the candidate's fit, from which the fitter also derives its duplicate's and its ladder's: ``seed``
     spread by numpy's ``SeedSequence``, fresh entropy when None."""
     return int(np.random.SeedSequence(seed).generate_state(1, dtype=np.uint32)[0])
 
 
 def refine_config(settings: Mapping[str, Any] | Any | None = None) -> Any:
-    """flash-ansr's ``RefineConfig`` (the refinement settings of a Flash-ANSR model) from a mapping of its keys, with
-    flash-ansr's defaults for the keys the mapping leaves out: 8 restarts of Levenberg-Marquardt from N(0, 5^2)
-    starting values, the fittable scope, the typed-span duplicate, the constant ladder."""
-    from flash_ansr.estimator_config import RefineConfig
+    """The fitter's settings (:class:`srbf.fit.RefineConfig`) from a mapping of its keys, with the defaults for the
+    keys the mapping leaves out: 8 restarts of Levenberg-Marquardt from N(0, 5^2) starting values, the fittable scope,
+    the typed-span duplicate, the constant ladder."""
+    from srbf.fit.config import RefineConfig
 
     return RefineConfig.from_mapping(settings)
 
 
 def _fitted_rows(result: Mapping[str, Any] | None) -> list[dict[str, Any]]:
-    """The fitted candidate, its typed-span duplicates and each one's re-spelled ladder variant, as Flash-ANSR's pool
-    takes them: the parent first; a variant that only tied its parent replaces it, a strict improvement stands beside
+    """The fitted candidate, its typed-span duplicates and each one's re-spelled ladder variant, as the pool takes
+    them: the parent first; a variant that only tied its parent replaces it, a strict improvement stands beside
     it; a duplicate never replaces anything."""
     if result is None:
         return []
@@ -152,30 +153,50 @@ def _fitted_rows(result: Mapping[str, Any] | None) -> list[dict[str, Any]]:
     return [row for row in rows if row.get("fits") and row.get("valid_fit", False)]
 
 
+#: The one ranking the oracle orders its candidates by, as a run records it: the two-part code (``log10 FVU`` plus the
+#: price in bits weighted ``2 / (n log2 10)`` for a fit on ``n`` points).
+TWO_PART: dict[str, Any] = {"mode": "mdl", "mdl_strength": None}
+
+
+def two_part_ranking(ranking: Any = None) -> dict[str, Any]:
+    """The oracle's ranking, :data:`TWO_PART`, after checking that ``ranking`` (None, a ``ranking:`` mapping, or an
+    object with ``as_dict()``) asks for it: ``mode: mdl`` without a fixed ``mdl_strength``. Anything else raises: the
+    oracle's fitter orders by the two-part code only."""
+    if ranking is None:
+        return dict(TWO_PART)
+    block = ranking.as_dict() if hasattr(ranking, "as_dict") else ranking
+    if not isinstance(block, Mapping):
+        raise ValueError(f"the oracle's ranking must be a mapping such as {{mode: mdl}}; got {type(ranking).__name__}")
+    unknown = sorted(set(block) - {"mode", "mdl_strength"})
+    if block.get("mode") != "mdl" or block.get("mdl_strength") is not None or unknown:
+        raise ValueError(f"the oracle orders its candidates by the two-part code only (ranking: {{mode: mdl}}); "
+                         f"got {dict(block)}")
+    return dict(TWO_PART)
+
+
 def refit_formula(expression: Sequence[str], X: Any, y: Any, *, engine: Any, refine: Any = None, ranking: Any = None,
                   seed: int | Sequence[int] | None = None, variable_names: Sequence[str] | None = None) -> OracleFit:
     """Fit the constants of ``expression`` (the ground truth's prefix tokens over ``x1 .. xN``, literals spelled) to
     ``(X, y)``.
 
-    ``refine`` holds the refinement settings (a ``RefineConfig`` or a mapping of its keys, :func:`refine_config`),
-    ``ranking`` the ranking that orders the candidates (a flash-ansr ``RankingConfig``; the two-part code when None).
+    ``refine`` holds the refinement settings (a ``RefineConfig`` or a mapping of its keys, :func:`refine_config`).
+    The candidates are ordered by the two-part code; ``ranking`` may say so (``{'mode': 'mdl'}``, :data:`TWO_PART`) and
+    may not say anything else (:func:`two_part_ranking`).
     ``seed`` (an int or a sequence of ints) fixes every random starting value, so that the same problem gives the same
     answer; None draws fresh entropy. ``variable_names`` names the columns in the infix spellings. Raises ``ValueError``
     on a non-finite input.
     """
-    from flash_ansr.flash_ansr import FlashANSR, _refine_candidate_worker
-    from flash_ansr.refine import Refiner
-    from flash_ansr.scoring import count_constants, order_rows, resolve_ranking
     from symbolic_data.token_ops import normalize_skeleton
 
     from srbf.candidate_store import milli_bits_to_bits
+    from srbf.fit import Refiner, count_constants, dedup_respelled, order_rows, refine_candidate, two_part_weights
 
     settings = _settings(refine)
-    ranking = resolve_ranking("mdl") if ranking is None else ranking
+    two_part_ranking(ranking)
     X_arr, y_arr = _arrays(X, y)
     finite = np.isfinite(y_arr[:, 0])
     n_points = int(finite.sum())
-    # ddof=0 over the finite targets: the variance flash-ansr's FVU divides by, so the ranking's FVU is the judge's
+    # ddof=0 over the finite targets: the variance the fitter's FVU divides by, so the ranking's FVU is the judge's
     y_variance = float(np.var(y_arr[finite, 0])) if n_points > 1 else float("nan")
     n_inputs = int(X_arr.shape[1])
 
@@ -195,12 +216,12 @@ def refit_formula(expression: Sequence[str], X: Any, y: Any, *, engine: Any, ref
         "p0_noise_kwargs": None if settings.p0_noise_kwargs is None else dict(settings.p0_noise_kwargs),
         "refine_scope": settings.scope, "constant_ladder": settings.ladder, "converge_error": "ignore",
         "numpy_errors": settings.numpy_errors, "y_variance": y_variance,
-        "ranking_weights": ranking.weights_for(n_points), "complexity": None, "seed": job_seed,
+        "ranking_weights": two_part_weights(n_points), "complexity": None, "seed": job_seed,
     }
     started = time.perf_counter()
     with np.errstate(all=settings.numpy_errors) if settings.numpy_errors is not None else nullcontext():
-        result, _warning = _refine_candidate_worker(job)
-        rows = order_rows(FlashANSR._dedup_respelled(_fitted_rows(result)), ranking, n_points=n_points)
+        result, _warning = refine_candidate(job)
+        rows = order_rows(dedup_respelled(_fitted_rows(result)), n_points)
     refinement_time = time.perf_counter() - started
 
     mapping = ({f"x{i + 1}": str(name) for i, name in enumerate(variable_names)}
@@ -219,7 +240,7 @@ def refit_formula(expression: Sequence[str], X: Any, y: Any, *, engine: Any, ref
             skeleton=list(normalize_skeleton(list(row["expression"])) or []),
             constants=np.asarray(refiner.all_constants_values[0][0], dtype=float).ravel().tolist(),
             fvu=float(row.get("fvu", float("nan"))),
-            mdl=milli_bits_to_bits(row.get("mdl")),          # flash-ansr prices in thousandths of a bit
+            mdl=milli_bits_to_bits(row.get("mdl")),          # the fitter prices in thousandths of a bit
             score=float(row.get("score", float("nan"))),
             n_nodes=int(row.get("complexity", len(row["expression"]))),
             pareto_rank=int(row.get("pareto_rank", -1)),
@@ -289,5 +310,5 @@ def first_recovery(expression: Sequence[str], X: Any, y: Any, X_val: Any, y_val:
     return Recovery(None, settings.n_restarts, answered, numeric)
 
 
-__all__ = ["CONSTANT", "OracleCandidate", "OracleFit", "Recovery", "UNREADABLE", "first_recovery", "oracle_candidate",
-           "refine_config", "refit_formula"]
+__all__ = ["CONSTANT", "OracleCandidate", "OracleFit", "Recovery", "TWO_PART", "UNREADABLE", "first_recovery",
+           "oracle_candidate", "refine_config", "refit_formula", "two_part_ranking"]

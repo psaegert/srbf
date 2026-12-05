@@ -1,5 +1,5 @@
-"""srbf does not need flash-ansr (owner 2026-09-27). Only the adapters built on it and the two baselines that fit their
-constants with its refiner import it, when they are built. Checked in a subprocess in which flash-ansr cannot be
+"""srbf does not need flash-ansr. No module imports it on import; the oracle and the refining baselines fit with srbf's
+own fitter (srbf.fit), and only the adapters built on flash-ansr import it, when they are built. Checked in a subprocess in which flash-ansr cannot be
 imported, so the check holds whether or not flash-ansr is installed here."""
 import json
 import os
@@ -37,8 +37,8 @@ def test_srbf_imports_and_builds_a_worker_adapter_without_flash_ansr():
                           env={**os.environ, "SRBF_ROOT": os.getcwd()})
     assert proc.returncode == 0, proc.stderr[-2000:]
     out = json.loads(proc.stdout.strip().splitlines()[-1])
-    # the two refining baselines fit their constants with flash-ansr's refiner; nothing else may need it
-    assert all(m.startswith("srbf.baselines") for m in out["needs_flash_ansr"]), out["needs_flash_ansr"]
+    # the oracle and the refining baselines fit with srbf's own fitter (srbf.fit): no module needs flash-ansr
+    assert out["needs_flash_ansr"] == [], out["needs_flash_ansr"]
     assert "pip install 'srbf[flash-ansr]'" in out["flash_ansr_adapter"]
     assert out["subprocess_adapter"] == "SubprocessAdapter"
 

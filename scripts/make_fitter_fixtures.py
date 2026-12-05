@@ -20,6 +20,12 @@ could not be priced, had no constant, had non-finite targets, converged nowhere 
 is absent); the rest at random, catalog by catalog.
 
     python scripts/make_fitter_fixtures.py --draws <render root> --out tests/fixtures/fit [--workers 10]
+
+With ``--baseline-golden <path>`` it instead records the refining baselines' golden
+(``tests/fixtures/golden_baseline_results.json``): the two fits of ``tests/test_baselines/test_dedup_golden.py``, run
+by srbf 0.22.0's baselines on flash-ansr 0.20.1's refiner.
+
+    python scripts/make_fitter_fixtures.py --baseline-golden tests/fixtures/golden_baseline_results.json
 """
 from __future__ import annotations
 
@@ -338,10 +344,38 @@ def select(cases: list[dict[str, Any]], pool: list[dict[str, Any]], target: int,
     return sorted(kept)
 
 
+def baseline_golden(out: Path) -> int:
+    """Record the baselines' golden (``tests/fixtures/golden_baseline_results.json``): the two fits of
+    ``tests/test_baselines/test_dedup_golden.py`` (``fit_bruteforce``, ``fit_lample``), run here, where ``srbf`` is
+    0.22.0 and its baselines fit with flash-ansr 0.20.1's refiner, canonicalized by the test's own ``_canon``."""
+    import importlib.util
+
+    from simplipy import SimpliPyEngine
+
+    path = Path(__file__).resolve().parent.parent / "tests" / "test_baselines" / "test_dedup_golden.py"
+    spec = importlib.util.spec_from_file_location("_baseline_golden_cases", path)
+    assert spec is not None and spec.loader is not None
+    cases = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cases)
+    import srbf.baselines
+    if "site-packages" not in str(Path(srbf.baselines.__file__)):
+        sys.exit(f"srbf must be the installed reference, not a checkout: {srbf.baselines.__file__}")
+    engine = SimpliPyEngine.load(ENGINE, install=True)
+    golden = {"reference": REFERENCE, "engine": ENGINE,
+              "versions": {d: metadata.version(d) for d in ("numpy", "scipy", "simplipy", "symbolic-data")},
+              "bruteforce": cases._canon(cases.fit_bruteforce(engine)),
+              "lample": cases._canon(cases.fit_lample(engine))}
+    out.write_text(json.dumps(golden, indent=1) + "\n")
+    print(f"wrote {len(golden['bruteforce'])} brute-force and {len(golden['lample'])} lample rows to {out}", flush=True)
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--draws", required=True, type=Path, help="root of a frozen-draws render")
-    parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--baseline-golden", type=Path, default=None,
+                        help="write only the baselines' golden to this path (tests/fixtures/golden_baseline_results.json)")
+    parser.add_argument("--draws", type=Path, help="root of a frozen-draws render")
+    parser.add_argument("--out", type=Path)
     parser.add_argument("--points", type=int, default=50)
     parser.add_argument("--per-catalog", type=int, default=16)
     parser.add_argument("--extra-problems", type=int, default=60, help="problems also fitted under the extra settings")
@@ -352,6 +386,10 @@ def main() -> int:
     parser.add_argument("--seed", type=int, default=20261205)
     args = parser.parse_args()
     check_reference()
+    if args.baseline_golden is not None:
+        return baseline_golden(args.baseline_golden)
+    if args.draws is None or args.out is None:
+        parser.error("--draws and --out are required (or --baseline-golden alone)")
     rng = np.random.default_rng(args.seed)
     pool = problems(args.draws, args.points, args.per_catalog, rng)
     print(f"{len(pool)} problems from {len({p['catalog'] for p in pool})} catalogs", flush=True)

@@ -329,9 +329,9 @@ class OracleAdapter(EvaluationModelAdapter):
     """The oracle (:mod:`srbf.oracle`): each problem's ground truth with its constants refitted.
 
     The ground truth is the one thing the adapter reads that no method is given. ``refine`` holds the refinement
-    settings (flash-ansr's ``RefineConfig``), ``ranking`` the ranking that picks the answer among the fitted spellings,
-    ``seed`` fixes every fit's starting values (None: fresh entropy per fit). No model is loaded: the engine is the
-    adapter's whole state.
+    settings (:class:`srbf.fit.RefineConfig`), ``ranking`` the ranking that picks the answer among the fitted spellings
+    (the two-part code, :data:`srbf.oracle.TWO_PART`), ``seed`` fixes every fit's starting values (None: fresh entropy
+    per fit). No model is loaded: the engine is the adapter's whole state.
     """
 
     def __init__(self, simplipy_engine: Any, *, refine: Any, ranking: Any, seed: int | None = None) -> None:
@@ -346,7 +346,9 @@ class OracleAdapter(EvaluationModelAdapter):
 
     def ranking_config(self) -> dict[str, Any] | None:
         """The resolved ranking in force, as ``__meta__`` and every row record it."""
-        return dict(self.ranking.as_dict())
+        from srbf.oracle import two_part_ranking
+
+        return two_part_ranking(self.ranking)
 
     def prepare(self, *, data_source: Any | None = None) -> None:  # noqa: ARG002
         return None

@@ -39,12 +39,9 @@ def _problem(y_val_constant: bool = False, finite: bool = True, expression=("*",
 
 
 def _oracle(engine, n_restarts: int = 4):
-    pytest.importorskip("flash_ansr", reason="the oracle fits with flash-ansr's refiner")
-    from flash_ansr.scoring import resolve_ranking
-
     from srbf.model_adapters import OracleAdapter
-    from srbf.oracle import refine_config
-    return OracleAdapter(engine, refine=refine_config({"n_restarts": n_restarts}), ranking=resolve_ranking("mdl"), seed=0)
+    from srbf.oracle import TWO_PART, refine_config
+    return OracleAdapter(engine, refine=refine_config({"n_restarts": n_restarts}), ranking=TWO_PART, seed=0)
 
 
 @pytest.mark.parametrize("problem, verdict", [
@@ -430,7 +427,6 @@ def test_the_cap_needs_the_main_thread():
 
 def test_the_oracle_check_runs_from_the_oracle_config_and_counts_its_restarts(tmp_path):
     draws = pytest.importorskip("symbolic_data.draws")
-    pytest.importorskip("flash_ansr", reason="the oracle fits with flash-ansr's refiner")
     import functools
 
     config = tmp_path / "oracle.yaml"

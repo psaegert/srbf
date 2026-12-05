@@ -65,14 +65,11 @@ def test_the_table_the_selection_rule_and_derive_metrics_price_the_same_way():
 
 
 def test_no_other_module_prices_an_expression_itself():
-    """The engine's prices are called in srbf.pricing and nowhere else in the package or its scripts. Two exceptions,
-    neither of them srbf's judgment: the workers run in the methods' own environments, and the fitter (``srbf.fit``)
-    ranks a fit's candidates by the certified price of their canonical form, as the oracle's reference (flash-ansr
-    0.20.1's candidate path) does; the judge prices the answer it returns through srbf.pricing like any other."""
+    """The engine's prices are called in srbf.pricing and nowhere else in the package or its scripts (the workers
+    run in the methods' own environments and are not judged by srbf's price)."""
     callers = []
     for path in list((ROOT / "src" / "srbf").rglob("*.py")) + list((ROOT / "scripts").rglob("*.py")):
-        parts = path.relative_to(ROOT).parts
-        if "worker" in parts or path.name == "pricing.py" or parts[:3] == ("src", "srbf", "fit"):
+        if "worker" in path.relative_to(ROOT).parts or path.name == "pricing.py":
             continue
         if re.search(r"\.(?:written_)?complexity\(", path.read_text(encoding="utf-8")):
             callers.append(str(path.relative_to(ROOT)))

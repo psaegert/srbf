@@ -45,6 +45,21 @@ def test_a_seeded_fit_leaves_numpys_global_stream_alone(engine):
     assert np.allclose(sorted(refiner.all_constants_values[0][0]), [0.75, 2.5])
 
 
+@pytest.mark.parametrize("noise, kwargs", [(5, {}), (1.5, {}), (["normal"], {}), ("bogus", {}),
+                                           ("normal", {"type": "shift"})])
+def test_an_invalid_noise_raises_before_anything_is_drawn(engine, noise, kwargs):
+    """flash-ansr 0.20.1 fitted from an unperturbed start when the noise was not a string; the fitter refuses it, and
+    every invalid noise raises before the generator is touched."""
+    X = np.linspace(0.5, 3.0, 20).reshape(-1, 1)
+    rng = np.random.RandomState(11)
+    before = rng.get_state()[1].copy()
+    with pytest.raises(ValueError, match="Invalid option for p0_noise"):
+        refiner = Refiner(simplipy_engine=engine, n_variables=1)
+        refiner.fit(["*", "<constant>", "x1"], X, 2.5 * X[:, 0], n_restarts=1, p0_noise=noise, p0_noise_kwargs=kwargs,
+                    rng=rng)
+    assert np.array_equal(rng.get_state()[1], before)
+
+
 def test_the_same_seed_gives_the_same_fit_bit_for_bit(engine):
     """Every restart, its covariance and its loss; which starting values a seed draws is checked by the fixtures."""
     X = np.linspace(-2.0, 2.0, 30).reshape(-1, 1)

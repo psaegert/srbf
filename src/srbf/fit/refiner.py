@@ -291,7 +291,11 @@ class Refiner:
         each from ``p0`` (zeros when None) plus noise drawn by ``rng`` (``p0_noise``: ``uniform``, ``normal``,
         ``cauchy``, ``magspan`` or None, with ``p0_noise_kwargs``). A restart that fails is kept with a NaN loss and
         sorted last. ``rng`` is a ``numpy.random.RandomState`` (None: numpy's global stream). Rows with a non-finite
-        input or target take no part."""
+        input or target take no part.
+
+        An invalid noise raises ``ValueError`` before anything is drawn: an unknown name, a value that is neither a
+        name nor None (which flash-ansr 0.20.1 ignored silently), or a ``p0_noise_kwargs['type']`` other than ``add``
+        or ``multiply``. An expression without constants draws nothing and checks nothing."""
         y = np.asarray(y)
         if y.ndim == 1:
             y = y.reshape(-1, 1)
@@ -366,6 +370,11 @@ class Refiner:
         # a fresh copy per restart: the noise never accumulates, the caller's array is never changed
         p0 = np.zeros(len(self.constants_symbols)) if p0 is None else np.array(p0, dtype=float)
         k = len(self.constants_symbols)
+        if p0_noise is not None and not isinstance(p0_noise, str):
+            # 0.20.1 skipped a non-string noise without a word and fitted from p0 unperturbed; a typo'd config would
+            # then fit every restart from the same start. A check, not a change of any valid fit.
+            raise ValueError(f"Invalid option for p0_noise: Expected one of 'uniform', 'normal', 'cauchy', 'magspan' "
+                             f"or None, got {p0_noise!r}")
         if isinstance(p0_noise, str):
             kind = p0_noise_kwargs.get("type", "add")
             if kind not in ("add", "multiply"):
@@ -381,8 +390,8 @@ class Refiner:
                     draw = random.choice([-1.0, 1.0], size=k) * 10.0 ** random.uniform(
                         low=p0_noise_kwargs.get("log_low", -0.5), high=p0_noise_kwargs.get("log_high", 3.0), size=k)
                 case _:
-                    raise ValueError(f"Invalid option for p0: Expected one of 'uniform', 'normal', 'cauchy', 'magspan' "
-                                     f"or None, got {p0}")
+                    raise ValueError(f"Invalid option for p0_noise: Expected one of 'uniform', 'normal', 'cauchy', "
+                                     f"'magspan' or None, got {p0_noise!r}")
             if kind == "add":
                 p0 += draw
             else:

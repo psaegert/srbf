@@ -272,3 +272,41 @@ def test_the_refiner_reproduces_the_reference(case, engine, arrays):
         assert found is None, found
         found = _mismatch(_plain(refiner.transform(case["candidate"], return_prefix=True)), case["transform"], "transform")
         assert found is None, found
+
+
+@pytest.mark.parametrize("case", ORACLE, ids=_case_id)
+def test_the_oracle_reproduces_the_reference(case, engine, arrays):
+    """srbf's oracle (``refit_formula`` on srbf.fit) gives the candidates srbf 0.22.0's oracle gave on flash-ansr 0.20.1,
+    field by field, from the problem's ground truth, data and seed."""
+    from dataclasses import fields
+
+    from srbf.fit import RefineConfig
+    from srbf.oracle import refit_formula
+
+    settings = dict(case["refine"])
+    known = {f.name for f in fields(RefineConfig)}
+    # the one setting the port leaves out is a generation pool's; the reference ran it off
+    assert {k: settings.pop(k) for k in list(settings) if k not in known} == {"prune_constant_budget": 0.0}
+    problem = PROBLEMS[case["problem_index"]]
+    index = case["problem_index"]
+    seed = tuple(case["seed"]) if isinstance(case["seed"], list) else case["seed"]
+    fit = refit_formula(problem["expression"], arrays[f"X{index}"], arrays[f"y{index}"], engine=engine,
+                        refine=RefineConfig.from_mapping(settings), seed=seed,
+                        variable_names=problem["variables"] or None)
+    assert fit.reason == case["reason"]
+    built = [{"expression": c.expression, "prefix": c.prefix, "infix": c.infix, "skeleton": c.skeleton,
+              "constants": c.constants, "fvu": c.fvu, "mdl": c.mdl, "score": c.score, "n_nodes": c.n_nodes,
+              "pareto_rank": c.pareto_rank, "spelling": c.spelling, "typed_frozen": c.typed_frozen,
+              "typed_thaw": c.typed_thaw} for c in fit.candidates]
+    found = _mismatch(_plain(built), case["candidates"], "candidates")
+    assert found is None, found
+
+
+def test_the_oracle_orders_by_the_two_part_code_only():
+    from srbf.oracle import TWO_PART, two_part_ranking
+
+    assert two_part_ranking(None) == two_part_ranking({"mode": "mdl"}) == TWO_PART
+    for other in ({"mode": "mdl", "mdl_strength": 0.01}, {"mode": "weighted", "weights": {"n_nodes": 0.05}},
+                  {"mode": "pareto"}, "mdl"):
+        with pytest.raises(ValueError, match="two-part code only|must be a mapping"):
+            two_part_ranking(other)

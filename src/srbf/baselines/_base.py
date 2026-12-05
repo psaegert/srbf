@@ -8,8 +8,8 @@ from sklearn.base import BaseEstimator
 from simplipy import SimpliPyEngine
 
 from symbolic_data import LampleChartonCatalog, build_catalog
-from flash_ansr.refine import Refiner, ConvergenceError
-from flash_ansr.scoring import compute_fvu, count_constants, is_constant_token, normalize_variance, score_from_fvu
+from srbf.fit.refiner import ConvergenceError, Refiner
+from srbf.fit.scoring import compute_fvu, count_constants, is_constant_token, normalize_variance, score_from_fvu
 from srbf.paths import substitute_root_path
 
 # The optimizer backends the shared Refiner accepts; single source for both baselines' signatures.
@@ -105,7 +105,7 @@ class _RefiningBaselineModel(BaseEstimator):
 
         return X[..., : self.n_variables]
 
-    # --- thin wrappers over flash_ansr.scoring (kept for the models' internal API surface) ---
+    # --- thin wrappers over srbf.fit.scoring (kept for the models' internal API surface) ---
     @staticmethod
     def _normalize_variance(variance: float) -> float:
         return normalize_variance(variance)

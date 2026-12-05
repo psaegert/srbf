@@ -21,6 +21,8 @@ from typing import Any, Callable, Mapping, Sequence
 
 import numpy as np
 
+from srbf.pricing import fitter_ranking_price
+
 
 __all__ = [
     'ConstantLadderConfig',
@@ -288,9 +290,8 @@ class SpellingPricer:
         cached = self._cache.get(key)
         if cached is not None:
             return cached
-        from simplipy.engine import Mode
         try:
-            value = float(self.engine.complexity(list(key), certified=True, mode=Mode.strict))
+            value = fitter_ranking_price(self.engine, key)
         except Exception:
             value = float('inf')
         if len(self._cache) < 65536:

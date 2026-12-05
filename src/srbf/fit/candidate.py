@@ -25,6 +25,7 @@ from srbf.fit.refiner import (DEFAULT_REFINE_SCOPE, DEFAULT_TYPED_SPAN_POLICY, C
                               refinement_slots, thaw_typed_literals, typed_thaw_subsets)
 from srbf.fit.scoring import compute_fvu, is_constant_token, score_row
 from srbf.fit.spelling import ConstantLadderConfig, respell_fitted_candidate
+from srbf.pricing import fitter_ranking_price
 
 __all__ = ["VERBATIM_ACCEPT_FVU", "candidate_refine_seed", "canonicalize_fitted", "dedup_respelled", "fit_one_candidate",
            "price_realized", "refine_candidate", "refit_merged", "respell_result", "serialize_fits", "thawed_variants"]
@@ -63,15 +64,14 @@ def _score_or_inf(result: Mapping[str, Any]) -> float:
 def price_realized(simplipy_engine: Any, refiner: Refiner, expression_tokens: Sequence[str]) -> float | None:
     """The MDL price (milli-bits) of the realized expression, the fitted constants written in: SimpliPy's certified
     price in the strict mode (float64 constants). None for an expression that cannot be priced, or that still carries a
-    ``<constant>``."""
-    from simplipy.engine import Mode
-
+    ``<constant>``. The price is :func:`srbf.pricing.fitter_ranking_price`, which ranks spellings and is never the
+    judge's."""
     try:
         realized_tokens = list(refiner.transform(expression=list(expression_tokens), return_prefix=True,
                                                  variable_mapping=None))
         if any(tok == "<constant>" for tok in realized_tokens):
             raise ValueError("realized expression still carries a <constant> placeholder")
-        return float(simplipy_engine.complexity(realized_tokens, certified=True, mode=Mode.strict))
+        return fitter_ranking_price(simplipy_engine, realized_tokens)
     except Exception:  # noqa: BLE001 - an unpriceable candidate keeps its FVU; the scorer decides what None means
         return None
 

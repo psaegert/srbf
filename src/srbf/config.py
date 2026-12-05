@@ -500,7 +500,6 @@ def _build_e2e_adapter(config: Mapping[str, Any]) -> E2EAdapter:
 
 
 def _build_lample_charton_adapter(config: Mapping[str, Any]) -> LampleChartonAdapter:
-    require_flash_ansr("the lample_charton adapter")
     from srbf.baselines import LampleChartonModel
 
     reject_retired_ranking_keys(config, where="model_adapter (lample_charton)")
@@ -535,12 +534,22 @@ _ORACLE_REFINE_KEYS = {"n_restarts": "n_restarts", "refiner_method": "method", "
 _ORACLE_KEYS = ("type", "config_provenance", "simplipy_engine", "ranking", "seed", *_ORACLE_REFINE_KEYS)
 
 
+def _oracle_ranking(block: Mapping[str, Any], where: str) -> dict[str, Any]:
+    """The oracle's ``ranking:`` block checked: the two-part code (``mode: mdl``), the one order its fitter has."""
+    from srbf.oracle import two_part_ranking
+
+    try:
+        return two_part_ranking(block)
+    except ValueError as exc:
+        raise ValueError(f"{where}: {exc}") from exc
+
+
 def _build_oracle_adapter(config: Mapping[str, Any]) -> OracleAdapter:
-    """The oracle (``srbf.oracle``): each problem's ground truth with its constants refitted by flash-ansr's candidate
-    path. Needs the engine (``simplipy_engine``) and the ranking (``ranking``); the refinement keys keep the spelling of
-    a ``flash_ansr`` block and default to flash-ansr's own values (8 restarts, ``curve_fit_lm``, N(0, 5^2) starting
-    values, the fittable scope, the constant ladder)."""
-    require_flash_ansr("the oracle")
+    """The oracle (``srbf.oracle``): each problem's ground truth with its constants refitted by srbf's fitter
+    (:mod:`srbf.fit`). Needs the engine (``simplipy_engine``) and the ranking (``ranking: {mode: mdl}``, the two-part
+    code, the only one the oracle orders by); the refinement keys keep the spelling of a ``flash_ansr`` block and
+    default to the fitter's values (8 restarts, ``curve_fit_lm``, N(0, 5^2) starting values, the fittable scope, the
+    constant ladder)."""
     from srbf.oracle import refine_config
 
     unknown = sorted(set(config) - set(_ORACLE_KEYS))
@@ -558,13 +567,12 @@ def _build_oracle_adapter(config: Mapping[str, Any]) -> OracleAdapter:
     return OracleAdapter(
         resolve_simplipy_engine(config, adapter_name="oracle"),
         refine=refine,
-        ranking=resolve_ranking_mapping(block, where=where),
+        ranking=_oracle_ranking(block, where),
         seed=coerce_optional_int(config.get("seed"), "model_adapter.seed"),
     )
 
 
 def _build_brute_force_adapter(config: Mapping[str, Any]) -> BruteForceAdapter:
-    require_flash_ansr("the brute_force adapter")
     from srbf.baselines import BruteForceModel
 
     reject_retired_ranking_keys(config, where="model_adapter (brute_force)")
