@@ -478,7 +478,7 @@ class Benchmark:
             self._warm_up()
 
         # The RESOLVED ranking (values, not a hash) beside the label: the check whose absence let
-        # every earlier flash_ansr run rank at 0.0 while its config said 0.05. Read once the adapter is prepared: a
+        # every earlier Flash-ANSR run rank at 0.0 while its config said 0.05. Read once the adapter is prepared: a
         # worker reports its own (srbf.subprocess_adapter.SubprocessAdapter.ranking_config) when it is up.
         ranking_fn = getattr(self.model_adapter, "ranking_config", None)
         meta["ranking"] = ranking_fn() if callable(ranking_fn) else None

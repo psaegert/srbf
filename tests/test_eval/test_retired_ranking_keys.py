@@ -1,6 +1,6 @@
 """A retired ranking key must fail loudly, never fall through to a default.
 
-`parsimony` is a PySR key that the flash_ansr adapter does not read, and the penalty's key is
+`parsimony` is a PySR key that the Flash-ANSR adapter does not read, and the penalty's key is
 `node_penalty`, not `length_penalty`. Either one left in a config would be ignored and the run would
 rank at whatever the default happens to be. These tests pin the loud failure.
 """
@@ -10,8 +10,8 @@ import pytest
 
 from srbf.config import (
     _RETIRED_FLASH_ANSR_RANKING_KEYS,
+    ranking_block_of,
     reject_retired_ranking_keys,
-    resolve_ranking_block,
 )
 
 
@@ -43,16 +43,17 @@ def test_historical_doctrine_config_now_raises() -> None:
                   "refiner_p0_noise_kwargs": {"loc": 0.0, "scale": 5}, "parsimony": 0.05,
                   "generation_config": {"method": "softmax_sampling", "kwargs": {"choices": 1024}}}
     with pytest.raises(ValueError, match="parsimony"):
-        reject_retired_ranking_keys(historical, where="model_adapter.evaluation_config (flash_ansr)",
+        reject_retired_ranking_keys(historical, where="model_adapter.evaluation_config (flash_ansr_worker)",
                                     retired=_RETIRED_FLASH_ANSR_RANKING_KEYS)
 
 
-def test_ranking_block_resolves_through_flash_ansr_not_a_second_copy() -> None:
-    pytest.importorskip("flash_ansr", reason="the ranking block is flash-ansr's (pip install 'srbf[flash-ansr]')")
-    cfg = resolve_ranking_block({"ranking": {"mode": "weighted", "weights": {"n_nodes": 0.05}}}, {})
-    assert cfg.as_dict() == {"mode": "weighted", "weights": {"n_nodes": 0.05}}
-    with pytest.raises(ValueError, match="model_adapter.evaluation_config.ranking"):
-        resolve_ranking_block({}, {"ranking": {"mode": "pareto", "metrics": ["n_nodes"]}})
+def test_the_ranking_block_passes_through_as_written() -> None:
+    """srbf checks the block's keys and hands it to the worker unchanged; the worker's flash-ansr resolves it, so there
+    is no second copy of flash-ansr's ranking in srbf. The block names the layer it came from."""
+    block, where = ranking_block_of({"ranking": {"mode": "weighted", "weights": {"n_nodes": 0.05}}}, {})
+    assert block == {"mode": "weighted", "weights": {"n_nodes": 0.05}} and where == "model_adapter.ranking"
+    block, where = ranking_block_of({}, {"ranking": {"mode": "pareto", "metrics": ["n_nodes"]}})
+    assert block == {"mode": "pareto", "metrics": ["n_nodes"]} and where == "model_adapter.evaluation_config.ranking"
 
 
 def test_a_zero_value_still_raises() -> None:
@@ -71,9 +72,8 @@ def test_the_flash_ansr_builder_checks_both_layers() -> None:
 
     from srbf import config as config_module
 
-    # Both flash_ansr types (in-process and in a worker) resolve their block through flash_ansr_settings.
-    for builder in (config_module._build_flash_ansr_adapter, config_module._build_flash_ansr_worker_adapter):
-        assert "flash_ansr_settings(config)" in inspect.getsource(builder)
+    # The worker type resolves its block through flash_ansr_settings.
+    assert "flash_ansr_settings(config)" in inspect.getsource(config_module._build_flash_ansr_worker_adapter)
     source = inspect.getsource(config_module.flash_ansr_settings)
     assert source.count("reject_retired_ranking_keys") == 2, (
         "both the adapter config and the resolved evaluation config must be checked"

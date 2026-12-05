@@ -64,7 +64,9 @@ class LampleChartonModel(_RefiningBaselineModel):
         if self.seed is not None:
             rng.seed(int(self.seed))
 
-        cached_skeletons = list(self._pool.skeletons)
+        # The pool keeps its skeletons in a set, whose order follows the interpreter's hash seed: sorted, a seeded
+        # sample (and the order in which the fits then draw their starting values) is the same in every process.
+        cached_skeletons = sorted(self._pool.skeletons)
         if cached_skeletons:
             unique_sampling = self.unique and self.samples <= len(cached_skeletons)
             if self.unique and not unique_sampling:

@@ -173,30 +173,6 @@ def test_the_oracle_block_comes_from_the_oracle_config():
         oracle_adapter_config(ROOT / "configs/evaluation/scaling/flash-ansr-v25.0-T8-3M_srbf.yaml", n_restarts=8, seed=0)
 
 
-def test_the_flash_ansr_adapter_forwards_its_seed():
-    from srbf.core import EvaluationSample
-    from srbf.model_adapters import FlashANSRAdapter
-
-    class _Model:
-        generation_config = None
-        numpy_errors = None
-
-        def __init__(self):
-            self.kwargs = []
-
-        def fit(self, X, y, **kwargs):
-            self.kwargs.append(kwargs)
-            raise ValueError("stop")
-
-    pytest.importorskip("flash_ansr")
-    sample = EvaluationSample(x_support=np.ones((4, 1)), y_support=np.ones((4, 1)), x_validation=np.ones((2, 1)),
-                              y_validation=np.ones((2, 1)), metadata={"variable_names": ["x1"]})
-    seeded, unseeded = _Model(), _Model()
-    FlashANSRAdapter(seeded, seed=11).evaluate_sample(sample)
-    FlashANSRAdapter(unseeded).evaluate_sample(sample)
-    assert seeded.kwargs[0]["seed"] == 11 and "seed" not in unseeded.kwargs[0]
-
-
 class _NeverCalled:
     def __call__(self, problem) -> str:
         raise AssertionError(f"{problem.eq_id} was judged again")

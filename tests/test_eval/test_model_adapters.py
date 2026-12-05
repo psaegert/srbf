@@ -1,4 +1,3 @@
-import importlib.util
 
 import numpy as np
 import pytest
@@ -6,9 +5,6 @@ import pytest
 from srbf.core import EvaluationResult, EvaluationSample
 from srbf import model_adapters
 from srbf import variable_renaming
-
-needs_flash_ansr = pytest.mark.skipif(importlib.util.find_spec("flash_ansr") is None,
-                                      reason="flash-ansr is not installed (pip install 'srbf[flash-ansr]')")
 
 
 class _DummyModel:
@@ -212,34 +208,19 @@ def test_pysr_config_builds_a_worker_backed_adapter(monkeypatch):
     assert adapter.options["maxsize"] is None and adapter.options["warmup"] is True
 
 
-@needs_flash_ansr
 class TestEmissionConfig:
     """The promptable emission format is a sampling POLICY (flash-ansr 0.17): the builder puts the
-    adapter config's `emission` into the softmax generation config, 'fittable' by default."""
+    adapter config's `emission` into the softmax generation config the worker hands flash-ansr, 'fittable' by default."""
 
     @staticmethod
     def _generation_kwargs(monkeypatch, config_extra: dict) -> dict:
         import srbf.config as cfg_mod
-        captured: dict = {}
-
-        class FakeModel:
-            simplipy_engine = object()
-
-        import flash_ansr.flash_ansr
-        import flash_ansr.utils.generation
-        monkeypatch.setattr(flash_ansr.flash_ansr.FlashANSR, "load", staticmethod(lambda **kwargs: FakeModel()))
-
-        def fake_create(method, **kwargs):
-            captured.update(method=method, **kwargs)
-            return object()
-
-        monkeypatch.setattr(flash_ansr.utils.generation, "create_generation_config", fake_create)
-        config = {"model_path": "/nowhere", "evaluation_config": {
+        monkeypatch.setattr(cfg_mod, "resolve_simplipy_engine", lambda cfg, adapter_name: object())
+        config = {"type": "flash_ansr_worker", "python": "/env/bin/python", "model_path": "/nowhere", "evaluation_config": {
             "n_restarts": 2, "refiner_p0_noise": "normal", "ranking": {"mode": "mdl"},
             "generation_config": {"method": "softmax_sampling", "kwargs": {"draws": 4}}}}
         config.update(config_extra)
-        cfg_mod._build_flash_ansr_adapter(config)
-        return captured
+        return cfg_mod.build_model_adapter(config).options["generation"]["kwargs"]
 
     def test_emission_default_is_the_application_mode(self, monkeypatch) -> None:
         # The default: the model predicts the typed literals, the refiner fits
@@ -252,99 +233,31 @@ class TestEmissionConfig:
     def test_emission_skeleton_is_stored(self, monkeypatch) -> None:
         assert self._generation_kwargs(monkeypatch, {"emission": "skeleton"})["emission"] == "skeleton"
 
-    def test_emission_rejects_unknown_values_before_model_load(self) -> None:
-        import pytest
-        from flash_ansr import SoftmaxSamplingConfig
-        with pytest.raises(ValueError, match="emission"):
-            SoftmaxSamplingConfig(emission="masked")
 
-
-@needs_flash_ansr
 class TestRefineScopeConfig:
-    """`refine_scope` is a MODEL knob (which literals the refiner may move) and rides on
-    FlashANSR.load; the default is the predict-vs-refine doctrine ('fittable')."""
+    """`refine_scope` is a MODEL knob (which literals the refiner may move) and reaches the worker in its `refine`
+    options; the default is the predict-vs-refine doctrine ('fittable')."""
 
     @staticmethod
-    def _build(monkeypatch, config_extra: dict, eval_extra: dict | None = None) -> dict:
+    def _refine(monkeypatch, config_extra: dict, eval_extra: dict | None = None) -> dict:
         import srbf.config as cfg_mod
-        captured: dict = {}
-
-        class FakeModel:
-            simplipy_engine = object()
-
-        def fake_load(**kwargs):
-            captured.update(kwargs)
-            return FakeModel()
-
-        import flash_ansr.flash_ansr
-        import flash_ansr.utils.generation
-        monkeypatch.setattr(flash_ansr.flash_ansr.FlashANSR, "load", staticmethod(fake_load))
-        monkeypatch.setattr(flash_ansr.utils.generation, "create_generation_config", lambda method, **kw: object())
+        monkeypatch.setattr(cfg_mod, "resolve_simplipy_engine", lambda cfg, adapter_name: object())
         eval_cfg = {"n_restarts": 2, "refiner_p0_noise": "normal", "ranking": {"mode": "mdl"},
                     "generation_config": {"method": "softmax", "kwargs": {}}}
         eval_cfg.update(eval_extra or {})
-        config = {"model_path": "/nowhere", "evaluation_config": eval_cfg}
+        config = {"type": "flash_ansr_worker", "python": "/env/bin/python", "model_path": "/nowhere",
+                  "evaluation_config": eval_cfg}
         config.update(config_extra)
-        cfg_mod._build_flash_ansr_adapter(config)
-        return captured
+        return cfg_mod.build_model_adapter(config).options["refine"]
 
     def test_default_scope_is_fittable(self, monkeypatch) -> None:
-        assert self._build(monkeypatch, {})["refine"]["scope"] == "fittable"
+        assert self._refine(monkeypatch, {})["scope"] == "fittable"
 
     def test_adapter_config_overrides_evaluation_config(self, monkeypatch) -> None:
-        captured = self._build(monkeypatch, {"refine_scope": "placeholders"}, {"refine_scope": "all"})
-        assert captured["refine"]["scope"] == "placeholders"
+        assert self._refine(monkeypatch, {"refine_scope": "placeholders"}, {"refine_scope": "all"})["scope"] == "placeholders"
 
     def test_evaluation_config_sets_the_scope(self, monkeypatch) -> None:
-        assert self._build(monkeypatch, {}, {"refine_scope": "all"})["refine"]["scope"] == "all"
-
-
-@needs_flash_ansr
-class TestAnswerProvenanceColumns:
-    """The flash_ansr adapter records where its rank-0 answer came from: how many predicted typed
-    literals it kept frozen, whether it is a thawed duplicate (which typed token indices it re-fitted)
-    and the constant ladder's re-spelling record. Without them a run cannot attribute its own answers."""
-
-    def test_rank0_provenance_lands_in_the_row(self, monkeypatch) -> None:
-        import numpy as np
-        from flash_ansr.inference import Candidate, FitResult
-        from flash_ansr.scoring import resolve_ranking
-        from flash_ansr.utils.generation import SoftmaxSamplingConfig
-        from srbf.core import EvaluationSample
-        from srbf.model_adapters import FlashANSRAdapter
-
-        best = Candidate(raw_beam=[7, 8, 9], expression=["pow", "x1", "<constant>"], slots=[2], expression_prefix=["pow", "x1", "2.31"],
-                         expression_infix="pow(x1, 2.31)", skeleton_prefix=["pow", "x1", "<constant>"], constants=[2.31],
-                         constants_emitted=[2.0], log_prob=-1.0, score=-15.0, fvu=0.0, n_nodes=3, mu=None, mdl=19443.0,
-                         constant_count=1, pruned_variant=False, pareto_rank=-1, rank=0,
-                         spelling="c0=/ 231 100", typed_frozen=0, typed_thaw="2")
-
-        class FakeModel:
-            numpy_errors = "ignore"
-            generation_config = SoftmaxSamplingConfig()   # FlashANSR always carries one (the real class)
-
-            def fit(self, X, y, **kwargs):
-                return FitResult(candidates=[best], ledger=None, generation_time=0.1, refinement_time=0.2,
-                                 ranking=resolve_ranking("mdl"), n_variables=1)
-
-        monkeypatch.setattr(FitResult, "predict", lambda self, X, rank=0: np.zeros((np.asarray(X).shape[0], 1)))
-        adapter = FlashANSRAdapter(FakeModel(), device="cpu", complexity="none")
-        monkeypatch.setattr(adapter, "ranking_config", lambda: {"mode": "mdl"})
-        x = np.linspace(1.0, 5.0, 16).reshape(-1, 1)
-        sample = EvaluationSample(x_support=x, y_support=x[:, 0] ** 2.31, x_validation=np.empty((0, 1)), y_validation=np.empty((0,)),
-                                  metadata={"variable_names": ["x1"]})
-        record = adapter.evaluate_sample(sample).to_mapping() if hasattr(adapter.evaluate_sample(sample), "to_mapping") else adapter.evaluate_sample(sample).record
-        assert record["predicted_expression_prefix"] == ["pow", "x1", "2.31"]
-        assert record["predicted_typed_frozen"] == 0
-        assert record["predicted_typed_thaw"] == "2"
-        assert record["predicted_spelling"] == "c0=/ 231 100"
-        assert record["predicted_mdl"] == 19.443          # flash-ansr's thousandths of a bit, stated in bits
-        assert record["n_inputs_used"] is None             # the fake model does not say how many columns it reads
-        FakeModel.n_variables = 1                          # flash-ansr reads the first n_variables columns
-        wide = EvaluationSample(x_support=np.hstack([x, x, x]), y_support=x[:, 0] ** 2.31, x_validation=np.empty((0, 3)),
-                                y_validation=np.empty((0,)), metadata={"variable_names": ["x1", "x2", "x3"]})
-        assert adapter.evaluate_sample(wide).to_mapping()["n_inputs_used"] == 1
-        assert adapter.evaluate_sample(sample).to_mapping()["n_inputs_used"] == 1
+        assert self._refine(monkeypatch, {}, {"refine_scope": "all"})["scope"] == "all"
 
 
 class _SplitEngine:

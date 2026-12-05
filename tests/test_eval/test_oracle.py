@@ -8,7 +8,7 @@ from simplipy import SimpliPyEngine  # noqa: E402
 from srbf import config as run_config  # noqa: E402
 from srbf.core import EvaluationSample  # noqa: E402
 from srbf.metrics.numeric import is_perfect_fit  # noqa: E402
-from srbf.model_adapters import FlashANSRAdapter, OracleAdapter  # noqa: E402
+from srbf.model_adapters import OracleAdapter  # noqa: E402
 from srbf.oracle import TWO_PART, first_recovery, oracle_candidate, refine_config, refit_formula  # noqa: E402
 from srbf.warmup import warmup_sample  # noqa: E402
 
@@ -207,31 +207,9 @@ def test_the_config_refuses_what_the_oracle_does_not_read(extra, message):
         run_config.build_model_adapter(block)
 
 
-def test_the_flash_ansr_adapter_has_no_oracle_mode():
-    pytest.importorskip("flash_ansr", reason="the in-process Flash-ANSR adapter needs flash-ansr")
-    block = {"type": "flash_ansr", "model_path": "x", "evaluation_config": {
+def test_the_flash_ansr_worker_has_no_oracle_mode():
+    block = {"type": "flash_ansr_worker", "python": "/env/bin/python", "model_path": "x", "evaluation_config": {
         "n_restarts": 8, "refiner_p0_noise": "normal", "ranking": {"mode": "mdl"},
         "generation_config": {"method": "oracle"}}}
     with pytest.raises(ValueError, match="type: oracle"):
         run_config.flash_ansr_settings(block)
-
-
-def test_a_decoder_never_sees_the_ground_truth():
-    """The Flash-ANSR adapter hands a model nothing of the problem's ground truth: its generation config is untouched."""
-    generation = pytest.importorskip("flash_ansr.utils.generation", reason="the in-process Flash-ANSR adapter")
-
-    class _Model:
-        def __init__(self, generation_config):
-            self.generation_config = generation_config
-            self.numpy_errors = None
-            self.seen = []
-
-        def fit(self, X, y, **kwargs):
-            self.seen.append(self.generation_config)
-            raise ValueError("stop after generation config")
-
-    config = generation.SoftmaxSamplingConfig(draws=4)
-    model = _Model(config)
-    FlashANSRAdapter(model).evaluate_sample(_sample(LAW))
-    assert model.seen == [config] and model.seen[0] is config
-    assert "expression" not in config.to_kwargs()

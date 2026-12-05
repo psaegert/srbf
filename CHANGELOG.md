@@ -18,7 +18,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   global stream. One check is added: a starting-value noise that is neither a known name nor None raises
   `ValueError` (flash-ansr 0.20.1 fitted from an unperturbed start instead); it changes no valid fit. The fitter ranks
   the spellings of a fit by SimpliPy's certified price of their canonical form, through
-  `srbf.pricing.fitter_ranking_price`; the judge's price stays `srbf.pricing.price_bits`.
+  `srbf.pricing.fitter_ranking_price`; the judge's price stays `srbf.pricing.price_bits`. Below the fitter's own
+  floor the fixtures compare values as equal (an FVU at most float64's epsilon; a loss at most epsilon times the
+  target's variance, with its covariance): the fitter reads none of them, and they differ between CPUs.
+- **The Flash-ANSR worker environment, pinned and checked.** `scripts/envs/flash-ansr-0.19.1-requirements.txt` pins
+  the environment the T8 checkpoints were trained with (flash-ansr 0.19.1, SimpliPy 0.14.7, torch 2.14.1, Python 3.13),
+  every package at its exact version; `scripts/envs/build_flash_ansr_env.sh PREFIX [VERSION]` installs a recipe
+  without resolving anything and checks it. `scripts/smoke_worker_env.sh PREFIX` is the manual smoke of the worker and
+  its environment: it builds the environment, fetches T8-3M at a pinned revision and checks its weights' SHA-256, runs
+  the worker's tests inside the environment and the checkpoint through srbf's subprocess adapter. No CI job builds a
+  worker environment (docs/adapters.md). docs/models.md lists the T8 checkpoints with their pinned revisions.
+- `model_adapter.seed` on a `flash_ansr_worker` block seeds every fit of the worker, as `options: {seed: N}` does;
+  given in both places, the two must agree.
 
 ### Changed
 
@@ -28,9 +39,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   its candidates by the two-part code only: its `ranking` block says `{mode: mdl}`; any other mode, or a fixed
   `mdl_strength`, now raises where flash-ansr would have ranked by it (every shipped oracle config says `mode: mdl`).
   The run records the same ranking as before, `{mode: mdl, mdl_strength: null}`.
+- **Flash-ANSR runs only as a worker**, in an environment of its own with the flash-ansr and SimpliPy its checkpoint
+  was trained with. The four T8 configs (`flash-ansr-v25.0-T8-{3M,20M,120M,prior}_srbf.yaml`) are
+  `type: flash_ansr_worker` with `python: {{ROOT}}/envs/flash-ansr-0.19.1/bin/python`;
+  `flash-ansr-v25.0-T8-3M-worker_srbf.yaml`, the same block with another environment path, is folded into
+  `flash-ansr-v25.0-T8-3M_srbf.yaml`. srbf's tests run without flash-ansr only, and the CI matrix has no flash-ansr leg.
+- A worker's `extra` fills the fields that report on its prediction (`ranking`, `predicted_score`, `predicted_mdl`,
+  `predicted_n_nodes`, `predicted_pareto_rank`, `predicted_log_prob`) while they are empty. They went to
+  `worker_extra` before, so a Flash-ANSR worker's ranking, score, log-probability and two-part code were missing from
+  the row and from the raw columns of `srbf table`. Every other field a row already has stays srbf's.
+- The Lample-Charton baseline samples from its skeleton pool in sorted order. The order followed the interpreter's hash
+  seed, so a seeded run drew different skeletons in different processes.
+- `__meta__['env']` and the `git_*` keys record srbf's own process (srbf, SimpliPy, symbolic-data, torch, numpy,
+  scipy, CUDA); a worker reports its method's packages under `__meta__['worker']`.
+- `srbf analyze` names a `flash_ansr_worker` run after its checkpoint directory, as it names the in-process Flash-ANSR
+  runs of older result files. `srbf check` fails a block without `type` (it assumed `flash_ansr`).
+
+### Fixed
+
+- The four in-process T8 configs could not load their checkpoints. Each names SimpliPy 0.14's engine (`acj-5-4-llm`),
+  which SimpliPy 0.15, srbf's, refuses (`IncompatibleArtifactError`); the in-process adapter ran them with srbf's
+  flash-ansr 0.20.1 and SimpliPy 0.15. They run in the 0.19.1 environment now (smoke: T8-3M end to end).
 
 ### Removed
 
+- **The in-process adapter types `flash_ansr` and `flash_ansr_hybrid`, and the `flash-ansr` and `hybrid` extras.**
+  srbf and flash-ansr do not depend on each other. A config with a removed type raises and says what to write instead:
+  a `flash_ansr` block is a `flash_ansr_worker` block with `python:` (the worker environment's interpreter) and
+  `simplipy_engine:` (the judge's) added. A worker block refuses `candidate_store_dir`, the in-process adapter's own
+  store (the run judges and stores the worker's candidates, `runner.candidates`), and `complexity: ground_truth` (a
+  worker never sees the ground truth). The hybrid has no worker; run it with flash-ansr's `flash_ansr.hybrid`.
+  `srbf.candidate_store.CandidateStoreReader` still reads the stores the in-process adapter wrote.
 - `LampleChartonModel.save_results` and `load_results`, which wrote and read flash-ansr's results file. Nothing in
   srbf called them.
 

@@ -37,6 +37,7 @@ def test_runs_follow_the_experiments_and_rungs_that_have_outputs(tmp_path):
 
 
 def test_single_run_configs_and_flash_ansr_names(tmp_path):
+    # an older result's config: srbf reads it without the adapter it was run with
     config = tmp_path / "single.yaml"
     config.write_text(
         "run:\n"
@@ -56,7 +57,12 @@ def test_model_names_from_adapter_blocks():
     assert _model_name({"type": "subprocess", "worker": "/x/mymethod_worker.py"}) == "mymethod"
     assert _model_name({"type": "subprocess", "worker": "pysr"}) == "pysr"
     assert _model_name({"type": "pysr"}) == "pysr"
-    assert _model_name({"type": "flash_ansr", "model_path": "{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-3M/"}) == "flash-ansr-v25.0-T8-3M"
+    checkpoint = "{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-3M/"
+    assert _model_name({"type": "flash_ansr_worker", "python": "/env/bin/python", "model_path": checkpoint}) == "flash-ansr-v25.0-T8-3M"
+    # an older result's in-process block (or one without a type, which meant it) keeps its name
+    assert _model_name({"type": "flash_ansr", "model_path": checkpoint}) == "flash-ansr-v25.0-T8-3M"
+    assert _model_name({"model_path": checkpoint}) == "flash-ansr-v25.0-T8-3M"
+    assert _model_name({}) == "unknown"
 
 
 def test_a_runs_benchmark_comes_from_its_catalogs_metadata(tmp_path):

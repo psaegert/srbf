@@ -7,7 +7,7 @@ import numpy as np
 
 
 COMMON_PREDICTION_FIELDS: Mapping[str, Any] = {
-    # The resolved candidate ranking the adapter used (flash-ansr's RankingConfig.as_dict(), or the
+    # The resolved candidate ranking the adapter used (the block a Flash-ANSR worker or the oracle reports, or the
     # refiner baselines' weighted equivalent); None for adapters that rank their own way.
     "ranking": None,
     "fit_time": None,
@@ -27,6 +27,12 @@ COMMON_PREDICTION_FIELDS: Mapping[str, Any] = {
     "placeholder": False,
     "placeholder_reason": None,
 }
+
+
+#: The fields that report what the method knows about its own prediction: how it ranked it and what it scored. A
+#: worker fills them through its ``extra`` (srbf.subprocess_adapter); every other field of a row is srbf's.
+METHOD_REPORTED_FIELDS = ("ranking", "predicted_score", "predicted_mdl", "predicted_n_nodes", "predicted_pareto_rank",
+                          "predicted_log_prob")
 
 
 def _ensure_list(value: Sequence[str] | None) -> list[str] | None:

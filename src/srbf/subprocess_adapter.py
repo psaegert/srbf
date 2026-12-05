@@ -43,6 +43,7 @@ from srbf.candidates import evaluate_prefix, limit_candidates, read_spelled, spe
 from srbf.core import EvaluationModelAdapter, EvaluationResult, EvaluationSample
 from srbf.model_adapters import _compute_fvu_from_predictions
 from srbf.pricing import pricer
+from srbf.sample_metadata import METHOD_REPORTED_FIELDS
 from srbf.variable_renaming import skeleton_variable_names
 from srbf.warmup import warmup_outcome
 from srbf.worker import MODELS_DIR, RUNNER_PATH
@@ -176,8 +177,9 @@ def check_selection(selection: Mapping[str, Any] | None) -> dict[str, str] | Non
 def two_part_score(fvu: float, bits: float, n_points: int) -> float:
     """The two-part code of a fit on ``n_points`` finite support points: ``(n/2) log2 FVU + bits``, written on
     Flash-ANSR's ranking scale, ``log10 FVU + bits * 2 / (n log2 10)``, which orders the same way. The scale and the
-    edge cases are Flash-ANSR's (``flash_ansr.scoring``: ``two_part_strength``, ``score_from_fvu``, ``order_rows``), so
-    the rule picks among a worker's candidates what Flash-ANSR's ranking picks among its own: a perfect fit is floored
+    edge cases are those of srbf's fitter (``srbf.fit.scoring``: ``two_part_strength``, ``score_from_fvu``,
+    ``order_rows``, ported from Flash-ANSR), so the rule picks among a worker's candidates what Flash-ANSR's ranking
+    picks among its own: a perfect fit is floored
     at the float64 epsilon, an expression the engine cannot price scores +inf, and a non-finite or negative FVU (a fit
     that diverged) scores NaN, which sorts after everything."""
     if not np.isfinite(fvu) or fvu < 0.0:
@@ -789,11 +791,14 @@ class SubprocessAdapter(EvaluationModelAdapter):
                                outcome="recovered")
 
         record["fit_time"] = reply.get("fit_time")
+        # A worker's extra joins the row. It may fill the fields that report on its own prediction while they are
+        # empty (METHOD_REPORTED_FIELDS); any other key the row already has stays srbf's, and the worker's value is
+        # kept beside it under worker_extra.
         for key, value in (reply.get("extra") or {}).items():
-            if key in record:
-                record.setdefault("worker_extra", {})[key] = value
-            else:
+            if key not in record or (key in METHOD_REPORTED_FIELDS and record[key] is None):
                 record[key] = value
+            else:
+                record.setdefault("worker_extra", {})[key] = value
         if reply.get("error"):
             detail = str(reply["error"]).rstrip()
             record["error"] = detail.splitlines()[-1] if detail else "worker error"

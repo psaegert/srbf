@@ -194,32 +194,24 @@ def system_provenance() -> dict:
     return info
 
 
-#: Packages of a method, not of srbf: recorded when installed, but never imported for it.
-_METHOD_PACKAGES = ("flash_ansr",)
-
-
 #: The packages whose code srbf runs from source checkouts as often as from wheels: their version is the one their
-#: checkout declares (srbf._version), and their checkout's commit is recorded next to srbf's own.
-_CHECKOUT_PACKAGES = ("flash_ansr", "simplipy", "symbolic_data", "srbf")
+#: checkout declares (srbf._version), and their checkout's commit is recorded next to srbf's own. A method's own
+#: packages are not srbf's: a worker reports them in its ``info`` (``__meta__['worker']``).
+_CHECKOUT_PACKAGES = ("simplipy", "symbolic_data", "srbf")
 
 
 def env_provenance() -> dict:
-    """The versions in use: srbf's own dependencies from the modules themselves; a method's package from the module
-    when the run has loaded it (the result file's provenance is taken after the adapter is built), else from the
-    installed package's metadata. A package run from a source checkout has the version its checkout declares
-    (pyproject.toml), whatever a stale install's metadata or the package's own fallback says ("0.0.0+unknown");
-    "unknown" where nothing declares one (srbf._version)."""
+    """The versions in srbf's own process, from the modules themselves. A package run from a source checkout has the
+    version its checkout declares (pyproject.toml), whatever a stale install's metadata or the package's own fallback
+    says ("0.0.0+unknown"); "unknown" where nothing declares one (srbf._version). A method run as a worker reports its
+    own packages in its ``info``."""
     import importlib
-    from importlib import metadata
 
     from srbf._version import UNKNOWN, checkout_version
     out: dict[str, str | None] = {}
-    for mod in ("torch", "numpy", "scipy", "flash_ansr", "simplipy", "symbolic_data", "srbf"):
+    for mod in ("torch", "numpy", "scipy", "simplipy", "symbolic_data", "srbf"):
         try:
-            module = sys.modules.get(mod) or (None if mod in _METHOD_PACKAGES else importlib.import_module(mod))
-            if module is None:
-                out[mod] = metadata.version(mod.replace("_", "-"))
-                continue
+            module = sys.modules.get(mod) or importlib.import_module(mod)
             declared = checkout_version(getattr(module, "__file__", None), mod) if mod in _CHECKOUT_PACKAGES else None
             out[mod] = declared or str(getattr(module, "__version__", None) or UNKNOWN)
         except Exception:
@@ -240,10 +232,7 @@ def collect_provenance(config_path: str | None = None, experiment: str | None = 
         "timestamp": datetime.now().isoformat(timespec="seconds"),
         "experiment": experiment,
         "git": git_provenance(),
-        # The model's code is a separate checkout in every deployment so far (editable installs of
-        # both repos); its commit decides the ranking/refinement semantics as much as srbf's does.
-        "git_flash_ansr": _module_git_provenance("flash_ansr"),
-        # ... and so is the data layer's and the simplifier's, whenever they run from a checkout (None from a wheel)
+        # The data layer's and the simplifier's commits, whenever they run from a checkout (None from a wheel)
         "git_symbolic_data": _module_git_provenance("symbolic_data"),
         "git_simplipy": _module_git_provenance("simplipy"),
         "system": system_provenance(),
@@ -268,11 +257,6 @@ def format_provenance(prov: dict) -> str:
     git_state = (f"DIRTY tracked_diff={g.get('tracked_diff_sha')} wt_fp={g.get('worktree_fingerprint')} "
                  f"({g.get('n_dirty_or_untracked')} files)") if g.get("dirty") else "clean"
     lines.append(f"  git    : {str(g.get('commit'))[:12]} ({g.get('branch')}) {git_state}")
-    fa = prov.get("git_flash_ansr") or {}
-    if fa:
-        fa_state = (f"DIRTY ({fa.get('n_dirty_or_untracked')} files)" if fa.get("dirty")
-                    else ("clean" if fa.get("installed_from_checkout") else "wheel"))
-        lines.append(f"  flash-ansr git: {str(fa.get('commit'))[:12]} ({fa.get('branch')}) {fa_state}")
     if prov.get("ranking") is not None:
         lines.append(f"  ranking: {prov['ranking']}")
     lines.append(f"  system : {s.get('hostname')} | {s.get('gpu')} | {s.get('platform')} | {s.get('cpu_count')} cpu")

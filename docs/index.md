@@ -35,12 +35,13 @@ The published results of the methods entered so far are on the
 ## Install
 
 ```bash
-pip install srbf                 # the framework, the metrics and the Flash-ANSR adapter
+pip install srbf                 # the framework, the metrics and the adapters of the worker protocol
 pip install "srbf[baselines]"    # plus what the PySR, NeSymReS and E2E adapters import
 pip install "srbf[analysis]"     # plus matplotlib, for the figures of `srbf analyze`
 ```
 
-srbf needs Python 3.12 or newer and installs `flash-ansr`, `symbolic-data` and `simplipy` with it.
+srbf needs Python 3.12 or newer and installs `symbolic-data` and `simplipy` with it. A method with dependencies of
+its own, Flash-ANSR among them, runs in an environment of its own ([Models](models.md)).
 The example configs live in the [repository](https://github.com/psaegert/srbf); clone it to run them.
 
 ## Where to go next

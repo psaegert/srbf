@@ -2,18 +2,24 @@
 
 One config per checkpoint, one experiment per srbf catalog, the ladder of 1 to 65,536 draws in every
 experiment, one problem per law per pass: a pass under another SRBF_ROOT is a repeat, and the
-passes are joined by problem id afterwards.
+passes are joined by problem id afterwards. Every checkpoint runs as a worker (type: flash_ansr_worker) in an
+environment of its own, which scripts/envs/build_flash_ansr_env.sh builds; srbf itself never imports flash-ansr.
 
     python scripts/make_scaling_configs.py        # rewrites configs/evaluation/scaling/*_srbf.yaml
 """
 from __future__ import annotations
 
 import pathlib
+import textwrap
 
 from srbf.suites import SRBF_CATALOGS
 
 CATALOGS = list(SRBF_CATALOGS)
 LADDER = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 65536]
+# The environment every Flash-ANSR arm runs in: flash-ansr 0.19.1 and SimpliPy 0.14.7, which the T8 checkpoints were
+# trained with (a checkpoint loads only with the SimpliPy engine it names), pinned in
+# scripts/envs/flash-ansr-0.19.1-requirements.txt (scripts/envs/build_flash_ansr_env.sh "$SRBF_ROOT/envs/flash-ansr-0.19.1").
+FLASH_ANSR_PYTHON = '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
 MODELS = {
     'flash-ansr-v25.0-T8-20M': 'psaegert/flash-ansr-v25.0-T8-20M',
     'flash-ansr-v25.0-T8-120M': 'psaegert/flash-ansr-v25.0-T8-120M',
@@ -28,18 +34,13 @@ PRIOR_ARMS = {
     'flash-ansr-v25.0-T8-prior': 'psaegert/flash-ansr-v25.0-T8-20M',
 }
 # The oracle (type: oracle, srbf.oracle): each problem's ground truth, its fittable literals freed and its structural
-# ones kept, fitted by Flash-ANSR's candidate path -- the ceiling of the fitting stage. Its budget is the refiner's
+# ones kept, fitted by srbf's fitter (srbf.fit, Flash-ANSR's candidate path) -- the ceiling of the fitting stage. Its budget is the refiner's
 # restarts, not draws. It needs no checkpoint, tokenizer or vocabulary, only the engine (the judge's, which the T8
 # checkpoints were trained with).
 ORACLE = 'oracle'
 ORACLE_ENGINE = 'acj-4-llm_0.15'
-# A checkpoint run by the flash-ansr and SimpliPy it was trained with, in an environment of its own (the adapter type
-# flash_ansr_worker, docs/models.md): the same harness, its answers judged by srbf's engine. The precision is flash-ansr's
-# default from 0.20 on, `auto`: bf16 where the GPU has it natively.
-WORKER_ARMS = {
-    'flash-ansr-v25.0-T8-3M-worker': 'psaegert/flash-ansr-v25.0-T8-3M',
-}
-WORKER_PYTHON = '{{ROOT}}/envs/flash-ansr-0.19/bin/python'
+# The engine srbf judges every arm's answers with; each checkpoint keeps its own in its environment. On a GPU the
+# precision is `auto`, flash-ansr's default from 0.20 on: bf16 where the GPU has it natively.
 WORKER_ENGINE = 'acj-4-llm_0.15'
 RESTART_LADDER = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024]
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -108,19 +109,18 @@ def oracle_experiment(catalog: str) -> str:
 """
 
 
-def experiment(model: str, repo: str, catalog: str, *, kind: str = 'softmax') -> str:
-    """One catalog's experiment for a decoder (`softmax`), a decoder in its own environment (`worker`) or a prior
-    (`prior`) arm."""
+def experiment(model: str, repo: str, catalog: str, *, kind: str = 'softmax', python: str = FLASH_ANSR_PYTHON) -> str:
+    """One catalog's experiment for a decoder (`softmax`) or a prior (`prior`) arm, run by the worker in the
+    environment whose interpreter is `python`."""
     outs = ', '.join(
         f"'{{{{ROOT}}}}/results/evaluation/scaling/{model}/{catalog}/choices_{c:06d}.pkl'" for c in LADDER)
-    device = 'cuda' if kind in ('softmax', 'worker') else 'cpu'
-    generation = {'softmax': SOFTMAX_GENERATION, 'worker': SOFTMAX_GENERATION, 'prior': PRIOR_GENERATION}[kind]
-    adapter_type = 'flash_ansr_worker' if kind == 'worker' else 'flash_ansr'
-    worker_keys = (f"""
-      python: '{WORKER_PYTHON}'
-      simplipy_engine: {WORKER_ENGINE}     # the judge's engine; the checkpoint keeps its own in its environment
-      precision: auto
-      worker_log: '{{{{ROOT}}}}/results/evaluation/scaling/{model}/worker_logs/{catalog}.log'""" if kind == 'worker' else '')
+    device = 'cuda' if kind == 'softmax' else 'cpu'
+    generation = {'softmax': SOFTMAX_GENERATION, 'prior': PRIOR_GENERATION}[kind]
+    precision = "\n      precision: auto" if device == 'cuda' else ''
+    worker_keys = f"""
+      python: '{python}'
+      simplipy_engine: {WORKER_ENGINE}     # the judge's engine; the checkpoint keeps its own in its environment{precision}
+      worker_log: '{{{{ROOT}}}}/results/evaluation/scaling/{model}/worker_logs/{catalog}.log'"""
     overrides = f"""      generation_overrides:
         kwargs:
           draws: !sweep
@@ -131,7 +131,7 @@ def experiment(model: str, repo: str, catalog: str, *, kind: str = 'softmax') ->
 {SAMPLING.format(catalog=catalog)}
     model_adapter:
       config_provenance: author_blessed
-      type: {adapter_type}{worker_keys}
+      type: flash_ansr_worker{worker_keys}
       model_path: '{{{{ROOT}}}}/models/{repo}'
       emission: fittable
       refine_scope: fittable
@@ -164,30 +164,25 @@ def experiment(model: str, repo: str, catalog: str, *, kind: str = 'softmax') ->
 
 def main() -> None:
     arms = ([(model, repo, 'softmax') for model, repo in MODELS.items()]
-            + [(model, repo, 'worker') for model, repo in WORKER_ARMS.items()]
             + [(model, repo, 'prior') for model, repo in PRIOR_ARMS.items()])
+    how = ("run by flash-ansr 0.19.1 and SimpliPy 0.14.7, which it was trained with, in an environment of its own "
+           "(type: flash_ansr_worker; scripts/envs/build_flash_ansr_env.sh; docs/models.md)")
     for model, repo, kind in arms:
-        if kind == 'worker':
-            head = (f"# {repo} on every srbf catalog, run by the flash-ansr and SimpliPy it was trained with in an\n"
-                    f"# environment of its own (type: flash_ansr_worker; docs/models.md), its answers judged by srbf's\n"
-                    f"# engine: recovery as a function of the sampling budget, 1 to 65,536 draws. One experiment per\n"
-                    f"# catalog (`--experiment <catalog>`), one rung per budget (`--sweep-filter ladder=<draws>`).\n"
-                    f"# Generated by scripts/make_scaling_configs.py; do not edit by hand.\n"
-                    f"experiments:\n")
-        else:
-            what = f"the training prior of {repo} (prior_sampling: catalog_train.yaml beside the checkpoint, no decoder)" if kind == 'prior' else repo
-            head = (f"# {what} on every srbf catalog: recovery as a function of the sampling budget, 1 to 65,536\n"
-                    f"# draws. One experiment per catalog (`--experiment <catalog>`), one rung per budget\n"
-                    f"# (`--sweep-filter ladder=<draws>`), one problem per law per pass; run the config again under\n"
-                    f"# another SRBF_ROOT for a repeat. The model directory is where `hf download <checkpoint>\n"
-                    f"# --local-dir` puts it (docs/models.md). Generated by scripts/make_scaling_configs.py; do not edit by hand.\n"
-                    f"experiments:\n")
+        what = (f"the training prior of {repo} (prior_sampling: catalog_train.yaml beside the checkpoint, no decoder)"
+                if kind == 'prior' else repo)
+        text = (f"{what} on every srbf catalog, {how}, its answers judged by srbf's engine: recovery as a function of "
+                f"the sampling budget, 1 to 65,536 draws. One experiment per catalog (`--experiment <catalog>`), one rung "
+                f"per budget (`--sweep-filter ladder=<draws>`), one problem per law per pass; run the config again under "
+                f"another SRBF_ROOT for a repeat. The model directory is where `hf download <checkpoint> --local-dir` "
+                f"puts it (docs/models.md). Generated by scripts/make_scaling_configs.py; do not edit by hand.")
+        head = textwrap.fill(text, width=118, initial_indent='# ', subsequent_indent='# ',
+                             break_long_words=False, break_on_hyphens=False) + "\nexperiments:\n"
         body = ''.join(experiment(model, repo, c, kind=kind) for c in CATALOGS)
         path = ROOT / 'configs' / 'evaluation' / 'scaling' / f'{model}_srbf.yaml'
         path.write_text(head + body.lstrip('\n'))
         print(path.relative_to(ROOT), len(CATALOGS), 'experiments x', len(LADDER), 'rungs')
     head = ("# the oracle (type: oracle, srbf.oracle) on every srbf catalog: each problem's ground truth with its\n"
-            "# constants refitted by Flash-ANSR's candidate path, without a checkpoint, a tokenizer or a vocabulary --\n"
+            "# constants refitted by srbf's fitter (srbf.fit), without a checkpoint, a tokenizer or a vocabulary --\n"
             "# recovery as a function of the refiner's restarts, 1 to 1,024. One experiment per catalog\n"
             "# (`--experiment <catalog>`), one rung per restart count (`--sweep-filter ladder=<restarts>`). Generated by\n"
             "# scripts/make_scaling_configs.py; do not edit by hand.\n"

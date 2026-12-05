@@ -5,9 +5,7 @@ and ``decontamination``.
 standardized results page from run outputs (the analysis stage); ``table`` judges result trees into one
 table, a row per problem and rung with every metric (what the results site is built from); ``rejudge`` judges the
 candidates a run stored again with this srbf's candidate judge; ``decontamination`` verifies a
-training catalog's holdout covers the benchmark set (fail-closed; see ``srbf.decontamination``). flash-ansr keeps the rest of its
-CLI (train / import-data / install / ...); only these evaluation-bound commands live here. The
-benchmark imports are ``srbf.*``; the flash-ansr ``utils`` imports are the cross-repo contract.
+training catalog's holdout covers the benchmark set (fail-closed; see ``srbf.decontamination``).
 """
 import argparse
 import os
