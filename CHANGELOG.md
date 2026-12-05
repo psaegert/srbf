@@ -65,12 +65,12 @@ significant gaps at 10 s per problem move from 64 to 61 of 66 (Numeric Recovery)
   reads the journals with a new engine and lists, per problem, whether its choice stands, changes (and to what), or
   needs the oracle again: because the true formula's canonical form changed (`truth`), or because the kept refits
   cannot settle it (`undetermined`). It writes only its report. docs/benchmarks.md describes the procedure.
-- **Each checked problem has an outcome: `accepted`, `formula_inherent` or `unusable`.** The attempts document records
-  it per problem (`outcome`). A problem none of whose attempts had usable data (every attempt failed check (a):
-  `placeholder`, `not_finite` or `fvu_undefined`) is `unusable` and is dropped from the release;
-  `scripts/acceptance_drops.py` (`srbf.draw_acceptance.unusable_drops`) writes the drop-list rows ("no usable data in
-  any of N attempts: ..."). The kept attempt and the `formula_inherent` flag stay as before for all three, so a render
-  reads the document as it did.
+- **Each checked problem has an outcome: `accepted` or `formula_inherent`.** The attempts document records it per
+  problem (`outcome`), next to the kind of each failed attempt (`failures`). No outcome drops a problem, including one
+  none of whose attempts had a defined FVU because its targets are the same number on every point of a split: a
+  constant target is "a problem of the evaluation metric, not the problem itself" (ruling of 2026-12-05). It keeps attempt
+  1 and the `formula_inherent` flag; the metrics that divide by the targets' variance are undefined on that split and
+  the others score it. The kept attempt and the flag are what they were, so a render reads the document as it did.
 - **Setup before the clock, one rule for every method.** Anything that does not depend on the data may happen before
   the clock starts: loading weights, compiling, warming up on a fixed synthetic problem. This happens once per worker
   process and again after every worker restart. Everything after the problem's data arrives counts toward fit time.

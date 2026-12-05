@@ -12,7 +12,7 @@ import pytest
 import yaml
 
 from srbf.draw_acceptance import (ACCEPTED, RULE, TIME, OracleCheck, accept_draws, choice_outcome, cpu_time_cap,
-                                  merge_journals, oracle_adapter_config, oracle_check, problem_choice, unusable_drops)
+                                  merge_journals, oracle_adapter_config, oracle_check, problem_choice)
 
 ROOT = Path(__file__).resolve().parents[2]
 ORACLE_CONFIG = ROOT / "configs/evaluation/scaling/oracle_srbf.yaml"
@@ -450,50 +450,68 @@ def test_the_oracle_check_runs_from_the_oracle_config_and_counts_its_restarts(tm
     assert all(1 <= summary["seconds"]["toy"][eq_id]["restarts"] <= 16 for eq_id in chosen)
 
 
-# ------------------------------------------------------------------------------------------------ outcomes and drops
+# ------------------------------------------------------------------------------------------------ outcomes
 def _attempts(*verdicts):
     return {k: {"verdict": v} for k, v in enumerate(verdicts, start=1)}
 
 
-def test_a_problem_is_accepted_formula_inherent_or_unusable():
-    """No accepted attempt: the problem keeps attempt 1 and its flag either way, as before; it is unusable only when no
-    attempt had usable data (every one failed (a)), and formula-inherent when some attempt did. An unusable problem's
-    attempt 1 failed (a) too, by construction; a formula-inherent problem's attempt 1 may have (it is kept as before)."""
+def test_a_problem_is_accepted_or_formula_inherent():
+    """No accepted attempt: the problem keeps attempt 1, flagged formula_inherent, whatever its attempts failed, (a)
+    included; the failures say why. A formula-inherent problem's attempt 1 may have failed (a) (it is kept as before)."""
     assert problem_choice(_attempts("not_finite", ACCEPTED), 3)[1] == {
         "attempt": 2, "formula_inherent": False, "failures": ["not_finite"], "outcome": "accepted"}
     assert problem_choice(_attempts("not_finite", "numeric", "symbolic"), 3)[1] == {
         "attempt": 1, "formula_inherent": True, "failures": ["not_finite", "numeric", "symbolic"], "outcome": "formula_inherent"}
-    assert problem_choice(_attempts(TIME, TIME), 2)[1]["outcome"] == "formula_inherent"     # the cap is not (a)
+    assert problem_choice(_attempts(TIME, TIME), 2)[1]["outcome"] == "formula_inherent"
     assert problem_choice(_attempts("placeholder", "not_finite", "fvu_undefined"), 3)[1] == {
-        "attempt": 1, "formula_inherent": True, "failures": ["placeholder", "not_finite", "fvu_undefined"], "outcome": "unusable"}
+        "attempt": 1, "formula_inherent": True, "failures": ["placeholder", "not_finite", "fvu_undefined"],
+        "outcome": "formula_inherent"}
     assert problem_choice(_attempts(None), 3) == (True, None, 1)                               # not checked: no outcome
-    # a document written before the field: the outcome is derived from the flag and the failures
+    # a document written before the field: the outcome is derived from the flag
     assert [choice_outcome({k: v for k, v in problem_choice(_attempts(*v), 3)[1].items() if k != "outcome"}) for v in (
-        (ACCEPTED,), ("numeric", "not_finite", "fvu_undefined"), ("not_finite",) * 3)] == ["accepted", "formula_inherent", "unusable"]
+        (ACCEPTED,), ("numeric", "not_finite", "fvu_undefined"), ("not_finite",) * 3)] == [
+        "accepted", "formula_inherent", "formula_inherent"]
 
 
-def test_the_unusable_problems_become_drop_list_rows(tmp_path):
-    from symbolic_data.draws import ATTEMPTS_FORMAT
+class _VarianceCheck:
+    """The FVU part of check (a) alone: an attempt whose targets are the same number on every point of a split fails
+    it, any other attempt is accepted."""
 
-    doc = {"format": ATTEMPTS_FORMAT, "format_version": 1, "repeats": [1], "catalogs": {"toy": {"attempts": {"1": {
-        "a": {"attempt": 1, "formula_inherent": False, "failures": [], "outcome": "accepted"},
-        "u": {"attempt": 1, "formula_inherent": True, "failures": ["not_finite", "fvu_undefined", "not_finite"]},
-        "h": {"attempt": 1, "formula_inherent": True, "failures": ["numeric", "not_finite", "numeric"]}}}}}}
-    (tmp_path / "attempts.json").write_text(json.dumps(doc))
-    rows = [{"catalog": "toy", "eq_id": "u", "kind": "removed",
-             "reason": "no usable data in any of 3 attempts: not_finite (2), fvu_undefined (1)"}]
-    assert unusable_drops(doc) == rows and unusable_drops(tmp_path / "attempts.json") == rows
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("acceptance_drops", ROOT / "scripts/acceptance_drops.py")
-    script = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(script)
-    import sys
-    argv, sys.argv = sys.argv, ["acceptance_drops.py", str(tmp_path / "attempts.json"), "--out", str(tmp_path / "drops.json")]
-    try:
-        script.main()
-    finally:
-        sys.argv = argv
-    assert json.loads((tmp_path / "drops.json").read_text()) == rows
+    def __call__(self, problem) -> str:
+        from srbf.metrics.numeric import target_has_no_variance
+        if target_has_no_variance(problem.y_support) or target_has_no_variance(problem.y_validation):
+            return "fvu_undefined"
+        return ACCEPTED
+
+
+def test_a_problem_whose_attempts_all_fail_a_is_kept_formula_inherent_with_attempt_1(tmp_path):
+    """Ruling of 2026-12-05: a constant target is "a problem of the evaluation metric, not the problem itself". A
+    problem whose targets are the same number on every attempt (1 - exp(-1000 v1) is 1 in float64 on [1, 2]) fails (a)
+    on every attempt, keeps attempt 1 flagged formula_inherent like any problem without an accepted attempt, and is
+    rendered with it: nothing drops it."""
+    draws = pytest.importorskip("symbolic_data.draws")
+    unit = {"sample_range": [1.0, 2.0], "sample_type": ["uni", "pos"]}
+    catalog = tmp_path / "toy.yaml"
+    catalog.write_text(yaml.safe_dump({"metadata": {"name": "toy", "version": 1}, "expressions": {
+        "s": {"prepared": "1 - exp(-1000 * v1)", "vars": {"v1": dict(unit)}},
+        "c": {"prepared": "1.5 * v1", "vars": {"v1": dict(unit)}}}}))
+    settings = draws.DrawsSettings(n_support=16, n_validation=8, max_trials=3, simplipy_engine="acj-4")
+    out = tmp_path / "attempts.json"
+    summary = accept_draws([str(catalog)], out, check_factory=_VarianceCheck, rule="r", settings=settings,
+                           log=lambda _: None)
+    chosen = json.loads(out.read_text())["catalogs"]["toy"]["attempts"]["1"]
+    assert chosen["s"] == {"attempt": 1, "formula_inherent": True, "failures": ["fvu_undefined"] * 3,
+                           "outcome": "formula_inherent"}
+    assert chosen["c"] == {"attempt": 1, "formula_inherent": False, "failures": [], "outcome": "accepted"}
+    assert summary["formula_inherent"] == 1 and "unusable" not in summary
+    manifest = draws.render([str(catalog)], tmp_path / "draws", settings, attempts=str(out), log=lambda _: None)
+    records = draws.read_meta(tmp_path / "draws/toy/repeat-1.npz")["problems"]
+    assert {r["eq_id"]: (r["attempt"], r["checked"], r["formula_inherent"]) for r in records} == {
+        "s": (1, True, True), "c": (1, True, False)}
+    assert manifest["catalogs"]["toy"]["acceptance"]["1"]["formula_inherent"] == ["s"]
+    i = [r["eq_id"] for r in records].index("s")                    # the archive keys problems by position
+    with np.load(tmp_path / "draws/toy/repeat-1.npz") as data:
+        assert np.all(data[f"p{i}__y_support"] == 1.0) and np.all(data[f"p{i}__y_validation"] == 1.0)
 
 
 def test_a_check_without_evidence_writes_the_journal_lines_it_always_wrote(tmp_path):
