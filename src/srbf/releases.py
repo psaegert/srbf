@@ -1,8 +1,9 @@
 """Named releases of the benchmark: one render of frozen draws under a tag people can cite.
 
-A release is named by the month its draws were frozen ("Release 2026-12", tag ``2026-12``). Its record names the
-render by the SHA-256 of its ``manifest.json`` and of the acceptance document the render was made from, so the tag
-lives beside the render and never inside it: writing a tag into the manifest would change the hash every result
+A release is named by the month it is released ("Release 2026-12", tag ``2026-12``), set on that day: a release that
+slips into the next month takes that month's name, and ``frozen`` (the release day) and the tag move together. Its
+record names the render by the SHA-256 of its ``manifest.json`` and of the acceptance document the render was made
+from, so the tag lives beside the render and never inside it: writing a tag into the manifest would change the hash every result
 already records. A result belongs to a release when the ``manifest_sha256`` of its frozen draws (recorded in every
 row's data-source identity) is the release's; :func:`release_of` answers that for rows run before or after the record
 was written. A render no release names is a pre-release render.
@@ -26,7 +27,7 @@ class Release:
     tag: str                      # the freeze month, YYYY-MM (a second release in one month: YYYY-MMb)
     name: str                     # how pages and papers name it
     srbf: str                     # the srbf version that ships it
-    frozen: str                   # the day the pins became final (ISO date)
+    frozen: str                   # the release day (ISO date), set on that day; the tag is its month
     manifest_sha256: str          # sha256 of the render's manifest.json
     attempts_sha256: str          # sha256 of the acceptance document the render was made from
     catalogs: int

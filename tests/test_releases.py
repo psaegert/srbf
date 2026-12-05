@@ -3,10 +3,12 @@ routes each catalog's draws to the repository its license allows, checking every
 from __future__ import annotations
 
 import dataclasses
+import datetime
 import hashlib
 import importlib.util
 import json
 import os
+import re
 import sys
 
 import pytest
@@ -30,6 +32,14 @@ def test_every_release_is_pinned_and_hosted():
             assert len(pin) == 64 and int(pin, 16) >= 0
         assert release.hosts and all(folder.endswith(tag) for folder in release.hosts.values())
         assert release_of(release.manifest_sha256) is release
+
+
+def test_the_tag_is_the_month_of_the_release_day():
+    """A release is named on the day it goes public: a slip into the next month renames it (2026-12 -> 2027-01)."""
+    for tag, release in RELEASES.items():
+        day = datetime.date.fromisoformat(release.frozen)
+        assert re.fullmatch(r"\d{4}-\d{2}b?", tag), tag                 # a second release in one month: 2026-12b
+        assert tag[:7] == f"{day:%Y-%m}", f"{tag} was released on {release.frozen}: set the tag to that month"
 
 
 def test_a_render_no_release_names_is_a_pre_release():
