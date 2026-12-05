@@ -35,9 +35,9 @@ baselines = [
 analysis = ["matplotlib>=3.5"]
 # srbf does not need flash-ansr. The adapters built on it (flash_ansr) and the two baselines that fit their constants
 # with its refiner (lample_charton, brute_force) do; they import it when they are built.
-flash-ansr = ["flash-ansr>=0.20,<0.21"]
+flash-ansr = ["flash-ansr>=0.20.1,<0.21"]
 # the flash_ansr_hybrid adapter: flash-ansr's hybrid with its PySR stage
-hybrid = ["flash-ansr[pysr]>=0.20,<0.21"]
+hybrid = ["flash-ansr[pysr]>=0.20.1,<0.21"]
 dev = ["pre-commit", "pytest", "pytest-cov", "mypy", "flake8", "srbf[baselines]", "srbf[analysis]", "srbf[flash-ansr]"]
 
 [project.scripts]

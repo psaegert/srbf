@@ -1,0 +1,452 @@
+"""Publish a release's frozen draws to Hugging Face: each catalog's draws in the repository that hosts the catalog.
+
+    python scripts/publish_frozen_draws.py --release 2026-12 --draws DIR --attempts FILE --symbolic-data CHECKOUT
+        [--listing FILE] [--offline] [--execute]
+
+``DIR`` is the render (``manifest.json`` and ``<catalog>/repeat-<r>.npz``), ``FILE`` the acceptance document it was
+rendered from, ``CHECKOUT`` a symbolic-data checkout at the version that rendered it (its catalogs and license pass
+decide where each catalog's draws may go). Without ``--execute`` nothing is uploaded: the run checks everything and
+prints what lands where, with sizes and SHA-256.
+
+Checks, every one of which refuses the publish:
+
+* the manifest and the acceptance document have the release's SHA-256 (``srbf.releases``), the manifest the release's
+  catalog and problem counts and the versions it was rendered with, and the checkout is that symbolic-data version;
+* every draws file has the size and SHA-256 the manifest records, and the render holds no other file;
+* every catalog's source in the checkout has the SHA-256 the manifest records;
+* every catalog routes to a repository the release names, by the same license pass that routed the catalogs: the
+  share-alike catalogs (``assets_sa``) to the share-alike repository, those the license pass routes to the restricted
+  repository there, the others to the main repository when the license pass clears them for it or they are among its
+  catalogs noticed before 2026-11; a catalog cleared only member by member is refused;
+* the notices: the checkout's ``THIRD_PARTY_NOTICES.md`` is current and holds a copyright entry for every catalog whose
+  draws go to the main repository and need one, the share-alike ``LICENSE`` names every share-alike catalog, and
+  (unless ``--offline``) the hosted notices and license texts are the checkout's.
+
+Each repository's folder gets ``manifest.json``, ``attempts.json`` and ``release.json`` (the same bytes everywhere, so
+every download checks against the same pins), a ``README.md`` on how to use the draws and a ``NOTICE.md`` naming
+each catalog's license, and the draws of the catalogs it hosts. A published release folder is never changed: files
+already hosted must have the same bytes, and only missing files are uploaded.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import importlib
+import json
+import sys
+import tomllib
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from srbf.releases import RELEASES, Release, release_record
+
+MANIFEST = "manifest.json"
+ATTEMPTS = "attempts.json"
+
+
+def sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def git_blob_sha1(data: bytes) -> str:
+    """The id Git (and the Hub, for a file not stored in LFS) gives a file's bytes."""
+    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+
+
+class Refused(SystemExit):
+    def __init__(self, message: str) -> None:
+        super().__init__(f"REFUSED: {message}")
+
+
+@dataclass(frozen=True)
+class Licensing:
+    """What symbolic-data's publish tools say about where a catalog may be published."""
+    version: str
+    main_repo: str
+    sa_repo: str
+    restricted_repo: str
+    passed: dict[str, dict]                 # the license pass: catalog -> row
+    shareable: tuple[str, ...]              # the main repository's routes
+    sa_route: tuple[str, ...]
+    restricted_route: tuple[str, ...]
+    noticed_main: tuple[str, ...]           # main-repository catalogs noticed before 2026-11 (no license-pass row)
+    sa_catalogs: frozenset[str]             # the share-alike catalogs (assets_sa)
+    tools: Any = None                       # the main publish tool's module (notices), absent in tests
+
+    def route(self, name: str) -> str:
+        row = self.passed.get(name)
+        redistribute = None if row is None else row.get("redistribute")
+        if name in self.sa_catalogs or redistribute in self.sa_route:
+            return self.sa_repo
+        if redistribute in self.restricted_route:
+            return self.restricted_repo
+        if redistribute in self.shareable:
+            if redistribute != "yes":
+                raise Refused(f"{name}: the license pass clears it member by member ({redistribute!r}); its draws "
+                              f"would have to be split by member")
+            return self.main_repo
+        if row is None and name in self.noticed_main:
+            return self.main_repo
+        raise Refused(f"{name}: the license pass does not clear it for any repository "
+                      f"({'no row' if row is None else repr(redistribute)})")
+
+    def license_of(self, name: str) -> str:
+        if name in self.sa_catalogs and name not in self.passed:
+            return "CC BY-SA 4.0 (see LICENSE at the root of this repository: the legal code and the derivation statement)"
+        row = self.passed.get(name)
+        if row is None:
+            return "published before 2026-11: see THIRD_PARTY_NOTICES.md at the root of this repository"
+        return " ".join(str(row.get("license", "")).split())
+
+
+def load_licensing(checkout: Path) -> Licensing:
+    tools = checkout / "tools"
+    if not (tools / "publish_catalogs.py").is_file():
+        raise Refused(f"{checkout} is not a symbolic-data checkout (no tools/publish_catalogs.py)")
+    with (checkout / "pyproject.toml").open("rb") as handle:
+        version = tomllib.load(handle)["project"]["version"]
+    sys.path.insert(0, str(tools))
+    try:
+        main = importlib.import_module("publish_catalogs")
+        sa = importlib.import_module("publish_catalogs_sa")
+        restricted = importlib.import_module("publish_catalogs_restricted")
+    finally:
+        sys.path.remove(str(tools))
+    return Licensing(
+        version=str(version), main_repo=main.REPO, sa_repo=sa.REPO, restricted_repo=restricted.REPO,
+        passed=main.license_pass(), shareable=tuple(main.SHAREABLE), sa_route=tuple(sa.ROUTE),
+        restricted_route=tuple(restricted.ROUTE), noticed_main=tuple(main.NOTICED_BEFORE_2026_11),
+        sa_catalogs=frozenset(sa.CATALOGS) | frozenset(sa.NOTICED_BEFORE_2026_11), tools=main)
+
+
+@dataclass(frozen=True)
+class Item:
+    repo: str
+    path: str                 # path in the repository
+    size: int
+    sha256: str
+    local: Path | None        # a file on disk, or
+    data: bytes | None        # bytes made here (release.json, README.md, NOTICE.md)
+
+    def read(self) -> bytes:
+        return self.data if self.data is not None else self.local.read_bytes()  # type: ignore[union-attr]
+
+
+def check_render(release: Release, draws: Path, attempts: Path) -> dict[str, Any]:
+    manifest_path = draws / MANIFEST
+    if sha256_file(manifest_path) != release.manifest_sha256:
+        raise Refused(f"{manifest_path} is not the release's manifest ({release.manifest_sha256[:12]})")
+    if sha256_file(attempts) != release.attempts_sha256:
+        raise Refused(f"{attempts} is not the release's acceptance document ({release.attempts_sha256[:12]})")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    catalogs = manifest["catalogs"]
+    problems = sum(int(entry["problems"]) for entry in catalogs.values())
+    if (len(catalogs), problems) != (release.catalogs, release.problems):
+        raise Refused(f"the manifest holds {len(catalogs)} catalogs and {problems} problems, the release "
+                      f"{release.catalogs} and {release.problems}")
+    if manifest.get("rendered_with") != release.rendered_with:
+        raise Refused(f"rendered with {manifest.get('rendered_with')}, the release records {release.rendered_with}")
+    listed = {MANIFEST}
+    for name, entry in sorted(catalogs.items()):
+        for info in entry["files"].values():
+            path = draws / info["path"]
+            listed.add(info["path"])
+            if not path.is_file():
+                raise Refused(f"{name}: {path} is missing")
+            if path.stat().st_size != int(info["bytes"]) or sha256_file(path) != info["sha256"]:
+                raise Refused(f"{name}: {path} differs from the manifest")
+    present = {p.relative_to(draws).as_posix() for p in draws.rglob("*") if p.is_file()}
+    if present - listed:
+        raise Refused(f"the render holds files its manifest does not list: {sorted(present - listed)[:5]}")
+    return manifest
+
+
+def check_sources(manifest: dict[str, Any], checkout: Path, licensing: Licensing) -> None:
+    for name, entry in sorted(manifest["catalogs"].items()):
+        folder = "assets_sa" if name in licensing.sa_catalogs else "assets"
+        source = checkout / folder / "catalogs" / entry["source"]
+        if not source.is_file():
+            raise Refused(f"{name}: {source} is not in the checkout")
+        if sha256_file(source) != entry["source_sha256"]:
+            raise Refused(f"{name}: {source} is not the catalog the draws were rendered from")
+
+
+def check_notices(checkout: Path, licensing: Licensing, routed: dict[str, list[str]], *, offline: bool) -> list[str]:
+    """The notices that go with the draws are current and cover them; returns what was checked, for the listing."""
+    done = []
+    tools = licensing.tools
+    main_names = routed.get(licensing.main_repo, [])
+    sa_names = routed.get(licensing.sa_repo, [])
+    card = checkout / "assets" / "hf_card" / "THIRD_PARTY_NOTICES.md"
+    text = card.read_text(encoding="utf-8")
+    if tools.notices(text) != text:
+        raise Refused(f"{card} is stale: run python tools/publish_catalogs.py --notices in symbolic-data and "
+                      f"publish its card first")
+    missing = tools.without_copyright(main_names)
+    if missing:
+        raise Refused(f"no copyright entry for {missing} (symbolic-data tools/catalog_build/tags/copyrights.json)")
+    unlisted = sorted(set(main_names) & set(licensing.noticed_main) - tools.hand_noticed(text))
+    if unlisted:
+        raise Refused(f"{unlisted} are noticed before 2026-11 but missing from the notices' hand-written table")
+    done.append(f"{licensing.main_repo}: THIRD_PARTY_NOTICES.md is current and covers the {len(main_names)} catalogs")
+    sa_license = checkout / "assets_sa" / "LICENSE"
+    statement = sa_license.read_text(encoding="utf-8")
+    unnamed = [name for name in sa_names if name not in statement]
+    if unnamed:
+        raise Refused(f"assets_sa/LICENSE does not name {unnamed}")
+    done.append(f"{licensing.sa_repo}: LICENSE names the {len(sa_names)} share-alike catalogs")
+    if offline:
+        done.append("hosted notices and catalogs not compared (--offline)")
+        return done
+    from huggingface_hub import hf_hub_download
+
+    hosted = {
+        licensing.main_repo: [("THIRD_PARTY_NOTICES.md", card)]
+        + [(f"LICENSES/{lic}.txt", checkout / "assets" / "hf_card" / "LICENSES" / f"{lic}.txt")
+           for lic in tools.NOTICE_LICENSES],
+        licensing.sa_repo: [("LICENSE", sa_license)],
+    }
+    problems = []
+    for repo, files in hosted.items():
+        if not routed.get(repo):
+            continue
+        for path_in_repo, local in files:
+            try:
+                remote = Path(hf_hub_download(repo_id=repo, repo_type="dataset", filename=path_in_repo)).read_bytes()
+            except Exception:  # noqa: BLE001 - not hosted
+                remote = None
+            if remote is None:
+                problems.append(f"{repo}/{path_in_repo} is not hosted")
+            elif remote != local.read_bytes():
+                problems.append(f"{repo}/{path_in_repo} differs from the checkout's {local.relative_to(checkout)}")
+    if problems:
+        raise Refused("the notices that go with the draws are not published; publish the catalogs' cards with "
+                      "symbolic-data's tools first:\n  " + "\n  ".join(problems))
+    done.append("the hosted notices and license texts are the checkout's")
+    return done
+
+
+def check_hosted_catalogs(manifest: dict[str, Any], routed: dict[str, list[str]]) -> str:
+    """Every catalog is hosted, in the repository its draws go to, at the version the draws were rendered from and
+    with the same bytes: a run resolves its catalog by name there, and the draws are found by that file's SHA-256."""
+    from huggingface_hub import hf_hub_download
+
+    problems = []
+    for repo, names in sorted(routed.items()):
+        hosted = json.loads(Path(hf_hub_download(repo_id=repo, repo_type="dataset", filename=MANIFEST)).read_text())
+        hosted = hosted.get("catalogs", hosted)
+        for name in names:
+            entry = manifest["catalogs"][name]
+            version = (hosted.get(name) or {}).get("versions", {}).get(str(entry["version"]))
+            sha = (version or {}).get("sha256", {}).get(entry["source"]) if isinstance(version, dict) else None
+            if sha != entry["source_sha256"]:
+                state = ("not hosted" if name not in hosted else f"not hosted at version {entry['version']}"
+                         if version is None else f"hosted at version {entry['version']} with other bytes")
+                problems.append(f"{repo}: {name} {state}")
+    if problems:
+        raise Refused(f"{len(problems)} of the catalogs are not hosted as the draws were rendered from them; publish "
+                      "symbolic-data's catalogs first (tools/publish_catalogs.py, _sa, _restricted):\n  "
+                      + "\n  ".join(problems))
+    return "every catalog is hosted at the version and with the bytes the draws were rendered from"
+
+
+def readme(release: Release, repo: str, folder: str, names: list[str], problems: int, others: dict[str, int],
+           example: str) -> bytes:
+    pins = (f"- `manifest.json`: SHA-256 `{release.manifest_sha256}`\n"
+            f"- `attempts.json`: SHA-256 `{release.attempts_sha256}`\n")
+    elsewhere = "".join(f"- {count} catalogs in [`{other}`](https://huggingface.co/datasets/{other}), folder `{folder}`\n"
+                        for other, count in sorted(others.items()))
+    downloads = "".join(f'hf download {r} --repo-type dataset --include "{folder}/*" --local-dir srbf-data\n'
+                        for r in sorted([repo, *others]))
+    text = f"""# {release.name}: frozen draws
+
+The frozen draws of srbf's {release.name} (srbf {release.srbf}): for every problem of its {release.catalogs} catalogs
+({release.problems:,} problems), the one draw every method is evaluated on. A draw holds 512 fitting and 512 held-out
+points, the values the benchmark's authors draw anew in every run, and one standard normal noise vector per side.
+Each draw is the first of a fixed, seeded sequence of attempts from which the problem's own formula can be recovered
+(the acceptance document `attempts.json` records every attempt). The draws were rendered by symbolic-data
+{release.rendered_with.get("symbolic-data")} with SimpliPy {release.rendered_with.get("simplipy")}.
+
+This folder holds the draws of the {len(names)} catalogs ({problems:,} problems) this repository hosts. The draws of
+the other catalogs carry other licenses and are in their own repositories:
+
+{elsewhere}
+Download every part into the same folder to get the whole render; `manifest.json`, `attempts.json` and `release.json`
+are the same in every part. The release is pinned by
+
+{pins}
+## Use
+
+```bash
+{downloads}```
+
+```yaml
+data_source:
+  catalog: {example}
+  sampling: {{n_support: 512, n_validation: 512, noise: 0.0}}
+  draws:
+    root: srbf-data/{folder}
+    manifest_sha256: {release.manifest_sha256}
+```
+
+Name each catalog at the version the draws were rendered from (`catalogs.<name>.version` in `manifest.json`): srbf
+finds a catalog's draws by the SHA-256 of the catalog file the run resolves, so a later version of the catalog has no
+draws in this release. srbf checks every draws file against the manifest and records the manifest's SHA-256 in every
+result, which names the release.
+
+## License
+
+The draws of a catalog are derived from that catalog and are released under its license; `NOTICE.md` names the
+license of each catalog in this folder, and the notices and license texts are at the root of this repository.
+"""
+    return text.encode("utf-8")
+
+
+def notice(release: Release, repo: str, names: list[str], manifest: dict[str, Any], licensing: Licensing) -> bytes:
+    rows = "".join(f"| {name} | {manifest['catalogs'][name]['problems']:,} | {licensing.license_of(name).replace('|', '/')} |\n"
+                   for name in names)
+    root = ("THIRD_PARTY_NOTICES.md and LICENSES/" if repo == licensing.main_repo else "LICENSE and LICENSES/")
+    text = f"""# Notices: {release.name} frozen draws in {repo}
+
+The draws of each catalog below are derived from that catalog (its formulas, and the ranges and values it states)
+and are released under the catalog's license. The points, per-run values and noise vectors were drawn for the
+release and are released under the same license as the catalog they were drawn for. The copyright notices and
+license texts the catalogs' sources require are in {root} at the root of this repository.
+
+| Catalog | Problems | License |
+|---|---|---|
+{rows}"""
+    return text.encode("utf-8")
+
+
+def plan(release: Release, draws: Path, attempts: Path, manifest: dict[str, Any], licensing: Licensing
+         ) -> tuple[list[Item], dict[str, list[str]]]:
+    routed: dict[str, list[str]] = {}
+    for name in sorted(manifest["catalogs"]):
+        routed.setdefault(licensing.route(name), []).append(name)
+    unnamed = sorted(set(routed) - set(release.hosts))
+    if unnamed:
+        raise Refused(f"draws route to {unnamed}, which the release record does not name (srbf.releases)")
+    record = release_record(release.tag)
+    items: list[Item] = []
+    for repo in sorted(routed):
+        folder, names = release.hosts[repo], routed[repo]
+        problems = sum(int(manifest["catalogs"][n]["problems"]) for n in names)
+        others = {r: len(n) for r, n in routed.items() if r != repo}
+        ex = "fastsrb" if "fastsrb" in names else names[0]
+        ex = f"{ex}@{manifest['catalogs'][ex]['version']}"
+        if repo != licensing.main_repo:          # a catalog outside the default manifest is named with its repository
+            ex = f"{repo}:{ex}"
+        made = {"release.json": record,
+                "README.md": readme(release, repo, folder, names, problems, others, ex),
+                "NOTICE.md": notice(release, repo, names, manifest, licensing)}
+        for rel, local in ((MANIFEST, draws / MANIFEST), (ATTEMPTS, attempts)):
+            items.append(Item(repo, f"{folder}/{rel}", local.stat().st_size, sha256_file(local), local, None))
+        for rel, data in made.items():
+            items.append(Item(repo, f"{folder}/{rel}", len(data), sha256_bytes(data), None, data))
+        for name in names:
+            for info in manifest["catalogs"][name]["files"].values():
+                items.append(Item(repo, f"{folder}/{info['path']}", int(info["bytes"]), info["sha256"],
+                                  draws / info["path"], None))
+    return items, routed
+
+
+def listing(release: Release, items: list[Item], routed: dict[str, list[str]], licensing: Licensing,
+            checks: list[str]) -> str:
+    lines = [f"{release.name} (tag {release.tag}): {release.catalogs} catalogs, {release.problems:,} problems",
+             f"manifest {release.manifest_sha256}", f"attempts {release.attempts_sha256}", ""]
+    for repo in (licensing.main_repo, licensing.sa_repo, licensing.restricted_repo):
+        mine = [i for i in items if i.repo == repo]
+        lines.append(f"== {repo}: {len(routed.get(repo, []))} catalogs, {len(mine)} files, "
+                     f"{sum(i.size for i in mine):,} bytes")
+        lines += [f"{i.size:>12,}  {i.sha256}  {i.path}" for i in mine]
+        lines.append("")
+    lines += ["checks:", *(f"- {c}" for c in checks)]
+    return "\n".join(lines) + "\n"
+
+
+def execute(items: list[Item], release: Release) -> None:
+    from huggingface_hub import CommitOperationAdd, HfApi
+
+    api = HfApi()
+    for repo in sorted({i.repo for i in items}):
+        mine = [i for i in items if i.repo == repo]
+        hosted = {info.path: info for info in api.get_paths_info(repo, [i.path for i in mine], repo_type="dataset")}
+        upload = []
+        for item in mine:
+            info = hosted.get(item.path)
+            if info is None:
+                upload.append(item)
+                continue
+            lfs = getattr(info, "lfs", None)
+            same = (lfs.sha256 == item.sha256) if lfs is not None else (info.blob_id == git_blob_sha1(item.read()))
+            if not same:
+                raise Refused(f"{repo}/{item.path} is already published with other bytes; a release folder is "
+                              f"never changed")
+        if not upload:
+            print(f"{repo}: every file is already published")
+            continue
+        ops = [CommitOperationAdd(path_in_repo=i.path, path_or_fileobj=i.data if i.data is not None else str(i.local))
+               for i in upload]
+        api.create_commit(repo_id=repo, repo_type="dataset", operations=ops,
+                          commit_message=f"srbf {release.name}: frozen draws ({len(upload)} files)")
+        print(f"{repo}: published {len(upload)} files")
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--release", required=True, choices=sorted(RELEASES))
+    parser.add_argument("--draws", required=True, type=Path, help="the render: manifest.json and the draws files")
+    parser.add_argument("--attempts", required=True, type=Path, help="the acceptance document it was rendered from")
+    parser.add_argument("--symbolic-data", required=True, type=Path, dest="checkout",
+                        help="a symbolic-data checkout at the version that rendered the draws")
+    parser.add_argument("--listing", type=Path, help="also write the listing to this file")
+    parser.add_argument("--offline", action="store_true", help="do not compare the hosted notices (dry run only)")
+    parser.add_argument("--execute", action="store_true", help="upload (needs a Hugging Face login with write access)")
+    args = parser.parse_args(argv)
+    if args.execute and args.offline:
+        raise Refused("--execute compares the hosted notices; it cannot run --offline")
+    release = RELEASES[args.release]
+    draws, attempts, checkout = (p.expanduser().resolve() for p in (args.draws, args.attempts, args.checkout))
+    manifest = check_render(release, draws, attempts)
+    licensing = load_licensing(checkout)
+    if licensing.version != release.rendered_with.get("symbolic-data"):
+        raise Refused(f"the checkout is symbolic-data {licensing.version}; the draws were rendered with "
+                      f"{release.rendered_with.get('symbolic-data')}")
+    check_sources(manifest, checkout, licensing)
+    items, routed = plan(release, draws, attempts, manifest, licensing)
+    checks = [f"manifest and attempts match the release's pins; {sum(len(e['files']) for e in manifest['catalogs'].values())} "
+              f"draws files match the manifest; no other files",
+              f"the {len(manifest['catalogs'])} catalog sources in symbolic-data {licensing.version} match the manifest",
+              "routed by the license pass: " + ", ".join(f"{r} {len(n)}" for r, n in sorted(routed.items()))
+              + f"; {licensing.restricted_repo} {len(routed.get(licensing.restricted_repo, []))}"]
+    refusals = []
+    for check in (lambda: check_notices(checkout, licensing, routed, offline=args.offline),
+                  lambda: [] if args.offline else [check_hosted_catalogs(manifest, routed)]):
+        try:
+            checks += check()
+        except Refused as refused:
+            refusals.append(str(refused.code))
+    if refusals:
+        raise SystemExit("\n".join(refusals))
+    text = listing(release, items, routed, licensing, checks)
+    print(text, end="")
+    if args.listing:
+        args.listing.write_text(text, encoding="utf-8")
+    if not args.execute:
+        print("dry run: nothing uploaded (pass --execute to publish)")
+        return
+    execute(items, release)
+
+
+if __name__ == "__main__":
+    main()

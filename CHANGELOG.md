@@ -8,13 +8,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed (SimpliPy 0.15)
 
-- **Requires SimpliPy 0.15.1, symbolic-data 0.19 and, for the flash-ansr adapters, flash-ansr 0.20**
+- **Requires SimpliPy 0.15.1, symbolic-data 0.19 and, for the flash-ansr adapters, flash-ansr 0.20.1**
   (`simplipy>=0.15.1,<0.16`; 0.15.1 finds the fittable constants of a formula written with a defined function such as
   `sqrt` or `logn`, which the oracle needs for ground truths as their authors wrote them). SimpliPy 0.15
   refuses every pre-0.15 rule file, so the judge's engine moves from `acj-5-4-llm` to `acj-4-llm_0.15` (0.15's default
   rule set, rules to length 4; the length-5 rule set follows in SimpliPy 0.15.1, and results are then judged again)
   everywhere: `srbf table`, `srbf analyze`, the scaffold, `srbf check`, draw acceptance, the shipped configs and the
   docs. The test helper's small engine moves from `acj-4-3` to `acj-4-llm_0.15`.
+- **flash-ansr 0.20.1 fits a merged canonical form as itself.** When fitted constants let SimpliPy 0.15 collapse a
+  formula to one with fewer constants (`x1 / (c1 * c2 * c3 * x2)` -> `c * x1 / x2`), flash-ansr 0.20.0 carried the
+  merged values from the longer form's fit, wherever that fit had stopped. 0.20.1 fits the merged form again and keeps
+  the better fit, for the oracle and for the flash-ansr adapters alike. The acceptance of the Release 2026-12 draws
+  ran before this fix. Checked again with it, about 7 of the 13,196 problems would keep an earlier attempt. The
+  draws ship as they were rendered.
 - **The description length is the price of the formula as written** (`srbf.pricing.price_bits` calls SimpliPy 0.15's
   `engine.written_complexity`: the engine's code book applied to the expression without simplifying it). MDL is
   measured on the form exactly as written, for both sides: a ground truth as its catalog writes it (the prepared
@@ -94,6 +100,23 @@ significant gaps at 10 s per problem move from 64 to 61 of 66 (Numeric Recovery)
   `scripts/site_averaging.py`; `scripts/averaging_simulation.py` is removed.
 
 ### Added
+- **Releases** (`srbf.releases`). A release names one render of frozen draws by the month its draws were frozen
+  ("Release 2026-12", tag `2026-12`). Its record names the render by the SHA-256 of its `manifest.json` and of the
+  acceptance document it was rendered from, and says where the render is hosted. The record sits beside the render,
+  never inside it, so the manifest's hash, which every result records, does not change. `release_of(manifest_sha256)`
+  gives the release a result belongs to.
+- **`scripts/publish_frozen_draws.py` publishes a release's draws** to the Hugging Face repositories that host its
+  catalogs. Each catalog's draws carry that catalog's license, so they go where symbolic-data's license pass sent
+  the catalog: the share-alike catalogs to the share-alike repository, and the rest to the main one.
+  - Each folder holds `manifest.json`, `attempts.json`, `release.json`, a README on how to use the draws, and a
+    NOTICE naming each catalog's license.
+  - It refuses to publish when the render is not the release's or a draws file differs from the manifest.
+  - It also refuses when a catalog's source is not the one the draws were rendered from, or a catalog has no
+    repository its license allows.
+  - It also refuses when the notices that go with the draws are stale or not published, or a catalog is not
+    hosted at the version the draws were rendered from.
+  - Without `--execute` it only prints what would land where, with sizes and SHA-256. A published release folder
+    is never changed.
 - **The acceptance of frozen draws can be checked again under a new engine without the oracle.** Every journal line
   of `scripts/accept_frozen_draws.py` now keeps an `evidence` field: the judge's identity (the engine's name, a
   fingerprint of the rule sets it serves, srbf's judge fingerprint), the ground truth's canonical forms (the compiled
