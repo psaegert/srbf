@@ -6,6 +6,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Protocol ids** (`srbf.releases`). A release is cited as "Protocol YYYY-MM.x": the month of the protocol's last
+  change, and x counting the protocols published from that month (usually 1). Between releases, every change a result
+  can depend on (the draws and their acceptance, the judge's engine and metric definitions, the run rules) moves the
+  internal id `YYYY-MM.dev_N`, `srbf.releases.PROTOCOL_DEV`; a refactor, the docs or one method's adapter do not.
+  `Release` gains `protocol`, `dev`, `format_version` and `title`. Release 2026-12 is Protocol 2026-12.1
+  (2026-12.dev_1). Its published `release.json` keeps its bytes (`format_version` 1 carries neither id, and a test
+  pins its SHA-256); records published from now on are `format_version` 2, carry both ids, and are named
+  "Protocol YYYY-MM.x".
+
 ## [0.22.0] - 2026-12-05
 
 ### Changed (SimpliPy 0.15)

@@ -13,7 +13,7 @@ import sys
 
 import pytest
 
-from srbf.releases import RELEASES, Release, release_of, release_record
+from srbf.releases import PROTOCOL_DEV, RELEASES, Release, dev_key, release_of, release_record
 
 _HERE = os.path.join(os.path.dirname(__file__), "..", "scripts")
 sys.path.insert(0, _HERE)
@@ -27,7 +27,9 @@ MAIN, SA, RESTRICTED = "me/assets", "me/assets-sa", "me/assets-restricted"
 
 def test_every_release_is_pinned_and_hosted():
     for tag, release in RELEASES.items():
-        assert release.tag == tag and release.name == f"Release {tag}"
+        assert release.tag == tag
+        # the first release kept the name it was published with; from format_version 2 the name is the protocol's
+        assert release.name == (f"Release {tag}" if release.format_version == 1 else release.title)
         for pin in (release.manifest_sha256, release.attempts_sha256):
             assert len(pin) == 64 and int(pin, 16) >= 0
         assert release.hosts and all(folder.endswith(tag) for folder in release.hosts.values())
@@ -52,6 +54,66 @@ def test_the_record_is_the_release_in_stable_bytes():
     record = json.loads(data)
     assert record["format"] == "srbf/release" and record["tag"] == "2026-12"
     assert record["manifest_sha256"] == RELEASES["2026-12"].manifest_sha256
+
+
+def test_the_published_record_never_changes():
+    """release.json of 2026-12 is hosted beside its draws and a release folder is never changed: the protocol id that
+    came later lives beside the record, never in it."""
+    data = release_record("2026-12")
+    assert hashlib.sha256(data).hexdigest() == "736bf4bd28d92a8a75a036ef624ac4186622fecfeca943a6436fcea3714df6a9"
+    record = json.loads(data)
+    assert record["format_version"] == 1 and record["name"] == "Release 2026-12"
+    assert "protocol" not in record and "dev" not in record
+
+
+def test_the_first_release_is_protocol_2026_12_1():
+    release = RELEASES["2026-12"]
+    assert (release.protocol, release.dev, release.title) == ("2026-12.1", "2026-12.dev_1", "Protocol 2026-12.1")
+
+
+def test_protocol_ids_follow_the_dev_ids():
+    """Each published protocol pins one dev id of its own month; within a month the public numbers count up from 1 in
+    the order of the devs they pin; no release pins a dev newer than this srbf's."""
+    by_month: dict[str, list[Release]] = {}
+    for release in RELEASES.values():
+        month = release.protocol.split(".")[0]
+        assert dev_key(release.dev)[0] == month
+        assert dev_key(release.dev) <= dev_key(PROTOCOL_DEV), f"{release.tag} pins {release.dev}, newer than {PROTOCOL_DEV}"
+        by_month.setdefault(month, []).append(release)
+    for month, releases in by_month.items():
+        releases.sort(key=lambda r: dev_key(r.dev))
+        assert [int(r.protocol.split(".")[1]) for r in releases] == list(range(1, len(releases) + 1)), month
+        assert len({r.dev for r in releases}) == len(releases), f"{month}: two public ids pin one dev"
+
+
+def test_a_new_record_carries_its_protocol(monkeypatch):
+    base = dataclasses.asdict(RELEASES["2026-12"])
+    later = Release(**{**base, "tag": "2027-01", "name": "Protocol 2027-01.1", "protocol": "2027-01.1",
+                       "dev": "2027-01.dev_3", "frozen": "2027-01-20", "format_version": 2})
+    monkeypatch.setitem(RELEASES, "2027-01", later)
+    record = json.loads(release_record("2027-01"))
+    assert record["format_version"] == 2
+    assert (record["name"], record["protocol"], record["dev"]) == ("Protocol 2027-01.1", "2027-01.1", "2027-01.dev_3")
+
+
+@pytest.mark.parametrize("change, message", [
+    ({"name": "Release 2027-01"}, "is named"),
+    ({"dev": "2026-12.dev_9"}, "another month"),
+    ({"protocol": "27-01.1"}, "protocol reads"),
+    ({"dev": "2027-01.dev_0"}, "protocol reads"),
+    ({"format_version": 3}, "format_version"),
+])
+def test_a_malformed_protocol_id_is_refused(change, message):
+    base = {**dataclasses.asdict(RELEASES["2026-12"]), "tag": "2027-01", "name": "Protocol 2027-01.1",
+            "protocol": "2027-01.1", "dev": "2027-01.dev_1", "format_version": 2}
+    with pytest.raises(ValueError, match=message):
+        Release(**{**base, **change})
+
+
+def test_dev_ids_order_by_month_then_number():
+    assert dev_key("2026-12.dev_2") < dev_key("2026-12.dev_10") < dev_key("2027-01.dev_1")
+    with pytest.raises(ValueError):
+        dev_key("2026-12.1")
 
 
 def _licensing():
@@ -90,7 +152,8 @@ def _render(tmp_path, names=("cleared", "old", "oeis")):
     (draws / "manifest.json").write_text(json.dumps(manifest))
     attempts = tmp_path / "attempts.json"
     attempts.write_text('{"catalogs": {}}')
-    release = Release(tag="2099-01", name="Release 2099-01", srbf="9.9.9", frozen="2099-01-01",
+    release = Release(tag="2099-01", name="Protocol 2099-01.1", protocol="2099-01.1", dev="2099-01.dev_1",
+                      srbf="9.9.9", frozen="2099-01-01",
                       manifest_sha256=publish.sha256_file(draws / "manifest.json"),
                       attempts_sha256=publish.sha256_file(attempts), catalogs=len(names),
                       problems=sum(2 + k for k in range(len(names))), rendered_with={"symbolic-data": "0.19.0"},

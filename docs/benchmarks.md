@@ -185,8 +185,13 @@ SHA-256 of each catalog file the draws were rendered from and of each draws file
 SHA-256 of the file the run's `catalog` resolves to, so a name, a pinned version and a local path all work, and a
 catalog of another version is not mistaken for this one. `{{ROOT}}` and `~` are expanded in `root`.
 
-**Releases.** A release publishes one render under a name people can cite (`srbf.releases`): Release 2026-12 is
-the render whose `manifest.json` has the SHA-256 `9f144ad7668aa7cfb88aafb8071a863b9ec8c5a2f2c77f5b372051b147f082ce`.
+**Releases.** A release publishes one render under a protocol id people can cite (`srbf.releases`). A protocol id
+reads `YYYY-MM.x`, cited as "Protocol YYYY-MM.x": the month of the protocol's last change, and x counting the
+protocols published from that month. Between releases, srbf numbers every change a result can depend on (the draws and
+their acceptance, the judge's engine and metric definitions, the run rules) as `YYYY-MM.dev_N`
+(`srbf.releases.PROTOCOL_DEV`), and a release publishes the current one. Protocol 2026-12.1 (2026-12.dev_1), published
+on 2026-12-05 as Release 2026-12, is the render whose `manifest.json` has the SHA-256
+`9f144ad7668aa7cfb88aafb8071a863b9ec8c5a2f2c77f5b372051b147f082ce`.
 Its draws are in the folder `draws/2026-12` of the Hugging Face dataset repositories that host its catalogs, each
 catalog's draws under that catalog's license:
 [psaegert/symbolic-data-assets](https://huggingface.co/datasets/psaegert/symbolic-data-assets) holds 86 catalogs'
