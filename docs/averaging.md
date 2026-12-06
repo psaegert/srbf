@@ -71,6 +71,14 @@ among the problems averaged, four on the next release. Within a type the benchma
 their size, as below. When the problems averaged are all of one type (a selection, or a release that names no types,
 such as 2026-09), the average is the square-root average over the benchmarks.
 
+Counting the types present the same makes an average over runs that lack a type read like the four-type average while
+it covers fewer: a run on the formula render of Release 2026-12 alone holds no measured problem, and its average counts
+three types. `srbf analyze` therefore names the problems of each type behind its averages, and it refuses runs whose
+problems are typed and lack one of the four types (`srbf.analysis.IncompleteTypes`) unless it is told to average over
+the types they hold (`--partial-types`, `partial=True` in `srbf.analysis.leaderboard` and `scaling_table`); the page
+then says which types the averages cover. A view of one benchmark or one run is a selection and averages the types it
+holds.
+
 ## The weights
 
 Every problem of benchmark \(b\), which has \(n_b\) problems in the average, gets the raw weight

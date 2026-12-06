@@ -48,6 +48,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **A four-type average is refused on runs that lack a type.** srbf counts the problem types present the same, so an
+  average over runs without measured problems (a run on the formula render of Release 2026-12 alone) counted three
+  types and read as the four-type average. `srbf.analysis.leaderboard`, `scaling_table` and `build_report` refuse runs
+  whose problems are typed and lack one of the four types (`IncompleteTypes`) unless `partial=True`
+  (`srbf analyze --partial-types`); the leaderboard names the problems of each type behind it (`problem_types`), and
+  the results page says which types its averages cover. A view of one benchmark or one run averages the types it
+  holds, as before.
 - **DSO and uDSR hand in their hall of fame and their front.** The candidates srbf judges for DSO's arms were the
   Pareto front of complexity and reward over every expression the run evaluated. They are DSO's two curated sets:
   its hall of fame, the 100 expressions of highest reward over the run, best first, selected as DSO's logger selects
