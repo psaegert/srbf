@@ -116,3 +116,13 @@ def test_prefix_to_infix_round_trips_through_the_judge():
                    ["rootn", "abs", "neg", "x1", "3"], ["/", "inv", "x2", "-", "x1", "-2.5e-17"],
                    ["exp", "*", "np.e", "atanh", "tanh", "x1"]):
         assert engine.read_infix(helpers.prefix_to_infix(tokens)) == tokens
+
+
+def test_the_worker_names_the_first_columns_the_encoder_reads():
+    from types import SimpleNamespace
+
+    from srbf.worker.models import flash_ansr_worker as worker
+
+    assert worker.inputs_used(SimpleNamespace(n_variables=3), 5) == {"inputs_used": [0, 1, 2]}
+    assert worker.inputs_used(SimpleNamespace(n_variables=10), 2) == {"inputs_used": [0, 1]}
+    assert worker.inputs_used(SimpleNamespace(), 5) == {}                   # a model that does not say: nothing

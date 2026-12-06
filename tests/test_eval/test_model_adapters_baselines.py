@@ -247,6 +247,17 @@ def test_nesymres_adapter_does_not_time_a_failed_fit() -> None:
     _failed(adapter.evaluate_sample(_toy_sample()).values)
 
 
+def test_a_baseline_reads_as_many_columns_as_its_pool_has_variables() -> None:
+    """srbf's own baselines read the first ``n_variables`` columns (their pool's width); the row says which."""
+    model = _RaisingModel()
+    model.n_variables = 2
+    x = np.ones((8, 3))
+    wide = EvaluationSample(x_support=x, y_support=np.ones((8, 1)), x_validation=np.empty((0, 3)),
+                            y_validation=np.empty((0, 1)), metadata={"benchmark_eq_id": "wide"})
+    assert _evaluate_refiner_baseline(model, wide).values["inputs_used"] == [0, 1]
+    assert "inputs_used" not in _evaluate_refiner_baseline(model, _toy_sample()).values   # one column: all read
+
+
 class _SteppedWallClock:
     """``time.time`` for a machine whose wall clock is stepped back an hour mid-fit, as an NTP correction can."""
 

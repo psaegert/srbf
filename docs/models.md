@@ -370,6 +370,12 @@ same data and seed, the changed and the unchanged build take the same steps and 
 
 RILS-ROLS ends with one model, so its answer is the problem's only candidate ([Candidates](adapters.md#candidates)).
 
+**Wide problems.** RILS-ROLS reads at most 200 input columns (`max_feat = 200`, `rils_rols_cpp.cpp:92`). Handed
+more, it keeps the 200 with the highest R^2 against the target, each column on its own, and never looks at the others
+(`rils_rols_cpp.cpp:757-768`). That is the method's own rule, so srbf hands it every column; the row records
+`n_inputs_used: 200` and `inputs_cut_by: method`, and leaves `inputs_used` empty, because RILS-ROLS does not report
+which 200 it kept.
+
 `configs/evaluation/scaling/rilsrols_fastsrb.yaml` sweeps the fitness evaluations in doublings from 2^6, the first
 power of two above the method's first step (scoring the perturbations of its starting model), up to 2^22, about
 100 s per problem on the reference machine.
@@ -463,6 +469,10 @@ as one of the problem's candidates ([Candidates](adapters.md#candidates)).
   halls of fame. TiSR picks parents by their rank and crowding, and an expression that has not been through a
   selection yet, as all of an island's first expressions, carries values that TiSR never set. srbf runs TiSR as it
   is.
+- TiSR indexes the input columns with an 8-bit integer (`node_n_eval_n_utilities.jl:8,13`): on a problem with 128
+  columns or more, its first draw of column 128 fails the fit (`genetic_ops.jl:18`). TiSR has no rule of its own for
+  wide data, so the worker hands it the first 127 columns and the row records the cut (`inputs_used`,
+  `inputs_cut_by: srbf`). The answer is judged against the whole problem.
 
 `configs/evaluation/scaling/tisr_fastsrb.yaml` sweeps the generations in doublings from 1 to 2048, about 100 s per
 problem on the reference machine. `configs/evaluation/panels/tisr_fastsrb2025_fastsrb.yaml` runs the protocol of the
@@ -506,8 +516,9 @@ fit, so writing them is part of `fit_time` ([When the clock stops](fairness.md#w
 The three paths and the engine are required. `beam_width` is the budget and `n_restarts` the
 restarts of its constant fit; both default to the values in the checkpoint's own config. `device`
 defaults to `cpu`. The model takes a fixed number of input variables. A problem with fewer is
-padded with zero columns; a problem with more is given to the model with its first columns only,
-with a warning, and the prediction is still judged against the full problem.
+padded with zero columns. NeSymReS has no rule of its own for more columns and fails on them, so srbf
+hands it the first ones, with a warning, and records the cut in the row (`inputs_used`,
+`inputs_cut_by: srbf`). The prediction is still judged against the full problem.
 
 ## E2E
 
@@ -825,6 +836,12 @@ empty mapping there, which states the same thing, every input numerical.
   computes the model's own prediction; the `protections` column names these functions.
 - The option `threads` sets the threads feyn fits its models on (the authors' "auto" is the cores minus one). The
   benchmark's configs set `threads: all`, so QLattice gets the whole machine, as every method does.
+- Every input column is offered on every problem. The authors' loop, which the worker runs, ranks the columns by
+  their mutual information with the target and sets each column's prior weight to 1 minus a hundredth of its rank:
+  1.0, 0.99, 0.98 and so on, never below 0.1, which the 91st column and every later one get (feyn's
+  `feyn.tools.estimate_priors`, `tools/_data/_data.py:265-270`). On a wide problem the columns that look unrelated
+  to the target on their own are drawn less often. No column is left out, and the row records that every column was
+  read.
 
 The worker returns every model the method returned, the answer first, as the problem's candidates
 ([Candidates](adapters.md#candidates)), stores the other models with QLattice's measures in the `diverse` column, and the largest deviation of the

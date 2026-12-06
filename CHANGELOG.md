@@ -18,6 +18,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   whole, its old result file moved aside first; srbf has no mode that retries single rows. `error_detail` holds the whole traceback of every exception an adapter catches, srbf's
   in-process adapters and the benchmark loop included (they kept only its message), next to the worker's full
   message it already held. `srbf.benchmark.record_error_class` sets the field; an unknown class raises.
+- **Every row says which input columns the method read.** `n_inputs` (the problem's columns), `inputs_used` (the
+  indices the method read), `n_inputs_used` and `inputs_cut_by` (`method`, `srbf`, or empty when it read every
+  column). A method with its own rule for wide problems applies it and says so: E2E's selection of ten columns
+  (recorded from E2E's `top_k_features`), a Flash-ANSR worker's encoder width, srbf's baselines' pool width. A
+  method without one that would fail on more columns is handed the first ones by srbf: NeSymReS reads its
+  checkpoint's three, TiSR the first 127 (its variable index is an 8-bit integer), and their rows say
+  `inputs_cut_by: srbf`, also when the fit then fails. A worker reports its columns in `extra` (`inputs_used` and
+  `inputs_cut_by`); one that chooses its columns without naming them reports only `n_inputs_used`, and its row
+  leaves `inputs_used` empty (RILS-ROLS keeps 200 of a wider problem's columns by their R^2). One that reports
+  nothing on a problem it answered had every column read. A report naming columns the problem lacks, a cut by srbf
+  with only a count, or an unknown `inputs_cut_by`, raises (owner ruling 2026-12-06).
 - **What a method knows about each candidate is stored with it.** A worker may return `candidate_extras` beside
   `candidates`: a name to one JSON value per candidate (the log-probability a model gave it, its own score, how often
   it was sampled). The runner and the subprocess adapter keep them aligned with the candidates they keep (the values
@@ -185,6 +196,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- **`env.flash_ansr` is not part of a run's identity.** srbf's environment holds no flash-ansr, so the entry is
+  None in every run of this version, and `srbf merge` and a resumed run do not compare it. A Flash-ANSR worker's
+  version stays in the identity as `worker.flash_ansr`.
 - **The in-process adapter types `flash_ansr` and `flash_ansr_hybrid`, and the `flash-ansr` and `hybrid` extras.**
   srbf and flash-ansr do not depend on each other. A config with a removed type raises and says what to write instead:
   a `flash_ansr` block is a `flash_ansr_worker` block with `python:` (the worker environment's interpreter) and

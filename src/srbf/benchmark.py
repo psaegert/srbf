@@ -32,6 +32,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Optional, Sequence
 
+import numpy as np
 from tqdm import tqdm
 
 from srbf.candidates import CANDIDATE_FIELDS, CandidateRecorder, candidate_store_path
@@ -55,6 +56,57 @@ def record_error_class(record: dict[str, Any]) -> None:
     record["error_class"] = record.get("error_class") or "method"
     if record["error_class"] not in ERROR_CLASSES:
         raise ValueError(f"error_class is {record['error_class']!r}, not one of {ERROR_CLASSES}")
+
+
+#: Who left a problem's other input columns out, when a method read fewer than it was handed (``inputs_cut_by``).
+INPUTS_CUT_BY = ("method", "srbf")
+
+
+def record_inputs(record: dict[str, Any], problem: Any) -> None:
+    """The row's input columns.
+
+    ``n_inputs`` is how many columns the problem hands the method. ``inputs_used`` lists the indices of those the
+    method read, ``n_inputs_used`` counts them, and ``inputs_cut_by`` says who left the others out: ``"method"`` (the
+    method itself, such as E2E's selection of ten columns or a Flash-ANSR model's encoder width) or ``"srbf"`` (srbf,
+    for a method that would fail on more columns and has no rule of its own, such as NeSymReS's three), None when it
+    read every column. An adapter reports them when it reads fewer columns: ``inputs_used`` names the columns, and
+    ``inputs_cut_by`` (default ``"method"``) says whose cut it was. A method that chooses its columns without saying
+    which reports only ``n_inputs_used``; its row keeps ``inputs_used`` None (RILS-ROLS's 200 of a wider problem). srbf's
+    own cut always names its columns. A problem the method answered without such a report had every column read. On a
+    problem without an answer only what the adapter reported is recorded, and the fields it did not report stay None.
+    """
+    x = getattr(problem, "x_support", None)
+    if x is None or getattr(problem, "is_placeholder", False):
+        for key in ("n_inputs", "n_inputs_used", "inputs_used", "inputs_cut_by"):
+            record.setdefault(key, None)
+        return
+    x = np.asarray(x)
+    n = int(x.shape[1]) if x.ndim == 2 else 1
+    record["n_inputs"] = n
+    used = record.get("inputs_used")
+    count = record.get("n_inputs_used")
+    if used is None and count is not None:
+        if int(count) >= n:
+            used = range(n)                       # every column read
+        else:                                     # a count of the method's own choice, its columns not named
+            if (record.get("inputs_cut_by") or "method") != "method":
+                raise ValueError("a cut by srbf names its columns (inputs_used), not only their count")
+            record["n_inputs_used"], record["inputs_used"], record["inputs_cut_by"] = int(count), None, "method"
+            return
+    if used is None and not record.get("prediction_success"):
+        for key in ("n_inputs_used", "inputs_used", "inputs_cut_by"):
+            record.setdefault(key, None)
+        return
+    used = [int(i) for i in (range(n) if used is None else used)]
+    if any(i < 0 or i >= n for i in used) or len(set(used)) != len(used):
+        raise ValueError(f"inputs_used {used} are not distinct columns of a problem with {n}")
+    record["inputs_used"], record["n_inputs_used"] = used, len(used)
+    if len(used) == n:
+        record["inputs_cut_by"] = None
+    else:
+        record["inputs_cut_by"] = record.get("inputs_cut_by") or "method"
+        if record["inputs_cut_by"] not in INPUTS_CUT_BY:
+            raise ValueError(f"inputs_cut_by is {record['inputs_cut_by']!r}, not one of {INPUTS_CUT_BY}")
 
 
 def check_candidates_setting(value: Any) -> bool | str:
@@ -449,6 +501,7 @@ class Benchmark:
                 except Exception as exc:  # pragma: no cover - defensive guard
                     result = self._handle_exception(problem, exc)
                 record_error_class(result)
+                record_inputs(result, problem)
                 self._record_candidates(recorder, problem, result)
 
                 self.result_store.append(result)
