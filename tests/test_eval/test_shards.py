@@ -194,3 +194,85 @@ def test_a_progress_benchmark_reports_and_refuses_to_run(tmp_path) -> None:
     import pytest
     with pytest.raises(RuntimeError, match="build_adapter=False"):
         bench.run(verbose=False, progress=False)
+
+
+class _FailsOnThree:
+    """Row 3's fit fails with a message, so only its run (or its shard) gets an ``error_detail`` column."""
+
+    def evaluate_sample(self, sample):
+        record = sample.clone_metadata()
+        i = sample.metadata["eval_row_index"]
+        record["prediction_success"] = i != 3
+        record["value"] = float(i) * 10
+        if i == 3:
+            record["error_detail"] = "worker failed on row 3"
+        return EvaluationResult(record)
+
+
+_RUN = {"config_provenance": "harness_tuned", "config_sha": "c0", "env": {"srbf": "0.22.0"}, "git": {"commit": "abc"},
+        "draws": {"sha256": "d0"}, "experiment": "x", "protocol_dev": "2026-12.dev_1"}
+
+
+class TestColumnsOfOneRun:
+    """A ResultStore writes a column once a row carries it: a shard without such a row lacks the column."""
+
+    def _run(self, path, rows, shard=None):
+        bench = Benchmark(_ListSource([_sample(i) for i in rows]), _FailsOnThree(), shard=shard, candidates=False)
+        bench.run(output_path=str(path), verbose=False, progress=False, meta=dict(_RUN))
+        with path.open("rb") as f:
+            return pickle.load(f)
+
+    def test_shards_without_a_column_merge_into_the_unsharded_rows(self, tmp_path) -> None:
+        whole = self._run(tmp_path / "whole.pkl", [0, 1, 2, 3])
+        s0 = self._run(tmp_path / "r.shard-0-of-2.pkl", [0, 2], shard=(0, 2))
+        s1 = self._run(tmp_path / "r.shard-1-of-2.pkl", [1, 3], shard=(1, 2))
+        assert "error_detail" not in s0 and "error_detail" in s1          # the case: the columns differ
+        merge_shards([str(tmp_path / "r.shard-0-of-2.pkl"), str(tmp_path / "r.shard-1-of-2.pkl")], str(tmp_path / "r.pkl"))
+        with (tmp_path / "r.pkl").open("rb") as f:
+            merged = pickle.load(f)
+        columns = set(whole) - {"__meta__"}
+        assert set(merged) - {"__meta__"} == columns
+        assert merged["error_detail"] == [None, None, None, "worker failed on row 3"] == whole["error_detail"]
+        timed = {c for c in columns if "time" in c}                         # measured per process, not stored values
+        for column in sorted(columns - timed):
+            assert merged[column] == whole[column], column
+        for column in sorted(timed):
+            assert len(merged[column]) == 4, column
+
+    def test_shards_of_different_runs_are_refused(self, tmp_path) -> None:
+        a, b = tmp_path / "s0.pkl", tmp_path / "s1.pkl"
+        for change, label in (({"config_sha": "c1"}, "config_sha"), ({"env": {"srbf": "0.23.0"}}, "env.srbf"),
+                              ({"git": {"commit": "def"}}, "git.commit"), ({"draws": {"sha256": "d1"}}, "draws.sha256"),
+                              ({"experiment": "y"}, "experiment"), ({"protocol_dev": "2026-12.dev_2"}, "protocol_dev")):
+            _write_shard(a, [0, 2], 0, 2, extra_meta=_RUN)
+            _write_shard(b, [1, 3], 1, 2, extra_meta={**_RUN, **change})
+            with pytest.raises(ValueError, match=f"not the same run.*{label}"):
+                merge_shards([str(a), str(b)], str(tmp_path / "o.pkl"))
+        # where and when a shard ran may differ
+        _write_shard(b, [1, 3], 1, 2, extra_meta={**_RUN, "system": {"hostname": "other"}, "timestamp": "later"})
+        assert merge_shards([str(a), str(b)], str(tmp_path / "o.pkl"))["rows"] == 4
+
+    def test_an_empty_shard_without_provenance_still_merges(self, tmp_path) -> None:
+        full = tmp_path / "p.shard-0-of-2.pkl"
+        empty = tmp_path / "p.shard-1-of-2.pkl"
+        _write_shard(full, [0], 0, 2, extra_meta=_RUN)
+        ResultStore({}).save(empty, meta={"config_provenance": "harness_tuned", "shard": {"index": 1, "count": 2}})
+        assert merge_shards([str(empty), str(full)], str(tmp_path / "p.pkl"))["rows"] == 1
+
+    def test_joined_columns_keep_the_index_checks(self, tmp_path) -> None:
+        a, b, c = (tmp_path / f"s{i}.pkl" for i in range(3))
+        _write_shard(a, [0, 2], 0, 2, extra_meta=_RUN)
+        store = ResultStore({"eval_row_index": [1], "value": [10.0], "prediction_success": [False], "error_detail": ["x"]})
+        store.save(b, meta={**_RUN, "shard": {"index": 0, "count": 2}})
+        store.save(c, meta={**_RUN, "shard": {"index": 1, "count": 2}})
+        with pytest.raises(ValueError, match="duplicate"):
+            merge_shards([str(a), str(b)], str(tmp_path / "o1.pkl"))
+        with pytest.raises(ValueError, match="missing shards"):
+            merge_shards([str(b)], str(tmp_path / "o2.pkl"))
+        _write_shard(b, [2], 1, 2, extra_meta=_RUN)
+        with pytest.raises(ValueError, match="overlap"):
+            merge_shards([str(a), str(b)], str(tmp_path / "o3.pkl"))
+        summary = merge_shards([str(a), str(c)], str(tmp_path / "o4.pkl"))
+        with (tmp_path / "o4.pkl").open("rb") as f:
+            merged = pickle.load(f)
+        assert summary["rows"] == 3 and merged["error_detail"] == [None, "x", None]

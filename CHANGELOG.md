@@ -17,6 +17,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `format_version`, and its `protocol` is its dev's public id. Release 2026-12 is 2026-12.dev_1, not yet published
   under a public id; its `release.json` keeps its bytes (a test pins its SHA-256).
 
+### Fixed
+
+- **`srbf merge` and the analysis of sharded runs join the shards' columns.** A result file holds a column once a row
+  carries it (`error_detail` appears once a fit fails with a message), so a shard without such a row lacks the column,
+  and the merge refused shards whose columns differed although they were one run. The merge takes the union and stores
+  None for the rows of a shard without the column, as an unsharded run does; no stored value changes. It checks
+  instead that the shards holding rows are one run (`srbf.shards.RUN_IDENTITY`: srbf's version and commit, the
+  config's hash, the frozen draws, the experiment and the protocol) and refuses shards of different runs. Neither
+  judge's fingerprint changes (`shards.py` is not among their sources).
+
 ## [0.22.0] - 2026-12-05
 
 ### Changed (SimpliPy 0.15)

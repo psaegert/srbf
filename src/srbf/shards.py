@@ -78,8 +78,10 @@ def merge_shards(paths: Sequence[str], output: str, *, allow_partial: bool = Fal
 
     Every input must carry ``__meta__.shard`` with one common ``count``; indices must be distinct
     and, unless ``allow_partial``, complete. Rows are concatenated and ordered by
-    ``eval_row_index`` (which must be disjoint across shards); the columns must agree, and shards
-    that read frozen draws must have read the same file (``draws_sha256``).
+    ``eval_row_index`` (which must be disjoint across shards). The shards that hold rows must be one
+    run (:data:`RUN_IDENTITY`); their columns are joined, with None where a shard has no row that
+    carried a column (:func:`_join_columns`). Shards that read frozen draws must have read the same
+    file (``draws_sha256``).
     """
     merged, base_meta, summary = _combine(paths, allow_partial=allow_partial)
     ResultStore(merged).save(output, meta=base_meta)
@@ -112,15 +114,9 @@ def _combine(paths: Sequence[str], *, allow_partial: bool) -> tuple[dict[str, li
         raise ValueError(f"missing shards {missing} of {count}; pass --allow-partial to merge what is there")
     # A shard without problems (fewer problems than shards) is a member of the run with nothing to add.
     filled = [item for item in loaded if any(len(values) for values in item[1].values())]
-    template = filled[0][1] if filled else loaded[0][1]
-    columns = set(template)
-    for index, rows, _, path in filled[1:]:
-        if set(rows) != columns:
-            raise ValueError(f"{path}: columns differ from the first shard ({sorted(set(rows) ^ columns)})")
-    merged: dict[str, list[Any]] = {column: [] for column in template}
-    for index, rows, _, _ in sorted(filled, key=lambda item: item[0]):
-        for column, values in rows.items():
-            merged[column].extend(values)
+    _check_one_run(filled)
+    merged = _join_columns([rows for _, rows, _, _ in sorted(filled, key=lambda item: item[0])],
+                           order=[rows for _, rows, _, _ in filled] or [loaded[0][1]])
     if "draws_sha256" in merged and len(set(merged["draws_sha256"])) > 1:
         raise ValueError("shards read different frozen draws (draws_sha256 differs across the inputs)")
     if "eval_row_index" in merged:
@@ -134,6 +130,52 @@ def _combine(paths: Sequence[str], *, allow_partial: bool) -> tuple[dict[str, li
                            "sources": [Path(p).name for _, _, _, p in sorted(loaded, key=lambda item: item[0])]}
     n_rows = len(next(iter(merged.values()))) if merged else 0
     return merged, base_meta, {"rows": n_rows, "shards": sorted(indices), "count": count, "missing": missing}
+
+
+#: The ``__meta__`` entries that make shard files one run: srbf's version and commit (with its uncommitted diff), the
+#: config's hash, the frozen draws, the experiment and the protocol. A shard written without one of them (an older
+#: srbf) compares as None. Where a shard runs (``system``), when (``timestamp``), how long its setup took (``setup``)
+#: and its ``shard`` entry may differ.
+RUN_IDENTITY: tuple[tuple[str, ...], ...] = (
+    ("env", "srbf"), ("git", "commit"), ("git", "tracked_diff_sha"), ("config_sha",), ("draws", "sha256"),
+    ("experiment",), ("protocol_dev",),
+)
+
+
+def _identity(meta: Mapping[str, Any]) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for path in RUN_IDENTITY:
+        value: Any = meta
+        for key in path:
+            value = value.get(key) if isinstance(value, Mapping) else None
+        out[".".join(path)] = value
+    return out
+
+
+def _check_one_run(filled: Sequence[tuple[int, dict[str, list[Any]], dict[str, Any], str]]) -> None:
+    """Refuse shards that hold rows and are not one run (:data:`RUN_IDENTITY`). A shard without rows adds nothing, and
+    a finished run that finds its shard empty writes the file before it collects provenance, so it is not compared."""
+    if not filled:
+        return
+    reference, first = _identity(filled[0][2]), filled[0][3]
+    for _, _, meta, path in filled[1:]:
+        differ = sorted(key for key, value in _identity(meta).items() if value != reference[key])
+        if differ:
+            raise ValueError(f"{path}: not the same run as {first} ({', '.join(differ)} differ)")
+
+
+def _join_columns(shards: Sequence[Mapping[str, list[Any]]], *, order: Sequence[Mapping[str, list[Any]]]) -> dict[str, list[Any]]:
+    """The rows of ``shards`` (one run, in this order) as one table. A ResultStore writes a column once a row carries
+    it and stores None in it for the rows that do not (``error_detail`` exists where a worker failure left a message),
+    so a shard without such a row has no such column: the join stores None for its rows, as the unsharded run does.
+    The columns come in the order of ``order`` (the shards as given), first appearance first."""
+    columns = list(dict.fromkeys(column for rows in order for column in rows))
+    merged: dict[str, list[Any]] = {column: [] for column in columns}
+    for rows in shards:
+        n = max((len(values) for values in rows.values()), default=0)
+        for column in columns:
+            merged[column].extend(rows[column] if column in rows else [None] * n)
+    return merged
 
 
 __all__ = ["merge_shards", "parse_shard", "read_shards", "shard_files", "shard_output_path", "shard_share"]
