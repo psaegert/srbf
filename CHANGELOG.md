@@ -41,6 +41,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`fit_time` ends once the method holds its answer and its candidates.** Writing them as text is not timed,
+  whether the method's own printer or srbf's rewrite into the benchmark's operators does it, and neither are the
+  predictions a worker asks of the method for srbf; choosing them (a hall of fame, a front, their refit) stays
+  timed (owner ruling 2026-12-06; [When the clock stops](docs/fairness.md#when-the-clock-stops)). The workers whose
+  `fit_time` changes, measured on twelve FastSRB problems at two budgets each (median and largest share of the fit):
+  - Bingo writes its answer and its front after the clock: 0.1 ms per problem, at most 0.3 ms (under 0.01 %).
+  - GP-GOMEA reads its model's text (`get_model`) after the clock: 0.2 ms, at most 0.3 ms (at most 0.09 %).
+  - Operon reports its own `fit_time`, the noise estimate and the fit; the runner timed the whole call before,
+    writing the answer and the front included: 1.0 ms, at most 1.7 ms (at most 0.5 %).
+  - PySR reports its own `fit_time`, PySR's `fit`; the runner timed the whole call before, the two predictions for
+    srbf and the copy of the hall of fame included: 8 ms, at most 21 ms (at most 0.4 %). PySR writes its hall of
+    fame inside its `fit` (4 to 20 ms), which stays timed.
+
+  A time from an earlier version includes these parts: compare times across this change with these sizes in mind.
 - **The oracle and the refining baselines (`lample_charton`, `brute_force`) fit with `srbf.fit`** and no longer need
   flash-ansr. `tests/test_fit_fixtures.py` runs `srbf.oracle.refit_formula` on the 300 recorded oracle fits and gets
   every candidate flash-ansr 0.20.1 gave (expression, constants, FVU, price, score, order, spelling). The oracle orders

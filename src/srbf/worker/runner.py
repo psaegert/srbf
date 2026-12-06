@@ -31,7 +31,8 @@ Worker contract -- a Python file (or module) defining:
     engine the run is judged with (``srbf_worker_helpers.respell_legacy_prefix`` converts the
     pre-0.12 vocabulary). Optional keys: ``y_pred`` and ``y_pred_val`` (the model's own
     predictions; srbf evaluates the expression itself when they are absent), ``constants``,
-    ``fit_time`` (seconds; measured around the call when absent), ``extra`` (a JSON-serializable
+    ``fit_time`` (seconds, until the method holds its answer and candidates; writing them as text is not part
+    of it; measured around the call when absent), ``extra`` (a JSON-serializable
     dict merged into the result record), ``error`` (a message; the sample counts as failed).
     ``"candidates"``: every expression the method ends with, a list of infix strings like
     ``expression`` (each with its fitted constants written in): a method that keeps a diverse front

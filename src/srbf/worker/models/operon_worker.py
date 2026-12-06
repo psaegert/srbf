@@ -31,9 +31,14 @@ are float32, so they are not returned: srbf evaluates the string.
 The answer is the model Operon picks from its Pareto front (``model_``); the whole front (``pareto_front_``) is
 returned as ``candidates``, each member written like the answer, which srbf judges and stores. ``extra["front"]``
 keeps the front with Operon's own measures.
+
+``fit_time`` is the noise estimate and Operon's fit, which ends with the front and its measures (pyoperon writes each
+member at six digits inside its fit; that stays timed). Writing the answer and the front at full precision in srbf's
+names comes after the clock.
 """
 import hashlib
 import os
+import time
 
 import numpy as np
 
@@ -175,10 +180,12 @@ def fit(x, y, *, x_val, variables, meta, options, state):
     Y = np.asarray(y, dtype=float).ravel()
     seed = run_seed(X, Y, state["seed"])
     threads = state.get("threads", 1)
+    started = time.perf_counter()
     sigma = noise_level(X, Y, seed, n_jobs=threads)
     model = create_model(max_evaluations=state["max_evaluations"], uncertainty=sigma, random_state=seed,
                          config=state.get("config"), threads=threads)
     model.fit(X, Y)
+    fit_time = time.perf_counter() - started   # the noise estimate and the search; writing the models as text is not timed
     names = list(variables)
     expression = rootn_spelling(model.get_model_string(model.model_, 40, names))
     extra = {"sigma": sigma, "seed": seed, "max_evaluations": state["max_evaluations"], "threads": threads}
@@ -201,4 +208,4 @@ def fit(x, y, *, x_val, variables, meta, options, state):
         candidates = [member["expression"] for member in extra["front"]]
     except Exception:  # noqa: BLE001 - persistence is best-effort
         pass
-    return {"expression": expression, "candidates": candidates, "extra": extra}
+    return {"expression": expression, "candidates": candidates, "fit_time": fit_time, "extra": extra}

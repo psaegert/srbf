@@ -10,6 +10,7 @@ command stack with Bingo's own semantics (bingo/symbolic_regression/agraph/evalu
 that the written string is checked against what Bingo computes, not against the worker's own printer.
 """
 import os
+import time
 
 import numpy as np
 import pytest
@@ -264,3 +265,20 @@ def test_the_worker_matches_the_installed_bingo():
             assert shipped[key] == pytest.approx(350 * 0.97)          # the interface's own (shorter) limit
         elif key != "operators":
             assert shipped[key] == value, key
+
+
+def test_writing_the_answer_and_the_front_as_text_is_not_timed(fake_bingo, monkeypatch):
+    """The clock stops once Bingo holds its answer and its front; each of the three texts (the answer and two front
+    members) is written after it."""
+    delay, write = 0.2, w.infix
+
+    def slow(*args):
+        time.sleep(delay)
+        return write(*args)
+
+    monkeypatch.setattr(w, "infix", slow)
+    started = time.perf_counter()
+    out = _fit(w.load({}))
+    elapsed = time.perf_counter() - started
+    assert len(out["candidates"]) == 2
+    assert elapsed - out["fit_time"] >= 3 * delay

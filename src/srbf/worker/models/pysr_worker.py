@@ -14,7 +14,14 @@ The result carries PySR's own predictions (``y_pred``/``y_pred_val`` from ``pred
 equation as ``expression`` (in the variable names srbf handed over), PySR's hall of fame (its
 Pareto front of loss against complexity, ``equations_``) as ``candidates``, which srbf judges and
 stores, and the hall of fame with PySR's own measures under ``extra["equations"]``.
+
+``fit_time`` is PySR's ``fit``. That includes PySR writing its hall of fame inside the fit (``get_hof``: each
+equation's string, its sympy form and a compiled function), which the worker cannot separate from the search without
+changing PySR. The predictions the worker asks of PySR for srbf (``predict`` on the support and validation
+points) and the copies of the equations' strings come after the clock.
 """
+import time
+
 import numpy as np
 
 
@@ -127,7 +134,9 @@ def fit(x, y, *, x_val, variables, meta, options, state):
     X = np.asarray(x, dtype=float)
     X_val = np.asarray(x_val, dtype=float).reshape(-1, X.shape[1]) if x_val else np.empty((0, X.shape[1]))
     target = np.asarray(y, dtype=float).ravel()
+    started = time.perf_counter()
     model.fit(X, target, variable_names=list(variables))
+    fit_time = time.perf_counter() - started   # PySR's fit; the predictions for srbf and copying its strings are not timed
     y_pred = np.asarray(model.predict(X), dtype=float).ravel()
     y_pred_val = np.asarray(model.predict(X_val), dtype=float).ravel() if X_val.shape[0] else []
     extra = {}
@@ -143,4 +152,4 @@ def fit(x, y, *, x_val, variables, meta, options, state):
         extra["niterations_used"] = int(overrides.get("niterations", options.get("niterations", 100)))
     best = model.get_best()
     return {"expression": str(best["equation"]), "candidates": candidates, "y_pred": y_pred, "y_pred_val": y_pred_val,
-            "extra": extra}
+            "fit_time": fit_time, "extra": extra}
