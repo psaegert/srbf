@@ -87,6 +87,12 @@ value). srbf evaluates the string. ``extra`` records the samples and iterations 
 sequence, DSO's complexity and length of the answer, how many GP offspring were new expressions, the largest
 deviation of the string from DSO's own values on the data (``string_deviation``), and the Pareto front of
 complexity and reward over every expression evaluated (``front``).
+
+The candidates srbf judges are DSO's hall of fame: the 100 expressions of highest reward over the run, best first,
+selected as DSO's logger selects them (``hof`` in config_common.json, ``StatsLogger.save_results``), from the same
+cache of every expression the run evaluated, and printed as the answer is. ``extra`` keeps them with their rewards
+(``hall_of_fame``). If the hall of fame or the front cannot be built, ``extra`` says why (``hall_of_fame_error``,
+``front_error``) and the answer is returned.
 """
 import os
 
@@ -136,8 +142,11 @@ _POLICY = {"policy_type": "rnn", "max_length": 64, "cell": "lstm", "num_layers":
 _STATE_MANAGER = {"type": "hierarchical", "observe_action": False, "observe_parent": True, "observe_sibling": True,
                   "observe_dangling": False, "embedding": False, "embedding_size": 8}
 # DSO's end-of-run hall of fame and Pareto front are written only to its log directory, which a worker has none
-# of; the authors' 2022 competition config switches them off too. Logging only: the search does not see them.
+# of; the authors' 2022 competition config switches them off too. Logging only: the search does not see them. The
+# worker builds both from the run's cache instead (hall_of_fame, pareto_front).
 _LOGGING = {"hof": None, "save_pareto_front": False}
+# The size of DSO's hall of fame: "logging": {"hof": 100} in DSO v3.0.0 dso/config/config_common.json.
+HALL_OF_FAME = 100
 
 # Written out in full so that the configuration is visible here, not only in the pinned library's JSON files.
 ARM_CONFIGS = {
@@ -361,7 +370,17 @@ def string_deviation(expression, names, X, reference):
 
 
 # ---------------------------------------------------------------------------------------------------------------
-# the Pareto front
+# the hall of fame and the Pareto front
+
+def hall_of_fame(programs, names, size=HALL_OF_FAME):
+    """DSO's hall of fame: the ``size`` programs of highest reward among ``programs`` (``Program.cache``: every
+    expression the run evaluated), best first. The selection is DSO's own line (``StatsLogger.save_results`` in
+    dso/train_stats.py), so ties and non-finite rewards fall where DSO puts them, invalid programs included."""
+    r = [p.r for p in programs]
+    i_hof = np.argsort(r)[-size:][::-1]
+    return [{"expression": infix(programs[i].traversal, names), "complexity": float(programs[i].complexity),
+             "length": len(programs[i].traversal), "reward": float(programs[i].r)} for i in i_hof]
+
 
 def pareto_mask(costs):
     """Rows of ``costs`` (lower is better in every column) that no other row dominates."""
@@ -625,14 +644,20 @@ def fit_here(x, y, *, x_val, variables, meta, options, state):
                 break
         best = trainer.p_r_best
         expression = infix(best.traversal, names)
-        # DSO's own front (its logger's ``save_pareto_front``) is part of what the method returns, so it is timed
-        candidates, front = None, None
+        # DSO's hall of fame (its logger's ``hof``) is the candidates and its front (``save_pareto_front``) goes to
+        # ``extra``; both are part of what the method returns, so they are timed
+        programs = list(Program.cache.values())
+        hof, front, failures = None, None, {}
         try:
-            front = pareto_front(list(Program.cache.values()), names)
-            candidates = [member["expression"] for member in front]
-        except Exception:  # noqa: BLE001 - persistence is best-effort
-            pass
-        fit_time = time.perf_counter() - started   # the search, its answer and its front; the bookkeeping below is not timed
+            hof = hall_of_fame(programs, names)
+        except Exception as exc:  # noqa: BLE001 - the answer stands without it; the row says why
+            failures["hall_of_fame_error"] = f"{type(exc).__name__}: {exc}"
+        try:
+            front = pareto_front(programs, names)
+        except Exception as exc:  # noqa: BLE001 - as above
+            failures["front_error"] = f"{type(exc).__name__}: {exc}"
+        candidates = None if hof is None else [member["expression"] for member in hof]
+        fit_time = time.perf_counter() - started   # the search, its answer, hall of fame and front; the bookkeeping below is not timed
 
         extra = {"arm": state["arm"], "seed": seed, "n_samples": state["n_samples"], "threads": threads,
                  "nevals": int(trainer.nevals),
@@ -652,8 +677,11 @@ def fit_here(x, y, *, x_val, variables, meta, options, state):
             degree = int(config["task"]["poly_optimizer_params"]["degree"])
             # DSO's least squares needs a row per monomial; with fewer rows LINEAR is the constant 1
             extra["linear_underdetermined"] = _comb(X.shape[1] + degree, degree) > X.shape[0]
+        if hof is not None:
+            extra["hall_of_fame"] = hof
         if front is not None:
             extra["front"] = front
+        extra.update(failures)
 
         return {"expression": expression, "candidates": candidates, "fit_time": fit_time, "extra": extra}
     finally:

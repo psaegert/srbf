@@ -17,6 +17,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `format_version`, and its `protocol` is its dev's public id. Release 2026-12 is 2026-12.dev_1, not yet published
   under a public id; its `release.json` keeps its bytes (a test pins its SHA-256).
 
+### Changed
+
+- **DSO and uDSR hand in their hall of fame.** The candidates srbf judges for DSO's arms were the Pareto front of
+  complexity and reward over every expression the run evaluated. They are DSO's hall of fame: the 100 expressions of
+  highest reward over the run, best first, selected as DSO's logger selects them (`hof` in DSO's
+  `config_common.json`, which a worker without a log directory does not write), from the same cache. `extra` keeps
+  them with their rewards (`hall_of_fame`); the front stays in `extra["front"]`. A hall of fame or front that cannot
+  be built is recorded in `extra` (`hall_of_fame_error`, `front_error`) where it was dropped without a word.
+
 ### Fixed
 
 - **`srbf merge` and the analysis of sharded runs join the shards' columns.** A result file holds a column once a row

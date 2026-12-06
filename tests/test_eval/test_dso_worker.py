@@ -252,8 +252,10 @@ def test_a_fit_runs_to_the_budget_and_returns_the_best_expression_with_its_recor
     assert extra["model_complexity"] == 8.0 and extra["model_length"] == 4 and "complexity" not in extra
     assert [e["complexity"] for e in extra["front"]] == [3.0, 8.0]
     assert extra["front"][0]["expression"] == "(0.12345678900000578 * v1)"
-    # DSO's front goes to srbf as the candidates (computed inside fit_time), the answer among them
-    assert out["candidates"] == [e["expression"] for e in extra["front"]] and out["expression"] in out["candidates"]
+    # DSO's hall of fame goes to srbf as the candidates (computed inside fit_time), best first: the answer leads it
+    assert [e["reward"] for e in extra["hall_of_fame"]] == [0.9, 0.5]
+    assert out["candidates"] == [e["expression"] for e in extra["hall_of_fame"]] == [out["expression"], extra["front"][0]["expression"]]
+    assert "hall_of_fame_error" not in extra and "front_error" not in extra
     assert Program.cache == {} and Optimizer.instances[-1].sess.closed   # nothing left behind for the next fit
 
 
@@ -347,6 +349,44 @@ def test_setup_leaves_the_warm_up_to_srbfs_problem_or_to_nobody(fake_dso):
     for options, srbf_warmup in (({"arm": "udsr"}, True), ({"arm": "udsr", "warmup": False}, False)):
         w.setup(w.load(options), options, warmup=srbf_warmup)
     assert not Optimizer.instances
+
+
+def test_the_hall_of_fame_is_the_hundred_highest_rewards_best_first_invalid_ones_included():
+    rewards = np.random.default_rng(3).permutation(150) / 150.0
+    progs = [Program([op("sin"), var(i % 2)], r=float(r), complexity=4, invalid=i % 7 == 0) for i, r in enumerate(rewards)]
+    hof = w.hall_of_fame(progs, ["v1", "v2"])
+    best = sorted(progs, key=lambda p: -p.r)[:100]
+    assert len(hof) == w.HALL_OF_FAME == 100
+    assert hof == [{"expression": w.infix(p.traversal, ["v1", "v2"]), "complexity": 4.0, "length": 2, "reward": p.r}
+                   for p in best]
+    assert any(p.invalid for p in best)   # DSO does not leave invalid programs out
+    # fewer programs than places: all of them, best first; none: an empty hall
+    assert [e["reward"] for e in w.hall_of_fame(progs[:5], ["v1", "v2"])] == sorted(rewards[:5], reverse=True)
+    assert w.hall_of_fame([], ["v1"]) == []
+
+
+def test_the_hall_of_fame_puts_a_nan_reward_where_dso_puts_it_first():
+    """Should a reward be NaN, DSO's selection, a sort in which NaN comes last, puts it at the top; the worker keeps
+    that."""
+    progs = [Program([var(0)], r=0.5, complexity=1), Program([var(1)], r=float("nan"), complexity=1),
+             Program([op("sin"), var(0)], r=0.9, complexity=2)]
+    assert [e["expression"] for e in w.hall_of_fame(progs, ["v1", "v2"])] == ["v2", "sin(v1)", "v1"]
+
+
+def test_a_hall_of_fame_or_front_that_fails_is_recorded_and_the_answer_stands(fake_dso, monkeypatch):
+    Optimizer.programs = [P1, P2]
+    X, y = _data()
+    state = w.load({"arm": "dsr", "n_samples": 26000, "seed": 1})
+
+    def broken(*args, **kwargs):
+        raise RuntimeError("no hall today")
+
+    monkeypatch.setattr(w, "hall_of_fame", broken)
+    monkeypatch.setattr(w, "pareto_front", broken)
+    out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=state)
+    assert out["candidates"] is None and out["expression"]
+    assert out["extra"]["hall_of_fame_error"] == out["extra"]["front_error"] == "RuntimeError: no hall today"
+    assert "hall_of_fame" not in out["extra"] and "front" not in out["extra"]
 
 
 def test_the_front_keeps_the_non_dominated_valid_expressions():
