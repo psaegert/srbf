@@ -78,7 +78,7 @@ are left out of every summary, for every method alike.
 | `experiment`, and one key per sweep axis | which run of the config this is, for example `ladder: 32` |
 | `config_provenance` | who chose the configuration ([Fairness](fairness.md#configuration-provenance-labels)) |
 | `env` | versions of Python, torch, numpy, scipy, srbf, flash-ansr, simplipy and symbolic-data |
-| `git`, `git_flash_ansr` | commit, branch and dirty state, when installed from a checkout |
+| `git`, `git_flash_ansr` | commit, branch and dirty state, when installed from a checkout. Where git cannot run (a compute node without git), the commit and branch are read from the checkout's files, the dirty state is None and `git_error` says why |
 | `inputs` | size and SHA-256 of the model weights, the tokenizer, a local catalog file and the frozen draws file (`catalog_draws`) |
 | `draws` | with frozen draws: the catalog, its file's SHA-256, the repeat, the draws file's path and SHA-256, the manifest's SHA-256, the render's settings, the noise level and the acceptance the attempts were chosen by |
 | `system` | hostname, platform, CPU count and GPU |
@@ -86,6 +86,8 @@ are left out of every summary, for every method alike.
 | `ranking`, `inference_precision` | the resolved ranking of a Flash-ANSR run and the arithmetic its transformer ran in |
 | `setup` | the setup before the clock ([Fairness](fairness.md#setup-before-the-clock)): `warmup` (whether the warm-up problem ran), `build_time` and `prepare_time` (seconds spent building and preparing the adapter), and `events`, one record per start of the method: `reason` (`start`, `restart`, `restart after a hang`), a worker's `load_time` and `setup_time`, and the warm-up's `warmup_time`, `warmup_fit_time` and `warmup_error` |
 | `shard`, `shards` | for a shard file, its index and count; for a merged file, what was merged |
+| `shard_identities` | for a file merged from shards that differ (`srbf merge --allow-differing`) or that were continued, each shard's identity and its `runs` |
+| `runs` | for a file that was continued, the identity of every earlier run, oldest first, with the number of rows the file held when that run ended ([Resuming](running.md#resuming)) |
 | `timestamp` | when the run was started |
 
 ## Deriving metrics

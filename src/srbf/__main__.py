@@ -18,6 +18,7 @@ def build_parser() -> argparse.ArgumentParser:
     """The command line as data: every subcommand and flag (the documentation is checked against it)."""
     parser = argparse.ArgumentParser(prog="srbf", description="srbf: Symbolic Regression Benchmark Framework")
     subparsers = parser.add_subparsers(dest="command_name", required=True)
+    from srbf.shards import identity_keys
 
     run_parser = subparsers.add_parser("run", help="Run an evaluation from a unified config")
     run_parser.add_argument('-c', '--config', type=str, required=True, help='Path to the evaluation run config file')
@@ -31,13 +32,17 @@ def build_parser() -> argparse.ArgumentParser:
     run_parser.add_argument('--shard', type=str, default=None, metavar='K/N',
                             help='Evaluate every N-th problem starting at K (0-based) and write <output>.shard-K-of-N.<ext>; '
                                  'put the shards back together with `srbf merge`')
+    run_parser.add_argument('--allow-differing', action='append', default=[], choices=identity_keys(), metavar='KEY',
+                            help='When continuing a result file, let this identity entry differ from the run that '
+                                 'wrote it (repeat for more). Without it, a run whose code, libraries, worker, config, '
+                                 'draws, experiment or protocol differ stops before its first problem. Every earlier '
+                                 "run's identity is kept in __meta__['runs']")
     run_parser.add_argument('-v', '--verbose', action='store_true', help='Print a progress bar')
 
     merge_parser = subparsers.add_parser("merge", help="Merge the shard result files of one run into its unsharded output")
     merge_parser.add_argument('shards', type=str, nargs='+', help='The <output>.shard-K-of-N.<ext> files of one run')
     merge_parser.add_argument('-o', '--output', type=str, required=True, help='The unsharded output path to write')
     merge_parser.add_argument('--allow-partial', action='store_true', help='Merge even if some shards are missing (marked in __meta__)')
-    from srbf.shards import identity_keys
     merge_parser.add_argument('--allow-differing', action='append', default=[], choices=identity_keys(), metavar='KEY',
                               help='An identity entry the shards may differ in (repeat for more): '
                                    f'{", ".join(identity_keys())}. Every shard\'s identity is recorded in __meta__')
@@ -166,6 +171,7 @@ def main(argv: list[str] | None = None) -> None:
                 experiment=args.experiment,
                 sweep_filter=sweep_filter,
                 shard=shard,
+                allow_differing=args.allow_differing,
             )
             if args.verbose:
                 print(f"Resolved {len(benchmarks)} run(s) from config.")
