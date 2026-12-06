@@ -11,7 +11,8 @@ Protocol, one JSON object per line (``NaN``/``Infinity`` allowed: both ends are 
 
     -> {"type": "init", "options": {...}, "warmup": false}
     <- {"type": "ready", "python": "...", "version": "3.x.y", "worker": "...", "info": {...},
-        "load_time": 0.5, "setup_time": 2.1 | null}
+        "load_time": 0.5, "setup_time": 2.1 | null, "worker_sha256": "..." | null,
+        "packages": {"numpy": "2.1.0", ...} | null, "packages_error": "..." (only when listing failed)}
     -> {"type": "fit", "id": 7, "x": [[...], ...], "y": [...], "x_val": [[...], ...],
         "variables": ["x1", ...], "meta": {...}}
     <- {"type": "result", "id": 7, "expression": "...", "fit_time": 1.23,
@@ -35,15 +36,19 @@ Worker contract -- a Python file (or module) defining:
     of it; measured around the call when absent), ``extra`` (a JSON-serializable
     dict merged into the result record), ``error`` (a message; the sample counts as failed).
     ``"candidates"``: every expression the method ends with, a list of infix strings like
-    ``expression`` (each with its fitted constants written in): a method that keeps a diverse front
-    of its own (a hall of fame, a Pareto front) returns that front, not its whole population; one
-    that fits several expressions (samples, beams) returns those; a method with one model returns
-    none. srbf judges and stores every candidate and the expression with them; ``expression``
+    ``expression`` (each with its fitted constants written in): a method that keeps a hall of fame
+    returns its hall of fame (both, if it keeps two such sets, as DSO keeps its front); one without returns the final pool it picks its answer from (its
+    front, its final population, the samples or beams it fitted); a method that ends with one
+    model returns none. srbf judges and stores every candidate and the expression with them; ``expression``
     stays the answer. A method that ends with candidates and no rule of its own for picking one
     returns ``"candidates"`` without ``"expression"``; srbf then picks one only if the config sets
     ``selection``, and records the problem as failed otherwise. Every candidate is kept, whatever
     the number or length; an entry that is ``None`` (no string for that candidate) is counted in
-    ``candidates_dropped``.
+    ``candidates_dropped``. ``"candidate_extras"``: what the method knows about each candidate, a dict
+    from a name to a list with one JSON value per entry of ``candidates`` (``{"log_prob": [...],
+    "multiplicity": [...]}``); srbf stores them with the candidates, as they are. What the method
+    knows about the problem as a whole (counts of invalid or unconverged candidates) goes in
+    ``extra``.
 ``load(options) -> state``
     Optional. Called once after ``init`` with the config's ``options``; the returned object is
     passed to every ``fit`` as ``state``.
@@ -61,6 +66,7 @@ Worker contract -- a Python file (or module) defining:
 problem, when the run asks for one, arrives as an ordinary ``fit`` whose ``meta`` says
 ``"warmup": true``; its answer is discarded.
 """
+import hashlib
 import importlib
 import importlib.util
 import inspect
@@ -107,6 +113,43 @@ def _load_worker(target, as_module):
     return module
 
 
+def _worker_sha256(worker):
+    """The SHA-256 of the worker's source file (the script, or the module's file); None for a module without one."""
+    path = getattr(worker, "__file__", None)
+    if not path or not os.path.isfile(path):
+        return None
+    with open(path, "rb") as handle:
+        return hashlib.sha256(handle.read()).hexdigest()
+
+
+def _packages():
+    """Every distribution installed in the worker's interpreter, name to version, sorted by name. A name installed
+    twice on the path keeps the version listed first, which is the one an import finds. Python 3.7 has no
+    ``importlib.metadata``; there setuptools' ``pkg_resources`` lists them."""
+    try:
+        from importlib import metadata
+        found = [(d.metadata["Name"], d.version) for d in metadata.distributions()]
+    except ImportError:
+        import pkg_resources
+        found = [(d.project_name, d.version) for d in pkg_resources.working_set]
+    packages = {}
+    for name, version in found:
+        if name:
+            packages.setdefault(str(name), str(version))
+    return dict(sorted(packages.items(), key=lambda item: item[0].lower()))
+
+
+def _environment(worker):
+    """What ran besides the worker's own report: its source file's hash and the packages of its interpreter. A
+    listing that fails is named (``packages_error``), not left out."""
+    out = {"worker_sha256": _worker_sha256(worker), "packages": None}
+    try:
+        out["packages"] = _packages()
+    except Exception as exc:  # noqa: BLE001 - recorded, and the worker still serves
+        out["packages_error"] = "%s: %s" % (type(exc).__name__, exc)
+    return out
+
+
 def _result(msg_id):
     return {"type": "result", "id": msg_id, "expression": None, "fit_time": None, "y_pred": None,
             "y_pred_val": None, "constants": None, "candidates": None, "candidates_dropped": 0, "extra": {},
@@ -123,6 +166,23 @@ def _texts(candidates):
             continue
         kept.append(str(candidate))
     return kept, missing
+
+
+def _extras(extras, candidates):
+    """The worker's per-candidate values (``candidate_extras``) as JSON values, each list aligned with ``candidates``
+    and without the entries of the candidates ``_texts`` leaves out (``None``); srbf's ``candidates.aligned_extras``
+    is the same rule. A value list of another length raises."""
+    if not isinstance(extras, dict):
+        raise TypeError("candidate_extras must be a dict of lists, one value per candidate, got %r"
+                        % type(extras).__name__)
+    keep = [candidate is not None for candidate in candidates]
+    out = {}
+    for name, values in extras.items():
+        values = list(values)
+        if len(values) != len(keep):
+            raise ValueError("candidate_extras[%r] has %d values for %d candidates" % (name, len(values), len(keep)))
+        out[str(name)] = [_jsonable(value) for value, kept in zip(values, keep) if kept]
+    return out
 
 
 def _takes_warmup(setup):
@@ -181,9 +241,11 @@ def serve(worker, target, rfile, wfile):
             except Exception:  # noqa: BLE001 - the whole traceback goes back to srbf
                 send({"type": "error", "error": traceback.format_exc()})
                 return 1
-            send({"type": "ready", "python": sys.executable, "version": sys.version.split()[0],
-                  "worker": target, "info": _jsonable(info or {}), "load_time": load_time,
-                  "setup_time": setup_time})
+            ready = {"type": "ready", "python": sys.executable, "version": sys.version.split()[0],
+                     "worker": target, "info": _jsonable(info or {}), "load_time": load_time,
+                     "setup_time": setup_time}
+            ready.update(_environment(worker))
+            send(ready)
         elif kind == "fit":
             reply = _result(msg.get("id"))
             started = time.perf_counter()
@@ -199,7 +261,10 @@ def serve(worker, target, rfile, wfile):
                 if reply["expression"] is not None:
                     reply["expression"] = str(reply["expression"])
                 if out.get("candidates") is not None:
-                    reply["candidates"], reply["candidates_dropped"] = _texts(out["candidates"])
+                    listed = list(out["candidates"])
+                    reply["candidates"], reply["candidates_dropped"] = _texts(listed)
+                    if out.get("candidate_extras") is not None:
+                        reply["candidate_extras"] = _extras(out["candidate_extras"], listed)
                 reply["fit_time"] = float(out.get("fit_time", elapsed))
                 reply["extra"] = _jsonable(out.get("extra") or {})
                 if out.get("error") is not None:

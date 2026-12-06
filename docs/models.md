@@ -644,9 +644,12 @@ method; its docstring gives the details.
   whose worker stops using the CPU for 60 seconds, or runs 30 times longer than the run's median problem, is tried
   once more in a fresh worker, and a second hang fails it. Every hang is logged.
 
-The worker returns the Pareto front of complexity against reward over every expression evaluated as the problem's
-candidates ([Candidates](adapters.md#candidates)), computed within `fit_time`, keeps it with DSO's rewards in the `front`
-column, and the expressions and iterations used in `nevals` and `iterations`.
+The worker returns DSO's two curated sets as the problem's candidates ([Candidates](adapters.md#candidates)), computed
+within `fit_time`: its hall of fame, the 100 expressions of highest reward over the run, best first, selected as DSO's
+logger selects them, then the members of its Pareto front of complexity against reward that the hall of fame lacks, by
+complexity. Each expression is a candidate once, and the `candidate_sets` column says which set each came from (`hof`,
+`front` or `both`). It keeps the hall of fame and the front with DSO's rewards in the `hall_of_fame` and `front`
+columns, and the expressions and iterations used in `nevals` and `iterations`.
 `configs/evaluation/scaling/dso_dsr_fastsrb.yaml` sweeps DSR's budget in doublings of an iteration, from 1,000 to
 16,000 expressions, up to about 100 s per problem on the reference machine.
 `configs/evaluation/scaling/dso_udsr_fastsrb.yaml` runs uDSR\* for one iteration, 13,000 expressions: a single
