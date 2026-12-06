@@ -152,7 +152,7 @@ class FlashANSRAdapter(EvaluationModelAdapter):
         from flash_ansr.refine import ConvergenceError   # flash-ansr is installed wherever this adapter exists
 
         numpy_errors = getattr(self.model, "numpy_errors", None)
-        fit_t0 = time.time()
+        fit_t0 = time.perf_counter()
         try:
             with np.errstate(all=numpy_errors) if numpy_errors is not None else nullcontext():
                 result = self.model.fit(
@@ -166,7 +166,7 @@ class FlashANSRAdapter(EvaluationModelAdapter):
             record["prediction_success"] = False
             return EvaluationResult(record)
 
-        record["fit_time"] = time.time() - fit_t0
+        record["fit_time"] = time.perf_counter() - fit_t0
         record["generation_time"] = result.generation_time
         record["refinement_time"] = result.refinement_time
 
@@ -362,7 +362,7 @@ class OracleAdapter(EvaluationModelAdapter):
             record["prediction_success"] = False
             return EvaluationResult(record)
         y_fit = sample.y_support_noisy if sample.y_support_noisy is not None else sample.y_support
-        fit_t0 = time.time()
+        fit_t0 = time.perf_counter()
         try:
             fit = refit_formula(list(expression), sample.x_support, y_fit, engine=self.simplipy_engine,
                                 refine=self.refine, ranking=self.ranking, seed=self.seed,
@@ -371,7 +371,7 @@ class OracleAdapter(EvaluationModelAdapter):
             record["error"] = str(exc)
             record["prediction_success"] = False
             return EvaluationResult(record)
-        record["fit_time"] = time.time() - fit_t0
+        record["fit_time"] = time.perf_counter() - fit_t0
         return EvaluationResult(self.answer(record, sample, fit))
 
     @staticmethod
@@ -417,10 +417,10 @@ def _evaluate_refiner_baseline(model: Any, sample: EvaluationSample) -> Evaluati
 
     y_fit = sample.y_support_noisy if sample.y_support_noisy is not None else sample.y_support
 
-    fit_time_start = time.time()
+    fit_time_start = time.perf_counter()
     try:
         model.fit(sample.x_support, y_fit)
-        record["fit_time"] = time.time() - fit_time_start
+        record["fit_time"] = time.perf_counter() - fit_time_start
         record["prediction_success"] = True
     except Exception as exc:  # pragma: no cover - baseline errors vary
         record["error"] = str(exc)
@@ -617,10 +617,10 @@ class E2EAdapter(EvaluationModelAdapter):
         X_val = sample.x_validation.copy()
         y_support = (sample.y_support_noisy if sample.y_support_noisy is not None else sample.y_support).copy()
 
-        fit_time_start = time.time()
+        fit_time_start = time.perf_counter()
         try:
             self._estimator.fit(X_support, y_support, verbose=False)
-            record["fit_time"] = time.time() - fit_time_start
+            record["fit_time"] = time.perf_counter() - fit_time_start
             record["prediction_success"] = True
         except Exception as exc:  # pragma: no cover - upstream exceptions vary
             record["error"] = str(exc)
@@ -745,10 +745,10 @@ class NeSymReSAdapter(EvaluationModelAdapter):
         X_validation = self._prepare_inputs(X_validation)
         y_fit = (sample.y_support_noisy if sample.y_support_noisy is not None else sample.y_support).reshape(-1)
 
-        fit_time_start = time.time()
+        fit_time_start = time.perf_counter()
         try:
             nesymres_output = self.fitfunc(X_support, y_fit)
-            record["fit_time"] = time.time() - fit_time_start
+            record["fit_time"] = time.perf_counter() - fit_time_start
             record["prediction_success"] = True
         except Exception as exc:  # pragma: no cover - upstream exceptions vary
             record["error"] = str(exc)

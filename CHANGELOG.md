@@ -50,6 +50,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   --allow-differing KEY` (`allow_differing` in Python) names it. The file keeps every earlier run's identity in
   `__meta__['runs']` with the number of rows it held when that run ended; `srbf merge` keeps each shard's earlier
   runs with that shard (`shard_identities`).
+- **Fit times are read off the monotonic clock everywhere.** The in-process adapters (Flash-ANSR, the oracle, the
+  refining baselines, E2E, NeSymReS) and the Flash-ANSR worker timed a fit with `time.time()`, the wall clock, which an
+  NTP correction or a manual clock change steps: a fit timed across such a step came out negative or far too long.
+  They use `time.perf_counter()`, as the worker runner already did. The judges are unchanged.
 
 - **A run records the code it ran also where git cannot run.** On a machine without git (compute nodes of some
   clusters), the provenance recorded an empty commit and branch and called the checkout clean, so the result did
