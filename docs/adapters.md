@@ -139,9 +139,10 @@ it judges a prediction, so that a method's whole front can be compared, not only
 `candidates`, not its whole population. A method that fits several expressions returns those. A
 method with one model returns no candidates, and its answer is its only one. `expression` stays the
 answer; srbf adds it to the candidates when the list does not hold it. Each candidate carries its
-fitted constants: a `<constant>` placeholder makes it unreadable. Per problem, srbf keeps the first
-100,000 candidates of at most 10,000 characters each and counts the rest in the row's
-`candidates_dropped`.
+fitted constants: a `<constant>` placeholder makes it unreadable. srbf stores every candidate the
+worker returns, whatever their number or length; a candidate its engine cannot read is stored with
+the status unreadable and its reason. An entry that is `None` (the worker had no string for that
+candidate) cannot be stored and is counted in the row's `candidates_dropped`.
 
 **Time.** Producing the candidates is part of what the method returns, so it counts in `fit_time`;
 a worker that reports its own `fit_time` includes it. srbf judges them after the method has
@@ -278,7 +279,9 @@ them. A search that hangs usually still burns a CPU thread, so it only shows in 
 `hang_overdue_factor: 30` treats a fit as hung when it takes more than 30 times
 the run's median fit, and never less than `hang_overdue_floor_s` (60 seconds), once
 `hang_overdue_min_history` (10) fits have returned. `hang_after_idle_s: 120` treats a fit as hung
-when the worker's processes used less than `hang_idle_cpu_s` (1) CPU second in the last 120 seconds.
+when the worker's processes used less than `hang_idle_cpu_s` (1) CPU second in the last 120 seconds. Their count
+includes the processes they started and reaped, so a worker whose process pool has ended keeps the pool's CPU; a
+window in which the count falls (a process that ended and was reaped outside the worker's processes) is not idle.
 A hung fit is stopped, the worker restarted without touching `max_restarts`, and the problem tried
 once more; `hang_log` names a file that records every such event.
 

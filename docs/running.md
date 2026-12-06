@@ -203,9 +203,15 @@ srbf merge -o results/erbench-syneq/draws_001024.pkl results/erbench-syneq/draws
 ```
 
 `srbf merge` refuses shards that do not belong together: it checks that they share one shard
-count, that no index repeats, that the columns are identical and that no problem appears twice.
-It orders the rows by their position in the catalog and writes the file an unsharded run would
-have written. Missing shards are an error unless `--allow-partial` is given, which records the gap
+count, that no index repeats, that the shards holding rows are one run (the same srbf version and
+commit, versions of SimpliPy, symbolic-data and flash-ansr in srbf and in the method's worker,
+the worker's engine and weights, config hash, frozen draws, experiment and protocol) and that no problem appears twice. Shards that
+were run again under a changed config merge with `--allow-differing config_sha`: every other entry
+must still agree, and the merged file records each shard's identity. A
+result file holds a column once a row carries it (`error_detail` appears once a fit fails with a
+message), so a column can be missing from a shard: the merge stores None in it for that shard's
+rows, as an unsharded run does. It orders the rows by their position in the catalog and writes the
+file an unsharded run would have written. Missing shards are an error unless `--allow-partial` is given, which records the gap
 in the merged file. `--shard` applies to every run that the command selects, and a catalog with
 fewer expressions than shards leaves some shards empty.
 

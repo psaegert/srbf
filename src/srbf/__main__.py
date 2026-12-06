@@ -35,6 +35,10 @@ def build_parser() -> argparse.ArgumentParser:
     merge_parser.add_argument('shards', type=str, nargs='+', help='The <output>.shard-K-of-N.<ext> files of one run')
     merge_parser.add_argument('-o', '--output', type=str, required=True, help='The unsharded output path to write')
     merge_parser.add_argument('--allow-partial', action='store_true', help='Merge even if some shards are missing (marked in __meta__)')
+    from srbf.shards import identity_keys
+    merge_parser.add_argument('--allow-differing', action='append', default=[], choices=identity_keys(), metavar='KEY',
+                              help='An identity entry the shards may differ in (repeat for more): '
+                                   f'{", ".join(identity_keys())}. Every shard\'s identity is recorded in __meta__')
 
     analyze_parser = subparsers.add_parser("analyze", help="Render the standardized results page from run configs or a run manifest")
     analyze_parser.add_argument('manifest', type=str, nargs='?', default=None, help='A run manifest yaml (runs: [{model, benchmark, scaling?, path}]); or give -c')
@@ -43,6 +47,9 @@ def build_parser() -> argparse.ArgumentParser:
     analyze_parser.add_argument('-o', '--out-dir', type=str, required=True, help='Output directory for results.md + figures/')
     analyze_parser.add_argument('--engine', type=str, default='acj-4-llm_0.15', help='SimpliPy engine used for skeleton simplification + operator arities')
     analyze_parser.add_argument('--title', type=str, default='Results', help='Title of the rendered results page')
+    analyze_parser.add_argument('--allow-differing', action='append', default=[], choices=identity_keys(), metavar='KEY',
+                                help='With -c: an identity entry the shards of a run that was not merged may differ in, as in '
+                                     '`srbf merge --allow-differing` (repeat for more)')
     analyze_parser.add_argument('--weighting-sensitivity', action='store_true',
                                 help="Append the separate weighting analysis: the averages with a split benchmark's parts counted on their own, "
                                      "without types, and within each type with each benchmark equal and each problem equal, and the pairs "
@@ -197,7 +204,10 @@ def main(argv: list[str] | None = None) -> None:
         case 'merge':
             from srbf.shards import merge_shards
 
-            summary = merge_shards(args.shards, args.output, allow_partial=args.allow_partial)
+            summary = merge_shards(args.shards, args.output, allow_partial=args.allow_partial,
+                                   allow_differing=args.allow_differing)
+            for key, values in summary["differing"].items():
+                print(f"merge: the shards differ in {key} (--allow-differing): {', '.join(map(str, values))}")
             missing = f", missing {summary['missing']}" if summary['missing'] else ""
             print(f"Merged shards {summary['shards']} of {summary['count']} ({summary['rows']} rows{missing}) into {summary['output']}")
         case 'analyze':
@@ -215,7 +225,8 @@ def main(argv: list[str] | None = None) -> None:
                 runs = []
                 for index, config_path in enumerate(args.config):
                     model_name = names[index] if index < len(names) else None
-                    runs.extend(runs_from_config(config_path, model=model_name, warn=lambda text: print(f"analyze: {text}")))
+                    runs.extend(runs_from_config(config_path, model=model_name, warn=lambda text: print(f"analyze: {text}"),
+                                                 allow_differing=args.allow_differing))
             if not runs:
                 sys.exit("analyze: no run outputs found")
             engine = SimpliPyEngine.load(args.engine, install=True)

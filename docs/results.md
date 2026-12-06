@@ -45,7 +45,7 @@ frame = pd.DataFrame({key: snapshot[key] for key in ("benchmark_eq_id", "predict
 | `predicted_constants`, `predicted_score`, `predicted_log_prob` | what the method reports about its prediction, where it does |
 | `predicted_mdl` | the prediction's description length in bits, as the method priced it (Flash-ANSR); `derive_metrics` and `srbf table` price it again with the judge's engine, in bits |
 | `placeholder`, `placeholder_reason` | see below |
-| `n_candidates`, `candidates_judge_time`, `candidates_dropped`, `candidates_error` | how many [candidates](adapters.md#candidates) of the problem were stored, the seconds srbf took to judge them (not part of `fit_time`), how many the method returned beyond the limits, and why none were stored if that failed |
+| `n_candidates`, `candidates_judge_time`, `candidates_dropped`, `candidates_error` | how many [candidates](adapters.md#candidates) of the problem were stored, the seconds srbf took to judge them (not part of `fit_time`), how many entries the method returned without a string, and why they were not stored if judging or storing them failed (the row then keeps them as the method returned them, in `candidate_expressions` and the other candidate fields) |
 
 An adapter may add columns of its own; the Flash-ANSR worker records `generation_time` and
 `refinement_time`, and a worker's `extra` dict is merged into the row ([What `fit` returns](adapters.md#what-fit-returns)).
@@ -78,7 +78,7 @@ are left out of every summary, for every method alike.
 | `experiment`, and one key per sweep axis | which run of the config this is, for example `ladder: 32` |
 | `config_provenance` | who chose the configuration ([Fairness](fairness.md#configuration-provenance-labels)) |
 | `env` | versions of Python, CUDA, torch, numpy, scipy, srbf, simplipy and symbolic-data in srbf's own process; a worker reports its method's packages under `worker` |
-| `git`, `git_simplipy`, `git_symbolic_data` | commit, branch and dirty state of srbf, SimpliPy and symbolic-data, when installed from a checkout |
+| `git`, `git_simplipy`, `git_symbolic_data` | commit, branch and dirty state of srbf, SimpliPy and symbolic-data, when installed from a checkout. Where git cannot run (a compute node without git), the commit and branch are read from the checkout's files, the dirty state is None and `git_error` says why |
 | `inputs` | size and SHA-256 of the model weights, the tokenizer, a local catalog file and the frozen draws file (`catalog_draws`) |
 | `draws` | with frozen draws: the catalog, its file's SHA-256, the repeat, the draws file's path and SHA-256, the manifest's SHA-256, the render's settings, the noise level and the acceptance the attempts were chosen by |
 | `system` | hostname, platform, CPU count and GPU |

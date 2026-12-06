@@ -70,6 +70,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The four in-process T8 configs could not load their checkpoints. Each names SimpliPy 0.14's engine (`acj-5-4-llm`),
   which SimpliPy 0.15, srbf's, refuses (`IncompatibleArtifactError`); the in-process adapter ran them with srbf's
   flash-ansr 0.20.1 and SimpliPy 0.15. They run in the 0.19.1 environment now (smoke: T8-3M end to end).
+- **A run records the code it ran also where git cannot run.** On a machine without git (compute nodes of some
+  clusters), the provenance recorded an empty commit and branch and called the checkout clean, so the result did
+  not name its code and a merge of shards could not tell two commits apart. The commit and branch are now read
+  from the checkout's files (HEAD, a branch's ref file or `packed-refs`, a worktree's git directory), the dirty
+  state and the diff are None (unknown, not clean), and `git_error` records why git could not answer; it is None
+  when git answered. Results written before this change on such a machine record the commit `''`.
+- **`srbf merge` and the analysis of sharded runs join the shards' columns.** A result file holds a column once a row
+  carries it (`error_detail` appears once a fit fails with a message), so a shard without such a row lacks the column,
+  and the merge refused shards whose columns differed although they were one run. The merge takes the union and stores
+  None for the rows of a shard without the column, as an unsharded run does; no stored value changes. It checks
+  instead that the shards holding rows are one run (`srbf.shards.RUN_IDENTITY`: srbf's version and commit, the
+  versions of SimpliPy, symbolic-data and flash-ansr in srbf's process and in the method's worker, the worker's engine
+  and the hash of its weights, the config's hash, the frozen draws, the experiment and the protocol) and refuses
+  shards of different runs. `srbf merge --allow-differing KEY` (and `srbf analyze --allow-differing`,
+  `allow_differing=` in Python) names entries that may differ, for shards run again under a changed config or
+  library: every other entry must still agree, each differing entry is reported with its values, and the merged file
+  records every shard's identity (`shard_identities`). Neither judge's fingerprint changes (`shards.py`, `analysis.py`
+  and `__main__.py` are not among their sources).
+- **The hang watchdog stops a fit only when it is idle, also when its process pool has ended.** `hang_after_idle_s` measures the
+  CPU of the worker's processes over a window. That count left out the CPU of processes that had ended, so when a
+  fit's process pool ended (flash-ansr's refiner pool, for one) the count fell, the window read as negative, and a
+  fit that was working was stopped as idle; its retry could be stopped the same way and the problem failed as hung.
+  The count now includes the CPU of the processes each one has reaped (`/proc/<pid>/stat` cutime and cstime), and
+  a window in which the count falls is not idle. A fit that stalls still shows a window near zero and is stopped.
+  Seen on fits longer than the window: in one run, 81 problems were stopped this way and 39 of them failed.
+- **Every candidate a method returns is stored.** The worker protocol kept at most 100,000 candidates per problem, of
+  at most 10,000 characters each, and dropped the rest (counted in `candidates_dropped`). Both limits are gone: srbf
+  stores every candidate string, in the worker's order, whatever their number or length. `candidates_dropped` now
+  counts only entries that are `None` (the worker had no string for that candidate). `srbf.candidates.MAX_CANDIDATES`,
+  `MAX_CANDIDATE_CHARS` and `limit_candidates` are removed; `candidate_texts` takes the place of the last. Stored
+  results are unchanged unless they recorded `candidates_dropped`.
+- **A problem whose candidates cannot be stored keeps them in its row.** When judging or storing a problem's
+  candidates failed, the run recorded the reason in `candidates_error` and dropped the candidates. The row now keeps
+  them as the method returned them (`candidate_expressions`, `candidate_notation`, `candidate_variables`,
+  `candidate_prediction`, `candidates_dropped`) next to the reason. A record without an `eval_row_index` is such a
+  failure: `CandidateRecorder.record` raises `ValueError` for it, where it warned and stored nothing.
+- **A candidate store never holds part of a record.** A write that failed partway (a full disk, a quota, an
+  interrupt) left the start of a record in the store, and a reader stops at the first broken record, so the
+  problems appended after it were lost. `CandidateLog.append` now cuts the file back to where the record began
+  and raises; a store it cannot cut back refuses every later record with an `OSError` naming the first failure.
 
 ### Removed
 

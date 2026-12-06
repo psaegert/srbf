@@ -39,7 +39,7 @@ from typing import Any, Mapping
 import numpy as np
 from symbolic_data.token_ops import normalize_expression, normalize_skeleton
 
-from srbf.candidates import evaluate_prefix, limit_candidates, read_spelled, spell_expression
+from srbf.candidates import candidate_texts, evaluate_prefix, read_spelled, spell_expression
 from srbf.core import EvaluationModelAdapter, EvaluationResult, EvaluationSample
 from srbf.model_adapters import _compute_fvu_from_predictions
 from srbf.pricing import pricer
@@ -111,8 +111,10 @@ class WorkerHang(WorkerTimeout):
 
 
 def tree_cpu_seconds(pid: int) -> float | None:
-    """CPU seconds (user + system, all threads) used so far by ``pid`` and every live descendant, read from
-    /proc; None where /proc is unavailable (the idle watchdog then stays off and the hard timeout remains)."""
+    """CPU seconds (user + system, all threads) used so far by ``pid`` and every live descendant, with the CPU of the
+    children each of them has reaped, read from /proc; None where /proc is unavailable (the idle watchdog then stays
+    off and the hard timeout remains). A child that ends and is reaped moves its CPU into its parent's count, so a
+    worker whose process pool shuts down does not lose the pool's CPU from its total."""
     tick = os.sysconf("SC_CLK_TCK") if hasattr(os, "sysconf") else 100
     children: dict[int, list[int]] = collections.defaultdict(list)
     used: dict[int, float] = {}
@@ -129,7 +131,8 @@ def tree_cpu_seconds(pid: int) -> float | None:
         except (OSError, IndexError):
             continue                                # the process ended while we looked
         children[int(fields[1])].append(int(entry))  # fields[1] = ppid (field 4 of stat)
-        used[int(entry)] = (int(fields[11]) + int(fields[12])) / tick   # utime + stime (fields 14, 15)
+        # utime + stime (fields 14, 15), and cutime + cstime (16, 17): the CPU of the children it has reaped
+        used[int(entry)] = (int(fields[11]) + int(fields[12]) + int(fields[13]) + int(fields[14])) / tick
     if pid not in used:
         return None
     total, stack = 0.0, [pid]
@@ -457,7 +460,9 @@ class WorkerProcess:
                         samples.popleft()                   # keep exactly one sample at or beyond the window edge
                     if now - samples[0][0] >= window:
                         self.last_window_cpu_s = cpu - samples[0][1]
-                        if self.last_window_cpu_s < self.hang_idle_cpu_s:
+                        # A negative window is CPU that left the tree (a descendant that ended and was reaped outside
+                        # it): a change, not a stall. A worker that stalls shows a window near zero one window later.
+                        if 0.0 <= self.last_window_cpu_s < self.hang_idle_cpu_s:
                             self.kill()
                             raise WorkerHang(self._describe(
                                 f"no CPU activity: {self.last_window_cpu_s:.2f} CPU s in the last {window:.0f} s")) from None
@@ -521,8 +526,8 @@ class SubprocessAdapter(EvaluationModelAdapter):
         How to pick one answer when the worker returns ``candidates`` and no ``expression`` (see
         :func:`check_selection`). Without it such a problem is recorded as failed, the candidates kept.
 
-    Every candidate the worker returns goes into the record's ``candidate_expressions`` (as the worker wrote it, within
-    the protocol's limits), with the expression the record judges among them (``candidate_prediction``), for the run to
+    Every candidate the worker returns goes into the record's ``candidate_expressions`` (as the worker wrote it, all of
+    them), with the expression the record judges among them (``candidate_prediction``), for the run to
     judge and store (:class:`srbf.candidates.CandidateRecorder`).
 
     :meth:`warm_up` arms srbf's warm-up problem: it runs at once and then in every worker the adapter starts, before
@@ -814,7 +819,7 @@ class SubprocessAdapter(EvaluationModelAdapter):
 
         expression = reply.get("expression")
         names = skeleton_variable_names(variables)
-        candidates, dropped = limit_candidates(reply.get("candidates"))
+        candidates, dropped = candidate_texts(reply.get("candidates"))
         dropped += int(reply.get("candidates_dropped") or 0)
         # From here on the record carries the worker's candidates and, once there is one, the answer it judges.
         self._hand_over(record, candidates, None, variables, dropped)

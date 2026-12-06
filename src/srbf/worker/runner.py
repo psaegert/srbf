@@ -40,9 +40,9 @@ Worker contract -- a Python file (or module) defining:
     none. srbf judges and stores every candidate and the expression with them; ``expression``
     stays the answer. A method that ends with candidates and no rule of its own for picking one
     returns ``"candidates"`` without ``"expression"``; srbf then picks one only if the config sets
-    ``selection``, and records the problem as failed otherwise. At most ``MAX_CANDIDATES``
-    candidates of at most ``MAX_CANDIDATE_CHARS`` characters each are kept (the first ones); the
-    rest are dropped and counted in ``candidates_dropped``.
+    ``selection``, and records the problem as failed otherwise. Every candidate is kept, whatever
+    the number or length; an entry that is ``None`` (no string for that candidate) is counted in
+    ``candidates_dropped``.
 ``load(options) -> state``
     Optional. Called once after ``init`` with the config's ``options``; the returned object is
     passed to every ``fit`` as ``state``.
@@ -72,10 +72,6 @@ import traceback
 
 USAGE = ("usage: python runner.py --connect HOST:PORT <worker.py>\n"
          "       python runner.py --connect HOST:PORT --module <importable.module>")
-
-# The protocol's limits on a fit's candidates (srbf.candidates holds the same numbers).
-MAX_CANDIDATES = 100000
-MAX_CANDIDATE_CHARS = 10000
 
 
 def _jsonable(value):
@@ -116,16 +112,16 @@ def _result(msg_id):
             "error": None}
 
 
-def _limited(candidates):
-    """The candidates within the protocol's limits, and how many were dropped (a missing entry counts)."""
-    kept, dropped = [], 0
+def _texts(candidates):
+    """Every candidate as a string, in order, and how many entries were missing (``None``); srbf's
+    ``candidates.candidate_texts`` is the same rule."""
+    kept, missing = [], 0
     for candidate in candidates:
-        text = None if candidate is None else str(candidate)
-        if text is None or len(text) > MAX_CANDIDATE_CHARS or len(kept) >= MAX_CANDIDATES:
-            dropped += 1
+        if candidate is None:
+            missing += 1
             continue
-        kept.append(text)
-    return kept, dropped
+        kept.append(str(candidate))
+    return kept, missing
 
 
 def _takes_warmup(setup):
@@ -202,7 +198,7 @@ def serve(worker, target, rfile, wfile):
                 if reply["expression"] is not None:
                     reply["expression"] = str(reply["expression"])
                 if out.get("candidates") is not None:
-                    reply["candidates"], reply["candidates_dropped"] = _limited(out["candidates"])
+                    reply["candidates"], reply["candidates_dropped"] = _texts(out["candidates"])
                 reply["fit_time"] = float(out.get("fit_time", elapsed))
                 reply["extra"] = _jsonable(out.get("extra") or {})
                 if out.get("error") is not None:

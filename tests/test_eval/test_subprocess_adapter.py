@@ -362,8 +362,22 @@ class TestHangPolicy:
     WORKER = '''
         import os, time
         MARK = {mark!r}
+        def _burn(seconds):
+            end = time.time() + seconds
+            while time.time() < end:
+                pass
         def fit(x, y, *, x_val, variables, meta, options, state):
             eq = meta.get("eq_id")
+            if eq == "pool":                         # the work runs in two processes that start and end inside
+                import multiprocessing                # one window (the watchdog samples every 2 s from the
+                time.sleep(2.3)                       # request on) while the worker waits for them
+                ctx = multiprocessing.get_context("fork")
+                procs = [ctx.Process(target=_burn, args=(1.2,)) for _ in range(2)]
+                for proc in procs:
+                    proc.start()
+                for proc in procs:
+                    proc.join()
+                time.sleep(1.0)
             if eq == "sleeps":                       # a deadlock: alive, silent, no CPU
                 time.sleep(3600)
             if eq == "sleeps-once" and not os.path.exists(MARK):
@@ -434,6 +448,37 @@ class TestHangPolicy:
             assert all(e["limit_s"] == 2.0 and 2.0 <= e["seconds"] < 5.0 for e in events)
             assert adapter.evaluate_sample(_sample(eq_id="fine")).to_mapping()["prediction_success"] is True
             assert adapter._restarts == 0
+        finally:
+            adapter.close()
+
+    def test_work_done_in_processes_that_end_is_not_a_hang(self, engine, tmp_path) -> None:
+        """A fit whose work runs in processes that start and end inside one window, the worker waiting for them: they
+        are reaped, their CPU moves into the worker's count, and the window holds it (2.4 CPU s), so it is not idle."""
+        adapter = self._adapter(engine, tmp_path)
+        adapter.prepare()
+        try:
+            row = adapter.evaluate_sample(_sample(eq_id="pool")).to_mapping()
+            assert row["prediction_success"] is True and row["worker_hangs"] == 0, row.get("error")
+            assert self._log(tmp_path) == []
+        finally:
+            adapter.close()
+
+    def test_cpu_that_leaves_the_tree_is_not_a_hang(self, engine, tmp_path, monkeypatch) -> None:
+        """A busy worker whose tree loses 100 CPU seconds (a descendant that ended and was reaped outside the tree):
+        the window is negative, a change and not a stall, so nothing is killed; the windows after it are busy."""
+        from srbf import subprocess_adapter as sa
+        adapter = self._adapter(engine, tmp_path)
+        adapter.prepare()
+        try:
+            start = time.monotonic()
+
+            def tree_cpu(pid):
+                t = time.monotonic() - start
+                return (100.0 if t < 3.0 else 0.0) + 2.0 * t     # 2 CPU s per second; samples at 2 s and 4 s
+            monkeypatch.setattr(sa, "tree_cpu_seconds", tree_cpu)
+            row = adapter.evaluate_sample(_sample(eq_id="spins")).to_mapping()
+            assert row["prediction_success"] is True and row["worker_hangs"] == 0, row.get("error")
+            assert self._log(tmp_path) == []
         finally:
             adapter.close()
 
