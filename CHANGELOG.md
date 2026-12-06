@@ -8,6 +8,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`srbf.fit`: srbf's own constant fitter**, a port of flash-ansr 0.20.1's candidate path (tag `v0.20.1`): which
+  literals a fit may move, the restart search (seven optimizers, four kinds of starting-value noise), the canonical form
+  and the refit of a merged one, the MDL price, the score and the two-part code's order, the constant ladder and the
+  typed-span duplicate. It reproduces flash-ansr 0.20.1 fit by fit: `tests/test_fit_fixtures.py` checks it against
+  golden fixtures recorded from flash-ansr 0.20.1 itself (`scripts/make_fitter_fixtures.py`, Release 2026-12 formula
+  problems): the same draws bit for bit, the same results to 1e-12. Each seeded stage draws from its own
+  `numpy.random.RandomState`, seeded as flash-ansr seeds numpy's global stream, so a seeded fit no longer touches the
+  global stream. One check is added: a starting-value noise that is neither a known name nor None raises
+  `ValueError` (flash-ansr 0.20.1 fitted from an unperturbed start instead); it changes no valid fit. The fitter ranks
+  the spellings of a fit by SimpliPy's certified price of their canonical form, through
+  `srbf.pricing.fitter_ranking_price`; the judge's price stays `srbf.pricing.price_bits`. Below the fitter's own
+  floor the fixtures compare values as equal (an FVU at most float64's epsilon; a loss at most epsilon times the
+  target's variance, with its covariance): the fitter reads none of them, and they differ between CPUs.
+- **The Flash-ANSR worker environment, pinned and checked.** `scripts/envs/flash-ansr-0.19.1-requirements.txt` pins
+  the environment the T8 checkpoints were trained with (flash-ansr 0.19.1, torch 2.14.1, Python 3.13; SimpliPy 0.14.8,
+  the security release of the 0.14.7 they were trained with), every package at its exact version; `scripts/envs/build_flash_ansr_env.sh PREFIX [VERSION]` installs a recipe
+  without resolving anything and checks it. `scripts/smoke_worker_env.sh PREFIX` is the manual smoke of the worker and
+  its environment: it builds the environment, fetches T8-3M at a pinned revision and checks its weights' SHA-256, runs
+  the worker's tests inside the environment and the checkpoint through srbf's subprocess adapter. No CI job builds a
+  worker environment (docs/adapters.md). docs/models.md lists the T8 checkpoints with their pinned revisions.
+- `model_adapter.seed` on a `flash_ansr_worker` block seeds every fit of the worker, as `options: {seed: N}` does;
+  given in both places, the two must agree. It was dropped before; no shipped config sets it.
 - **A result file names the worker's code, its packages and the config's text.** The runner reports the SHA-256 of
   the worker's source file (`__meta__["worker"]["worker_sha256"]`) and the version of every package installed in its
   interpreter (`packages`; a listing that fails is named in `packages_error`); `__meta__["config_text"]` keeps the
@@ -26,6 +48,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The oracle and the refining baselines (`lample_charton`, `brute_force`) fit with `srbf.fit`** and no longer need
+  flash-ansr. `tests/test_fit_fixtures.py` runs `srbf.oracle.refit_formula` on the 300 recorded oracle fits and gets
+  every candidate flash-ansr 0.20.1 gave (expression, constants, FVU, price, score, order, spelling). The oracle orders
+  its candidates by the two-part code only: its `ranking` block says `{mode: mdl}`; any other mode, or a fixed
+  `mdl_strength`, now raises where flash-ansr would have ranked by it (every shipped oracle config says `mode: mdl`).
+  The run records the same ranking as before, `{mode: mdl, mdl_strength: null}`.
+- **Flash-ANSR runs only as a worker**, in an environment of its own with the flash-ansr and SimpliPy its checkpoint
+  was trained with. The four T8 configs (`flash-ansr-v25.0-T8-{3M,20M,120M,prior}_srbf.yaml`) are
+  `type: flash_ansr_worker` with `python: {{ROOT}}/envs/flash-ansr-0.19.1/bin/python`;
+  `flash-ansr-v25.0-T8-3M-worker_srbf.yaml`, the same block with another environment path, is folded into
+  `flash-ansr-v25.0-T8-3M_srbf.yaml`. srbf's tests run without flash-ansr only, and the CI matrix has no flash-ansr leg.
+- A worker that names its answer (`expression`) fills, through its `extra`, the fields that report on that answer
+  (`ranking`, `predicted_score`, `predicted_mdl`, `predicted_n_nodes`, `predicted_pareto_rank`, `predicted_log_prob`)
+  while they are empty, as the in-process Flash-ANSR adapter did. They went to `worker_extra` before, so a Flash-ANSR
+  worker's ranking, score, log-probability and two-part code were missing from the row and from the raw columns of
+  `srbf table`. When srbf's selection picks the answer among the candidates, they stay in `worker_extra`; every other
+  field a row already has stays srbf's.
+- The Lample-Charton baseline samples from its skeleton pool in sorted order. The order followed the interpreter's hash
+  seed, so a seeded run drew different skeletons in different processes.
+- `__meta__['env']` and the `git_*` keys record srbf's own process (srbf, SimpliPy, symbolic-data, torch, numpy,
+  scipy, CUDA); a worker reports its method's packages under `__meta__['worker']`.
+- `srbf analyze` names a `flash_ansr_worker` run after its checkpoint directory, as it names the in-process Flash-ANSR
+  runs of older result files. `srbf check` fails a block without `type` (it assumed `flash_ansr`).
 - **DSO and uDSR hand in their hall of fame and their front.** The candidates srbf judges for DSO's arms were the
   Pareto front of complexity and reward over every expression the run evaluated. They are DSO's two curated sets:
   its hall of fame, the 100 expressions of highest reward over the run, best first, selected as DSO's logger selects
@@ -42,6 +87,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The four in-process T8 configs could not load their checkpoints. Each names SimpliPy 0.14's engine (`acj-5-4-llm`),
+  which SimpliPy 0.15, srbf's, refuses (`IncompatibleArtifactError`); the in-process adapter ran them with srbf's
+  flash-ansr 0.20.1 and SimpliPy 0.15. They run in the 0.19.1 environment now (smoke: T8-3M end to end).
 - **A run that continues a result file is checked against the run that wrote it, and the file keeps both.**
   Resuming compared only the frozen draws, and the continued file recorded only the last run's `__meta__`, so rows
   written under one commit, config or worker were continued under another without a trace. A continuing run now
@@ -61,6 +109,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   from the checkout's files (HEAD, a branch's ref file or `packed-refs`, a worktree's git directory), the dirty
   state and the diff are None (unknown, not clean), and `git_error` records why git could not answer; it is None
   when git answered. Results written before this change on such a machine record the commit `''`.
+- **A store that its run is appending to can be read.** `iter_candidates` and `load_candidates` list each problem's
+  newest record in a first pass and read the records in a second; a record appended in between (a run still going)
+  raised `KeyError`. A read now returns the store as it was when it began and leaves later records out.
 - **`srbf merge` and the analysis of sharded runs join the shards' columns.** A result file holds a column once a row
   carries it (`error_detail` appears once a fit fails with a message), so a shard without such a row lacks the column,
   and the merge refused shards whose columns differed although they were one run. The merge takes the union and stores
@@ -95,6 +146,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   interrupt) left the start of a record in the store, and a reader stops at the first broken record, so the
   problems appended after it were lost. `CandidateLog.append` now cuts the file back to where the record began
   and raises; a store it cannot cut back refuses every later record with an `OSError` naming the first failure.
+
+### Removed
+
+- **The in-process adapter types `flash_ansr` and `flash_ansr_hybrid`, and the `flash-ansr` and `hybrid` extras.**
+  srbf and flash-ansr do not depend on each other. A config with a removed type raises and says what to write instead:
+  a `flash_ansr` block is a `flash_ansr_worker` block with `python:` (the worker environment's interpreter) and
+  `simplipy_engine:` (the judge's) added. A worker block refuses `candidate_store_dir`, the in-process adapter's own
+  store (the run judges and stores the worker's candidates, `runner.candidates`), and `complexity: ground_truth` (a
+  worker never sees the ground truth). The hybrid has no worker; run it with flash-ansr's `flash_ansr.hybrid`.
+  `srbf.candidate_store.CandidateStoreReader` still reads the stores the in-process adapter wrote.
+- `LampleChartonModel.save_results` and `load_results`, which wrote and read flash-ansr's results file. Nothing in
+  srbf called them.
+
+### Security
+
+- **The Flash-ANSR worker environment pins SimpliPy 0.14.8**, the security release of the 0.14 line
+  ([GHSA-9wrh-8xx4-gmh5](https://github.com/psaegert/simplipy/security/advisories/GHSA-9wrh-8xx4-gmh5)), in place of
+  the 0.14.7 the T8 checkpoints were trained with; flash-ansr 0.19.1 accepts it (`simplipy>=0.14.6,<0.15`). Checked
+  on a fresh build: the manual smoke passes (`scripts/smoke_worker_env.sh`), and seeded fits of T8-3M through srbf's
+  subprocess adapter on six problems return the same answers and the same candidates, string for string and in
+  order (1,927 candidates), under 0.14.8 and 0.14.7. The generated T8 scaling configs say so in their header comment;
+  their settings do not change, their file hash (`config_sha`) does.
 
 ## [0.22.0] - 2026-12-05
 

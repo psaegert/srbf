@@ -291,6 +291,21 @@ class TestStore:
         assert list(load_candidates(tmp_path / "s.candidates", rows=[3])) == [3]
         assert [c.row for c in iter_candidates(tmp_path / "s.candidates")] == [1, 3]   # superseded records are skipped
 
+    def test_a_store_its_run_appends_to_is_read_as_it_was_when_reading_began(self, engine, tmp_path):
+        store = tmp_path / "s.candidates"
+        log = CandidateLog(store, "run")
+        for row in (0, 1):
+            log.append(row, expressions=["v1"], judgement=_judge(engine, ["v1"]), notation="infix", variables=["v1", "v2"])
+        reading = iter_candidates(store)
+        assert next(reading).row == 0
+        # the running job stores a new problem and fits problem 0 again while the reader is between records
+        log.append(5, expressions=["v2"], judgement=_judge(engine, ["v2"]), notation="infix", variables=["v1", "v2"])
+        log.append(0, expressions=["v1 + v2"], judgement=_judge(engine, ["v1 + v2"]), notation="infix",
+                   variables=["v1", "v2"])
+        log.close()
+        assert [c.row for c in reading] == [1]
+        assert {c.row: c.expressions for c in iter_candidates(store)} == {1: ["v1"], 5: ["v2"], 0: ["v1 + v2"]}
+
     def test_a_record_a_killed_run_left_unfinished_ends_the_log_and_the_next_writer_cuts_it(self, engine, tmp_path):
         store = tmp_path / "s.candidates"
         log = CandidateLog(store, "run")
@@ -755,42 +770,25 @@ class TestRejudgeCommand:
             main(["rejudge", str(tmp_path / "nothing.pkl")])
 
 
-# ---- the Flash-ANSR adapter ----------------------------------------------------------------------------------------
-def test_flash_ansr_hands_over_every_fitted_candidate(engine, monkeypatch):
-    pytest.importorskip("flash_ansr", reason="the Flash-ANSR adapter needs flash-ansr")
-    from flash_ansr.inference import Candidate, FitResult
-    from flash_ansr.scoring import resolve_ranking
-    from flash_ansr.utils.generation import SoftmaxSamplingConfig
-    from srbf.model_adapters import FlashANSRAdapter
-
-    def candidate(prefix, rank):
-        return Candidate(raw_beam=[rank], expression=list(prefix), slots=[], expression_prefix=list(prefix),
-                         expression_infix=" ".join(prefix), skeleton_prefix=list(prefix), constants=[],
-                         constants_emitted=None, log_prob=-1.0, score=float(rank), fvu=0.0, n_nodes=len(prefix), mu=None,
-                         mdl=None, constant_count=0, pruned_variant=False, pareto_rank=-1, rank=rank)
-
-    fitted = [candidate(["+", "-", "*", "2.0", "x1", "*", "0.5", "x2", "1.0"], 0), candidate(["*", "2.0", "x1"], 1)]
-
-    class FakeModel:
-        numpy_errors = "ignore"
-        generation_config = SoftmaxSamplingConfig()
-        simplipy_engine = engine
-
-        def fit(self, X, y, **kwargs):
-            return FitResult(candidates=list(fitted), ledger=None, generation_time=0.1, refinement_time=0.2,
-                             ranking=resolve_ranking("mdl"), n_variables=2)
-
-    monkeypatch.setattr(FitResult, "predict", lambda self, X, rank=0: np.zeros((np.asarray(X).shape[0], 1)))
-    adapter = FlashANSRAdapter(FakeModel(), device="cpu", complexity="none")
-    monkeypatch.setattr(adapter, "ranking_config", lambda: {"mode": "mdl"})
-    sample = _toy()
-    record = dict(adapter.evaluate_sample(sample).to_mapping())
-    assert record["candidate_expressions"] == [" ".join(c.expression_prefix) for c in fitted]
-    assert record["candidate_notation"] == "prefix" and record["candidate_variables"] == ["x1", "x2"]
+# ---- a worker that returns its answer and every fitted candidate (the Flash-ANSR worker's reply) -----------------
+def test_a_worker_hands_over_every_fitted_candidate(engine, tmp_path):
+    worker = tmp_path / "w.py"
+    worker.write_text("def fit(x, y, *, x_val, variables, meta, options, state):\n"
+                      "    fitted = ['((2.0 * v1) - (0.5 * v2)) + 1.0', '2.0 * v1']\n"
+                      "    return {'expression': fitted[0], 'candidates': fitted}\n")
+    adapter = SubprocessAdapter(worker=str(worker), simplipy_engine=engine)
+    adapter.prepare()
+    try:
+        sample = _toy()
+        record = dict(adapter.evaluate_sample(sample).to_mapping())
+    finally:
+        adapter.close()
+    assert record["candidate_expressions"] == ["((2.0 * v1) - (0.5 * v2)) + 1.0", "2.0 * v1"]
+    assert record["candidate_notation"] == "infix" and record["candidate_variables"] == ["v1", "v2"]
     assert record["candidate_prediction"] == 0
     j = judge_candidates(record["candidate_expressions"], engine=engine, variables=record["candidate_variables"],
                          x_fit=sample.x_support, y_fit=sample.y_support, x_val=sample.x_validation,
-                         y_val=sample.y_validation, notation="prefix")
+                         y_val=sample.y_validation, notation="infix")
     assert j.fvu_val[0] == 0.0 and j.fvu_val[1] > 0 and list(j.status) == [STATUS_JUDGED] * 2
 
 

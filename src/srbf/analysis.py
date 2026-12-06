@@ -691,17 +691,21 @@ def load_runs(manifest_path: str) -> list[RunResult]:
 
 
 def _model_name(model_cfg: Mapping[str, Any]) -> str:
-    """A report name for an adapter block: the checkpoint directory, the worker's name, or the type."""
-    kind = str(model_cfg.get("type", "flash_ansr")).lower()
-    if kind == "flash_ansr":
-        return os.path.basename(str(model_cfg.get("model_path", "flash_ansr")).rstrip("/"))
+    """A report name for an adapter block: the checkpoint directory, the worker's name, or the type.
+
+    A Flash-ANSR checkpoint is named by its directory, whether its block runs it in a worker (``flash_ansr_worker``) or
+    is an older result's in-process block (``flash_ansr``, or no type, which meant it): reading older results needs no
+    flash-ansr, and their runs keep their names."""
+    kind = str(model_cfg.get("type") or "").lower()
+    if kind in ("", "flash_ansr", "flash_ansr_worker") and model_cfg.get("model_path"):
+        return os.path.basename(str(model_cfg["model_path"]).rstrip("/"))
     if kind == "subprocess":
         worker = str(model_cfg.get("worker", "worker")).rstrip("/")
         stem = os.path.splitext(os.path.basename(worker))[0]
         if stem == "worker" and os.path.basename(os.path.dirname(worker)):
             return os.path.basename(os.path.dirname(worker))  # adapters/<name>/worker.py, the scaffold's layout
         return stem[: -len("_worker")] if stem.endswith("_worker") else stem
-    return kind
+    return kind or "unknown"
 
 
 def _read_output(path: str, warn: Any = None, allow_differing: Sequence[str] = ()) -> dict[str, Any] | None:

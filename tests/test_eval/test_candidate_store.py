@@ -1,17 +1,16 @@
-"""Tests for the save-all candidate store + ledger join (STANDARD_EVAL.md item 5)."""
+"""The save-all candidate store (srbf.candidate_store): the compact columnar format the in-process Flash-ANSR adapter
+streamed its candidate ledger into, and the reader that opens such stores. srbf writes the format and reads it back
+here without flash-ansr."""
 import json
-import types
 import warnings as _warnings
 
 import numpy as np
 import pytest
 
 from srbf.candidate_store import CandidateStoreReader, CandidateStoreWriter
-from srbf.model_adapters import FlashANSRAdapter
-# The candidate-ledger JOIN (gen pool U refined, classified) now lives in flash-ansr (infer() builds
-# result.ledger); srbf only persists it. FIT_* + CandidateLedger come from there.
-pytest.importorskip("flash_ansr", reason="the candidate store persists flash-ansr's candidate ledger (pip install 'srbf[flash-ansr]')")
-from flash_ansr.inference import CandidateLedger, FIT_FAILED, FIT_OK, INVALID  # noqa: E402
+
+# The fit_status values a store holds: those of flash-ansr's candidate ledger, which wrote them.
+FIT_OK, FIT_FAILED, INVALID = 0, 1, 2
 
 
 def test_ledger_round_trips_through_writer_reader(tmp_path):
@@ -57,69 +56,12 @@ def test_reader_globs_authoritatively_over_stale_manifest(tmp_path):
     assert len(list(CandidateStoreReader(tmp_path))) == 3
 
 
-# --- adapter capture (mock model; no GPU) -------------------------------------------------
-class _Tok:
-    # __len__ must live on the type (dunder lookup skips instances), so a class not SimpleNamespace
-    def extract_expression_from_beam(self, beam):
-        return (list(beam), [], [])
-
-    def decode(self, ids, special_tokens=None):
-        return [str(i) for i in ids]
-
-    def __len__(self):
-        return 83
-
-
-def _mock_model():
-    engine = types.SimpleNamespace(is_valid=lambda toks: toks != ["3", "4"])  # [3,4] is "invalid"
-    return types.SimpleNamespace(tokenizer=_Tok(), simplipy_engine=engine)
-
-
-def test_adapter_capture_writes_ledger_keyed_by_row_index(tmp_path):
-    # The join is now done by FlashANSR.infer() (result.ledger); the adapter just streams it to the
-    # store keyed by eval_row_index. (The join classification itself is tested above + in flash-ansr.)
-    adapter = FlashANSRAdapter(_mock_model(), candidate_store_dir=str(tmp_path))
-    result = types.SimpleNamespace(ledger=CandidateLedger(
-        token_lists=[[1, 2], [3, 4]], fvu=[0.1, float("nan")], log_prob=[-1.0, -2.0],
-        valid=[1, 0], fit_status=[FIT_OK, INVALID], constants=[[2.0], []]))
-    adapter._capture_ledger({"eval_row_index": 5}, result)
-
-    assert (tmp_path / "problem_000005.npz").exists()
-    block = next(iter(CandidateStoreReader(tmp_path)))
-    np.testing.assert_array_equal(block["fit_status"], [FIT_OK, INVALID])
-    np.testing.assert_array_equal(block["valid"], [1, 0])
-
-    # resume: a second capture of the same row is a no-op (file already present)
-    adapter._capture_ledger({"eval_row_index": 5}, result)
-    assert CandidateStoreReader(tmp_path).problem_ids() == [5]
-
-
-def test_adapter_capture_skips_without_row_index(tmp_path):
-    adapter = FlashANSRAdapter(_mock_model(), candidate_store_dir=str(tmp_path))
-    result = types.SimpleNamespace(ledger=CandidateLedger(
-        token_lists=[[1, 2]], fvu=[0.1], log_prob=[-1.0], valid=[1], fit_status=[FIT_OK], constants=[[]]))
-    with pytest.warns(RuntimeWarning, match="eval_row_index"):
-        adapter._capture_ledger({}, result)
-    assert not list(tmp_path.glob("problem_*.npz"))
-
-
-def test_adapter_capture_is_best_effort_on_error(tmp_path):
-    adapter = FlashANSRAdapter(_mock_model(), candidate_store_dir=str(tmp_path))
-    broken = types.SimpleNamespace(ledger=types.SimpleNamespace())  # .token_lists missing -> caught
-    with _warnings.catch_warnings():
-        _warnings.simplefilter("ignore")
-        adapter._capture_ledger({"eval_row_index": 0}, broken)
-    # no crash; nothing written
-    assert not list(tmp_path.glob("problem_*.npz"))
-
-
 def test_byte_alphabet_vocabulary_is_representable(tmp_path):
     """The f64 + byte-token migration takes the vocabulary 95 -> 335.
 
-    The writer used to bound vocab_size at 256 (uint8 tokens) and raise. That raise is caught by
-    FlashANSRAdapter._capture_ledger's `except Exception: warnings.warn(...)`, so crossing the
-    bound produced an EMPTY candidate store for a whole campaign while every eval row reported
-    success. Token ids above 255 must round-trip.
+    The writer used to bound vocab_size at 256 (uint8 tokens) and raise. The adapter that called it caught the raise
+    and warned, so crossing the bound produced an EMPTY candidate store for a whole campaign while every eval row
+    reported success. Token ids above 255 must round-trip.
     """
     w = CandidateStoreWriter(tmp_path, vocab_size=335)
     high = [334, 256, 255, 0]
@@ -163,39 +105,6 @@ def test_ranking_and_validation_columns_round_trip(tmp_path):
     np.testing.assert_array_equal(block["recovery_val"], [1, 0])
     with pytest.raises(ValueError, match="rank length"):
         w.write_problem(4, [[1]], [0.1], [-1.0], rank=[0, 1])
-
-
-def test_adapter_capture_computes_validation_metrics_from_every_candidate(tmp_path):
-    """The adapter evaluates every FIT_OK candidate through the result (``result.predict(X, rank)``) and
-    turns the curves into per-candidate validation FVU and recovery with the shared srbf metrics,
-    aligned through result_index."""
-    from srbf.metrics.numeric import fvu, is_perfect_fit
-    adapter = FlashANSRAdapter(_mock_model(), candidate_store_dir=str(tmp_path))
-    y_sup = np.array([1.0, 2.0, 3.0])
-    y_val = np.array([4.0, 5.0])
-    x_sup = np.arange(3.0).reshape(-1, 1)
-    x_val = np.arange(2.0).reshape(-1, 1) + 10.0
-    curves = {0: (y_sup.copy(), y_val.copy()), 1: (y_sup + 0.5, y_val + 1.0)}
-
-    def predict(X, rank=0):
-        return curves[rank][0] if X is x_sup else curves[rank][1]
-    ledger = CandidateLedger(
-        token_lists=[[1, 2], [3, 4], [5]], fvu=[0.0, 0.1, float("nan")], log_prob=[-1.0, -2.0, -3.0],
-        valid=[1, 1, 0], fit_status=[FIT_OK, FIT_OK, INVALID], constants=[[], [], []],
-        n_nodes=[2, 2, -1], n_constants=[0, 0, -1], mdl=[1.0, 2.0, float("nan")], score=[-9.0, -1.0, float("nan")],
-        pareto_rank=[-1, -1, -1], rank=[0, 1, -1], result_index=[0, 1, -1])
-    result = types.SimpleNamespace(ledger=ledger, candidates=[object(), object()], predict=predict)
-    sample = types.SimpleNamespace(x_support=x_sup, y_support=y_sup, x_validation=x_val, y_validation=y_val)
-    adapter._capture_ledger({"eval_row_index": 9}, result, sample)
-    block = next(iter(CandidateStoreReader(tmp_path)))
-    np.testing.assert_array_equal(block["recovery_fit"], [1, 0, 0])
-    np.testing.assert_array_equal(block["recovery_val"], [1, 0, 0])
-    assert block["fvu_val"][0] == fvu(y_val, y_val) == 0.0
-    assert block["fvu_val"][1] == fvu(y_val, y_val + 1.0)
-    assert np.isnan(block["fvu_val"][2])
-    assert is_perfect_fit(y_val, y_val)
-    manifest = json.loads((tmp_path / "manifest.json").read_text()) if (tmp_path / "manifest.json").exists() else adapter._candidate_store.close()
-    assert "mdl_dialect" in manifest["run_meta"]
 
 
 def test_manifest_carries_run_meta_from_the_first_problem(tmp_path):
@@ -261,7 +170,7 @@ def test_a_manifest_write_that_fails_is_a_warning_not_the_end_of_the_run(tmp_pat
     assert any("manifest not refreshed" in str(c.message) for c in caught)
 
 
-# One MDL unit, bits: the adapter stores bits and says so; a store written in flash-ansr's thousandths of a bit
+# One MDL unit, bits: a store states the unit it holds; a store written in flash-ansr's thousandths of a bit
 # stays readable, the reader keying off the unit the store states.
 @pytest.mark.parametrize("run_meta, factor", [
     ({"mdl_dialect": {"unit": "bits"}}, 1.0),
@@ -284,17 +193,3 @@ def test_a_store_in_an_unknown_unit_is_refused(tmp_path):
     reader = CandidateStoreReader(tmp_path)
     with pytest.raises(ValueError, match="unknown unit"):
         reader.mdl_bits(next(iter(reader)))
-
-
-def test_the_adapter_stores_the_ledger_mdl_in_bits(tmp_path):
-    adapter = FlashANSRAdapter(_mock_model(), candidate_store_dir=str(tmp_path))
-    result = types.SimpleNamespace(ledger=CandidateLedger(
-        token_lists=[[1, 2], [3, 4]], fvu=[0.1, float("nan")], log_prob=[-1.0, -2.0], valid=[1, 0],
-        fit_status=[FIT_OK, INVALID], constants=[[2.0], []], n_nodes=[2, -1], n_constants=[1, -1],
-        mdl=[19443.0, float("nan")], score=[-1.0, float("nan")], pareto_rank=[-1, -1], rank=[0, -1]))
-    adapter._capture_ledger({"eval_row_index": 2}, result)
-    reader = CandidateStoreReader(tmp_path)
-    assert reader.mdl_unit == "bits"
-    block = next(iter(reader))
-    assert block["mdl"][0] == 19.443 and np.isnan(block["mdl"][1])
-    np.testing.assert_array_equal(reader.mdl_bits(block), block["mdl"])

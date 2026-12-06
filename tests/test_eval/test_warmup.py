@@ -149,41 +149,12 @@ def test_runner_warmup_is_a_boolean_read_from_the_config(monkeypatch):
     import srbf.config as run_config
     monkeypatch.setattr(run_config, "build_catalog_source", lambda cfg, *, target_size, skip: _ListSource([_sample()]))
     monkeypatch.setattr(run_config, "build_model_adapter", lambda cfg: _ColdStartAdapter())
-    base = {"data_source": {"catalog": "x"}, "model_adapter": {"type": "flash_ansr", "config_provenance": "author_blessed"}}
+    base = {"data_source": {"catalog": "x"}, "model_adapter": {"type": "flash_ansr_worker", "config_provenance": "author_blessed"}}
     assert Benchmark.from_config({"run": {**base, "runner": {}}}).warmup is False
     bench = Benchmark.from_config({"run": {**base, "runner": {"warmup": True}}})
     assert bench.warmup is True and bench.build_time is not None and bench.build_time >= 0.0
     with pytest.raises(ValueError, match="runner.warmup"):
         Benchmark.from_config({"run": {**base, "runner": {"warmup": 1}}})
-
-
-def test_the_flash_ansr_adapter_keeps_the_warmup_out_of_its_ledger_store(tmp_path):
-    pytest.importorskip("flash_ansr")
-    from srbf.model_adapters import FlashANSRAdapter
-    adapter = FlashANSRAdapter.__new__(FlashANSRAdapter)
-    adapter.candidate_store_dir = str(tmp_path)
-    captured = []
-    adapter._capture_ledger = lambda record, result, sample=None: captured.append(record)
-
-    class _Result:
-        best = None
-        generation_time = refinement_time = 0.0
-
-    class _Model:
-        generation_config = None
-        numpy_errors = None
-        ranking = None
-
-        def fit(self, *args, **kwargs):
-            return _Result()
-
-    adapter.model, adapter.complexity, adapter.seed = _Model(), "none", None
-    with pytest.warns(UserWarning, match="no results"):
-        adapter.evaluate_sample(warmup_sample())
-    assert captured == []
-    with pytest.warns(UserWarning, match="no results"):
-        adapter.evaluate_sample(_sample())
-    assert len(captured) == 1
 
 
 def test_the_timing_ladder_turns_the_warmup_on():

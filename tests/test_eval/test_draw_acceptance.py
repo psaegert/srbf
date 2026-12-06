@@ -39,12 +39,9 @@ def _problem(y_val_constant: bool = False, finite: bool = True, expression=("*",
 
 
 def _oracle(engine, n_restarts: int = 4):
-    pytest.importorskip("flash_ansr", reason="the oracle fits with flash-ansr's refiner")
-    from flash_ansr.scoring import resolve_ranking
-
     from srbf.model_adapters import OracleAdapter
-    from srbf.oracle import refine_config
-    return OracleAdapter(engine, refine=refine_config({"n_restarts": n_restarts}), ranking=resolve_ranking("mdl"), seed=0)
+    from srbf.oracle import TWO_PART, refine_config
+    return OracleAdapter(engine, refine=refine_config({"n_restarts": n_restarts}), ranking=TWO_PART, seed=0)
 
 
 @pytest.mark.parametrize("problem, verdict", [
@@ -174,30 +171,6 @@ def test_the_oracle_block_comes_from_the_oracle_config():
     assert block["simplipy_engine"] == "acj-4-llm_0.15" and "model_path" not in block
     with pytest.raises(ValueError, match="not an oracle config"):
         oracle_adapter_config(ROOT / "configs/evaluation/scaling/flash-ansr-v25.0-T8-3M_srbf.yaml", n_restarts=8, seed=0)
-
-
-def test_the_flash_ansr_adapter_forwards_its_seed():
-    from srbf.core import EvaluationSample
-    from srbf.model_adapters import FlashANSRAdapter
-
-    class _Model:
-        generation_config = None
-        numpy_errors = None
-
-        def __init__(self):
-            self.kwargs = []
-
-        def fit(self, X, y, **kwargs):
-            self.kwargs.append(kwargs)
-            raise ValueError("stop")
-
-    pytest.importorskip("flash_ansr")
-    sample = EvaluationSample(x_support=np.ones((4, 1)), y_support=np.ones((4, 1)), x_validation=np.ones((2, 1)),
-                              y_validation=np.ones((2, 1)), metadata={"variable_names": ["x1"]})
-    seeded, unseeded = _Model(), _Model()
-    FlashANSRAdapter(seeded, seed=11).evaluate_sample(sample)
-    FlashANSRAdapter(unseeded).evaluate_sample(sample)
-    assert seeded.kwargs[0]["seed"] == 11 and "seed" not in unseeded.kwargs[0]
 
 
 class _NeverCalled:
@@ -430,7 +403,6 @@ def test_the_cap_needs_the_main_thread():
 
 def test_the_oracle_check_runs_from_the_oracle_config_and_counts_its_restarts(tmp_path):
     draws = pytest.importorskip("symbolic_data.draws")
-    pytest.importorskip("flash_ansr", reason="the oracle fits with flash-ansr's refiner")
     import functools
 
     config = tmp_path / "oracle.yaml"

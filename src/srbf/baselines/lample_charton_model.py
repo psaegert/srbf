@@ -1,4 +1,3 @@
-import math
 import random
 import warnings
 from typing import Any, Literal
@@ -9,13 +8,6 @@ import torch
 from simplipy import SimpliPyEngine
 
 from symbolic_data import LampleChartonCatalog, NoValidSampleFoundError
-from flash_ansr.results import (
-    RESULTS_FORMAT_VERSION,
-    deserialize_results_payload,
-    load_results_payload,
-    save_results_payload,
-    serialize_results_payload,
-)
 
 from ._base import _RefiningBaselineModel, RefinerMethod
 
@@ -26,7 +18,7 @@ class LampleChartonModel(_RefiningBaselineModel):
     This model is intended for research/ablation baselines that do **not** use
     the Flash-ANSR transformer. It samples expression skeletons from a provided
     ``LampleChartonCatalog`` and refines their constants against user-provided data
-    using the same `Refiner` used by `flash_ansr.flash_ansr.FlashANSR`.
+    using srbf's fitter (`srbf.fit.Refiner`, a port of flash-ansr 0.20.1's refiner).
     """
 
     def __init__(
@@ -72,7 +64,9 @@ class LampleChartonModel(_RefiningBaselineModel):
         if self.seed is not None:
             rng.seed(int(self.seed))
 
-        cached_skeletons = list(self._pool.skeletons)
+        # The pool keeps its skeletons in a set, whose order follows the interpreter's hash seed: sorted, a seeded
+        # sample (and the order in which the fits then draw their starting values) is the same in every process.
+        cached_skeletons = sorted(self._pool.skeletons)
         if cached_skeletons:
             unique_sampling = self.unique and self.samples <= len(cached_skeletons)
             if self.unique and not unique_sampling:
@@ -139,57 +133,3 @@ class LampleChartonModel(_RefiningBaselineModel):
         # An empty skeleton sample yields an empty (but well-formed) result set via _run_fit.
         self._run_fit(self._sample_skeletons(), X, y)
         return self
-
-    def save_results(self, path: str) -> None:
-        """Persist fitted results (without lambdas) for reuse."""
-
-        if not self._results:
-            raise ValueError("No results available to save. Run `fit` first.")
-
-        input_dim = self._input_dim if self._input_dim is not None else self.n_variables
-        metadata = {
-            "format_version": RESULTS_FORMAT_VERSION,
-            "node_penalty": self.node_penalty,
-            "constants_penalty": self.constants_penalty,
-            "likelihood_penalty": self.likelihood_penalty,
-            "n_variables": self.n_variables,
-            "input_dim": input_dim,
-            "variable_mapping": None,
-        }
-
-        payload = serialize_results_payload(self._results, metadata=metadata)
-        save_results_payload(payload, path)
-
-    def load_results(self, path: str, *, rebuild_refiners: bool = True) -> None:
-        """Load previously saved results and rebuild refiners if requested."""
-
-        payload = load_results_payload(path)
-        metadata = payload.get("metadata", {})
-
-        version = int(payload.get("version", 0))
-        if version != RESULTS_FORMAT_VERSION:
-            warnings.warn(
-                f"Results payload version {version} does not match expected {RESULTS_FORMAT_VERSION}; attempting to proceed anyway."
-            )
-
-        self.node_penalty = float(metadata.get("node_penalty", self.node_penalty))
-        self.constants_penalty = float(metadata.get("constants_penalty", self.constants_penalty))
-        self.likelihood_penalty = float(metadata.get("likelihood_penalty", self.likelihood_penalty))
-        n_variables = int(metadata.get("n_variables", self.n_variables))
-        input_dim = int(metadata.get("input_dim", n_variables))
-
-        self._input_dim = input_dim
-
-        restored = deserialize_results_payload(
-            payload,
-            simplipy_engine=self.simplipy_engine,
-            n_variables=n_variables,
-            input_dim=input_dim,
-            rebuild_refiners=rebuild_refiners,
-        )
-
-        self._results = sorted(
-            restored,
-            key=lambda item: item.get("score", float("inf")) if not math.isnan(item.get("score", float("nan"))) else float("inf"),
-        )
-        self.results = pd.DataFrame(self._results)

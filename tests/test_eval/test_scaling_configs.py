@@ -13,8 +13,7 @@ from srbf.sweep import Sweep, register_sweep_yaml, resolve_sweeps
 from srbf.config import select_experiment
 
 EVAL_CONFIG_DIR = Path(__file__).resolve().parents[2] / "configs" / "evaluation"
-VALID_ADAPTERS = {"flash_ansr", "flash_ansr_worker", "pysr", "nesymres", "e2e", "lample_charton", "brute_force", "subprocess",
-                  "oracle"}
+VALID_ADAPTERS = {"flash_ansr_worker", "pysr", "nesymres", "e2e", "lample_charton", "brute_force", "subprocess", "oracle"}
 VALID_CATALOGS = {
     "fastsrb", "feynman", "feynman-bonus", "srsd-dummy",
     "erbench-syneq", "erbench-densities", "erbench-phybench",
@@ -28,10 +27,10 @@ VALID_CATALOGS = {
 # share authors, which is exactly what the label discloses); benchmark-native references are
 # harness-tuned. Every shipped config declares its label EXPLICITLY (no silent default).
 EXPECTED_PROVENANCE = {
-    "flash_ansr": "author_blessed",
     # a Flash-ANSR checkpoint run by the flash-ansr and SimpliPy it was trained with, in an environment of its own
     "flash_ansr_worker": "author_blessed",
-    # the oracle: the ground truth fitted by Flash-ANSR's candidate path, a ceiling of that fitting (docs/fairness.md)
+    # the oracle: the ground truth fitted by srbf's fitter (Flash-ANSR's candidate path), a ceiling of that fitting
+    # (docs/fairness.md)
     "oracle": "author_blessed",
     "pysr": "upstream_default",
     "nesymres": "upstream_default",

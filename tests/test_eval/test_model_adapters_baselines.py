@@ -1,4 +1,3 @@
-import importlib.util
 import time
 
 import numpy as np
@@ -7,23 +6,31 @@ from simplipy import SimpliPyEngine
 
 from symbolic_data import LampleChartonCatalog
 from srbf.core import EvaluationSample
-from srbf.model_adapters import (BruteForceAdapter, E2EAdapter, FlashANSRAdapter, LampleChartonAdapter,
-                                 NeSymReSAdapter, _evaluate_refiner_baseline)
-
-needs_flash_ansr = pytest.mark.skipif(importlib.util.find_spec("flash_ansr") is None,
-                                      reason="flash-ansr is not installed (pip install 'srbf[flash-ansr]')")
+from srbf import config as run_config
+from srbf.model_adapters import (BruteForceAdapter, E2EAdapter, LampleChartonAdapter, NeSymReSAdapter,
+                                 _evaluate_refiner_baseline)
 
 
-def test_flash_ansr_adapter_rejects_unknown_complexity_string() -> None:
-    # An invalid complexity mode must fail at construction, not lazily on the first problem.
+def _flash_ansr_worker(monkeypatch, complexity):
+    monkeypatch.setattr(run_config, "resolve_simplipy_engine", lambda cfg, adapter_name: object())
+    return run_config.build_model_adapter({
+        "type": "flash_ansr_worker", "python": "/env/bin/python", "model_path": "./m", "complexity": complexity,
+        "evaluation_config": {"n_restarts": 1, "refiner_p0_noise": "normal", "ranking": {"mode": "mdl"},
+                              "generation_config": {"method": "softmax_sampling", "kwargs": {"draws": 4}}}})
+
+
+@pytest.mark.parametrize("complexity", ["not-a-mode", "ground_truth"])
+def test_flash_ansr_worker_rejects_a_complexity_it_cannot_serve(monkeypatch, complexity) -> None:
+    # An invalid complexity mode must fail when the config is built, not lazily on the first problem; the ground
+    # truth never reaches a worker.
     with pytest.raises(ValueError, match="complexity"):
-        FlashANSRAdapter(model=object(), complexity="not-a-mode")
+        _flash_ansr_worker(monkeypatch, complexity)
 
 
-@pytest.mark.parametrize("complexity", ["none", "ground_truth", 3, 4.0, [7]])
-def test_flash_ansr_adapter_accepts_valid_complexity(complexity) -> None:
-    # The documented modes / numeric / list forms construct without error.
-    FlashANSRAdapter(model=object(), complexity=complexity)
+@pytest.mark.parametrize("complexity", ["none", 3, 4.0, [7]])
+def test_flash_ansr_worker_accepts_valid_complexity(monkeypatch, complexity) -> None:
+    # The documented mode / numeric / list forms build and reach the worker as given.
+    assert _flash_ansr_worker(monkeypatch, complexity).options["complexity"] == complexity
 
 
 @pytest.fixture(scope="module")
@@ -88,7 +95,6 @@ def _build_sample() -> EvaluationSample:
     )
 
 
-@needs_flash_ansr
 def test_lample_charton_adapter_identity(simplipy_engine: SimpliPyEngine) -> None:
     pool = _build_toy_pool(simplipy_engine)
     from srbf.baselines import LampleChartonModel
@@ -118,7 +124,6 @@ def test_lample_charton_adapter_identity(simplipy_engine: SimpliPyEngine) -> Non
     assert values["predicted_skeleton_prefix"] is not None
 
 
-@needs_flash_ansr
 def test_brute_force_adapter_identity(simplipy_engine: SimpliPyEngine) -> None:
     pool = _build_toy_pool(simplipy_engine)
     from srbf.baselines import BruteForceModel
@@ -152,7 +157,6 @@ def test_brute_force_adapter_identity(simplipy_engine: SimpliPyEngine) -> None:
     assert values["candidate_expressions"][0].split() == list(model.get_expression(nth_best=0, return_prefix=True, precision=None))
 
 
-@needs_flash_ansr
 @pytest.mark.parametrize("which", ["brute_force", "lample_charton"])
 def test_the_recorded_answer_carries_its_constants_at_full_precision(simplipy_engine: SimpliPyEngine, which) -> None:
     """The answer the table prices and judges is the formula behind y_pred: its constants are written at full float64
@@ -204,8 +208,6 @@ def _toy_sample() -> EvaluationSample:
 class _RaisingModel:
     """A model whose fit burns a measurable slice of time and then raises, like NeSymReS on a wide support box."""
 
-    generation_config = None   # the Flash-ANSR test gives it a real one; the other adapters never read it
-
     def fit(self, *args, **kwargs):
         time.sleep(0.01)
         raise ValueError("upstream blew up")
@@ -217,14 +219,6 @@ class _RaisingModel:
 def _failed(values) -> None:
     assert values["prediction_success"] is False and "upstream blew up" in values["error"]
     assert values.get("fit_time") is None, "a failed fit must carry no time"
-
-
-@needs_flash_ansr
-def test_flash_ansr_adapter_does_not_time_a_failed_fit() -> None:
-    from flash_ansr.utils.generation import SoftmaxSamplingConfig
-    model = _RaisingModel()
-    model.generation_config = SoftmaxSamplingConfig()   # as FlashANSR carries one
-    _failed(FlashANSRAdapter(model=model).evaluate_sample(_toy_sample()).values)
 
 
 def test_refiner_baseline_does_not_time_a_failed_fit() -> None:

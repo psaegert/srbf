@@ -166,7 +166,7 @@ def fvu_exact(y_true: np.ndarray | None, y_pred: np.ndarray | None) -> float:
 
     if ss_tot == 0:
         # Degenerate (constant) target: only an EXACT reproduction is perfect. Same contract as
-        # flash_ansr.scoring.compute_fvu -- any absolute tolerance would reintroduce scale-dependence.
+        # srbf.fit.scoring.compute_fvu -- any absolute tolerance would reintroduce scale-dependence.
         return 0.0 if ss_res == 0 else float(np.inf)
 
     ratio = ss_res / ss_tot

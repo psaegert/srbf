@@ -193,7 +193,10 @@ def _check_experiment(raw: Mapping[str, Any], name: str | None, *, n_problems: i
     else:
         step("output", True, "none (results stay in memory)")
 
-    kind = str(model_cfg.get("type", "flash_ansr")).lower()
+    kind = str(model_cfg.get("type") or "").lower()
+    if not kind:
+        step("adapter", False, "model_adapter.type is missing", "name the adapter: pysr, flash_ansr_worker, oracle, subprocess, ...")
+        return
     if kind == "subprocess":
         worker = model_cfg.get("worker")
         if worker is None:
@@ -219,16 +222,14 @@ def _check_experiment(raw: Mapping[str, Any], name: str | None, *, n_problems: i
             step("options", False, f"not JSON-serializable: {exc}", "model_adapter.options travels to the worker as JSON: plain numbers, strings, lists, mappings")
             return
 
-    engine = None
-    if kind != "flash_ansr":
-        started = time.time()
-        try:
-            engine = resolve_simplipy_engine(model_cfg, adapter_name=kind)
-            step("engine", True, f"{model_cfg.get('simplipy_engine')} in {time.time() - started:.1f}s")
-        except Exception as exc:  # noqa: BLE001
-            step("engine", False, f"{type(exc).__name__}: {_short(exc)}",
-                 "use the engine the catalogs are judged with: model_adapter.simplipy_engine: acj-4-llm_0.15")
-            return
+    started = time.time()
+    try:
+        engine = resolve_simplipy_engine(model_cfg, adapter_name=kind)
+        step("engine", True, f"{model_cfg.get('simplipy_engine')} in {time.time() - started:.1f}s")
+    except Exception as exc:  # noqa: BLE001
+        step("engine", False, f"{type(exc).__name__}: {_short(exc)}",
+             "use the engine the catalogs are judged with: model_adapter.simplipy_engine: acj-4-llm_0.15")
+        return
 
     started = time.time()
     samples = []
@@ -253,14 +254,11 @@ def _check_experiment(raw: Mapping[str, Any], name: str | None, *, n_problems: i
         adapter.prepare(data_source=source)
     except Exception as exc:  # noqa: BLE001
         hint = ("the worker did not start: the traceback above is the worker's (it must define fit(); its imports must resolve in model_adapter.python)"
-                if kind == "subprocess" else "the adapter could not load the model: check model_path / weights / device")
+                if kind in ("subprocess", "flash_ansr_worker", "pysr") else "the adapter could not load the model: check model_path / weights / device")
         step("adapter", False, f"{type(exc).__name__}: {_short(exc, 600)}", hint)
         return
     info = adapter.worker_info() if hasattr(adapter, "worker_info") else {}
     step("adapter", True, f"{kind} ready in {time.time() - started:.1f}s" + (f"; worker info {_short(json.dumps(info), 160)}" if info else ""))
-    if engine is None:
-        getter = getattr(adapter, "get_simplipy_engine", None)
-        engine = getter() if callable(getter) else None
 
     try:
         for sample in samples:

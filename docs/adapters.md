@@ -73,7 +73,7 @@ A dict with at least `expression`, `candidates` or `error`:
 | `y_pred`, `y_pred_val` | your method's own values on `x` and `x_val`. Without them srbf evaluates the expression itself. With them the numeric metrics are computed from these values, so return them only if they are what the expression computes |
 | `constants` | the fitted constants, stored as `predicted_constants` |
 | `fit_time` | seconds. Without it, the time around the call to `fit` is taken; the protocol and srbf's own work are never part of it |
-| `extra` | a dict of anything JSON can hold, merged into the result row: a Pareto front, diagnostics. A key that a row already has is kept under `worker_extra` instead |
+| `extra` | a dict of anything JSON can hold, merged into the result row: a Pareto front, diagnostics. A worker that returns its `expression` may fill the fields that report on that answer (`ranking`, `predicted_score`, `predicted_mdl`, `predicted_n_nodes`, `predicted_pareto_rank`, `predicted_log_prob`); any other key that a row already has, and these when srbf's selection picks the answer, is kept under `worker_extra` instead |
 | `error` | a message. The problem counts as failed and the worker goes on with the next one |
 | `candidates` | every expression the method ends with: its hall of fame (both, if it keeps two such sets), or without one the final pool it picks its answer from (its front, its final population, the samples or beams it fitted), each an infix string like `expression` with its fitted constants written in. srbf judges and stores them all ([Candidates](#candidates)). Without `expression`, srbf picks one of them only when the config sets `selection`; otherwise the problem counts as failed |
 
@@ -304,6 +304,31 @@ else passes through, among it `PATH`, `HOME`, `CUDA_VISIBLE_DEVICES`, the thread
 config's `env` is applied last, so a worker that should share one of the dropped variables gets it
 there, for example `env: {XDG_CACHE_HOME: /data/cache}`. The list is
 `srbf.subprocess_adapter.WORKER_ENV_DROPPED`.
+
+### The Flash-ANSR worker environment
+
+srbf's tests run without flash-ansr, and no CI job builds a worker environment. The shipped Flash-ANSR worker
+(`src/srbf/worker/models/flash_ansr_worker.py`) and its recipe (`scripts/envs/flash-ansr-0.19.1-requirements.txt`)
+are checked by hand, with one script, whenever either changes:
+
+```bash
+scripts/smoke_worker_env.sh "$SRBF_ROOT/envs/flash-ansr-0.19.1"
+```
+
+Run it from srbf's own environment, which must not have flash-ansr. It
+
+1. builds the worker environment at the prefix with `scripts/envs/build_flash_ansr_env.sh`, unless the prefix
+   already holds one, and checks its flash-ansr version;
+2. downloads the smallest checkpoint, `psaegert/flash-ansr-v25.0-T8-3M` at its pinned revision, and checks the
+   SHA-256 of its weights;
+3. runs the worker's own tests inside the worker environment, against its flash-ansr
+   (`scripts/smoke/test_flash_ansr_worker_in_env.py`), with pytest from a throwaway directory so that the
+   environment is not changed;
+4. runs the checkpoint through srbf's subprocess adapter on one problem on the CPU
+   (`scripts/smoke/test_flash_ansr_worker_real.py`).
+
+It ends with `SMOKE PASSED` and exit code 0, or stops at the first step that fails. A second argument names another
+recipe, `scripts/envs/flash-ansr-<version>-requirements.txt`, for a checkpoint trained with another flash-ansr.
 
 ## Opening a pull request
 

@@ -1,11 +1,11 @@
 """Golden characterization of the two refining baselines' ``_results``.
 
-Guards the ``BruteForceModel`` / ``LampleChartonModel`` dedup (shared ``_RefiningBaselineModel``
-base): the refactor moves the per-candidate refine/score/build and the fit loop into shared helpers,
-so it must not change the produced results at all. Fitting is deterministic here
-(``refiner_p0_noise=None`` -> no random init; ``LampleChartonModel`` is seeded), so we assert an
-exact value + schema + order match against ``tests/fixtures/golden_baseline_results.json`` (captured
-on the pre-dedup code).
+Guards the ``BruteForceModel`` / ``LampleChartonModel`` results (shared ``_RefiningBaselineModel`` base). Fitting is
+deterministic here (``refiner_p0_noise=None`` -> no random init; ``LampleChartonModel`` is seeded), so we assert an
+exact value + schema + order match against ``tests/fixtures/golden_baseline_results.json``. The golden is recorded from
+srbf 0.22.0's baselines on flash-ansr 0.20.1's refiner (``scripts/make_fitter_fixtures.py --baseline-golden``, which
+runs :func:`fit_bruteforce` and :func:`fit_lample` below in that environment), so the test checks that srbf's own
+fitter gives the baselines the results flash-ansr's refiner gave them.
 """
 import json
 import math
@@ -16,7 +16,6 @@ import pytest
 from simplipy import SimpliPyEngine
 
 from symbolic_data import LampleChartonCatalog
-pytest.importorskip("flash_ansr", reason="the refining baselines fit their constants with flash-ansr's refiner (pip install 'srbf[flash-ansr]')")
 from srbf.baselines import BruteForceModel, LampleChartonModel  # noqa: E402
 
 FIXTURE = os.path.join(os.path.dirname(__file__), "..", "fixtures", "golden_baseline_results.json")
@@ -95,32 +94,35 @@ def _assert_matches_golden(model, golden_rows: list[dict]) -> None:
     assert scores == sorted(scores)
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "golden captured on SimpliPy 0.14's 23 operators; 0.15's 36 enumerate new length<=2 candidates (floor, ceil, erf, "
-    "...) and its prices may still move: re-pin on the released rules"))
-def test_bruteforce_results_match_golden(simplipy_engine, golden) -> None:
-    pool = _build_pool(simplipy_engine, [("x1",)], variables=("x1",))
+X_GOLDEN = np.linspace(-1.5, 1.5, 12).reshape(-1, 1)
+Y_GOLDEN = (X_GOLDEN ** 2).copy()
+
+
+def fit_bruteforce(engine: SimpliPyEngine) -> BruteForceModel:
+    pool = _build_pool(engine, [("x1",)], variables=("x1",))
     # max_expressions huge + short max_length => the generator enumerates the COMPLETE length<=2 space
     # (no hash-order-dependent cutoff), so the found set is deterministic across processes/hash seeds.
     model = BruteForceModel(
-        simplipy_engine=simplipy_engine, catalog=pool, max_expressions=100_000, max_length=2,
+        simplipy_engine=engine, catalog=pool, max_expressions=100_000, max_length=2,
         include_constant_token=True, ignore_holdouts=True, n_restarts=1, refiner_p0_noise=None,
     )
-    X = np.linspace(-1.5, 1.5, 12).reshape(-1, 1)
-    y = (X ** 2).copy()
-    model.fit(X, y)
-    _assert_matches_golden(model, golden["bruteforce"])
+    return model.fit(X_GOLDEN, Y_GOLDEN)
+
+
+def fit_lample(engine: SimpliPyEngine) -> LampleChartonModel:
+    pool = _build_pool(
+        engine, [("x1",), ("sin", "x1"), ("*", "x1", "x1"), ("+", "x1", "<constant>")], variables=("x1",),
+    )
+    model = LampleChartonModel(
+        simplipy_engine=engine, catalog=pool, samples=4, unique=True, seed=123,
+        ignore_holdouts=True, n_restarts=1, refiner_p0_noise=None,
+    )
+    return model.fit(X_GOLDEN, Y_GOLDEN)
+
+
+def test_bruteforce_results_match_golden(simplipy_engine, golden) -> None:
+    _assert_matches_golden(fit_bruteforce(simplipy_engine), golden["bruteforce"])
 
 
 def test_lample_results_match_golden(simplipy_engine, golden) -> None:
-    pool = _build_pool(
-        simplipy_engine, [("x1",), ("sin", "x1"), ("*", "x1", "x1"), ("+", "x1", "<constant>")], variables=("x1",),
-    )
-    model = LampleChartonModel(
-        simplipy_engine=simplipy_engine, catalog=pool, samples=4, unique=True, seed=123,
-        ignore_holdouts=True, n_restarts=1, refiner_p0_noise=None,
-    )
-    X = np.linspace(-1.5, 1.5, 12).reshape(-1, 1)
-    y = (X ** 2).copy()
-    model.fit(X, y)
-    _assert_matches_golden(model, golden["lample"])
+    _assert_matches_golden(fit_lample(simplipy_engine), golden["lample"])

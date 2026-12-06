@@ -22,7 +22,6 @@ import pytest
 import yaml
 
 draws = pytest.importorskip("symbolic_data.draws")
-pytest.importorskip("flash_ansr", reason="the oracle fits with flash-ansr's refiner")
 
 from srbf.draw_acceptance import (ACCEPTED, KEPT_RECOVERIES, RULE, TRUTH_FORMS, OracleCheck, accept_draws,  # noqa: E402
                                   engine_fingerprint, merge_journals, oracle_check, recheck_acceptance)
