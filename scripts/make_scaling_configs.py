@@ -16,8 +16,9 @@ from srbf.suites import SRBF_CATALOGS
 
 CATALOGS = list(SRBF_CATALOGS)
 LADDER = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 65536]
-# The environment every Flash-ANSR arm runs in: flash-ansr 0.19.1 and SimpliPy 0.14.7, which the T8 checkpoints were
-# trained with (a checkpoint loads only with the SimpliPy engine it names), pinned in
+# The environment every Flash-ANSR arm runs in: flash-ansr 0.19.1, which the T8 checkpoints were trained with, and
+# SimpliPy 0.14.8, the security release of the 0.14.7 they were trained with (a checkpoint loads only with the SimpliPy
+# engine it names), pinned in
 # scripts/envs/flash-ansr-0.19.1-requirements.txt (scripts/envs/build_flash_ansr_env.sh "$SRBF_ROOT/envs/flash-ansr-0.19.1").
 FLASH_ANSR_PYTHON = '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
 MODELS = {
@@ -165,8 +166,9 @@ def experiment(model: str, repo: str, catalog: str, *, kind: str = 'softmax', py
 def main() -> None:
     arms = ([(model, repo, 'softmax') for model, repo in MODELS.items()]
             + [(model, repo, 'prior') for model, repo in PRIOR_ARMS.items()])
-    how = ("run by flash-ansr 0.19.1 and SimpliPy 0.14.7, which it was trained with, in an environment of its own "
-           "(type: flash_ansr_worker; scripts/envs/build_flash_ansr_env.sh; docs/models.md)")
+    how = ("run by flash-ansr 0.19.1, which it was trained with, and SimpliPy 0.14.8, the security release of the "
+           "0.14.7 it was trained with, in an environment of its own (type: flash_ansr_worker; "
+           "scripts/envs/build_flash_ansr_env.sh; docs/models.md)")
     for model, repo, kind in arms:
         what = (f"the training prior of {repo} (prior_sampling: catalog_train.yaml beside the checkpoint, no decoder)"
                 if kind == 'prior' else repo)

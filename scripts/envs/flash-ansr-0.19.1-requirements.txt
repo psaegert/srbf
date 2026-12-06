@@ -1,5 +1,6 @@
 # The Flash-ANSR worker's environment for the published T8 checkpoints (psaegert/flash-ansr-v25.0-T8-*): flash-ansr
-# 0.19.1 and SimpliPy 0.14.7, the versions they were trained with (src/srbf/worker/models/flash_ansr_worker.py,
+# 0.19.1, which they were trained with, and SimpliPy 0.14.8, the security release of the 0.14 line they were trained
+# on (0.14.7; advisory GHSA-9wrh-8xx4-gmh5), which flash-ansr 0.19.1 accepts (src/srbf/worker/models/flash_ansr_worker.py,
 # docs/models.md#flash-ansr). Every package with its exact version, installed without resolving anything by
 # scripts/envs/build_flash_ansr_env.sh. From PyPI, torch 2.14.1 included (its PyPI wheel is the CUDA 13.0 build; it
 # needs an NVIDIA driver >= 580 on a GPU and runs on the CPU without one). Python 3.13.
@@ -78,7 +79,7 @@ safetensors==0.8.0
 scikit-learn==1.9.1
 scipy==1.18.1
 setuptools==78.1.0
-simplipy==0.14.7
+simplipy==0.14.8
 six==1.17.0
 symbolic-data==0.18.0
 sympy==1.14.0

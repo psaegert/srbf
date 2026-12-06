@@ -22,8 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   floor the fixtures compare values as equal (an FVU at most float64's epsilon; a loss at most epsilon times the
   target's variance, with its covariance): the fitter reads none of them, and they differ between CPUs.
 - **The Flash-ANSR worker environment, pinned and checked.** `scripts/envs/flash-ansr-0.19.1-requirements.txt` pins
-  the environment the T8 checkpoints were trained with (flash-ansr 0.19.1, SimpliPy 0.14.7, torch 2.14.1, Python 3.13),
-  every package at its exact version; `scripts/envs/build_flash_ansr_env.sh PREFIX [VERSION]` installs a recipe
+  the environment the T8 checkpoints were trained with (flash-ansr 0.19.1, torch 2.14.1, Python 3.13; SimpliPy 0.14.8,
+  the security release of the 0.14.7 they were trained with), every package at its exact version; `scripts/envs/build_flash_ansr_env.sh PREFIX [VERSION]` installs a recipe
   without resolving anything and checks it. `scripts/smoke_worker_env.sh PREFIX` is the manual smoke of the worker and
   its environment: it builds the environment, fetches T8-3M at a pinned revision and checks its weights' SHA-256, runs
   the worker's tests inside the environment and the checkpoint through srbf's subprocess adapter. No CI job builds a
@@ -82,6 +82,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `srbf.candidate_store.CandidateStoreReader` still reads the stores the in-process adapter wrote.
 - `LampleChartonModel.save_results` and `load_results`, which wrote and read flash-ansr's results file. Nothing in
   srbf called them.
+
+### Security
+
+- **The Flash-ANSR worker environment pins SimpliPy 0.14.8**, the security release of the 0.14 line
+  ([GHSA-9wrh-8xx4-gmh5](https://github.com/psaegert/simplipy/security/advisories/GHSA-9wrh-8xx4-gmh5)), in place of
+  the 0.14.7 the T8 checkpoints were trained with; flash-ansr 0.19.1 accepts it (`simplipy>=0.14.6,<0.15`). Checked
+  on a fresh build: the manual smoke passes (`scripts/smoke_worker_env.sh`), and seeded fits of T8-3M through srbf's
+  subprocess adapter on six problems return the same answers and the same candidates, string for string and in
+  order (1,927 candidates), under 0.14.8 and 0.14.7. The generated T8 scaling configs say so in their header comment;
+  their settings do not change, their file hash (`config_sha`) does.
 
 ## [0.22.0] - 2026-12-05
 

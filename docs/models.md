@@ -40,7 +40,10 @@ forms, engine and refiner. srbf does not import flash-ansr. The adapter type `fl
 an environment that has them, through the shipped worker `src/srbf/worker/models/flash_ansr_worker.py`, and judges its
 answers with srbf's engine like any other method's.
 
-The T8 checkpoints are trained with flash-ansr 0.19.1 and SimpliPy 0.14.7. Each names its own SimpliPy engine
+The T8 checkpoints are trained with flash-ansr 0.19.1 and SimpliPy 0.14.7. The environment runs SimpliPy 0.14.8, the
+security release of that line ([GHSA-9wrh-8xx4-gmh5](https://github.com/psaegert/simplipy/security/advisories/GHSA-9wrh-8xx4-gmh5)),
+which flash-ansr 0.19.1 accepts; seeded fits of T8-3M under 0.14.8 and 0.14.7 return the same answers and the same
+candidates. Each names its own SimpliPy engine
 (`acj-5-4-llm`), and only that SimpliPy line loads it. The recipe
 `scripts/envs/flash-ansr-0.19.1-requirements.txt` pins this environment, every package at its exact version, and the
 build script installs it without resolving anything:
