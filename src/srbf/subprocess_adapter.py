@@ -39,7 +39,7 @@ from typing import Any, Mapping
 import numpy as np
 from symbolic_data.token_ops import normalize_expression, normalize_skeleton
 
-from srbf.candidates import candidate_texts, evaluate_prefix, read_spelled, spell_expression
+from srbf.candidates import aligned_extras, candidate_texts, evaluate_prefix, read_spelled, spell_expression
 from srbf.core import EvaluationModelAdapter, EvaluationResult, EvaluationSample
 from srbf.model_adapters import _compute_fvu_from_predictions
 from srbf.pricing import pricer
@@ -826,8 +826,14 @@ class SubprocessAdapter(EvaluationModelAdapter):
         names = skeleton_variable_names(variables)
         candidates, dropped = candidate_texts(reply.get("candidates"))
         dropped += int(reply.get("candidates_dropped") or 0)
+        try:
+            extras = aligned_extras(reply.get("candidate_extras"), reply.get("candidates"))
+        except (TypeError, ValueError) as exc:     # values that cannot be matched to their candidates
+            record["error"] = f"{type(exc).__name__}: {exc}"
+            record["prediction_success"] = False
+            return EvaluationResult(record)
         # From here on the record carries the worker's candidates and, once there is one, the answer it judges.
-        self._hand_over(record, candidates, None, variables, dropped)
+        self._hand_over(record, candidates, None, variables, dropped, extras)
         if not expression and candidates:
             if self.selection is None:
                 record["error"] = (f"the worker returned {len(candidates)} candidates and no single answer; "
@@ -852,7 +858,7 @@ class SubprocessAdapter(EvaluationModelAdapter):
             record["error"] = "worker returned no expression"
             record["prediction_success"] = False
             return EvaluationResult(record)
-        self._hand_over(record, candidates, str(expression), variables, dropped)
+        self._hand_over(record, candidates, str(expression), variables, dropped, extras)
         expression = self._spelling(str(expression), variables)
         record["predicted_expression"] = expression
         try:
@@ -924,10 +930,12 @@ class SubprocessAdapter(EvaluationModelAdapter):
 
     @staticmethod
     def _hand_over(record: dict[str, Any], candidates: list[str], expression: str | None, variables: list[str],
-                   dropped: int) -> None:
-        """Put the worker's candidates into the record for the run to judge and store: as the worker wrote them, and
-        the answer the record judges among them (added when the worker did not list it)."""
+                   dropped: int, extras: dict[str, list[Any]] | None = None) -> None:
+        """Put the worker's candidates into the record for the run to judge and store: as the worker wrote them, with
+        what the worker knows about each (``candidate_extras``), and the answer the record judges among them (added
+        when the worker did not list it, with no extras of its own)."""
         listed = list(candidates)
+        extras = {name: list(values) for name, values in (extras or {}).items()}
         prediction = None
         if expression is not None:
             if expression in listed:
@@ -935,11 +943,15 @@ class SubprocessAdapter(EvaluationModelAdapter):
             else:
                 listed.append(expression)
                 prediction = len(listed) - 1
+                for values in extras.values():
+                    values.append(None)
         record["candidate_expressions"] = listed
         record["candidate_notation"] = "infix"
         record["candidate_variables"] = list(variables)
         record["candidate_prediction"] = prediction
         record["candidates_dropped"] = int(dropped)
+        if extras:
+            record["candidate_extras"] = extras
 
     def _select(self, candidates: list[str], variables: list[str], names: list[str], X_support: np.ndarray,
                 y_support: np.ndarray) -> tuple[int | None, dict[str, Any]]:

@@ -78,7 +78,7 @@ NOTATIONS = ("infix", "prefix")
 #: ``candidate_prediction`` (the index of the method's own pick among them, or None) and ``candidates_dropped`` (how
 #: many entries the method returned without a string).
 CANDIDATE_FIELDS = ("candidate_expressions", "candidate_notation", "candidate_variables", "candidate_prediction",
-                    "candidates_dropped")
+                    "candidates_dropped", "candidate_extras")
 
 
 # ---- reading an expression ----------------------------------------------------------------------------------------
@@ -184,6 +184,24 @@ def candidate_texts(candidates: Sequence[Any] | None) -> tuple[list[str], int]:
             continue
         kept.append(str(candidate))
     return kept, missing
+
+
+def aligned_extras(extras: Mapping[str, Sequence[Any]] | None, candidates: Sequence[Any] | None) -> dict[str, list[Any]]:
+    """A method's per-candidate values (``candidate_extras``: a name to one value per candidate), without the entries of
+    the candidates :func:`candidate_texts` leaves out (``None``). A value list of another length than the candidates
+    raises: values that cannot be matched to their candidates are not stored."""
+    if not extras:
+        return {}
+    if not isinstance(extras, Mapping):
+        raise TypeError(f"candidate_extras must map a name to one value per candidate, got {type(extras).__name__}")
+    listed = list(candidates or [])
+    out: dict[str, list[Any]] = {}
+    for name, values in extras.items():
+        values = list(values)
+        if len(values) != len(listed):
+            raise ValueError(f"candidate_extras[{name!r}] has {len(values)} values for {len(listed)} candidates")
+        out[str(name)] = [value for value, candidate in zip(values, listed) if candidate is not None]
+    return out
 
 
 # ---- judging --------------------------------------------------------------------------------------------------------
@@ -506,7 +524,8 @@ class CandidateLog:
         self._write_sidecar()
 
     def append(self, row: int, *, expressions: Sequence[str], judgement: Judgement, notation: str,
-               variables: Sequence[str], prediction: int | None = None, meta: Mapping[str, Any] | None = None) -> int:
+               variables: Sequence[str], prediction: int | None = None, meta: Mapping[str, Any] | None = None,
+               extras: Mapping[str, Sequence[Any]] | None = None) -> int:
         """Append one problem's candidates and their judgement; returns the bytes written.
 
         A write that fails (a full disk, a quota, an interrupt) is undone: the log is cut back to where the record began
@@ -516,7 +535,7 @@ class CandidateLog:
             raise OSError(f"{self.path}: a failed write could not be undone ({self.broken}); no record is appended "
                           f"after it")
         record = _record(row, expressions=expressions, judgement=judgement, notation=notation, variables=variables,
-                         prediction=prediction, meta=meta, judge=(self.judge or {}).get("fingerprint"))
+                         prediction=prediction, meta=meta, judge=(self.judge or {}).get("fingerprint"), extras=extras)
         start = os.fstat(self._fh.fileno()).st_size
         try:
             view = memoryview(record)
@@ -549,11 +568,26 @@ class CandidateLog:
             self._write_sidecar()
 
 
+def _json_value(value: Any) -> Any:
+    """A method's value as plain JSON (numpy scalars and arrays included)."""
+    if hasattr(value, "tolist"):
+        return value.tolist()
+    if isinstance(value, Mapping):
+        return {str(k): _json_value(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_value(v) for v in value]
+    return value
+
+
 def _record(row: int, *, expressions: Sequence[str], judgement: Judgement, notation: str, variables: Sequence[str],
-            prediction: int | None, meta: Mapping[str, Any] | None, judge: str | None) -> bytes:
+            prediction: int | None, meta: Mapping[str, Any] | None, judge: str | None,
+            extras: Mapping[str, Sequence[Any]] | None = None) -> bytes:
     n = len(expressions)
     if len(judgement) != n:
         raise ValueError(f"{len(judgement)} judgements for {n} candidates")
+    for name, values in (extras or {}).items():
+        if len(values) != n:
+            raise ValueError(f"candidate_extras[{name!r}] has {len(values)} values for {n} candidates")
     if prediction is not None and not 0 <= int(prediction) < n:
         raise ValueError(f"prediction index {prediction} outside the {n} candidates")
     if notation not in NOTATIONS:
@@ -568,8 +602,14 @@ def _record(row: int, *, expressions: Sequence[str], judgement: Judgement, notat
                "fvu_fit": np.asarray(judgement.fvu_fit, dtype=np.float64),
                "fvu_val": np.asarray(judgement.fvu_val, dtype=np.float64),
                "status": np.asarray(judgement.status, dtype=np.uint8)}
+    # what the method knows about each candidate, one JSON text per candidate: stored as the method gave it
+    for name, values in (extras or {}).items():
+        texts = [json.dumps(_json_value(v), allow_nan=True) for v in values]
+        columns[f"extra/{name}"], columns[f"extra/{name}/offsets"] = _pack(texts)
     header = {"row": int(row), "time": time.time(), "n": n, "prediction": None if prediction is None else int(prediction),
               "notation": notation, "variables": [str(v) for v in variables], "judge": judge, "meta": dict(meta or {})}
+    if extras:
+        header["extras"] = [str(name) for name in extras]
     return _encode(columns, header)
 
 
@@ -595,6 +635,7 @@ class CandidateRecorder:
         fields = {key: record.pop(key) for key in CANDIDATE_FIELDS if key in record}
         variables = [str(v) for v in (record.get("variables") or record.get("variable_names") or [])]
         expressions = fields.get("candidate_expressions")
+        extras: dict[str, list[Any]] = {}
         prediction: int | None
         if expressions is None:
             # an adapter that hands no candidates over: its prediction is its only one
@@ -608,6 +649,7 @@ class CandidateRecorder:
             pick = fields.get("candidate_prediction")
             prediction = None if pick is None else int(pick)
             variables = [str(v) for v in (fields.get("candidate_variables") or variables)]
+            extras = {str(name): list(values) for name, values in (fields.get("candidate_extras") or {}).items()}
         if fields.get("candidates_dropped"):
             record["candidates_dropped"] = int(fields["candidates_dropped"])
         if not expressions:
@@ -630,7 +672,7 @@ class CandidateRecorder:
                 # the frozen draws the problem's points were read from, when they were (pairs runs on the same data)
                 **{key: record[key] for key in ("draws_sha256", "draws_repeat") if record.get(key) is not None}}
         self.log.append(int(row), expressions=expressions, judgement=judgement, notation=notation, variables=variables,
-                        prediction=prediction, meta=meta)
+                        prediction=prediction, meta=meta, extras=extras)
         record["n_candidates"] = len(expressions)
         record["candidates_judge_time"] = seconds
         return len(expressions)
@@ -700,6 +742,13 @@ class CandidateSet:
     def reasons(self) -> list[str]:
         """Why a candidate is not judged; empty for the judged ones."""
         return _unpack(self.columns["reason"], self.columns["reason_offsets"])
+
+    @property
+    def extras(self) -> dict[str, list[Any]]:
+        """What the method knows about each candidate (``candidate_extras``), by name: one value per candidate, as the
+        method gave it (None for the answer srbf added to the candidates)."""
+        return {name: [json.loads(t) for t in _unpack(self.columns[f"extra/{name}"], self.columns[f"extra/{name}/offsets"])]
+                for name in self.header.get("extras") or []}
 
     @property
     def current(self) -> bool:
@@ -804,7 +853,7 @@ def rejudge_candidates(result_file: str | os.PathLike[str], *, engine: Any, engi
                 meta = dict(stored.meta, judge_time=time.perf_counter() - started)
                 out.write(_record(row, expressions=stored.expressions, judgement=judgement, notation=stored.notation,
                                   variables=stored.variables, prediction=stored.predicted, meta=meta,
-                                  judge=identity["fingerprint"]))
+                                  judge=identity["fingerprint"], extras=stored.extras))
                 done += 1
         tmp.replace(log)
         sidecar = log.with_suffix(".json")
