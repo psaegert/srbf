@@ -291,6 +291,21 @@ class TestStore:
         assert list(load_candidates(tmp_path / "s.candidates", rows=[3])) == [3]
         assert [c.row for c in iter_candidates(tmp_path / "s.candidates")] == [1, 3]   # superseded records are skipped
 
+    def test_a_store_its_run_appends_to_is_read_as_it_was_when_reading_began(self, engine, tmp_path):
+        store = tmp_path / "s.candidates"
+        log = CandidateLog(store, "run")
+        for row in (0, 1):
+            log.append(row, expressions=["v1"], judgement=_judge(engine, ["v1"]), notation="infix", variables=["v1", "v2"])
+        reading = iter_candidates(store)
+        assert next(reading).row == 0
+        # the running job stores a new problem and fits problem 0 again while the reader is between records
+        log.append(5, expressions=["v2"], judgement=_judge(engine, ["v2"]), notation="infix", variables=["v1", "v2"])
+        log.append(0, expressions=["v1 + v2"], judgement=_judge(engine, ["v1 + v2"]), notation="infix",
+                   variables=["v1", "v2"])
+        log.close()
+        assert [c.row for c in reading] == [1]
+        assert {c.row: c.expressions for c in iter_candidates(store)} == {1: ["v1"], 5: ["v2"], 0: ["v1 + v2"]}
+
     def test_a_record_a_killed_run_left_unfinished_ends_the_log_and_the_next_writer_cuts_it(self, engine, tmp_path):
         store = tmp_path / "s.candidates"
         log = CandidateLog(store, "run")
