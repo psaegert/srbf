@@ -39,7 +39,7 @@ from typing import Any, Mapping
 import numpy as np
 from symbolic_data.token_ops import normalize_expression, normalize_skeleton
 
-from srbf.candidates import evaluate_prefix, limit_candidates, read_spelled, spell_expression
+from srbf.candidates import candidate_texts, evaluate_prefix, read_spelled, spell_expression
 from srbf.core import EvaluationModelAdapter, EvaluationResult, EvaluationSample
 from srbf.model_adapters import _compute_fvu_from_predictions
 from srbf.pricing import pricer
@@ -524,8 +524,8 @@ class SubprocessAdapter(EvaluationModelAdapter):
         How to pick one answer when the worker returns ``candidates`` and no ``expression`` (see
         :func:`check_selection`). Without it such a problem is recorded as failed, the candidates kept.
 
-    Every candidate the worker returns goes into the record's ``candidate_expressions`` (as the worker wrote it, within
-    the protocol's limits), with the expression the record judges among them (``candidate_prediction``), for the run to
+    Every candidate the worker returns goes into the record's ``candidate_expressions`` (as the worker wrote it, all of
+    them), with the expression the record judges among them (``candidate_prediction``), for the run to
     judge and store (:class:`srbf.candidates.CandidateRecorder`).
 
     :meth:`warm_up` arms srbf's warm-up problem: it runs at once and then in every worker the adapter starts, before
@@ -808,7 +808,7 @@ class SubprocessAdapter(EvaluationModelAdapter):
 
         expression = reply.get("expression")
         names = skeleton_variable_names(variables)
-        candidates, dropped = limit_candidates(reply.get("candidates"))
+        candidates, dropped = candidate_texts(reply.get("candidates"))
         dropped += int(reply.get("candidates_dropped") or 0)
         # From here on the record carries the worker's candidates and, once there is one, the answer it judges.
         self._hand_over(record, candidates, None, variables, dropped)

@@ -139,9 +139,10 @@ it judges a prediction, so that a method's whole front can be compared, not only
 `candidates`, not its whole population. A method that fits several expressions returns those. A
 method with one model returns no candidates, and its answer is its only one. `expression` stays the
 answer; srbf adds it to the candidates when the list does not hold it. Each candidate carries its
-fitted constants: a `<constant>` placeholder makes it unreadable. Per problem, srbf keeps the first
-100,000 candidates of at most 10,000 characters each and counts the rest in the row's
-`candidates_dropped`.
+fitted constants: a `<constant>` placeholder makes it unreadable. srbf stores every candidate the
+worker returns, whatever their number or length; a candidate its engine cannot read is stored with
+the status unreadable and its reason. An entry that is `None` (the worker had no string for that
+candidate) cannot be stored and is counted in the row's `candidates_dropped`.
 
 **Time.** Producing the candidates is part of what the method returns, so it counts in `fit_time`;
 a worker that reports its own `fit_time` includes it. srbf judges them after the method has
