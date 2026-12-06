@@ -1,6 +1,7 @@
 """Sharding a run (``srbf run --shard K/N`` + ``srbf merge``): the catalog source's interleaved slice,
 resume inside a shard, the shard's output name and meta stamp, and the merge back into one file."""
 import pickle
+import re
 
 import numpy as np
 import pytest
@@ -9,7 +10,7 @@ from symbolic_data import Problem
 from srbf.benchmark import Benchmark
 from srbf.core import EvaluationResult, EvaluationSample
 from srbf.data_sources import CatalogSource
-from srbf.shards import merge_shards, parse_shard, shard_output_path, shard_share
+from srbf.shards import identity_keys, merge_shards, parse_shard, read_shards, shard_output_path, shard_share
 from srbf.store import ResultStore
 
 
@@ -276,3 +277,76 @@ class TestColumnsOfOneRun:
         with (tmp_path / "o4.pkl").open("rb") as f:
             merged = pickle.load(f)
         assert summary["rows"] == 3 and merged["error_detail"] == [None, "x", None]
+
+
+class TestAllowDiffering:
+    """A run whose shards were run again under a changed config merges only when the caller names what may differ."""
+
+    def _pair(self, tmp_path, **change):
+        a, b = tmp_path / "r.shard-0-of-2.pkl", tmp_path / "r.shard-1-of-2.pkl"
+        _write_shard(a, [0, 2], 0, 2, extra_meta=_RUN)
+        _write_shard(b, [1, 3], 1, 2, extra_meta={**_RUN, **change})
+        return a, b
+
+    def test_the_named_entry_may_differ_and_every_identity_is_recorded(self, tmp_path) -> None:
+        a, b = self._pair(tmp_path, config_sha="c1")
+        with pytest.raises(ValueError, match="config_sha"):
+            merge_shards([str(a), str(b)], str(tmp_path / "o.pkl"))
+        summary = merge_shards([str(b), str(a)], str(tmp_path / "o.pkl"), allow_differing=["config_sha"])
+        assert summary["rows"] == 4 and summary["differing"] == {"config_sha": ["c0", "c1"]}   # by shard index
+        with (tmp_path / "o.pkl").open("rb") as f:
+            meta = pickle.load(f)["__meta__"]
+        recorded = meta["shard_identities"]
+        assert [(e["index"], e["path"], e["identity"]["config_sha"]) for e in recorded] == [(0, a.name, "c0"), (1, b.name, "c1")]
+        assert set(recorded[0]["identity"]) == set(identity_keys())
+
+    def test_an_entry_it_does_not_name_still_refuses(self, tmp_path) -> None:
+        a, b = self._pair(tmp_path, config_sha="c1", experiment="y")
+        with pytest.raises(ValueError, match=r"\(experiment differ\)"):
+            merge_shards([str(a), str(b)], str(tmp_path / "o.pkl"), allow_differing=["config_sha"])
+        with pytest.raises(ValueError, match="not identity entries"):
+            merge_shards([str(a), str(b)], str(tmp_path / "o.pkl"), allow_differing=["config"])
+
+    def test_library_versions_are_part_of_the_run(self, tmp_path) -> None:
+        for key, change, version in (("env.simplipy", {"env": {"srbf": "0.22.0", "simplipy": "0.14.7"}}, "0.14.7"),
+                                     ("env.flash_ansr", {"env": {"srbf": "0.22.0", "flash_ansr": "0.19.1"}}, "0.19.1"),
+                                     ("worker.simplipy", {"worker": {"simplipy": "0.2.13"}}, "0.2.13")):
+            a, b = self._pair(tmp_path, **change)       # shard 0 names no such version (None), shard 1 does
+            with pytest.raises(ValueError, match=rf"\({re.escape(key)} differ\)"):
+                merge_shards([str(a), str(b)], str(tmp_path / "o.pkl"))
+            summary = merge_shards([str(a), str(b)], str(tmp_path / "o.pkl"), allow_differing=(key,))
+            assert summary["differing"] == {key: [None, version]}
+
+    def test_without_the_override_nothing_is_recorded(self, tmp_path) -> None:
+        a, b = self._pair(tmp_path)
+        summary = merge_shards([str(a), str(b)], str(tmp_path / "o.pkl"))
+        with (tmp_path / "o.pkl").open("rb") as f:
+            assert "shard_identities" not in pickle.load(f)["__meta__"]
+        assert summary["differing"] == {}
+
+    def test_read_shards_and_the_cli_take_the_override(self, tmp_path, capsys) -> None:
+        from srbf.__main__ import main
+
+        a, b = self._pair(tmp_path, config_sha="c1")
+        with pytest.raises(ValueError, match="config_sha"):
+            read_shards([str(a), str(b)])
+        snapshot, summary = read_shards([str(a), str(b)], allow_differing=["config_sha"])
+        assert snapshot["eval_row_index"] == [0, 1, 2, 3] and summary["differing"] == {"config_sha": ["c0", "c1"]}
+        out = tmp_path / "cli.pkl"
+        main(["merge", "-o", str(out), str(a), str(b), "--allow-differing", "config_sha"])
+        assert "the shards differ in config_sha (--allow-differing): c0, c1" in capsys.readouterr().out
+        with out.open("rb") as f:
+            assert len(pickle.load(f)["__meta__"]["shard_identities"]) == 2
+        with pytest.raises(SystemExit):
+            main(["merge", "-o", str(out), str(a), str(b), "--allow-differing", "config"])
+
+    def test_analyze_reads_unmerged_shards_with_the_override(self, tmp_path) -> None:
+        from srbf.analysis import _read_output
+
+        self._pair(tmp_path, config_sha="c1")
+        with pytest.raises(ValueError, match="config_sha"):
+            _read_output(str(tmp_path / "r.pkl"))
+        said = []
+        snapshot = _read_output(str(tmp_path / "r.pkl"), said.append, ["config_sha"])
+        assert snapshot["eval_row_index"] == [0, 1, 2, 3]
+        assert said == [f"{tmp_path / 'r.pkl'}: the shards differ in config_sha (allowed): c0, c1"]

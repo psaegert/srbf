@@ -24,8 +24,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and the merge refused shards whose columns differed although they were one run. The merge takes the union and stores
   None for the rows of a shard without the column, as an unsharded run does; no stored value changes. It checks
   instead that the shards holding rows are one run (`srbf.shards.RUN_IDENTITY`: srbf's version and commit, the
-  config's hash, the frozen draws, the experiment and the protocol) and refuses shards of different runs. Neither
-  judge's fingerprint changes (`shards.py` is not among their sources).
+  versions of SimpliPy, symbolic-data and flash-ansr in srbf's process and in the method's worker, the config's hash,
+  the frozen draws, the experiment and the protocol) and refuses shards of different runs. `srbf merge
+  --allow-differing KEY` (and `srbf analyze --allow-differing`, `allow_differing=` in Python) names entries that may
+  differ, for shards run again under a changed config: every other entry must still agree, each differing entry is
+  reported with its values, and the merged file records every shard's identity (`shard_identities`). Neither judge's
+  fingerprint changes (`shards.py` is not among their sources).
 
 ## [0.22.0] - 2026-12-05
 
