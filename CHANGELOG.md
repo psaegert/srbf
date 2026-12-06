@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **What a method knows about each candidate is stored with it.** A worker may return `candidate_extras` beside
+  `candidates`: a name to one JSON value per candidate (the log-probability a model gave it, its own score, how often
+  it was sampled). The runner and the subprocess adapter keep them aligned with the candidates they keep (the values
+  of an entry without a string leave with it; the answer srbf adds has none), and the candidate log stores them as
+  given, one JSON text per value; `CandidateSet.extras` reads them back and `srbf rejudge` keeps them. An in-process
+  adapter puts them in its record as `candidate_extras`. Values that cannot be matched to their candidates (a list of
+  another length) fail the problem with the reason. This replaces 0.22's opt-in ledger of the in-process Flash-ANSR
+  adapter (`candidate_store_dir`) for every method.
 - **`srbf.fit`: srbf's own constant fitter**, a port of flash-ansr 0.20.1's candidate path (tag `v0.20.1`): which
   literals a fit may move, the restart search (seven optimizers, four kinds of starting-value noise), the canonical form
   and the refit of a merged one, the MDL price, the score and the two-part code's order, the constant ladder and the
@@ -48,9 +56,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **DSO's clock stops once it holds its answer and its candidates.** DSO's worker timed writing its answer, its hall
-  of fame and its front out as text; it now times the search and the choice of both sets (as DSO's own programs) and
-  writes them out after the clock, as srbf's other workers do (owner ruling 2026-12-06).
+- **`fit_time` ends once the method holds its answer and its candidates.** Writing them as text is not timed,
+  whether the method's own printer or srbf's rewrite into the benchmark's operators does it, and neither are the
+  predictions a worker asks of the method for srbf; choosing them (a hall of fame, a front, their refit) stays
+  timed (owner ruling 2026-12-06; [When the clock stops](docs/fairness.md#when-the-clock-stops)). The workers whose
+  `fit_time` changes, measured on twelve FastSRB problems at two budgets each (median and largest share of the fit):
+  - Bingo writes its answer and its front after the clock: 0.1 ms per problem, at most 0.3 ms (under 0.01 %).
+  - DSO (DSR and uDSR) times its search and its choice of the hall of fame and the front (as DSO's own programs)
+    and writes the answer and both sets out after the clock: 2.1 ms, at most 6.3 ms (at most 0.04 %), on the same
+    twelve problems at 4,000 samples per arm.
+  - GP-GOMEA reads its model's text (`get_model`) after the clock: 0.2 ms, at most 0.3 ms (at most 0.09 %).
+  - Operon reports its own `fit_time`, the noise estimate and the fit; the runner timed the whole call before,
+    writing the answer and the front included: 1.0 ms, at most 1.7 ms (at most 0.5 %).
+  - PySR reports its own `fit_time`, PySR's `fit`; the runner timed the whole call before, the two predictions for
+    srbf and the copy of the hall of fame included: 8 ms, at most 21 ms (at most 0.4 %). PySR writes its hall of
+    fame inside its `fit` (4 to 20 ms), which stays timed.
+
+  A time from an earlier version includes these parts: compare times across this change with these sizes in mind.
 - **The oracle and the refining baselines (`lample_charton`, `brute_force`) fit with `srbf.fit`** and no longer need
   flash-ansr. `tests/test_fit_fixtures.py` runs `srbf.oracle.refit_formula` on the 300 recorded oracle fits and gets
   every candidate flash-ansr 0.20.1 gave (expression, constants, FVU, price, score, order, spelling). The oracle orders
