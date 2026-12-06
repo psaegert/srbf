@@ -6,24 +6,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed
-
-- **Every candidate a method returns is stored.** The worker protocol kept at most 100,000 candidates per problem, of
-  at most 10,000 characters each, and dropped the rest (counted in `candidates_dropped`). Both limits are gone: srbf
-  stores every candidate string, in the worker's order, whatever their number or length. `candidates_dropped` now
-  counts only entries that are `None` (the worker had no string for that candidate). `srbf.candidates.MAX_CANDIDATES`,
-  `MAX_CANDIDATE_CHARS` and `limit_candidates` are removed; `candidate_texts` takes the place of the last. Stored
-  results are unchanged unless they recorded `candidates_dropped`.
-- **A problem whose candidates cannot be stored keeps them in its row.** When judging or storing a problem's
-  candidates failed, the run recorded the reason in `candidates_error` and dropped the candidates. The row now keeps
-  them as the method returned them (`candidate_expressions`, `candidate_notation`, `candidate_variables`,
-  `candidate_prediction`, `candidates_dropped`) next to the reason. A record without an `eval_row_index` is such a
-  failure: `CandidateRecorder.record` raises `ValueError` for it, where it warned and stored nothing.
-- **A candidate store never holds part of a record.** A write that failed partway (a full disk, a quota, an
-  interrupt) left the start of a record in the store, and a reader stops at the first broken record, so the
-  problems appended after it were lost. `CandidateLog.append` now cuts the file back to where the record began
-  and raises; a store it cannot cut back refuses every later record with an `OSError` naming the first failure.
-
 ### Added
 
 - **Protocol ids** (`srbf.releases`). Every change a result can depend on (the draws and their acceptance, the judge's
@@ -49,6 +31,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   library: every other entry must still agree, each differing entry is reported with its values, and the merged file
   records every shard's identity (`shard_identities`). Neither judge's fingerprint changes (`shards.py`, `analysis.py`
   and `__main__.py` are not among their sources).
+- **Every candidate a method returns is stored.** The worker protocol kept at most 100,000 candidates per problem, of
+  at most 10,000 characters each, and dropped the rest (counted in `candidates_dropped`). Both limits are gone: srbf
+  stores every candidate string, in the worker's order, whatever their number or length. `candidates_dropped` now
+  counts only entries that are `None` (the worker had no string for that candidate). `srbf.candidates.MAX_CANDIDATES`,
+  `MAX_CANDIDATE_CHARS` and `limit_candidates` are removed; `candidate_texts` takes the place of the last. Stored
+  results are unchanged unless they recorded `candidates_dropped`.
+- **A problem whose candidates cannot be stored keeps them in its row.** When judging or storing a problem's
+  candidates failed, the run recorded the reason in `candidates_error` and dropped the candidates. The row now keeps
+  them as the method returned them (`candidate_expressions`, `candidate_notation`, `candidate_variables`,
+  `candidate_prediction`, `candidates_dropped`) next to the reason. A record without an `eval_row_index` is such a
+  failure: `CandidateRecorder.record` raises `ValueError` for it, where it warned and stored nothing.
+- **A candidate store never holds part of a record.** A write that failed partway (a full disk, a quota, an
+  interrupt) left the start of a record in the store, and a reader stops at the first broken record, so the
+  problems appended after it were lost. `CandidateLog.append` now cuts the file back to where the record began
+  and raises; a store it cannot cut back refuses every later record with an `OSError` naming the first failure.
 
 ## [0.22.0] - 2026-12-05
 
