@@ -37,7 +37,8 @@ it: ``log(u)`` computes ``log(|u|)`` and ``sqrt(u)`` computes ``sqrt(|u|)``, so 
 out. ``extra`` keeps the largest deviation of the string from Bingo's own values on the data (``string_deviation``),
 Bingo's own printed equation, the evaluations and generations used, and the Pareto front. The Pareto front of the
 refitted equations (``get_pareto_front``, on which the answer lies) is returned as ``candidates``, each member written
-like the answer, which srbf judges and stores; producing it is part of ``fit_time``.
+like the answer, which srbf judges and stores. ``fit_time`` ends once Bingo holds its answer and its front;
+writing them as text is not timed.
 
 Nothing in Bingo is patched. Three settings of its surroundings are fixed, none of which the search sees:
 
@@ -312,17 +313,25 @@ def fit(x, y, *, x_val, variables, meta, options, state):
         warnings.simplefilter("ignore")
         model.fit(X, Y)
         best = model.get_best_individual()
+        # Bingo's hall of fame (the Pareto front of its refitted equations) is part of what the method returns
+        try:
+            members = list(model.get_pareto_front())
+        except Exception:  # noqa: BLE001 - persistence is best-effort
+            members = None
+    fit_time = time.perf_counter() - started   # the search, its answer and its front; writing them as text is not timed
+
+    front = None
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
         commands, constants = equation_stack(best.equation)
         expression = infix(commands, constants, names)
-        # Bingo's hall of fame (the Pareto front of its refitted equations) is part of what the method returns
-        front = None
-        try:
-            front = [{"expression": infix(*equation_stack(member.equation), names),
-                      "complexity": int(member.complexity), "fitness": float(member.fitness)}
-                     for member in model.get_pareto_front()]
-        except Exception:  # noqa: BLE001 - persistence is best-effort
-            pass
-    fit_time = time.perf_counter() - started   # the search, its answer and its front; the bookkeeping below is not timed
+        if members is not None:
+            try:
+                front = [{"expression": infix(*equation_stack(member.equation), names),
+                          "complexity": int(member.complexity), "fitness": float(member.fitness)}
+                         for member in members]
+            except Exception:  # noqa: BLE001 - persistence is best-effort
+                pass
 
     extra = {"seed": seed, "max_evals": state["max_evals"], "bingo_string": str(best),
              "fitness": float(best.fitness), "model_complexity": int(best.complexity)}

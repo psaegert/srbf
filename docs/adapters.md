@@ -72,7 +72,7 @@ A dict with at least `expression`, `candidates` or `error`:
 | `expression` | the prediction, an infix string with numeric constants |
 | `y_pred`, `y_pred_val` | your method's own values on `x` and `x_val`. Without them srbf evaluates the expression itself. With them the numeric metrics are computed from these values, so return them only if they are what the expression computes |
 | `constants` | the fitted constants, stored as `predicted_constants` |
-| `fit_time` | seconds. Without it, the time around the call to `fit` is taken; the protocol and srbf's own work are never part of it |
+| `fit_time` | seconds, from the data's arrival until the method holds its answer and its candidates; writing them as text, and anything srbf computes from them, come after ([When the clock stops](fairness.md#when-the-clock-stops)). Without it, the time around the call to `fit` is taken; the protocol and srbf's own work are never part of it |
 | `extra` | a dict of anything JSON can hold, merged into the result row: a Pareto front, diagnostics. A worker that returns its `expression` may fill the fields that report on that answer (`ranking`, `predicted_score`, `predicted_mdl`, `predicted_n_nodes`, `predicted_pareto_rank`, `predicted_log_prob`); any other key that a row already has, and these when srbf's selection picks the answer, is kept under `worker_extra` instead |
 | `error` | a message. The problem counts as failed and the worker goes on with the next one |
 | `candidates` | every expression the method ends with: its hall of fame (both, if it keeps two such sets), or without one the final pool it picks its answer from (its front, its final population, the samples or beams it fitted), each an infix string like `expression` with its fitted constants written in. srbf judges and stores them all ([Candidates](#candidates)). Without `expression`, srbf picks one of them only when the config sets `selection`; otherwise the problem counts as failed |
@@ -146,8 +146,8 @@ worker returns, whatever their number or length; a candidate its engine cannot r
 the status unreadable and its reason. An entry that is `None` (the worker had no string for that
 candidate) cannot be stored and is counted in the row's `candidates_dropped`.
 
-**Time.** Producing the candidates is part of what the method returns, so it counts in `fit_time`;
-a worker that reports its own `fit_time` includes it. srbf judges them after the method has
+**Time.** Choosing the candidates is part of what the method does, so it counts in `fit_time`;
+writing them as text does not ([When the clock stops](fairness.md#when-the-clock-stops)). srbf judges them after the method has
 answered, outside `fit_time`, and records the seconds in `candidates_judge_time`.
 
 **Judging.** Each candidate is read by the run's engine like an expression (above), priced as written by

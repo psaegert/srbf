@@ -4,6 +4,7 @@ get_evaluations, get_n_nodes, predict). Every fit runs in a forked child, so the
 given through a file."""
 import json
 import os
+import time
 
 import numpy as np
 import pytest
@@ -225,3 +226,19 @@ def test_threads_are_a_resource_default_one_and_all_means_every_cpu(fake_gpgomea
             w.load({"threads": bad})
     with pytest.raises(ValueError, match="parallel"):
         w.load({"config": {"parallel": 8}})                                      # threads sets it, not config
+
+
+def test_writing_the_model_as_text_is_not_timed(fake_gpgomea, monkeypatch):
+    """The clock stops once GP-GOMEA holds its model; its text (``get_model``) is read after it."""
+    delay, write = 0.3, _Regressor.get_model
+
+    def slow(self):
+        time.sleep(delay)
+        return write(self)
+
+    monkeypatch.setattr(_Regressor, "get_model", slow)
+    X, y = _data()
+    started = time.perf_counter()
+    out = _fit(X, y, w.load({}))
+    elapsed = time.perf_counter() - started
+    assert out["expression"] and elapsed - out["fit_time"] >= delay

@@ -226,6 +226,11 @@ PySR searches over the operators the expressions are written in: `+ - * / ^`, `r
 operators `neg abs inv sin cos tan asin acos atan sinh cosh tanh asinh acosh atanh exp log`. The
 worker returns PySR's own predictions and the whole hall of fame as the problem's candidates
 ([Candidates](adapters.md#candidates)), and keeps PySR's measures of each equation in the `equations` column.
+`fit_time` is PySR's `fit`. PySR writes its hall of fame inside that call (each equation's string, its SymPy
+form and a compiled function), which the worker cannot separate from the search without changing PySR, so it
+stays in `fit_time`: about 4 to 20 ms per problem on twelve FastSRB problems at 2 and 32 iterations, under
+0.4 % of the fit. The predictions the worker asks of PySR come after the clock
+([When the clock stops](fairness.md#when-the-clock-stops)).
 `configs/evaluation/scaling/pysr_fastsrb.yaml` sweeps the iterations from 1 to 16,384.
 
 ## Operon
@@ -269,6 +274,9 @@ and division.
 
 **What to know when reading the results:**
 - Operon searches in single precision (float32).
+- `fit_time` is the noise estimate and Operon's fit. pyoperon writes each member of its front at six digits inside
+  its fit, which stays in `fit_time`; the worker writes the answer and the front at full precision after the clock
+  ([When the clock stops](fairness.md#when-the-clock-stops)).
 - It always returns its model as `a * f(x) + b`, with a weight on every variable. On a law without such constants
   that shape rarely matches the ground truth symbol for symbol, so its numeric recovery is the comparable rate.
 - The option `threads` sets how many threads a search runs on (default 1, the author's and pyoperon's own). The
@@ -491,6 +499,9 @@ model_adapter:
   beam_width: 32
   device: cuda
 ```
+
+NeSymReS fits its constants on SymPy expressions and returns its beams as strings from within its own
+fit, so writing them is part of `fit_time` ([When the clock stops](fairness.md#when-the-clock-stops)).
 
 The three paths and the engine are required. `beam_width` is the budget and `n_restarts` the
 restarts of its constant fit; both default to the values in the checkpoint's own config. `device`
@@ -895,7 +906,8 @@ each is written as the function it computes, so that srbf evaluates what Bingo e
 - Every fit runs in one process on one thread. The same data and seed give the same answer.
 
 The worker returns the Pareto front of the equations Bingo refits at the end, on which the answer
-lies, as the problem's candidates ([Candidates](adapters.md#candidates)), computed within `fit_time`. It also
+lies, as the problem's candidates ([Candidates](adapters.md#candidates)): Bingo's refit of the front is part of
+`fit_time`, and writing its members as text comes after the clock. It also
 stores Bingo's own printed equation in the `bingo_string` column and the front with Bingo's fitness in
 the `front` column. `configs/evaluation/scaling/bingo_fastsrb.yaml` sweeps the
 evaluations in doublings from 2^14 up to about 100 s per problem on the reference machine.

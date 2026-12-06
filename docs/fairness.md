@@ -57,8 +57,9 @@ noise, wherever it runs.
 
 Anything that does not depend on the data may happen before the clock starts: loading weights,
 compiling, warming up on a fixed synthetic problem. This happens once per worker process and again
-after every worker restart. Everything after the problem's data arrives counts toward fit time. The
-same rule applies to every method.
+after every worker restart. Everything after the problem's data arrives counts toward fit time, until
+the method holds its answer ([When the clock stops](#when-the-clock-stops)). The same rule applies to
+every method.
 
 srbf applies it in three steps before a method's first timed problem:
 
@@ -85,6 +86,18 @@ every unit it runs, unless the config sets the key itself. The other runs leave 
 Their times are not published, the warm-up does not change what a method can answer, and it costs one
 fit at the run's budget per worker start, in every shard and after every restart. Set
 `runner.warmup: true` in a run whose times you want to read the way the published ones are measured.
+
+### When the clock stops
+
+The clock stops once the method holds its answer and its candidates as its own objects: a tree, an
+equation, a front. Choosing them is part of the method's work and is timed, such as the selection of
+a hall of fame or a Pareto front, or a refit of its members. Writing them out as text is not timed,
+whether the method's printer or srbf's rewrite into the benchmark's operators does it, and neither is
+anything srbf computes from them, such as predictions on the data.
+
+Some methods write text inside their own fit, where a worker cannot separate it from the search
+without changing the method. That part stays in `fit_time`, and the method's section in
+[Models](models.md) says so.
 
 ## Baselines run at their upstream defaults
 
