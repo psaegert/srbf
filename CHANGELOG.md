@@ -11,8 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A result file names the worker's code, its packages and the config's text.** The runner reports the SHA-256 of
   the worker's source file (`__meta__["worker"]["worker_sha256"]`) and the version of every package installed in its
   interpreter (`packages`; a listing that fails is named in `packages_error`); `__meta__["config_text"]` keeps the
-  config's text next to its hash. `worker.worker_sha256` is part of a run's identity, so shards of a changed worker
-  script do not merge unless `srbf merge --allow-differing` names it.
+  config's text next to its hash. `worker.worker_sha256` is part of a run's identity: shards of a changed worker
+  script do not merge, and a run does not continue a file a changed worker script wrote, unless `--allow-differing
+  worker.worker_sha256` names it (`srbf merge`, `srbf run`). A file written before this change records no hash, so
+  continuing it with a worker needs the same allowance.
 - **Protocol ids** (`srbf.releases`). Every change a result can depend on (the draws and their acceptance, the judge's
   engine and metric definitions, the run rules) moves the dev id `YYYY-MM.dev_N`, `srbf.releases.PROTOCOL_DEV`, dated
   by the calendar month of the change; a refactor, the docs or one method's adapter do not. Once a dev id has proven
@@ -24,6 +26,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A run that continues a result file is checked against the run that wrote it, and the file keeps both.**
+  Resuming compared only the frozen draws, and the continued file recorded only the last run's `__meta__`, so rows
+  written under one commit, config or worker were continued under another without a trace. A continuing run now
+  compares its identity (the entries `srbf merge` compares across shards) with the file's, once the method is set
+  up and before its first problem, and stops, naming each entry with both values, unless `srbf run
+  --allow-differing KEY` (`allow_differing` in Python) names it. The file keeps every earlier run's identity in
+  `__meta__['runs']` with the number of rows it held when that run ended; `srbf merge` keeps each shard's earlier
+  runs with that shard (`shard_identities`).
+
+- **A run records the code it ran also where git cannot run.** On a machine without git (compute nodes of some
+  clusters), the provenance recorded an empty commit and branch and called the checkout clean, so the result did
+  not name its code and a merge of shards could not tell two commits apart. The commit and branch are now read
+  from the checkout's files (HEAD, a branch's ref file or `packed-refs`, a worktree's git directory), the dirty
+  state and the diff are None (unknown, not clean), and `git_error` records why git could not answer; it is None
+  when git answered. Results written before this change on such a machine record the commit `''`.
 - **`srbf merge` and the analysis of sharded runs join the shards' columns.** A result file holds a column once a row
   carries it (`error_detail` appears once a fit fails with a message), so a shard without such a row lacks the column,
   and the merge refused shards whose columns differed although they were one run. The merge takes the union and stores

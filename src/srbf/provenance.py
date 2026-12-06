@@ -3,7 +3,8 @@
 `collect_provenance(config)` gathers:
   - CODE   : git commit + branch + dirty flag + hash of the uncommitted tracked diff
              (captures a frozen-but-dirty src exactly) + a fingerprint of the dirty/untracked
-             file list.
+             file list. Where git cannot run (a compute node without git), the commit and branch are
+             read from the checkout's files, the dirty state is None (unknown) and ``git_error`` says why.
   - INPUTS : the result-affecting files NOT covered by the commit (model weights/state_dict.pt,
              tokenizer, benchmark / dataset files) - sha256, streamed and cached by size+mtime.
   - SYSTEM : hostname, platform, GPU (name/driver/CUDA), CPU count.
@@ -18,6 +19,7 @@ The dict is printed at run start and embedded into each result pickle under the 
 from __future__ import annotations
 
 import hashlib
+import re
 import sys
 import json
 import os
@@ -55,32 +57,94 @@ _REPO = repo_root(__file__)
 _CACHE = (_REPO if _REPO is not None else Path(__file__).resolve().parent) / ".provenance_cache"
 
 
-def _git(root: Path | None, *args: str) -> str:
-    if root is None:
-        return ""
-    try:
-        return subprocess.run(["git", "-C", str(root), *args],
-                              capture_output=True, text=True, timeout=15).stdout.strip()
-    except Exception:
-        return ""
+def _git(root: Path, *args: str) -> str:
+    """git's output in ``root``. Raises when git cannot answer: OSError (no git binary),
+    subprocess.TimeoutExpired, or RuntimeError (git exited with an error)."""
+    out = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, timeout=15)
+    if out.returncode != 0:
+        raise RuntimeError(f"git {args[0]} exited {out.returncode}: {out.stderr.strip()[:200]}")
+    return out.stdout.strip()
+
+
+_COMMIT = re.compile(r"[0-9a-f]{40}([0-9a-f]{24})?")     # SHA-1, or SHA-256 object names
+
+
+def head_from_files(root: Path) -> tuple[str, str]:
+    """The commit and branch of a checkout's HEAD, read from its files without git, as ``git rev-parse HEAD``
+    and ``git rev-parse --abbrev-ref HEAD`` name them (the branch is ``HEAD`` when detached).
+
+    ``.git`` is a directory, or a file ``gitdir: <path>`` (a worktree) whose ``commondir`` names the
+    directory holding the shared refs. HEAD holds a commit (detached) or ``ref: refs/heads/<name>``, found
+    as a loose ref file or a line of ``packed-refs``. Raises OSError or ValueError when HEAD cannot be read."""
+    dot = root / ".git"
+    git_dir = dot
+    if dot.is_file():
+        text = dot.read_text(encoding="utf-8").strip()
+        if not text.startswith("gitdir:"):
+            raise ValueError(f"{dot} does not name a git directory")
+        git_dir = Path(text.split(":", 1)[1].strip())
+        git_dir = git_dir if git_dir.is_absolute() else (root / git_dir).resolve()
+    common = git_dir
+    if (git_dir / "commondir").is_file():
+        named = Path((git_dir / "commondir").read_text(encoding="utf-8").strip())
+        common = named if named.is_absolute() else (git_dir / named).resolve()
+    head = (git_dir / "HEAD").read_text(encoding="utf-8").strip()
+    branch, commit = "HEAD", head
+    if head.startswith("ref:"):
+        ref = head.split(":", 1)[1].strip()
+        branch, commit = ref.removeprefix("refs/heads/"), ""
+        for base in (git_dir, common):
+            if (base / ref).is_file():
+                commit = (base / ref).read_text(encoding="utf-8").strip()
+                break
+        else:
+            packed = common / "packed-refs"
+            lines = packed.read_text(encoding="utf-8").splitlines() if packed.is_file() else []
+            commit = next((line.split(" ", 1)[0] for line in lines
+                           if line[:1] not in ("#", "^") and line.split(" ", 1)[-1].strip() == ref), "")
+    if not _COMMIT.fullmatch(commit):
+        raise ValueError(f"HEAD of {root} does not resolve to a commit ({head!r})")
+    return commit, branch
 
 
 def git_provenance(root: Path | None = None) -> dict:
     """Commit / branch / dirty-state of a checkout (default: srbf's own). A package without a git
-    checkout (a wheel) reports ``installed_from_checkout: False`` and empty strings, never a guess."""
+    checkout (a wheel) reports ``installed_from_checkout: False`` and empty strings, never a guess.
+
+    Where git cannot run in the checkout (no git binary, as on some compute nodes), the commit and branch
+    are read from its files (:func:`head_from_files`) and what only git can tell (the dirty state, the
+    diff) is None, not clean; ``git_error`` says why. It is None when git answered."""
     if root is None:
         root = _REPO
-    porcelain = _git(root, "status", "--porcelain")
+    if root is None:
+        return {"installed_from_checkout": False, "root": None, "commit": "", "branch": "", "dirty": False,
+                "tracked_diff_sha": None, "worktree_fingerprint": None, "n_dirty_or_untracked": 0, "git_error": None}
+    try:
+        commit = _git(root, "rev-parse", "HEAD")
+        branch = _git(root, "rev-parse", "--abbrev-ref", "HEAD")
+        porcelain = _git(root, "status", "--porcelain")
+        diff = _git(root, "diff", "HEAD") if porcelain else ""
+    except (OSError, subprocess.SubprocessError, RuntimeError) as exc:
+        reason = f"git could not run ({type(exc).__name__}: {exc})"
+        try:
+            commit, branch = head_from_files(root)
+        except (OSError, ValueError) as unread:
+            commit, branch = None, None
+            reason += f"; HEAD could not be read ({type(unread).__name__}: {unread})"
+        return {"installed_from_checkout": True, "root": str(root), "commit": commit, "branch": branch,
+                "dirty": None, "tracked_diff_sha": None, "worktree_fingerprint": None,
+                "n_dirty_or_untracked": None, "git_error": reason}
     dirty = bool(porcelain)
     return {
-        "installed_from_checkout": root is not None,
-        "root": str(root) if root is not None else None,
-        "commit": _git(root, "rev-parse", "HEAD"),
-        "branch": _git(root, "rev-parse", "--abbrev-ref", "HEAD"),
+        "installed_from_checkout": True,
+        "root": str(root),
+        "commit": commit,
+        "branch": branch,
         "dirty": dirty,
-        "tracked_diff_sha": hashlib.sha256(_git(root, "diff", "HEAD").encode()).hexdigest()[:16] if dirty else None,
+        "tracked_diff_sha": hashlib.sha256(diff.encode()).hexdigest()[:16] if dirty else None,
         "worktree_fingerprint": hashlib.sha256(porcelain.encode()).hexdigest()[:16] if dirty else None,
         "n_dirty_or_untracked": len(porcelain.splitlines()) if porcelain else 0,
+        "git_error": None,
     }
 
 
@@ -98,7 +162,7 @@ def _module_git_provenance(module_name: str) -> dict | None:
     root = repo_root(file)
     if root is None:             # a wheel: no commit to name (git_provenance(None) would name srbf's own checkout)
         return {"installed_from_checkout": False, "root": None, "commit": "", "branch": "", "dirty": False,
-                "tracked_diff_sha": None, "worktree_fingerprint": None, "n_dirty_or_untracked": 0}
+                "tracked_diff_sha": None, "worktree_fingerprint": None, "n_dirty_or_untracked": 0, "git_error": None}
     return git_provenance(root)
 
 
@@ -282,8 +346,11 @@ def format_provenance(prov: dict) -> str:
     """Render a provenance dict as the multi-line human-readable banner printed at run start."""
     g, s, e = prov.get("git", {}), prov.get("system", {}), prov.get("env", {})
     lines = ["-" * 78, f"PROVENANCE  {prov.get('timestamp', '')}"]
-    git_state = (f"DIRTY tracked_diff={g.get('tracked_diff_sha')} wt_fp={g.get('worktree_fingerprint')} "
-                 f"({g.get('n_dirty_or_untracked')} files)") if g.get("dirty") else "clean"
+    if g.get("git_error"):
+        git_state = f"state unknown: {g['git_error']}"
+    else:
+        git_state = (f"DIRTY tracked_diff={g.get('tracked_diff_sha')} wt_fp={g.get('worktree_fingerprint')} "
+                     f"({g.get('n_dirty_or_untracked')} files)") if g.get("dirty") else "clean"
     lines.append(f"  git    : {str(g.get('commit'))[:12]} ({g.get('branch')}) {git_state}")
     if prov.get("protocol_dev"):
         public = prov.get("protocol")
@@ -291,7 +358,8 @@ def format_provenance(prov: dict) -> str:
                      + (f"(Protocol {public})" if public else "(not published: its results are not either)"))
     fa = prov.get("git_flash_ansr") or {}
     if fa:
-        fa_state = (f"DIRTY ({fa.get('n_dirty_or_untracked')} files)" if fa.get("dirty")
+        fa_state = ("state unknown: git could not run" if fa.get("git_error")
+                    else f"DIRTY ({fa.get('n_dirty_or_untracked')} files)" if fa.get("dirty")
                     else ("clean" if fa.get("installed_from_checkout") else "wheel"))
         lines.append(f"  flash-ansr git: {str(fa.get('commit'))[:12]} ({fa.get('branch')}) {fa_state}")
     if prov.get("ranking") is not None:

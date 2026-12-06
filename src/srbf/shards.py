@@ -133,11 +133,14 @@ def _combine(paths: Sequence[str], *, allow_partial: bool,
             raise ValueError("shards overlap: eval_row_index values repeat across the inputs")
         permutation = sorted(range(len(order)), key=lambda i: order[i])
         merged = {column: [values[i] for i in permutation] for column, values in merged.items()}
-    base_meta = {k: v for k, v in loaded[0][2].items() if k != "shard"}
+    # A shard's earlier runs (a shard that was continued, srbf.benchmark.Benchmark._continue_runs) are that shard's
+    # alone: they go with its identity, not into the merged file's own entries.
+    base_meta = {k: v for k, v in loaded[0][2].items() if k not in ("shard", "runs")}
     base_meta["shards"] = {"count": count, "merged": sorted(indices), "partial": bool(missing),
                            "sources": [Path(p).name for _, _, _, p in sorted(loaded, key=lambda item: item[0])]}
-    if allow_differing:
-        base_meta["shard_identities"] = [{"index": index, "path": Path(p).name, "identity": _identity(meta)}
+    if allow_differing or any(meta.get("runs") for _, _, meta, _ in loaded):
+        base_meta["shard_identities"] = [{"index": index, "path": Path(p).name, "identity": _identity(meta),
+                                          "runs": list(meta.get("runs") or [])}
                                          for index, _, meta, p in sorted(loaded, key=lambda item: item[0])]
     n_rows = len(next(iter(merged.values()))) if merged else 0
     return merged, base_meta, {"rows": n_rows, "shards": sorted(indices), "count": count, "missing": missing,

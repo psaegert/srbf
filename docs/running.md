@@ -166,6 +166,14 @@ overwrites it.
 Resuming is positional: it relies on the catalog yielding the expressions in the same order, which holds
 for the default `method: iterate`.
 
+A run that continues a result file must be the run that wrote it: the same identity as `srbf merge`
+asks of shards (srbf's version and commit with its uncommitted diff, the libraries, the worker and its
+weights, the config, the draws, the experiment and the protocol). Once the method is set up, before its
+first problem, a run that differs stops and names each entry with both values. To continue anyway,
+for example under a commit that fixes the harness, pass `--allow-differing KEY` for each such entry.
+The file then keeps every earlier run's identity in `__meta__['runs']`, oldest first, each with the
+number of rows the file held when that run ended, so the rows each run wrote can be told apart.
+
 A problem whose fit failed is a result like any other: it is stored with its error, counts as a
 miss and is not tried again. To evaluate a run afresh, for example after fixing a bug in your
 worker, delete its result file or pass `--no-resume`.
@@ -275,6 +283,6 @@ for benchmark in Benchmark.runs_from_config(
 A run started from Python resumes, saves and records what ran exactly like `srbf run`.
 `Benchmark.runs_from_config` expands experiments, suites and sweeps into one `Benchmark` per run
 and takes the command line's options as keyword arguments: `limit_override`, `output_override`,
-`save_every_override`, `resume`, `experiment`, `sweep_filter` and `shard`. Each benchmark carries
+`save_every_override`, `resume`, `experiment`, `sweep_filter`, `shard` and `allow_differing`. Each benchmark carries
 its `label`, for example `{"experiment": "nguyen", "ladder": 32}`. `Benchmark.from_config` builds a
 single run from a config without sweeps.
