@@ -500,16 +500,34 @@ class CandidateLog:
                 warnings.warn(f"{self.path}: cutting off {size - end} bytes of an unfinished record", RuntimeWarning)
                 with open(self.path, "r+b") as fh:
                     fh.truncate(end)
-        self._fh: Any = open(self.path, "ab")
+        # unbuffered: a record reaches the file in one write, or is undone (append)
+        self._fh: Any = open(self.path, "ab", buffering=0)
+        self.broken: str | None = None
         self._write_sidecar()
 
     def append(self, row: int, *, expressions: Sequence[str], judgement: Judgement, notation: str,
                variables: Sequence[str], prediction: int | None = None, meta: Mapping[str, Any] | None = None) -> int:
-        """Append one problem's candidates and their judgement; returns the bytes written."""
+        """Append one problem's candidates and their judgement; returns the bytes written.
+
+        A write that fails (a full disk, a quota, an interrupt) is undone: the log is cut back to where the record began
+        and the error raised, so the log never holds part of a record in front of whole ones (a reader stops at the
+        first broken record). A log that cannot be cut back refuses every later append."""
+        if self.broken is not None:
+            raise OSError(f"{self.path}: a failed write could not be undone ({self.broken}); no record is appended "
+                          f"after it")
         record = _record(row, expressions=expressions, judgement=judgement, notation=notation, variables=variables,
                          prediction=prediction, meta=meta, judge=(self.judge or {}).get("fingerprint"))
-        self._fh.write(record)
-        self._fh.flush()
+        start = os.fstat(self._fh.fileno()).st_size
+        try:
+            view = memoryview(record)
+            while view:
+                view = view[self._fh.write(view):]
+        except BaseException as exc:
+            try:
+                os.ftruncate(self._fh.fileno(), start)
+            except OSError as undo:
+                self.broken = f"{type(exc).__name__}: {exc}; cutting back: {undo}"
+            raise
         self.rows.add(int(row))
         return len(record)
 
@@ -562,7 +580,9 @@ class CandidateRecorder:
 
     Called by the benchmark driver after the method has answered, so nothing here is part of ``fit_time``. The record
     keeps ``n_candidates`` and ``candidates_judge_time`` (seconds), and ``candidates_dropped`` when the method returned
-    entries without a string. ``tag`` names the log: the result file's stem (a shard's own)."""
+    entries without a string. :meth:`record` raises when it cannot judge or store them (the benchmark driver then
+    keeps them in the record, :meth:`srbf.benchmark.Benchmark._record_candidates`). ``tag`` names the log: the result
+    file's stem (a shard's own)."""
 
     def __init__(self, store: str | Path, *, engine: Any, tag: str = "run", engine_name: str | None = None,
                  run_meta: Mapping[str, Any] | None = None) -> None:
@@ -594,8 +614,7 @@ class CandidateRecorder:
             return 0
         row = record.get("eval_row_index")
         if row is None:
-            warnings.warn("a record without an eval_row_index: its candidates are not stored", RuntimeWarning)
-            return 0
+            raise ValueError("a record without an eval_row_index: the store files candidates by row")
         x_fit = np.asarray(sample.x_support, dtype=float)
         x_val = np.asarray(sample.x_validation, dtype=float)
         if len(variables) != x_fit.shape[1]:

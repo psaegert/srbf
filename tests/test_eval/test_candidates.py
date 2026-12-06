@@ -533,15 +533,46 @@ class TestRun:
         (c,) = load_candidates(out).values()
         assert c.expressions == ["v2", "v1 + v2"] and c.predicted == 1
 
-    def test_a_store_that_fails_keeps_the_row_and_says_why(self, engine, tmp_path, monkeypatch):
-        def broken(self, sample, record):
+    @staticmethod
+    def _kept(snap, expressions=("2.0*v1", EXACT)):
+        """The row kept the candidates as the adapter handed them over, and nothing of a store."""
+        assert snap["prediction_success"] == [True]
+        assert snap["candidate_expressions"] == [list(expressions)] and snap["candidate_prediction"] == [1]
+        assert snap["candidate_notation"] == ["infix"]
+        assert snap.get("n_candidates", [None]) == [None] and snap.get("candidates_judge_time", [None]) == [None]
+
+    def test_a_store_that_fails_keeps_the_candidates_in_the_row_and_says_why(self, engine, tmp_path, monkeypatch):
+        def full(self, *args, **kwargs):
             raise OSError("disk full")
-        monkeypatch.setattr(CandidateRecorder, "record", broken)
+        monkeypatch.setattr(CandidateLog, "append", full)
+        with pytest.warns(RuntimeWarning, match="not stored.*keeps them"):
+            snap = Benchmark(_ListSource([_toy(0)]), _HandingAdapter(engine)).run(
+                output_path=str(tmp_path / "c.pkl"), progress=False, verbose=False, summary_interval=None)
+        assert snap["candidates_error"] == ["OSError: disk full"]
+        self._kept(snap)
+        assert not load_candidates(tmp_path / "c.pkl")
+
+    def test_a_judge_that_fails_keeps_the_candidates_in_the_row_and_says_why(self, engine, tmp_path, monkeypatch):
+        def broken(*args, **kwargs):
+            raise RuntimeError("the judge broke")
+        monkeypatch.setattr(cand, "judge_candidates", broken)
         with pytest.warns(RuntimeWarning, match="not stored"):
             snap = Benchmark(_ListSource([_toy(0)]), _HandingAdapter(engine)).run(
                 output_path=str(tmp_path / "c.pkl"), progress=False, verbose=False, summary_interval=None)
-        assert snap["prediction_success"] == [True] and snap["candidates_error"] == ["OSError: disk full"]
-        assert "candidate_expressions" not in snap
+        assert snap["candidates_error"] == ["RuntimeError: the judge broke"]
+        self._kept(snap)
+
+    def test_a_problem_without_a_row_index_keeps_its_candidates_in_the_row(self, engine, tmp_path):
+        class _NoRow(_HandingAdapter):
+            def evaluate_sample(self, sample):
+                record = super().evaluate_sample(sample).to_mapping()
+                record.pop("eval_row_index", None)
+                return EvaluationResult(record)
+        with pytest.warns(RuntimeWarning, match="eval_row_index"):
+            snap = Benchmark(_ListSource([_toy(0)]), _NoRow(engine)).run(
+                output_path=str(tmp_path / "c.pkl"), progress=False, verbose=False, summary_interval=None)
+        assert "eval_row_index" in snap["candidates_error"][0]
+        self._kept(snap)
 
     def test_a_store_that_cannot_be_opened_fails_the_run_before_anything_is_fitted(self, engine, tmp_path):
         blocked = tmp_path / "choices_000001.candidates"
@@ -575,13 +606,54 @@ class TestRun:
                                                        verbose=False, summary_interval=None)
         assert read_manifests(tmp_path / "choices_000001.pkl")["choices_000001"]["run_meta"]["ranking"] == {"mode": "mdl"}
 
-    def test_a_record_without_a_row_index_is_not_stored(self, engine, tmp_path):
+    def test_a_record_without_a_row_index_raises(self, engine, tmp_path):
         recorder = CandidateRecorder(tmp_path / "s.candidates", engine=engine)
         record = {"candidate_expressions": ["v1"], "variables": ["v1", "v2"]}
-        with pytest.warns(RuntimeWarning, match="eval_row_index"):
-            assert recorder.record(_toy(), record) == 0
+        with pytest.raises(ValueError, match="eval_row_index"):
+            recorder.record(_toy(), record)
         recorder.close()
-        assert "candidate_expressions" not in record and not load_candidates(tmp_path / "s.candidates")
+        assert not load_candidates(tmp_path / "s.candidates")
+
+    class _Short:
+        """A file that takes half of a write and then fails, as a full disk does."""
+
+        def __init__(self, fh):
+            self.fh = fh
+
+        def write(self, data):
+            self.fh.write(bytes(data)[: len(data) // 2])
+            raise OSError(28, "No space left on device")
+
+        def fileno(self):
+            return self.fh.fileno()
+
+    def test_a_write_that_fails_is_undone_and_later_problems_stay_readable(self, engine, tmp_path):
+        log = CandidateLog(tmp_path / "s.candidates", "run")
+        first = log.append(1, expressions=["v1"], judgement=_judge(engine, ["v1"]), notation="infix", variables=["v1", "v2"])
+        real, log._fh = log._fh, self._Short(log._fh)
+        with pytest.raises(OSError, match="No space left"):
+            log.append(2, expressions=["v2"], judgement=_judge(engine, ["v2"]), notation="infix", variables=["v1", "v2"])
+        log._fh = real
+        third = log.append(3, expressions=[EXACT], judgement=_judge(engine, [EXACT]), notation="infix",
+                           variables=["v1", "v2"])
+        log.close()
+        assert log.path.stat().st_size == first + third              # nothing of the failed record is left
+        stored = load_candidates(tmp_path / "s.candidates")
+        assert sorted(stored) == [1, 3] and stored[3].expressions == [EXACT]
+
+    def test_a_log_that_cannot_be_cut_back_takes_no_more_records(self, engine, tmp_path, monkeypatch):
+        log = CandidateLog(tmp_path / "s.candidates", "run")
+        real, log._fh = log._fh, self._Short(log._fh)
+
+        def no_truncate(fd, length):
+            raise OSError(5, "Input/output error")
+        monkeypatch.setattr(cand.os, "ftruncate", no_truncate)
+        with pytest.raises(OSError, match="No space left"):
+            log.append(1, expressions=["v1"], judgement=_judge(engine, ["v1"]), notation="infix", variables=["v1", "v2"])
+        log._fh = real
+        with pytest.raises(OSError, match="could not be undone"):
+            log.append(2, expressions=["v2"], judgement=_judge(engine, ["v2"]), notation="infix", variables=["v1", "v2"])
+        log.close()
 
     def test_a_problem_read_from_frozen_draws_keeps_their_identity(self, engine, tmp_path):
         recorder = CandidateRecorder(tmp_path / "s.candidates", engine=engine)

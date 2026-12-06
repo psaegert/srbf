@@ -550,19 +550,24 @@ class Benchmark:
 
     @staticmethod
     def _record_candidates(recorder: Any, problem: Any, record: dict[str, Any]) -> None:
-        """Judge and store the problem's candidates, or drop them from the record when there is no store. A store
-        that fails warns and leaves the reason in the record's ``candidates_error``; the problem's row stays."""
+        """Judge and store the problem's candidates, or drop them from the record when there is no store. When
+        judging or storing them fails, the row keeps them as the method returned them (the fields of
+        :data:`~srbf.candidates.CANDIDATE_FIELDS`) with the reason in ``candidates_error``, and the run warns and goes
+        on: the method's answer and its candidates are recorded whatever happens to the store."""
         if recorder is None or getattr(problem, "is_placeholder", False):
             for key in CANDIDATE_FIELDS:
                 record.pop(key, None)
             return
+        returned = {key: record[key] for key in CANDIDATE_FIELDS if key in record}
         try:
             recorder.record(problem, record)
         except Exception as exc:  # noqa: BLE001 - the method's answer is recorded whatever happens to its candidates
-            for key in CANDIDATE_FIELDS:
+            for key in ("n_candidates", "candidates_judge_time"):
                 record.pop(key, None)
+            record.update(returned)
             record["candidates_error"] = f"{type(exc).__name__}: {exc}"
-            warnings.warn(f"the candidates of this problem were not stored ({type(exc).__name__}: {exc})", RuntimeWarning)
+            warnings.warn(f"the candidates of this problem were not stored ({type(exc).__name__}: {exc}); its row keeps "
+                          f"them as the method returned them", RuntimeWarning)
 
     def _evaluate(self, problem: Any) -> dict[str, Any]:
         result = self.model_adapter.evaluate_sample(problem)
