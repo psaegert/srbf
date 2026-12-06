@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A result file names the worker's code, its packages and the config's text.** The runner reports the SHA-256 of
+  the worker's source file (`__meta__["worker"]["worker_sha256"]`) and the version of every package installed in its
+  interpreter (`packages`; a listing that fails is named in `packages_error`); `__meta__["config_text"]` keeps the
+  config's text next to its hash. `worker.worker_sha256` is part of a run's identity, so shards of a changed worker
+  script do not merge unless `srbf merge --allow-differing` names it.
 - **Protocol ids** (`srbf.releases`). Every change a result can depend on (the draws and their acceptance, the judge's
   engine and metric definitions, the run rules) moves the dev id `YYYY-MM.dev_N`, `srbf.releases.PROTOCOL_DEV`, dated
   by the calendar month of the change; a refactor, the docs or one method's adapter do not. Once a dev id has proven
