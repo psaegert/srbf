@@ -17,6 +17,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `format_version`, and its `protocol` is its dev's public id. Release 2026-12 is 2026-12.dev_1, not yet published
   under a public id; its `release.json` keeps its bytes (a test pins its SHA-256).
 
+### Fixed
+
+- **The hang watchdog stops a fit only when it is idle, also when its process pool has ended.** `hang_after_idle_s` measures the
+  CPU of the worker's processes over a window. That count left out the CPU of processes that had ended, so when a
+  fit's process pool ended (flash-ansr's refiner pool, for one) the count fell, the window read as negative, and a
+  fit that was working was stopped as idle; its retry could be stopped the same way and the problem failed as hung.
+  The count now includes the CPU of the processes each one has reaped (`/proc/<pid>/stat` cutime and cstime), and
+  a window in which the count falls is not idle. A fit that stalls still shows a window near zero and is stopped.
+  Seen on fits longer than the window: in one run, 81 problems were stopped this way and 39 of them failed.
+
 ## [0.22.0] - 2026-12-05
 
 ### Changed (SimpliPy 0.15)
