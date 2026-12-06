@@ -299,6 +299,11 @@ class WorkerProcess:
         self.info = dict(reply.get("info") or {})
         self.info["python"] = reply.get("python")
         self.info["python_version"] = reply.get("version")
+        # the worker's own code and every package of its interpreter, as the runner found them
+        self.info["worker_sha256"] = reply.get("worker_sha256")
+        self.info["packages"] = reply.get("packages")
+        if reply.get("packages_error"):
+            self.info["packages_error"] = reply["packages_error"]
         self.load_time = None if reply.get("load_time") is None else float(reply["load_time"])
         self.setup_time = None if reply.get("setup_time") is None else float(reply["setup_time"])
 

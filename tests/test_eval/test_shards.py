@@ -312,7 +312,8 @@ class TestAllowDiffering:
                                      ("env.flash_ansr", {"env": {"srbf": "0.22.0", "flash_ansr": "0.19.1"}}, "0.19.1"),
                                      ("worker.simplipy", {"worker": {"simplipy": "0.2.13"}}, "0.2.13"),
                                      ("worker.simplipy_engine", {"worker": {"simplipy_engine": "dev_7-3"}}, "dev_7-3"),
-                                     ("worker.model_sha256", {"worker": {"model_sha256": "5752"}}, "5752")):
+                                     ("worker.model_sha256", {"worker": {"model_sha256": "5752"}}, "5752"),
+                                     ("worker.worker_sha256", {"worker": {"worker_sha256": "e3b0"}}, "e3b0")):
             a, b = self._pair(tmp_path, **change)       # shard 0 names no such version (None), shard 1 does
             with pytest.raises(ValueError, match=rf"\({re.escape(key)} differ\)"):
                 merge_shards([str(a), str(b)], str(tmp_path / "o.pkl"))

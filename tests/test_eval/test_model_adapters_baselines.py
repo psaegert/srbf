@@ -242,3 +242,92 @@ def test_nesymres_adapter_does_not_time_a_failed_fit() -> None:
     adapter._max_variables = None
     adapter._warned_feature_mismatch = False
     _failed(adapter.evaluate_sample(_toy_sample()).values)
+
+
+class _SteppedWallClock:
+    """``time.time`` for a machine whose wall clock is stepped back an hour mid-fit, as an NTP correction can."""
+
+    def __init__(self) -> None:
+        self.now = 1_000_000.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+class _ClockSteppingModel:
+    """A model whose fit takes 10 ms, during which the wall clock is stepped back an hour, and returns nothing usable."""
+
+    generation_config = None
+    _results: list = []
+
+    def __init__(self, clock: _SteppedWallClock) -> None:
+        self.clock = clock
+
+    def fit(self, *args, **kwargs):
+        self.clock.now -= 3600.0
+        time.sleep(0.01)
+        return {}
+
+    def __call__(self, *args, **kwargs):     # the NeSymReS adapter calls a fitfunc, not a .fit
+        return self.fit(*args, **kwargs)
+
+    def predict(self, *args, **kwargs):
+        raise ValueError("nothing to predict with")
+
+
+@pytest.fixture
+def stepped_clock(monkeypatch) -> _SteppedWallClock:
+    clock = _SteppedWallClock()
+    monkeypatch.setattr(time, "time", clock)
+    return clock
+
+
+def _timed(values) -> None:
+    # the fit returned, so it is timed, and its time is the 10 ms it took, not the hour the wall clock moved
+    assert values.get("fit_time") is not None, values.get("error")
+    assert 0.005 <= values["fit_time"] < 60.0, values["fit_time"]
+
+
+def test_refiner_baseline_times_a_fit_on_the_monotonic_clock(stepped_clock) -> None:
+    _timed(_evaluate_refiner_baseline(_ClockSteppingModel(stepped_clock), _toy_sample()).values)
+
+
+def test_e2e_adapter_times_a_fit_on_the_monotonic_clock(stepped_clock) -> None:
+    adapter = E2EAdapter.__new__(E2EAdapter)
+    adapter._estimator = _ClockSteppingModel(stepped_clock)
+    adapter.debug = False
+    _timed(adapter.evaluate_sample(_toy_sample()).values)
+
+
+def test_nesymres_adapter_times_a_fit_on_the_monotonic_clock(stepped_clock) -> None:
+    adapter = NeSymReSAdapter.__new__(NeSymReSAdapter)
+    adapter.model = adapter.fitfunc = _ClockSteppingModel(stepped_clock)
+    adapter.remove_padding = False
+    adapter.debug = False
+    adapter._max_variables = None
+    adapter._warned_feature_mismatch = False
+    _timed(adapter.evaluate_sample(_toy_sample()).values)
+
+
+def test_no_fit_time_in_srbf_is_read_off_the_wall_clock() -> None:
+    # The Flash-ANSR and oracle adapters and the workers need their methods to run; this reads every fit time srbf
+    # computes, in process or in a worker, and finds none that calls time.time().
+    import ast
+    from pathlib import Path
+
+    import srbf
+
+    root = Path(srbf.__file__).resolve().parent
+    found = []
+    for path in sorted(root.rglob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if not isinstance(node, ast.Assign):
+                continue
+            names = {t.id if isinstance(t, ast.Name) else
+                     t.slice.value if isinstance(t, ast.Subscript) and isinstance(t.slice, ast.Constant) else None
+                     for t in node.targets}
+            if "fit_time" in names and any(
+                    isinstance(c, ast.Call) and isinstance(c.func, ast.Attribute) and c.func.attr == "time"
+                    and isinstance(c.func.value, ast.Name) and c.func.value.id == "time" for c in ast.walk(node.value)):
+                found.append(f"{path.relative_to(root)}:{node.lineno}")
+    assert not found, f"fit times read off the wall clock: {found}"
