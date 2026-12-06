@@ -24,6 +24,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   NTP correction or a manual clock change steps: a fit timed across such a step came out negative or far too long.
   They use `time.perf_counter()`, as the worker runner already did. The judges are unchanged.
 
+- **A run records the code it ran also where git cannot run.** On a machine without git (compute nodes of some
+  clusters), the provenance recorded an empty commit and branch and called the checkout clean, so the result did
+  not name its code and a merge of shards could not tell two commits apart. The commit and branch are now read
+  from the checkout's files (HEAD, a branch's ref file or `packed-refs`, a worktree's git directory), the dirty
+  state and the diff are None (unknown, not clean), and `git_error` records why git could not answer; it is None
+  when git answered. Results written before this change on such a machine record the commit `''`.
 - **`srbf merge` and the analysis of sharded runs join the shards' columns.** A result file holds a column once a row
   carries it (`error_detail` appears once a fit fails with a message), so a shard without such a row lacks the column,
   and the merge refused shards whose columns differed although they were one run. The merge takes the union and stores
