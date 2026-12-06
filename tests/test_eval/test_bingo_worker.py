@@ -269,9 +269,9 @@ def test_the_worker_matches_the_installed_bingo():
             assert shipped[key] == value, key
 
 
-def test_writing_the_answer_and_the_front_as_text_is_not_timed(fake_bingo, monkeypatch):
-    """The clock stops once Bingo holds its answer and its front; each of the three texts (the answer and two front
-    members) is written after it."""
+def test_writing_the_answer_the_front_and_the_hall_of_fame_as_text_is_not_timed(fake_bingo, monkeypatch):
+    """The clock stops once Bingo holds its answer, its front and its hall of fame; every text (the answer, two front
+    members, two hall-of-fame members) is written after it, and none inside it."""
     delay, write = 0.2, w.infix
 
     def slow(*args):
@@ -282,8 +282,9 @@ def test_writing_the_answer_and_the_front_as_text_is_not_timed(fake_bingo, monke
     started = time.perf_counter()
     out = _fit(w.load({}))
     elapsed = time.perf_counter() - started
-    assert len(out["candidates"]) == 2
-    assert elapsed - out["fit_time"] >= 3 * delay
+    assert len(out["candidates"]) == 2 and len(out["extra"]["hall_of_fame"]) == 2
+    assert out["fit_time"] < delay                          # not one text written inside the clock
+    assert elapsed - out["fit_time"] >= 5 * delay
 
 
 def test_the_hall_of_fame_the_search_kept_is_written_beside_the_scored_front(fake_bingo):
