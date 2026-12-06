@@ -75,7 +75,7 @@ A dict with at least `expression`, `candidates` or `error`:
 | `fit_time` | seconds. Without it, the time around the call to `fit` is taken; the protocol and srbf's own work are never part of it |
 | `extra` | a dict of anything JSON can hold, merged into the result row: a Pareto front, diagnostics. A key that a row already has is kept under `worker_extra` instead |
 | `error` | a message. The problem counts as failed and the worker goes on with the next one |
-| `candidates` | every expression the method ends with: its hall of fame, or without one the final pool it picks its answer from (its front, its final population, the samples or beams it fitted), each an infix string like `expression` with its fitted constants written in. srbf judges and stores them all ([Candidates](#candidates)). Without `expression`, srbf picks one of them only when the config sets `selection`; otherwise the problem counts as failed |
+| `candidates` | every expression the method ends with: its hall of fame (both, if it keeps two such sets), or without one the final pool it picks its answer from (its front, its final population, the samples or beams it fitted), each an infix string like `expression` with its fitted constants written in. srbf judges and stores them all ([Candidates](#candidates)). Without `expression`, srbf picks one of them only when the config sets `selection`; otherwise the problem counts as failed |
 
 An exception in `fit` is recorded as that problem's error, with its traceback, and the worker stays
 up. Whatever the worker prints goes to its log file and never into the protocol. What `info`
@@ -135,8 +135,9 @@ A method answers each problem with one expression and often ends with more: a ha
 Pareto front, the samples or beams it fitted. srbf keeps every one of them and judges each the way
 it judges a prediction, so that a method's whole front can be compared, not only its answer.
 
-**What a worker returns.** A method that keeps a hall of fame returns its hall of fame as
-`candidates`. A method without one returns the final pool it picks its answer from: its front, its
+**What a worker returns.** A method that keeps a hall of fame, a set it chose from everything it
+tried, returns it as `candidates`; one that keeps two such sets returns both (DSO: its hall of fame
+and its Pareto front). A method without one returns the final pool it picks its answer from: its front, its
 final population, the samples or beams it fitted. A method that ends with one model returns no
 candidates, and its answer is its only one. `expression` stays the
 answer; srbf adds it to the candidates when the list does not hold it. Each candidate carries its
@@ -207,7 +208,7 @@ keeps.
 | Flash-ANSR | every candidate it fitted, best first |
 | PySR | its hall of fame (`equations_`) |
 | Operon | its Pareto front (`pareto_front_`) |
-| DSO | its hall of fame: the 100 expressions of highest reward over the run (DSO's `hof`); its Pareto front of complexity against reward goes to `extra` |
+| DSO | its two curated sets: its hall of fame, the 100 expressions of highest reward over the run (DSO's `hof`), best first, then the members of its Pareto front of complexity against reward that the hall of fame lacks; `extra["candidate_sets"]` says which set each came from (`hof`, `front`, `both`) |
 | Bingo | the Pareto front of the equations it refits at the end (`get_pareto_front`) |
 | QLattice | the models `get_diverse_models` returns |
 | TiSR | its hall of fame; it has no answer of its own, and `selection` picks one |

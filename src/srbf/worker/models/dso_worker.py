@@ -88,11 +88,13 @@ sequence, DSO's complexity and length of the answer, how many GP offspring were 
 deviation of the string from DSO's own values on the data (``string_deviation``), and the Pareto front of
 complexity and reward over every expression evaluated (``front``).
 
-The candidates srbf judges are DSO's hall of fame: the 100 expressions of highest reward over the run, best first,
-selected as DSO's logger selects them (``hof`` in config_common.json, ``StatsLogger.save_results``), from the same
-cache of every expression the run evaluated, and printed as the answer is. ``extra`` keeps them with their rewards
-(``hall_of_fame``). If the hall of fame or the front cannot be built, ``extra`` says why (``hall_of_fame_error``,
-``front_error``) and the answer is returned.
+The candidates srbf judges are DSO's two curated sets, each printed as the answer is: its hall of fame, the 100
+expressions of highest reward over the run, best first, selected as DSO's logger selects them (``hof`` in
+config_common.json, ``StatsLogger.save_results``), then the members of its Pareto front (``front``) that the hall
+of fame lacks, by complexity. Each expression is a candidate once; ``extra["candidate_sets"]``, aligned with the
+candidates, says which set each came from (``hof``, ``front`` or ``both``). ``extra`` keeps the hall of fame with its
+rewards (``hall_of_fame``) and the front (``front``). If either cannot be built, ``extra`` says why
+(``hall_of_fame_error``, ``front_error``), the other is the candidates, and the answer is returned.
 """
 import os
 
@@ -382,6 +384,22 @@ def hall_of_fame(programs, names, size=HALL_OF_FAME):
              "length": len(programs[i].traversal), "reward": float(programs[i].r)} for i in i_hof]
 
 
+def candidate_union(hof, front):
+    """The candidates of a DSO run: its two curated sets, the hall of fame (best first) and then the members of the
+    Pareto front it lacks (by complexity), each expression once, and the set each came from (``hof``, ``front`` or
+    ``both``), aligned with them. A set that could not be built (None) adds nothing."""
+    order, sets = [], {}
+    for name, members in (("hof", hof or []), ("front", front or [])):
+        for member in members:
+            text = member["expression"]
+            if text not in sets:
+                order.append(text)
+                sets[text] = name
+            elif sets[text] != name:
+                sets[text] = "both"
+    return order, [sets[text] for text in order]
+
+
 def pareto_mask(costs):
     """Rows of ``costs`` (lower is better in every column) that no other row dominates."""
     costs = np.asarray(costs, dtype=np.float64)
@@ -644,8 +662,8 @@ def fit_here(x, y, *, x_val, variables, meta, options, state):
                 break
         best = trainer.p_r_best
         expression = infix(best.traversal, names)
-        # DSO's hall of fame (its logger's ``hof``) is the candidates and its front (``save_pareto_front``) goes to
-        # ``extra``; both are part of what the method returns, so they are timed
+        # DSO's two curated sets, its hall of fame (its logger's ``hof``) and its front (``save_pareto_front``), are the
+        # candidates; both are part of what the method returns, so they are timed
         programs = list(Program.cache.values())
         hof, front, failures = None, None, {}
         try:
@@ -656,7 +674,7 @@ def fit_here(x, y, *, x_val, variables, meta, options, state):
             front = pareto_front(programs, names)
         except Exception as exc:  # noqa: BLE001 - as above
             failures["front_error"] = f"{type(exc).__name__}: {exc}"
-        candidates = None if hof is None else [member["expression"] for member in hof]
+        candidates, candidate_sets = (None, None) if hof is None and front is None else candidate_union(hof, front)
         fit_time = time.perf_counter() - started   # the search, its answer, hall of fame and front; the bookkeeping below is not timed
 
         extra = {"arm": state["arm"], "seed": seed, "n_samples": state["n_samples"], "threads": threads,
@@ -681,6 +699,8 @@ def fit_here(x, y, *, x_val, variables, meta, options, state):
             extra["hall_of_fame"] = hof
         if front is not None:
             extra["front"] = front
+        if candidates is not None:
+            extra["candidate_sets"] = candidate_sets
         extra.update(failures)
 
         return {"expression": expression, "candidates": candidates, "fit_time": fit_time, "extra": extra}

@@ -252,9 +252,11 @@ def test_a_fit_runs_to_the_budget_and_returns_the_best_expression_with_its_recor
     assert extra["model_complexity"] == 8.0 and extra["model_length"] == 4 and "complexity" not in extra
     assert [e["complexity"] for e in extra["front"]] == [3.0, 8.0]
     assert extra["front"][0]["expression"] == "(0.12345678900000578 * v1)"
-    # DSO's hall of fame goes to srbf as the candidates (computed inside fit_time), best first: the answer leads it
+    # DSO's hall of fame, then the front members it lacks, go to srbf as the candidates (computed inside fit_time),
+    # best first: the answer leads them. Here both programs are in both sets.
     assert [e["reward"] for e in extra["hall_of_fame"]] == [0.9, 0.5]
     assert out["candidates"] == [e["expression"] for e in extra["hall_of_fame"]] == [out["expression"], extra["front"][0]["expression"]]
+    assert extra["candidate_sets"] == ["both", "both"]
     assert "hall_of_fame_error" not in extra and "front_error" not in extra
     assert Program.cache == {} and Optimizer.instances[-1].sess.closed   # nothing left behind for the next fit
 
@@ -365,6 +367,27 @@ def test_the_hall_of_fame_is_the_hundred_highest_rewards_best_first_invalid_ones
     assert w.hall_of_fame([], ["v1"]) == []
 
 
+def test_a_front_member_outside_the_hundred_best_is_a_candidate_after_the_hall_of_fame():
+    # 100 deep programs of complexity 10 (the deeper, the better) and one bare variable of complexity 1 and the lowest
+    # reward: the hall of fame is the 100 deep ones, the front the variable and the best deep one
+    deep = [Program([op("sin")] * k + [var(0)], r=0.5 + k / 1000, complexity=10) for k in range(1, 101)]
+    low = Program([var(1)], r=0.1, complexity=1)
+    hof, front = w.hall_of_fame([*deep, low], ["v1", "v2"]), w.pareto_front([*deep, low], ["v1", "v2"])
+    assert len(hof) == 100 and "v2" not in [e["expression"] for e in hof]
+    assert [e["expression"] for e in front] == ["v2", hof[0]["expression"]]
+    candidates, sets = w.candidate_union(hof, front)
+    assert candidates == [e["expression"] for e in hof] + ["v2"]
+    assert sets == ["both"] + ["hof"] * 99 + ["front"]
+
+
+def test_the_candidates_are_each_expression_once_and_a_missing_set_adds_nothing():
+    hof = [{"expression": e} for e in ("a", "b", "a")]
+    front = [{"expression": e} for e in ("c", "b")]
+    assert w.candidate_union(hof, front) == (["a", "b", "c"], ["hof", "both", "front"])
+    assert w.candidate_union(None, front) == (["c", "b"], ["front", "front"])
+    assert w.candidate_union(hof, None) == (["a", "b"], ["hof", "hof"])
+
+
 def test_the_hall_of_fame_puts_a_nan_reward_where_dso_puts_it_first():
     """Should a reward be NaN, DSO's selection, a sort in which NaN comes last, puts it at the top; the worker keeps
     that."""
@@ -382,11 +405,15 @@ def test_a_hall_of_fame_or_front_that_fails_is_recorded_and_the_answer_stands(fa
         raise RuntimeError("no hall today")
 
     monkeypatch.setattr(w, "hall_of_fame", broken)
+    out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=state)
+    assert out["extra"]["hall_of_fame_error"] == "RuntimeError: no hall today" and "front_error" not in out["extra"]
+    assert out["candidates"] == [e["expression"] for e in out["extra"]["front"]]      # the front alone
+    assert out["extra"]["candidate_sets"] == ["front"] * len(out["candidates"])
     monkeypatch.setattr(w, "pareto_front", broken)
     out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=state)
     assert out["candidates"] is None and out["expression"]
     assert out["extra"]["hall_of_fame_error"] == out["extra"]["front_error"] == "RuntimeError: no hall today"
-    assert "hall_of_fame" not in out["extra"] and "front" not in out["extra"]
+    assert "hall_of_fame" not in out["extra"] and "front" not in out["extra"] and "candidate_sets" not in out["extra"]
 
 
 def test_the_front_keeps_the_non_dominated_valid_expressions():
