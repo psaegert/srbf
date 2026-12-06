@@ -73,6 +73,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   timed (owner ruling 2026-12-06; [When the clock stops](docs/fairness.md#when-the-clock-stops)). The workers whose
   `fit_time` changes, measured on twelve FastSRB problems at two budgets each (median and largest share of the fit):
   - Bingo writes its answer and its front after the clock: 0.1 ms per problem, at most 0.3 ms (under 0.01 %).
+  - DSO (DSR and uDSR) times its search and its choice of the hall of fame and the front (as DSO's own programs)
+    and writes the answer and both sets out after the clock: 2.1 ms, at most 6.3 ms (at most 0.04 %), on the same
+    twelve problems at 4,000 samples per arm.
   - GP-GOMEA reads its model's text (`get_model`) after the clock: 0.2 ms, at most 0.3 ms (at most 0.09 %).
   - Operon reports its own `fit_time`, the noise estimate and the fit; the runner timed the whole call before,
     writing the answer and the front included: 1.0 ms, at most 1.7 ms (at most 0.5 %).

@@ -644,8 +644,8 @@ method; its docstring gives the details.
   whose worker stops using the CPU for 60 seconds, or runs 30 times longer than the run's median problem, is tried
   once more in a fresh worker, and a second hang fails it. Every hang is logged.
 
-The worker returns DSO's two curated sets as the problem's candidates ([Candidates](adapters.md#candidates)), computed
-within `fit_time`: its hall of fame, the 100 expressions of highest reward over the run, best first, selected as DSO's
+The worker returns DSO's two curated sets as the problem's candidates ([Candidates](adapters.md#candidates)), chosen
+within `fit_time` and written out as text after it, with the answer: its hall of fame, the 100 expressions of highest reward over the run, best first, selected as DSO's
 logger selects them, then the members of its Pareto front of complexity against reward that the hall of fame lacks, by
 complexity. Each expression is a candidate once, and the `candidate_sets` column says which set each came from (`hof`,
 `front` or `both`). It keeps the hall of fame and the front with DSO's rewards in the `hall_of_fame` and `front`
