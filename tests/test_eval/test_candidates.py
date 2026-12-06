@@ -460,6 +460,34 @@ class TestProtocol:
         ''')
         record = self._record(adapter)
         assert not record["prediction_success"] and "candidate_extras['log_prob'] has 1 values for 2" in record["error"]
+        # the worker's code failed around the method, which never got to answer for itself: infra, not the method's miss
+        assert record["error_class"] == "infra"
+
+    def test_a_reply_whose_extras_srbf_cannot_match_is_infra_too(self, tmp_path, engine, monkeypatch):
+        # srbf matches a reply's extras again on its side (a runner of another version may hand over a reply the
+        # runner here would refuse); a mismatch found there is srbf's to rerun, like the runner's
+        import srbf.subprocess_adapter as sa
+
+        def refuse(extras, candidates):
+            raise ValueError("candidate_extras['log_prob'] has 1 values for 2 candidates")
+
+        monkeypatch.setattr(sa, "aligned_extras", refuse)
+        adapter = self._adapter(tmp_path, engine, '''
+            def fit(x, y, *, x_val, variables, meta, options, state):
+                return {"expression": "2.0*v1", "candidates": ["v1", "v2"], "candidate_extras": {"log_prob": [-1.0, -2.0]}}
+        ''')
+        record = self._record(adapter)
+        assert not record["prediction_success"] and record["error_class"] == "infra"
+        assert "has 1 values for 2" in record["error"] and "Traceback" in record["error_detail"]
+
+    def test_a_worker_cannot_call_its_own_error_infra(self, tmp_path, engine):
+        # only the runner marks a reply infra; a method's error that names a class is still the method's
+        adapter = self._adapter(tmp_path, engine, '''
+            def fit(x, y, *, x_val, variables, meta, options, state):
+                return {"error": "no beam converged", "error_class": "infra"}
+        ''')
+        record = self._record(adapter)
+        assert not record["prediction_success"] and record["error_class"] == "method"
 
     def test_a_single_model_is_its_only_candidate(self, tmp_path, engine):
         adapter = SubprocessAdapter(worker="example", simplipy_engine=engine)

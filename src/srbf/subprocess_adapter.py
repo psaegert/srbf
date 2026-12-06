@@ -32,6 +32,7 @@ import subprocess
 import sys
 import threading
 import time
+import traceback
 import warnings
 from pathlib import Path
 from typing import Any, Mapping
@@ -824,7 +825,9 @@ class SubprocessAdapter(EvaluationModelAdapter):
             detail = str(reply["error"]).rstrip()
             record["error"] = detail.splitlines()[-1] if detail else "worker error"
             record["error_detail"] = detail
-            record["error_class"] = "method"         # the method's own error, reported by its worker
+            # the method's own error, reported by its worker; "infra" when the runner says the worker's own code failed
+            # around the method (candidate_extras that cannot be matched to the candidates)
+            record["error_class"] = "infra" if reply.get("error_class") == "infra" else "method"
             record["prediction_success"] = False
             return EvaluationResult(record)
 
@@ -836,6 +839,8 @@ class SubprocessAdapter(EvaluationModelAdapter):
             extras = aligned_extras(reply.get("candidate_extras"), reply.get("candidates"))
         except (TypeError, ValueError) as exc:     # values that cannot be matched to their candidates
             record["error"] = f"{type(exc).__name__}: {exc}"
+            record["error_detail"] = traceback.format_exc()
+            record["error_class"] = "infra"          # the worker's code, not the method
             record["prediction_success"] = False
             return EvaluationResult(record)
         # From here on the record carries the worker's candidates and, once there is one, the answer it judges.

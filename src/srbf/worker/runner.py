@@ -264,7 +264,12 @@ def serve(worker, target, rfile, wfile):
                     listed = list(out["candidates"])
                     reply["candidates"], reply["candidates_dropped"] = _texts(listed)
                     if out.get("candidate_extras") is not None:
-                        reply["candidate_extras"] = _extras(out["candidate_extras"], listed)
+                        try:
+                            reply["candidate_extras"] = _extras(out["candidate_extras"], listed)
+                        except (TypeError, ValueError):
+                            # values that cannot be matched to their candidates: the worker's code, not the method
+                            reply["error_class"] = "infra"
+                            raise
                 reply["fit_time"] = float(out.get("fit_time", elapsed))
                 reply["extra"] = _jsonable(out.get("extra") or {})
                 if out.get("error") is not None:

@@ -11,8 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Why a problem has no answer, and the whole message.** Every row carries `error_class`: `method` (the method
   failed the problem: its own error, its worker's crash or out-of-memory, an answer srbf could not read), `timeout`
   (out of time, or hung twice), `infra` (the method never got to answer: a worker that could not be started again, a
-  config that cannot pick an answer from candidates, an exception escaping one of srbf's own adapters, a NeSymReS
-  answer with complex values that srbf's real-valued evaluation cannot hold), or empty with an answer and for a
+  config that cannot pick an answer from candidates, an exception escaping one of srbf's own adapters, a
+  worker's `candidate_extras` that cannot be matched to its candidates, a NeSymReS answer with complex values that
+  srbf's real-valued evaluation cannot hold), or empty with an answer and for a
   placeholder. `infra` rows are srbf's, not the method's misses. A run (a unit of a campaign) with any is rerun
   whole, its old result file moved aside first; srbf has no mode that retries single rows. `error_detail` holds the whole traceback of every exception an adapter catches, srbf's
   in-process adapters and the benchmark loop included (they kept only its message), next to the worker's full
@@ -23,7 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   of an entry without a string leave with it; the answer srbf adds has none), and the candidate log stores them as
   given, one JSON text per value; `CandidateSet.extras` reads them back and `srbf rejudge` keeps them. An in-process
   adapter puts them in its record as `candidate_extras`. Values that cannot be matched to their candidates (a list of
-  another length) fail the problem with the reason. This replaces 0.22's opt-in ledger of the in-process Flash-ANSR
+  another length) fail the problem with the reason, as `infra` (the worker's code, not the method), in the runner and
+  in the subprocess adapter alike. This replaces 0.22's opt-in ledger of the in-process Flash-ANSR
   adapter (`candidate_store_dir`) for every method.
 - **`srbf.fit`: srbf's own constant fitter**, a port of flash-ansr 0.20.1's candidate path (tag `v0.20.1`): which
   literals a fit may move, the restart search (seven optimizers, four kinds of starting-value noise), the canonical form
