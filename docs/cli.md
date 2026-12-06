@@ -77,6 +77,7 @@ Put the shard files of one run back together: `srbf merge -o <output> <shards...
 |---|---|
 | `-o`, `--output` | the unsharded result file to write (required) |
 | `--allow-partial` | merge although shards are missing, and record which |
+| `--allow-differing KEY` | an identity entry the shards may differ in, such as `config_sha` for shards run again under a changed config (repeat for more); every other entry must still agree, each differing entry is printed with its values, and every shard's identity is recorded in the merged file (`shard_identities`) |
 
 ## `srbf analyze`
 
@@ -90,6 +91,7 @@ files of one or several configs.
 | `-o`, `--out-dir` | the output directory (required) |
 | `--engine` | the SimpliPy engine the expressions are judged with; by default `acj-4-llm_0.15` |
 | `--title` | the title of the report |
+| `--allow-differing KEY` | for a run read from shards that were not merged: an identity entry they may differ in, as in `srbf merge` |
 | `--weighting-sensitivity` | append the separate weighting analysis: the averages with a split benchmark's parts counted on their own, without types, and within each type with every benchmark equal and every problem equal, and the pairs whose order or significance changes ([How results are averaged](averaging.md#weighting-sensitivity-separate-analysis)) |
 
 Instead of `-c`, a manifest file can list the runs by hand:
