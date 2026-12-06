@@ -139,3 +139,12 @@ def test_a_merge_keeps_each_shards_earlier_runs_with_that_shard(tmp_path):
         meta = pickle.load(fh)["__meta__"]
     assert "runs" not in meta            # shard 0's earlier run wrote shard 0's rows, not the merged file's
     assert [entry["runs"] for entry in meta["shard_identities"]] == [earlier, []]
+
+
+def test_a_file_from_before_the_worker_hash_continues_only_when_the_hash_is_allowed_to_differ(run):
+    # an srbf that recorded no worker hash wrote the file; one that records it continues it
+    run(1, _meta())
+    later = {**_meta(), "worker": {"worker_sha256": "e3b0"}}
+    with pytest.raises(ValueError, match=r"worker\.worker_sha256: None -> 'e3b0'"):
+        run(2, later)
+    assert run(2, later, allow_differing=["worker.worker_sha256"])["sample_id"] == [0, 1]

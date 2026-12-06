@@ -299,6 +299,15 @@ def env_provenance() -> dict:
     return out
 
 
+def _config_text(config_path: str) -> str | None:
+    """The config file's text, so a result file names its configuration in full and not only by hash; None when the
+    file cannot be read."""
+    try:
+        return Path(config_path).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
 def collect_provenance(config_path: str | None = None, experiment: str | None = None, *, run: Any = None) -> dict:
     """Gather the run provenance dict (git, system, env, and hashed config/input files). The input files are those of
     ``run`` (a resolved run section) when given, else of ``experiment`` of the config file (:func:`_resolve_inputs`)."""
@@ -324,6 +333,7 @@ def collect_provenance(config_path: str | None = None, experiment: str | None = 
     if config_path:
         prov["config"] = config_path
         prov["config_sha"] = (hash_file(config_path) or {}).get("sha256")
+        prov["config_text"] = _config_text(config_path)
         if run is None:
             for name, path in _resolve_inputs(config_path, experiment).items():
                 prov["inputs"][name] = hash_file(path)

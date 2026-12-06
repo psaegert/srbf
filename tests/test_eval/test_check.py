@@ -1,4 +1,5 @@
 """``srbf check``: the doctor walks a config end to end on real problems and names the failing step."""
+import hashlib
 import sys
 import textwrap
 
@@ -117,9 +118,34 @@ def test_a_run_records_what_the_worker_reports_about_itself(tmp_path, toy_catalo
         meta = pickle.load(handle)["__meta__"]
     assert meta["worker"]["python"] == sys.executable
     assert "python_version" in meta["worker"]
-    # a run driven from Python documents itself like `srbf run`: the config, its hash, the code and the machine
+    # the worker's own code by hash, and every package of its interpreter with the version an import finds
+    from importlib import metadata
+
+    from srbf.subprocess_adapter import resolve_worker
+    assert meta["worker"]["worker_sha256"] == hashlib.sha256(resolve_worker("example").read_bytes()).hexdigest()
+    packages = meta["worker"]["packages"]
+    assert packages["numpy"] == metadata.version("numpy") and "packages_error" not in meta["worker"]
+    assert list(packages) == sorted(packages, key=str.lower)
+    # a run driven from Python documents itself like `srbf run`: the config, its hash and text, the code and the machine
     assert meta["config"].endswith(".yaml") and meta["config_sha"]
+    assert meta["config_text"] == open(meta["config"], encoding="utf-8").read()
     assert {"git", "system", "env", "inputs", "timestamp"} <= set(meta)
+
+
+def test_a_package_listing_that_fails_is_named_and_the_worker_still_serves(monkeypatch):
+    import importlib.util
+
+    from srbf.worker import RUNNER_PATH
+    spec = importlib.util.spec_from_file_location("srbf_runner_under_test", RUNNER_PATH)
+    runner = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(runner)
+
+    def broken():
+        raise RuntimeError("a distribution without metadata")
+    monkeypatch.setattr(runner, "_packages", broken)
+    out = runner._environment(runner)                      # any module with a source file stands in for a worker
+    assert out["packages"] is None and out["packages_error"] == "RuntimeError: a distribution without metadata"
+    assert out["worker_sha256"] == hashlib.sha256(open(RUNNER_PATH, "rb").read()).hexdigest()
 
 
 def test_the_candidates_are_judged_and_an_unreadable_one_is_named(tmp_path, toy_catalog):
