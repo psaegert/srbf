@@ -185,29 +185,50 @@ SHA-256 of each catalog file the draws were rendered from and of each draws file
 SHA-256 of the file the run's `catalog` resolves to, so a name, a pinned version and a local path all work, and a
 catalog of another version is not mistaken for this one. `{{ROOT}}` and `~` are expanded in `root`.
 
-**Releases.** A release publishes one render under a name people can cite (`srbf.releases`). Release 2026-12 is
-the render whose `manifest.json` has the SHA-256 `9f144ad7668aa7cfb88aafb8071a863b9ec8c5a2f2c77f5b372051b147f082ce`.
-Its draws are in the folder `draws/2026-12` of the Hugging Face dataset repositories that host its catalogs, each
-catalog's draws under that catalog's license:
-[psaegert/symbolic-data-assets](https://huggingface.co/datasets/psaegert/symbolic-data-assets) holds 86 catalogs'
-draws, [psaegert/symbolic-data-assets-sa](https://huggingface.co/datasets/psaegert/symbolic-data-assets-sa) the two
-share-alike ones. Download both into one folder and name it as `root`, with the manifest's SHA-256 as
-`manifest_sha256`. Name each catalog at the version the draws were rendered from (its `version` in `manifest.json`);
-a later version of a catalog has no draws in the release. Every result records the manifest's SHA-256, and
-`srbf.releases.release_of` gives the release it belongs to.
+**Releases.** A release publishes its renders under a name people can cite (`srbf.releases`). Release 2026-12 holds
+14,261 problems in two renders, which together hold every problem of its catalogs once:
+
+| Render | Folder | `manifest.json` SHA-256 | Catalogs | Problems |
+|---|---|---|---|---|
+| formula catalogs | `draws/2026-12` | `9f144ad7668aa7cfb88aafb8071a863b9ec8c5a2f2c77f5b372051b147f082ce` | 88 | 13,196 |
+| data part: data catalogs, problems stored with their data or with pinned points | `draws/2026-12-data` | `14548e11f508e8e1f06318464062ef5c5f84bc28b399adc22feefddce7271002` | 91 | 1,065 |
+
+By problem type the release holds 10,164 synthetic, 3,087 scientific, 696 handcrafted and 314 measured problems. The
+measured problems are all in the data part, so a run on the formula render alone covers three of the four types (see
+[how results are averaged](averaging.md)). The formula render was published on 2026-12-05 and the data part on its own
+day after it; `scripts/check_release_complete.py --release 2026-12 DIR DIR` checks that two folders hold the release's
+renders and every one of its problems, by type.
+
+Each render's draws are in its folder of the Hugging Face dataset repositories that host its catalogs, each catalog's
+draws under that catalog's license:
+[psaegert/symbolic-data-assets](https://huggingface.co/datasets/psaegert/symbolic-data-assets) (86 formula catalogs,
+59 of the data part),
+[psaegert/symbolic-data-assets-sa](https://huggingface.co/datasets/psaegert/symbolic-data-assets-sa) (the share-alike
+catalogs: 2 formula catalogs, 3 of the data part) and
+[psaegert/symbolic-data-assets-restricted](https://huggingface.co/datasets/psaegert/symbolic-data-assets-restricted)
+(29 data catalogs republished under their own terms, each with its statement). Download each render into one folder
+and name it as the `root` of its catalogs, with the render's manifest SHA-256 as `manifest_sha256`. Name each catalog
+at the version the draws were rendered from (its `version` in `manifest.json`); a later version of a catalog has no
+draws in the release. Every result records the manifest's SHA-256, and `srbf.releases.release_of` gives the release it
+belongs to, for either render.
 
 **Protocol ids.** srbf numbers every change a result can depend on (the draws and their acceptance, the judge's engine
 and metric definitions, the run rules) as `YYYY-MM.dev_N`, the month being the calendar month of the change
 (`srbf.releases.PROTOCOL_DEV`); a refactor, the docs or one method's adapter do not move it. Every run records the dev id
 it ran under (`protocol_dev` in its provenance). Once a dev id has proven stable it is published under a public id
 `YYYY-MM.x`, cited as "Protocol YYYY-MM.x" (`srbf.releases.PROTOCOLS`): x counts the protocols published from that month,
-so it is usually 1. Results are published only for runs under a published protocol. Release 2026-12 is 2026-12.dev_1,
-which has no public id yet.
+so it is usually 1. Results are published only for runs under a published protocol. The formula render of Release
+2026-12 is 2026-12.dev_1 and its data part 2026-12.dev_2; neither has a public id yet.
 
 
 ```bash
+# the formula render
 hf download psaegert/symbolic-data-assets --repo-type dataset --include "draws/2026-12/*" --local-dir srbf-data
 hf download psaegert/symbolic-data-assets-sa --repo-type dataset --include "draws/2026-12/*" --local-dir srbf-data
+# the data part
+hf download psaegert/symbolic-data-assets --repo-type dataset --include "draws/2026-12-data/*" --local-dir srbf-data
+hf download psaegert/symbolic-data-assets-sa --repo-type dataset --include "draws/2026-12-data/*" --local-dir srbf-data
+hf download psaegert/symbolic-data-assets-restricted --repo-type dataset --include "draws/2026-12-data/*" --local-dir srbf-data
 ```
 
 A noise level `s` gives the targets `y + s * std(y) * noise` per side from the stored vector, the same definition as

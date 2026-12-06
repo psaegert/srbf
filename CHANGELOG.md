@@ -8,6 +8,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Release 2026-12 holds its data problems: the data part** (`srbf.releases.Part`, protocol 2026-12.dev_2). The
+  release was published with the draws of its 88 formula catalogs alone (13,196 problems): its 1,065 data, stored and
+  pinned-point problems in 91 catalogs had no frozen draws, all 314 of its measured problems among them, so a run on
+  the release covered three of its four problem types. Their draws are rendered with the same tools and settings as
+  the formula render, in their own render (`manifest.json` SHA-256 `14548e11…`, folder `draws/2026-12-data`), so the
+  formula render keeps its pins and every result run on it keeps its release; data, stored and pinned-point problems
+  are not checked by the acceptance, so the part has no acceptance document. `Release.parts` lists a release's
+  renders beside its first, `Release.problem_types` the problems of each type over all of them (2026-12: 10,164
+  synthetic, 3,087 scientific, 696 handcrafted, 314 measured), and `release_of` answers for the manifest of any of
+  them (`part_of` names the part). The published `release.json` of the formula render keeps its bytes; a part's folder
+  holds its own record (`part_record`).
+- **`scripts/check_release_complete.py`** checks that a release's renders hold every problem the release records, by
+  type, each drawn once, with every file as its manifest records, and exits 1 on any gap. Every check made when the
+  formula render was published (its hashes, a second render byte for byte) passed without comparing the render with
+  the release; on that render alone this check reports the 1,065 missing problems and the empty measured type.
+- **`scripts/publish_frozen_draws.py --part NAME`** publishes a part of a release: without `--attempts` when the part
+  has none, its catalogs' sources read from the built data catalogs (`--data-catalogs`, symbolic-data's
+  `build/data-catalogs`, hosted on Hugging Face only), its draws routed to the main, share-alike and restricted
+  repositories by the license pass. A catalog the license pass clears member by member goes to the main repository
+  when symbolic-data's member check finds only cleared members in it (it was refused before), and every problem of a
+  restricted catalog must carry its terms and statement.
+
 - **A result file names the worker's code, its packages and the config's text.** The runner reports the SHA-256 of
   the worker's source file (`__meta__["worker"]["worker_sha256"]`) and the version of every package installed in its
   interpreter (`packages`; a listing that fails is named in `packages_error`); `__meta__["config_text"]` keeps the

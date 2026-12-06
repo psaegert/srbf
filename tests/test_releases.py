@@ -1,5 +1,6 @@
-"""A release names one render of frozen draws by its pins, beside the render (never inside it), and the publish
-routes each catalog's draws to the repository its license allows, checking every pin and file on the way."""
+"""A release names its renders of frozen draws by their pins, beside the renders (never inside them), the publish
+routes each catalog's draws to the repository its license allows, checking every pin and file on the way, and the
+completeness check compares the renders with the problems the release records, type by type."""
 from __future__ import annotations
 
 import dataclasses
@@ -11,11 +12,12 @@ import os
 import re
 import sys
 
+import numpy as np
 import pytest
 
 from srbf import releases
-from srbf.releases import (PROTOCOL_DEV, PROTOCOLS, RELEASES, Release, check_protocols, dev_key, public_protocol,
-                           release_of, release_record)
+from srbf.releases import (PROTOCOL_DEV, PROTOCOLS, RELEASES, Part, Release, check_protocols, dev_key, part_of,
+                           part_record, public_protocol, release_of, release_record)
 
 _HERE = os.path.join(os.path.dirname(__file__), "..", "scripts")
 sys.path.insert(0, _HERE)
@@ -23,6 +25,9 @@ _SPEC = importlib.util.spec_from_file_location("publish_frozen_draws", os.path.j
 publish = importlib.util.module_from_spec(_SPEC)
 sys.modules[_SPEC.name] = publish          # its dataclasses look their module up by name
 _SPEC.loader.exec_module(publish)
+_SPEC_C = importlib.util.spec_from_file_location("check_release_complete", os.path.join(_HERE, "check_release_complete.py"))
+complete = importlib.util.module_from_spec(_SPEC_C)
+_SPEC_C.loader.exec_module(complete)
 
 MAIN, SA, RESTRICTED = "me/assets", "me/assets-sa", "me/assets-restricted"
 
@@ -35,6 +40,38 @@ def test_every_release_is_pinned_and_hosted():
             assert len(pin) == 64 and int(pin, 16) >= 0
         assert release.hosts and all(folder.endswith(tag) for folder in release.hosts.values())
         assert release_of(release.manifest_sha256) is release
+        for part in release.parts:
+            assert dev_key(release.dev) <= dev_key(part.dev) <= dev_key(PROTOCOL_DEV)
+            assert len(part.manifest_sha256) == 64 and int(part.manifest_sha256, 16) >= 0
+            assert part.hosts and all(folder == f"{release.hosts.get(r, f'draws/{tag}')}-{part.name}"
+                                      for r, folder in part.hosts.items())
+            assert release_of(part.manifest_sha256) is release and part_of(part.manifest_sha256) is part
+        if release.problem_types:
+            assert sum(release.problem_types.values()) == release.total_problems
+
+
+def test_release_2026_12_holds_every_problem_type_over_its_two_renders():
+    """The formula render alone held no measured problem: the data part holds its 1,065 data, stored and pinned-point
+    problems, the 314 measured among them, so the two renders hold the release's 14,261 problems."""
+    release = RELEASES["2026-12"]
+    (data,) = release.parts
+    assert (data.name, data.dev, data.catalogs, data.problems, data.attempts_sha256) == ("data", "2026-12.dev_2", 91, 1065, None)
+    assert data.manifest_sha256.startswith("14548e11") and release.manifest_sha256.startswith("9f144ad7")
+    assert release.problem_types == {"synthetic": 10164, "scientific": 3087, "handcrafted": 696, "measured": 314}
+    assert release.total_problems == 14261 == release.problems + data.problems
+    assert data.rendered_with == release.rendered_with          # the same tools as the formula render
+    assert set(data.hosts) == set(release.hosts) | {"psaegert/symbolic-data-assets-restricted"}
+
+
+def test_a_part_record_names_its_release_and_keeps_its_bytes():
+    data = part_record("2026-12", "data")
+    assert data == part_record("2026-12", "data") and data.endswith(b"\n")
+    record = json.loads(data)
+    assert record["format"] == "srbf/release-part" and record["release"] == "2026-12" and record["name"] == "data"
+    assert record["release_manifest_sha256"] == RELEASES["2026-12"].manifest_sha256
+    assert record["manifest_sha256"] == RELEASES["2026-12"].parts[0].manifest_sha256 and record["attempts_sha256"] is None
+    with pytest.raises(KeyError, match="no part"):
+        part_record("2026-12", "other")
 
 
 def test_the_tag_is_the_month_of_the_release_day():
@@ -110,11 +147,25 @@ def test_dev_ids_order_by_month_then_number():
 
 
 def test_a_release_without_a_dev_id_or_in_another_format_is_refused():
-    base = dataclasses.asdict(RELEASES["2026-12"])
+    base = RELEASES["2026-12"]
     with pytest.raises(ValueError, match="dev id reads"):
-        Release(**{**base, "dev": "2026-12.1"})
+        dataclasses.replace(base, dev="2026-12.1")
     with pytest.raises(ValueError, match="format_version 2"):
-        Release(**{**base, "format_version": 2})
+        dataclasses.replace(base, format_version=2)
+
+
+def test_a_release_whose_parts_or_types_do_not_add_up_is_refused():
+    base = RELEASES["2026-12"]
+    (data,) = base.parts
+    with pytest.raises(ValueError, match="problem types count"):
+        dataclasses.replace(base, problem_types={**base.problem_types, "measured": 0})
+    with pytest.raises(ValueError, match="share a name"):
+        dataclasses.replace(base, parts=(data, dataclasses.replace(data, manifest_sha256="1" * 64)))
+    with pytest.raises(ValueError, match="share a manifest"):
+        dataclasses.replace(base, parts=(dataclasses.replace(data, manifest_sha256=base.manifest_sha256),))
+    with pytest.raises(ValueError, match="older than"):
+        dataclasses.replace(base, parts=(dataclasses.replace(data, dev="2026-11.dev_9"),),
+                            problem_types={})
 
 
 def _licensing():
@@ -139,6 +190,25 @@ def test_draws_go_where_the_license_pass_sends_their_catalog():
             licensing.route(name)
 
 
+class _Tools:
+    """symbolic-data's member check, over a catalog whose problems are {path: [problems routed elsewhere]}."""
+
+    def __init__(self, found):
+        self.found = found
+
+    def member_violations(self, path, row, restricted):
+        return list(self.found[path])
+
+
+def test_a_catalog_cleared_member_by_member_goes_to_main_only_when_it_holds_the_cleared_members(tmp_path):
+    licensing = dataclasses.replace(_licensing(), tools=_Tools({"split.npz": [], "unsplit.npz": ["q7: routed to restricted"]}))
+    assert licensing.route("members", "split.npz") == MAIN
+    with pytest.raises(SystemExit, match="not cleared for the main repository"):
+        licensing.route("members", "unsplit.npz")
+    with pytest.raises(SystemExit, match="no catalog file"):
+        licensing.route("members")                                  # without the catalog file there is nothing to check
+
+
 def _render(tmp_path, names=("cleared", "old", "oeis")):
     draws = tmp_path / "draws"
     catalogs = {}
@@ -158,12 +228,12 @@ def _render(tmp_path, names=("cleared", "old", "oeis")):
                       attempts_sha256=publish.sha256_file(attempts), catalogs=len(names),
                       problems=sum(2 + k for k in range(len(names))), rendered_with={"symbolic-data": "0.19.0"},
                       hosts={MAIN: "draws/2099-01", SA: "draws/2099-01"})
-    return draws, attempts, release
+    return draws, attempts, publish.Target.of(release)
 
 
 def test_a_render_with_the_release_pins_plans_one_folder_per_repository(tmp_path, monkeypatch):
     draws, attempts, release = _render(tmp_path)
-    monkeypatch.setitem(RELEASES, release.tag, release)             # release.json is made from the record
+    monkeypatch.setitem(RELEASES, release.release.tag, release.release)   # release.json is made from the record
     manifest = publish.check_render(release, draws, attempts)
     items, routed = publish.plan(release, draws, attempts, manifest, _licensing())
     assert routed == {MAIN: ["cleared", "old"], SA: ["oeis"]}
@@ -224,7 +294,7 @@ class _Hub:
 
 def test_a_publish_is_verified_file_by_file(tmp_path, monkeypatch, capsys):
     draws, attempts, release = _render(tmp_path)
-    monkeypatch.setitem(RELEASES, release.tag, release)
+    monkeypatch.setitem(RELEASES, release.release.tag, release.release)
     items, _ = publish.plan(release, draws, attempts, publish.check_render(release, draws, attempts), _licensing())
     complete = {(i.repo, i.path): i.sha256 for i in items}
     publish.verify(items, api=_Hub(complete))
@@ -233,3 +303,95 @@ def test_a_publish_is_verified_file_by_file(tmp_path, monkeypatch, capsys):
     for hosted in ({p: h for p, h in complete.items() if p != first}, {**complete, last: "0" * 64}):
         with pytest.raises(SystemExit, match="not published as planned"):
             publish.verify(items, api=_Hub(hosted))
+
+
+def test_a_part_without_acceptance_publishes_its_own_record_and_no_attempts(tmp_path, monkeypatch):
+    draws, _, target = _render(tmp_path)
+    release = dataclasses.replace(target.release, manifest_sha256="1" * 64, parts=(Part(
+        name="data", dev="2026-12.dev_2", rendered="2099-01-02", manifest_sha256=target.manifest_sha256,
+        attempts_sha256=None, catalogs=target.catalogs, problems=target.problems, rendered_with=target.rendered_with,
+        hosts={MAIN: "draws/2099-01-data", SA: "draws/2099-01-data"}),))
+    monkeypatch.setitem(RELEASES, release.tag, release)
+    part = publish.Target.of(release, "data")
+    with pytest.raises(SystemExit, match="pass no --attempts"):
+        publish.check_render(part, draws, tmp_path / "attempts.json")
+    with pytest.raises(SystemExit, match="is not the manifest"):
+        publish.check_render(publish.Target.of(release), draws, tmp_path / "attempts.json")
+    with pytest.raises(SystemExit, match="no part"):
+        publish.Target.of(release, "other")
+    items, routed = publish.plan(part, draws, None, publish.check_render(part, draws, None), _licensing())
+    paths = {(i.repo, i.path): i for i in items}
+    assert routed == {MAIN: ["cleared", "old"], SA: ["oeis"]}
+    for repo in (MAIN, SA):
+        assert (repo, "draws/2099-01-data/attempts.json") not in paths
+        assert paths[repo, "draws/2099-01-data/release.json"].read() == part_record(release.tag, "data")
+        readme = paths[repo, "draws/2099-01-data/README.md"].read().decode()
+        assert "data part" in readme and "no acceptance document" in readme and "draws/2099-01`" in readme
+
+
+def _draws(root, catalogs):
+    """A render at ``root`` of ``catalogs`` ({name: [(eq_id, problem_type), ...]}), with real files and hashes."""
+    entries = {}
+    for name, problems in catalogs.items():
+        (root / name).mkdir(parents=True)
+        meta = {"catalog": {"name": name}, "problems": [{"eq_id": e, "meta": {"problem_type": t}} for e, t in problems]}
+        path = root / name / "repeat-1.npz"
+        np.savez(path, _meta=np.frombuffer(json.dumps(meta).encode(), dtype=np.uint8))
+        entries[name] = {"problems": len(problems), "files": {"1": {"path": f"{name}/repeat-1.npz",
+                                                                    "sha256": publish.sha256_file(path)}}}
+    (root / "manifest.json").write_text(json.dumps({"catalogs": entries}))
+    return publish.sha256_file(root / "manifest.json")
+
+
+def _two_renders(tmp_path, *, data=None):
+    formula = {"f1": [("a", "synthetic"), ("b", "scientific")], "f2": [("c", "handcrafted")]}
+    data = data if data is not None else {"d1": [("m", "measured"), ("s", "scientific")]}
+    first = _draws(tmp_path / "formula", formula)
+    second = _draws(tmp_path / "data", data)
+    release = Release(tag="2099-01", name="Release 2099-01", dev="2026-12.dev_1", srbf="9.9.9", frozen="2099-01-01",
+                      manifest_sha256=first, attempts_sha256="0" * 64, catalogs=2, problems=3, parts=(Part(
+                          name="data", dev="2026-12.dev_2", rendered="2099-01-02", manifest_sha256=second,
+                          attempts_sha256=None, catalogs=1, problems=2),),
+                      problem_types={"synthetic": 1, "scientific": 2, "handcrafted": 1, "measured": 1})
+    return release, tmp_path / "formula", tmp_path / "data"
+
+
+def test_the_completeness_check_passes_only_with_every_render_and_type(tmp_path, capsys):
+    release, formula, data = _two_renders(tmp_path)
+    assert complete.check(release, [formula, data]) == []
+    gaps = complete.check(release, [formula])                     # the formula render alone, as first published
+    assert any("part data" in g and "not among the renders" in g for g in gaps)
+    assert any(g.startswith("type measured: the release records 1 problems, the renders draw 0") for g in gaps)
+    assert "<- gap" in capsys.readouterr().out
+    assert any("same render" in g for g in complete.check(release, [formula, data, formula]))
+
+
+@pytest.mark.parametrize("damage", ["twice", "type", "file", "placeholder"])
+def test_the_completeness_check_fails_on_a_damaged_render(tmp_path, damage):
+    if damage == "twice":                                          # a problem drawn in both renders
+        release, formula, data = _two_renders(tmp_path, data={"f1": [("a", "synthetic")], "d1": [("m", "measured")]})
+        release = dataclasses.replace(release, problem_types={"synthetic": 2, "scientific": 1, "handcrafted": 1, "measured": 1})
+        match = "drawn more than once"
+    elif damage == "type":                                         # the right count, one problem of another type
+        release, formula, data = _two_renders(tmp_path, data={"d1": [("m", "synthetic"), ("s", "scientific")]})
+        match = "type measured"
+    else:
+        release, formula, data = _two_renders(tmp_path)
+        manifest = json.loads((data / "manifest.json").read_text())
+        if damage == "file":
+            (data / "d1" / "repeat-1.npz").write_bytes(b"x")
+            match = "differs from the manifest"
+        else:
+            manifest["catalogs"]["d1"]["placeholders"] = {"1": 1}
+            (data / "manifest.json").write_text(json.dumps(manifest))
+            release = dataclasses.replace(release, parts=(dataclasses.replace(
+                release.parts[0], manifest_sha256=publish.sha256_file(data / "manifest.json")),))
+            match = "placeholders"
+    assert any(match in g for g in complete.check(release, [formula, data]))
+
+
+def test_the_completeness_check_exits_1_on_a_gap(tmp_path, monkeypatch):
+    release, formula, data = _two_renders(tmp_path)
+    monkeypatch.setitem(RELEASES, release.tag, release)
+    assert complete.main(["--release", release.tag, str(formula), str(data)]) == 0
+    assert complete.main(["--release", release.tag, str(formula)]) == 1

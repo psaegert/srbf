@@ -12,6 +12,15 @@ The draws published on 2026-12-05 as "Release 2026-12" (tag ``2026-12``, folder 
 Their record was published before dev ids existed: it keeps its bytes, and its dev id lives beside it in
 :data:`RELEASES`.
 
+**Parts.** A release can hold more than one render. Release 2026-12 was published with the draws of its formula catalogs
+alone: its 1,065 data, stored and pinned-point problems (all 314 of its measured problems among them) had no draws,
+because the acceptance document covered only the formula problems and the render was cut to them. The draws of those
+problems were rendered on 2026-12-06 as the release's **data part** (:class:`Part`, 2026-12.dev_2), with the same
+tools and settings, into their own render with their own manifest, so the formula render keeps its pins and every
+result run on it keeps its release. :func:`release_of` gives the release of a manifest of either render, and a
+release records how many problems of each problem type it holds over all its renders (``problem_types``), which
+``scripts/check_release_complete.py`` checks the renders against.
+
 A release's tag is the month of its release day (``frozen``), set on that day. Its record names the render by the
 SHA-256 of its ``manifest.json`` and of the acceptance document the render was made from, so the tag lives beside the
 render and never inside it: writing a tag into the manifest would change the hash every result already records. A
@@ -22,7 +31,10 @@ render no release names is a pre-release render.
 The draws of a release are published as ``<folder>/`` in the Hugging Face dataset repositories that host their
 catalogs: the draws of a catalog carry that catalog's license, so they go where the catalog went
 (``scripts/publish_frozen_draws.py``). Each folder holds ``manifest.json``, ``attempts.json`` and ``release.json`` (this
-record), so a download from any of them checks against the same pins.
+record), so a download from any of them checks against the same pins. A part's folder is ``<folder>-<part name>``
+(``draws/2026-12-data``); it holds no ``attempts.json`` when the part was rendered without an acceptance document, and
+its ``release.json`` is the part's record (:func:`part_record`), which names the release and the manifest of its first
+render.
 """
 from __future__ import annotations
 
@@ -31,12 +43,12 @@ import re
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
-__all__ = ["PROTOCOL_DEV", "PROTOCOLS", "Release", "RELEASES", "check_protocols", "dev_key", "public_protocol",
-           "release_of", "release_record"]
+__all__ = ["PROTOCOL_DEV", "PROTOCOLS", "Part", "Release", "RELEASES", "check_protocols", "dev_key", "part_of",
+           "part_record", "public_protocol", "release_of", "release_record"]
 
 #: The protocol state of this srbf (see the module docstring): bump N with every change a result can depend on, or
 #: start the month's ``dev_1`` when the change falls in a new calendar month. Every run records it.
-PROTOCOL_DEV = "2026-12.dev_1"
+PROTOCOL_DEV = "2026-12.dev_2"   # dev_2: the data part of Release 2026-12 (the draws of its data problems)
 
 #: The published protocols: public id ``YYYY-MM.x`` -> the dev id it names. An entry is added when a dev has proven
 #: stable and is published under that id, and never changes after. Results are published only for runs whose dev id
@@ -93,6 +105,25 @@ def public_protocol(dev: str) -> str | None:
 
 
 @dataclass(frozen=True)
+class Part:
+    """A render a release holds beside its first one: its own manifest, its own folder in each repository, the
+    release's tag. ``attempts_sha256`` is None for a render without an acceptance document (data, stored and
+    pinned-point problems are never checked: each keeps attempt 1)."""
+    name: str                     # the part's name, also the suffix of its folder (``draws/<tag>-<name>``)
+    dev: str                      # the dev id it was rendered under
+    rendered: str                 # the day it was rendered (ISO date)
+    manifest_sha256: str
+    attempts_sha256: str | None
+    catalogs: int
+    problems: int
+    rendered_with: dict[str, str] = field(default_factory=dict)
+    hosts: dict[str, str] = field(default_factory=dict)   # Hugging Face dataset repo -> folder holding the part
+
+    def __post_init__(self) -> None:
+        dev_key(self.dev)
+
+
+@dataclass(frozen=True)
 class Release:
     tag: str                      # the freeze month, YYYY-MM (a second release in one month: YYYY-MMb)
     name: str                     # how its record and pages name it
@@ -106,11 +137,31 @@ class Release:
     rendered_with: dict[str, str] = field(default_factory=dict)
     hosts: dict[str, str] = field(default_factory=dict)   # Hugging Face dataset repo -> folder holding the render
     format_version: int = 1       # the record's format; a later format is defined with the first release that needs it
+    parts: tuple[Part, ...] = ()  # renders beside the first one (not in a format_version 1 record: its bytes stay)
+    problem_types: dict[str, int] = field(default_factory=dict)   # problems of each type over all the renders
 
     def __post_init__(self) -> None:
         dev_key(self.dev)
         if self.format_version != 1:
             raise ValueError(f"release {self.tag}: format_version {self.format_version} is not defined")
+        names = [part.name for part in self.parts]
+        if len(set(names)) != len(names):
+            raise ValueError(f"release {self.tag}: two parts share a name ({names})")
+        shas = [self.manifest_sha256, *(part.manifest_sha256 for part in self.parts)]
+        if len(set(shas)) != len(shas):
+            raise ValueError(f"release {self.tag}: two renders share a manifest")
+        for part in self.parts:
+            if dev_key(part.dev) < dev_key(self.dev):
+                raise ValueError(f"release {self.tag}: part {part.name} names {part.dev}, older than the release's {self.dev}")
+        total = self.problems + sum(part.problems for part in self.parts)
+        if self.problem_types and sum(self.problem_types.values()) != total:
+            raise ValueError(f"release {self.tag}: its problem types count {sum(self.problem_types.values())} problems, "
+                             f"its renders {total}")
+
+    @property
+    def total_problems(self) -> int:
+        """The problems of all the release's renders."""
+        return self.problems + sum(part.problems for part in self.parts)
 
     @property
     def protocol(self) -> str | None:
@@ -132,17 +183,43 @@ RELEASES: dict[str, Release] = {
         rendered_with={"numpy": "2.5.5", "python": "3.13.13", "simplipy": "0.15.1", "symbolic-data": "0.19.0"},
         hosts={"psaegert/symbolic-data-assets": "draws/2026-12",
                "psaegert/symbolic-data-assets-sa": "draws/2026-12"},
+        parts=(
+            Part(
+                name="data",
+                dev="2026-12.dev_2",
+                rendered="2026-12-06",
+                manifest_sha256="14548e11f508e8e1f06318464062ef5c5f84bc28b399adc22feefddce7271002",
+                attempts_sha256=None,
+                catalogs=91,
+                problems=1065,
+                rendered_with={"numpy": "2.5.5", "python": "3.13.13", "simplipy": "0.15.1", "symbolic-data": "0.19.0"},
+                hosts={"psaegert/symbolic-data-assets": "draws/2026-12-data",
+                       "psaegert/symbolic-data-assets-sa": "draws/2026-12-data",
+                       "psaegert/symbolic-data-assets-restricted": "draws/2026-12-data"},
+            ),
+        ),
+        problem_types={"synthetic": 10164, "scientific": 3087, "handcrafted": 696, "measured": 314},
     ),
 }
 
 
 def release_of(manifest_sha256: str | None) -> Release | None:
-    """The release whose render has this manifest, or ``None`` (a pre-release render, or no frozen draws)."""
+    """The release one of whose renders (its first, or a :class:`Part`) has this manifest, or ``None`` (a pre-release
+    render, or no frozen draws)."""
     if not manifest_sha256:
         return None
     for release in RELEASES.values():
-        if release.manifest_sha256 == manifest_sha256:
+        if manifest_sha256 == release.manifest_sha256 or any(p.manifest_sha256 == manifest_sha256 for p in release.parts):
             return release
+    return None
+
+
+def part_of(manifest_sha256: str | None) -> Part | None:
+    """The :class:`Part` whose render has this manifest, or ``None`` (a release's first render, or none)."""
+    for release in RELEASES.values():
+        for part in release.parts:
+            if part.manifest_sha256 == manifest_sha256:
+                return part
     return None
 
 
@@ -153,4 +230,17 @@ def release_record(tag: str) -> bytes:
     fields = asdict(RELEASES[tag])
     record: dict[str, Any] = {"format": "srbf/release", "format_version": fields.pop("format_version"),
                               **{key: fields[key] for key in _V1_FIELDS}}
+    return (json.dumps(record, indent=2, sort_keys=True) + "\n").encode("utf-8")
+
+
+def part_record(tag: str, name: str) -> bytes:
+    """``release.json`` of the part ``name`` of the release ``tag``, as published beside the part's manifest (stable
+    bytes): the part's pins, and the release it belongs to with the pins of the release's first render."""
+    release = RELEASES[tag]
+    part = next((p for p in release.parts if p.name == name), None)
+    if part is None:
+        raise KeyError(f"release {tag} has no part {name!r} (parts: {[p.name for p in release.parts]})")
+    record: dict[str, Any] = {"format": "srbf/release-part", "format_version": 1, "release": release.tag,
+                              "release_name": release.name, "release_manifest_sha256": release.manifest_sha256,
+                              **asdict(part)}
     return (json.dumps(record, indent=2, sort_keys=True) + "\n").encode("utf-8")
