@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A store that its run is appending to can be read.** `iter_candidates` and `load_candidates` list each problem's
+  newest record in a first pass and read the records in a second; a record appended in between (a run still going)
+  raised `KeyError`. A read now returns the store as it was when it began and leaves later records out.
+
 - **`srbf merge` and the analysis of sharded runs join the shards' columns.** A result file holds a column once a row
   carries it (`error_detail` appears once a fit fails with a message), so a shard without such a row lacks the column,
   and the merge refused shards whose columns differed although they were one run. The merge takes the union and stores

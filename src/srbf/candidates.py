@@ -734,13 +734,14 @@ def _newest(path: str | os.PathLike[str]) -> dict[int, tuple[float, Path, int]]:
 def iter_candidates(path: str | os.PathLike[str], rows: Sequence[int] | None = None) -> Iterator[CandidateSet]:
     """The judged candidates of a run, one problem at a time in the order they were stored: ``path`` is a result file
     (whole or a shard: the run's store either way) or its store directory; ``rows`` keeps only those problems. Of a
-    problem stored more than once (a resumed run) the newest record counts."""
+    problem stored more than once (a resumed run) the newest record counts. A store that a running job appends to is
+    read as it was when this call began: records appended later are left out."""
     wanted = None if rows is None else {int(r) for r in rows}
     newest = _newest(path)
     for log in _logs(path):
         for end, head, body in _scan(log):
             row = int(head["row"])
-            if (wanted is None or row in wanted) and newest[row][1:] == (log, end):
+            if (wanted is None or row in wanted) and newest.get(row, (None, None, None))[1:] == (log, end):
                 yield _candidate_set(head, body)
 
 
