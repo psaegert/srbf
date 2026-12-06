@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Why a problem has no answer, and the whole message.** Every row carries `error_class`: `method` (the method
+  failed the problem: its own error, its worker's crash or out-of-memory, an answer srbf could not read), `timeout`
+  (out of time, or hung twice), `infra` (the method never got to answer: a worker that could not be started again, a
+  config that cannot pick an answer from candidates, an exception escaping one of srbf's own adapters, a NeSymReS
+  answer with complex values that srbf's real-valued evaluation cannot hold), or empty with an answer and for a
+  placeholder. `infra` rows are srbf's, not the method's misses. A run (a unit of a campaign) with any is rerun
+  whole, its old result file moved aside first; srbf has no mode that retries single rows. `error_detail` holds the whole traceback of every exception an adapter catches, srbf's
+  in-process adapters and the benchmark loop included (they kept only its message), next to the worker's full
+  message it already held. `srbf.benchmark.record_error_class` sets the field; an unknown class raises.
 - **`srbf.fit`: srbf's own constant fitter**, a port of flash-ansr 0.20.1's candidate path (tag `v0.20.1`): which
   literals a fit may move, the restart search (seven optimizers, four kinds of starting-value noise), the canonical form
   and the refit of a merged one, the MDL price, the score and the two-part code's order, the constant ladder and the

@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import os
 import time
+import traceback
 import warnings
 from collections import Counter
 from pathlib import Path
@@ -37,6 +38,23 @@ from srbf.candidates import CANDIDATE_FIELDS, CandidateRecorder, candidate_store
 from srbf.store import ResultStore
 from srbf.shards import shard_output_path, shard_share
 from srbf.paths import substitute_root_path
+
+
+#: Why a problem has no answer (``error_class``): the method failed it, it ran out of time or hung (the method's
+#: failure too, kept apart), or the method never got to answer because of the harness, the worker's environment or
+#: the run's config. Rows of the last kind are not the method's misses: a run with any is to be rerun.
+ERROR_CLASSES = ("method", "timeout", "infra")
+
+
+def record_error_class(record: dict[str, Any]) -> None:
+    """``error_class`` for a row: None with an answer or for a placeholder (a problem never posed); otherwise what the
+    adapter set, and ``"method"`` where it set nothing."""
+    if record.get("prediction_success") or record.get("placeholder"):
+        record["error_class"] = None
+        return
+    record["error_class"] = record.get("error_class") or "method"
+    if record["error_class"] not in ERROR_CLASSES:
+        raise ValueError(f"error_class is {record['error_class']!r}, not one of {ERROR_CLASSES}")
 
 
 def check_candidates_setting(value: Any) -> bool | str:
@@ -413,6 +431,7 @@ class Benchmark:
                         result = self._evaluate(problem)
                 except Exception as exc:  # pragma: no cover - defensive guard
                     result = self._handle_exception(problem, exc)
+                record_error_class(result)
                 self._record_candidates(recorder, problem, result)
 
                 self.result_store.append(result)
@@ -588,9 +607,12 @@ class Benchmark:
         return record
 
     def _handle_exception(self, problem: Any, exc: Exception) -> dict[str, Any]:
-        """A method that raises has failed the problem: the row is a failed prediction, a miss on every rate, like
-        a failure the adapter reports itself. It is NOT a placeholder: a placeholder marks a problem that was
-        never posed (the catalog could not draw valid points), and summaries leave those out."""
+        """An exception that escaped the adapter fails the problem: the row is a failed prediction, a miss on every
+        rate, like a failure the adapter reports itself, with the traceback in ``error_detail``. srbf's own adapters
+        catch every exception of the method they run, so one that escapes them is srbf's (``error_class: infra``);
+        an adapter from another package may let its method's exceptions through, and its escapes count as the
+        method's (``method``). It is NOT a placeholder: a placeholder marks a problem that was never posed (the
+        catalog could not draw valid points), and summaries leave those out."""
         warnings.warn(
             f"The method raised on this problem ({type(exc).__name__}: {exc}); recorded as a failed prediction.",
             RuntimeWarning,
@@ -599,6 +621,8 @@ class Benchmark:
         record["placeholder"] = False
         record["placeholder_reason"] = None
         record["error"] = f"{type(exc).__name__}: {exc}"
+        record["error_detail"] = "".join(traceback.format_exception(type(exc), exc, exc.__traceback__))
+        record["error_class"] = "infra" if type(self.model_adapter).__module__.startswith("srbf.") else "method"
         record["prediction_success"] = False
         return record
 

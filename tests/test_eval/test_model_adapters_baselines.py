@@ -219,6 +219,9 @@ class _RaisingModel:
 def _failed(values) -> None:
     assert values["prediction_success"] is False and "upstream blew up" in values["error"]
     assert values.get("fit_time") is None, "a failed fit must carry no time"
+    # the whole traceback, down to the line in the method that raised
+    assert values["error_detail"].startswith("Traceback") and "in fit" in values["error_detail"]
+    assert values["error_detail"].rstrip().endswith("ValueError: upstream blew up")
 
 
 def test_refiner_baseline_does_not_time_a_failed_fit() -> None:

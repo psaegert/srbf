@@ -323,6 +323,37 @@ class TestBaselineVariableDialect:
         assert mapping["predicted_skeleton_prefix"] == ["+", "x1", "x2"]
         assert mapping["predicted_expression"] == "+ x1 x2"
 
+    def test_an_answer_srbf_cannot_evaluate_as_real_values_is_srbf_s_failure(self, monkeypatch) -> None:
+        import sympy
+
+        # complex values raise a named error; any other failure of the cast stays what it was
+        with pytest.raises(model_adapters.ComplexValuesError):
+            model_adapters._real([1.0, 2 + 1j])
+        with pytest.raises(model_adapters.ComplexValuesError):
+            model_adapters._evaluate_symbolic_expression(sympy.I, np.ones((2, 1)), np.zeros((0, 1)))
+        with pytest.raises(TypeError) as raised:
+            model_adapters._real([1.0, object()])
+        assert not isinstance(raised.value, model_adapters.ComplexValuesError)
+
+        monkeypatch.setattr(model_adapters, "_HAVE_NESYMRES", True)
+        sample = EvaluationSample(
+            x_support=np.ones((2, 2), dtype=float), y_support=np.zeros((2, 1), dtype=float),
+            x_validation=np.zeros((0, 2), dtype=float), y_validation=np.zeros((0, 1), dtype=float),
+            metadata={"variables": ["v1", "v2"], "skeleton": ["+", "x1", "x2"]})
+        rows = {}
+        for name, error in (("complex", model_adapters.ComplexValuesError("not 'complex'")), ("other", ValueError("x"))):
+            def evaluate(*args, error=error):
+                raise error
+
+            monkeypatch.setattr(model_adapters, "_evaluate_symbolic_expression", evaluate)
+            adapter = model_adapters.NeSymReSAdapter(
+                model=_DummyModel(), simplipy_engine=_SplitEngine(), remove_padding=False,
+                fitfunc=lambda X, y: {"best_bfgs_preds": ["+ x_1 x_2"], "best_bfgs_consts": [[]]})
+            rows[name] = adapter.evaluate_sample(sample).to_mapping()
+        assert rows["complex"]["error_class"] == "infra" and not rows["complex"]["prediction_success"]
+        assert rows["complex"]["error"].startswith("Failed to evaluate NeSymReS expression")
+        assert "error_class" not in rows["other"] and "Traceback" in rows["other"]["error_detail"]
+
     def test_e2e_adapter_maps_its_prediction_onto_the_ground_truth_names(self) -> None:
         class _Tree:
             def infix(self):  # noqa: D401 - simple stub
