@@ -19,6 +19,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A run that continues a result file is checked against the run that wrote it, and the file keeps both.**
+  Resuming compared only the frozen draws, and the continued file recorded only the last run's `__meta__`, so rows
+  written under one commit, config or worker were continued under another without a trace. A continuing run now
+  compares its identity (the entries `srbf merge` compares across shards) with the file's, once the method is set
+  up and before its first problem, and stops, naming each entry with both values, unless `srbf run
+  --allow-differing KEY` (`allow_differing` in Python) names it. The file keeps every earlier run's identity in
+  `__meta__['runs']` with the number of rows it held when that run ended; `srbf merge` keeps each shard's earlier
+  runs with that shard (`shard_identities`).
+
 - **A run records the code it ran also where git cannot run.** On a machine without git (compute nodes of some
   clusters), the provenance recorded an empty commit and branch and called the checkout clean, so the result did
   not name its code and a merge of shards could not tell two commits apart. The commit and branch are now read
