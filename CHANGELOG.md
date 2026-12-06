@@ -6,6 +6,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Every candidate a method returns is stored.** The worker protocol kept at most 100,000 candidates per problem, of
+  at most 10,000 characters each, and dropped the rest (counted in `candidates_dropped`). Both limits are gone: srbf
+  stores every candidate string, in the worker's order, whatever their number or length. `candidates_dropped` now
+  counts only entries that are `None` (the worker had no string for that candidate). `srbf.candidates.MAX_CANDIDATES`,
+  `MAX_CANDIDATE_CHARS` and `limit_candidates` are removed; `candidate_texts` takes the place of the last. Stored
+  results are unchanged unless they recorded `candidates_dropped`.
+
 ### Added
 
 - **Protocol ids** (`srbf.releases`). Every change a result can depend on (the draws and their acceptance, the judge's

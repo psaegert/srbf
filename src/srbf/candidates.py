@@ -58,10 +58,6 @@ STORE_SUFFIX = ".candidates"
 #: Bumped whenever a judgement changes without a change to srbf's source (it is part of the judge's fingerprint).
 JUDGE_VERSION = 1
 
-#: A worker's candidates beyond this many are dropped (the first ones are kept) and counted.
-MAX_CANDIDATES = 100_000
-#: A worker's candidate written with more characters than this is dropped and counted.
-MAX_CANDIDATE_CHARS = 10_000
 #: Seconds the judge spends on one candidate (reading, pricing and evaluating it) before it gives up on it: the
 #: candidate is unevaluable, with the reason, and the judge goes on with the next one (:func:`judge_candidates`).
 JUDGE_TIMEOUT_S = 10.0
@@ -80,7 +76,7 @@ NOTATIONS = ("infix", "prefix")
 #: ``candidate_expressions`` (list of strings), ``candidate_notation`` (one of :data:`NOTATIONS`, default ``infix``),
 #: ``candidate_variables`` (the column names the method was handed; default the record's ``variables``),
 #: ``candidate_prediction`` (the index of the method's own pick among them, or None) and ``candidates_dropped`` (how
-#: many the adapter could not keep).
+#: many entries the method returned without a string).
 CANDIDATE_FIELDS = ("candidate_expressions", "candidate_notation", "candidate_variables", "candidate_prediction",
                     "candidates_dropped")
 
@@ -176,18 +172,18 @@ def evaluate_prefix(engine: Any, prefix: Sequence[str], variables: Sequence[str]
     return tuple(outputs)
 
 
-def limit_candidates(candidates: Sequence[Any] | None) -> tuple[list[str], int]:
-    """A worker's candidates within the protocol's limits: the first :data:`MAX_CANDIDATES` strings of at most
-    :data:`MAX_CANDIDATE_CHARS` characters, and how many were dropped (a missing entry counts as dropped)."""
+def candidate_texts(candidates: Sequence[Any] | None) -> tuple[list[str], int]:
+    """A worker's candidates as strings, every one of them, in the worker's order, whatever their number or length;
+    and how many entries were missing (``None``: the worker had no string for that candidate), which it counts in
+    ``candidates_dropped``."""
     kept: list[str] = []
-    dropped = 0
+    missing = 0
     for candidate in candidates or []:
-        text = None if candidate is None else str(candidate)
-        if text is None or len(text) > MAX_CANDIDATE_CHARS or len(kept) >= MAX_CANDIDATES:
-            dropped += 1
+        if candidate is None:
+            missing += 1
             continue
-        kept.append(text)
-    return kept, dropped
+        kept.append(str(candidate))
+    return kept, missing
 
 
 # ---- judging --------------------------------------------------------------------------------------------------------
@@ -565,8 +561,8 @@ class CandidateRecorder:
     candidate log.
 
     Called by the benchmark driver after the method has answered, so nothing here is part of ``fit_time``. The record
-    keeps ``n_candidates`` and ``candidates_judge_time`` (seconds), and ``candidates_dropped`` when the adapter could
-    not keep every candidate. ``tag`` names the log: the result file's stem (a shard's own)."""
+    keeps ``n_candidates`` and ``candidates_judge_time`` (seconds), and ``candidates_dropped`` when the method returned
+    entries without a string. ``tag`` names the log: the result file's stem (a shard's own)."""
 
     def __init__(self, store: str | Path, *, engine: Any, tag: str = "run", engine_name: str | None = None,
                  run_meta: Mapping[str, Any] | None = None) -> None:
@@ -798,9 +794,9 @@ def rejudge_candidates(result_file: str | os.PathLike[str], *, engine: Any, engi
 
 
 __all__ = [
-    "CANDIDATE_FIELDS", "JUDGE_TIMEOUT_S", "MAX_CANDIDATES", "MAX_CANDIDATE_CHARS", "NOTATIONS", "STATUS_JUDGED", "STATUS_NAMES",
+    "CANDIDATE_FIELDS", "JUDGE_TIMEOUT_S", "NOTATIONS", "STATUS_JUDGED", "STATUS_NAMES",
     "STATUS_UNEVALUABLE", "STATUS_UNPRICED", "STATUS_UNREADABLE", "CandidateLog", "CandidateRecorder", "CandidateSet",
     "Judgement", "candidate_judge_fingerprint", "candidate_store_path", "evaluate_prefix", "iter_candidates",
-    "judge_candidates", "judge_identity", "limit_candidates", "load_candidates", "read_expression", "read_manifests",
+    "candidate_texts", "judge_candidates", "judge_identity", "load_candidates", "read_expression", "read_manifests",
     "read_spelled", "rejudge_candidates", "spell_expression", "unknown_symbols",
 ]

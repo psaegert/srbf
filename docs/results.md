@@ -45,7 +45,7 @@ frame = pd.DataFrame({key: snapshot[key] for key in ("benchmark_eq_id", "predict
 | `predicted_constants`, `predicted_score`, `predicted_log_prob` | what the method reports about its prediction, where it does |
 | `predicted_mdl` | the prediction's description length in bits, as the method priced it (Flash-ANSR); `derive_metrics` and `srbf table` price it again with the judge's engine, in bits |
 | `placeholder`, `placeholder_reason` | see below |
-| `n_candidates`, `candidates_judge_time`, `candidates_dropped`, `candidates_error` | how many [candidates](adapters.md#candidates) of the problem were stored, the seconds srbf took to judge them (not part of `fit_time`), how many the method returned beyond the limits, and why none were stored if that failed |
+| `n_candidates`, `candidates_judge_time`, `candidates_dropped`, `candidates_error` | how many [candidates](adapters.md#candidates) of the problem were stored, the seconds srbf took to judge them (not part of `fit_time`), how many entries the method returned without a string, and why none were stored if that failed |
 
 An adapter may add columns of its own; the Flash-ANSR adapter records `generation_time` and
 `refinement_time`, and a worker's `extra` dict is merged into the row.

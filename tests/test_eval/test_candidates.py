@@ -243,6 +243,20 @@ class TestStore:
         assert candidate_store_path(tmp_path / "x.candidates") == tmp_path / "x.candidates"
         assert candidate_store_path(tmp_path) == tmp_path
 
+    def test_the_store_keeps_any_number_and_length_of_candidates(self, tmp_path):
+        # more and longer than srbf 0.22.0 kept; a judgement built directly, so the test does not judge 120,001 strings
+        expressions = [f"v1 + {k}" for k in range(120_000)] + ["v1*" * 6000 + "v1"]
+        n = len(expressions)
+        j = cand.Judgement(prefixes=[""] * n, reasons=["r"] * n, bits=np.arange(n, dtype=np.float64),
+                           fvu_fit=np.full(n, 0.5), fvu_val=np.full(n, np.nan),
+                           status=np.full(n, STATUS_UNREADABLE, dtype=np.uint8))
+        log = CandidateLog(tmp_path / "s.candidates", "choices_000001")
+        log.append(0, expressions=expressions, judgement=j, notation="infix", variables=["v1"], prediction=n - 1)
+        log.close()
+        (c,) = list(iter_candidates(tmp_path / "s.candidates"))
+        assert len(c) == n and c.expressions == expressions and np.flatnonzero(c.prediction).tolist() == [n - 1]
+        np.testing.assert_array_equal(c.bits, j.bits)
+
     def test_a_problem_round_trips_with_its_strings_its_judgement_and_its_pick(self, engine, tmp_path):
         expressions = ["2.0*v1", EXACT, "zeta(v1)", "v1*π"]
         j = _judge(engine, expressions)
@@ -312,15 +326,15 @@ class TestStore:
 
 # ---- the worker protocol -------------------------------------------------------------------------------------------
 class TestProtocol:
-    def test_the_runner_and_srbf_hold_the_same_limits(self):
-        assert runner.MAX_CANDIDATES == cand.MAX_CANDIDATES and runner.MAX_CANDIDATE_CHARS == cand.MAX_CANDIDATE_CHARS
-        long = "v1+" * cand.MAX_CANDIDATE_CHARS
+    def test_the_runner_and_srbf_keep_every_candidate_and_count_only_missing_entries(self):
+        long = "v1+" * 20_000 + "v1"                   # 60,002 characters
         sample = ["v1", None, long, 3.5]
-        assert runner._limited(sample) == cand.limit_candidates(sample) == (["v1", "3.5"], 2)
+        assert runner._texts(sample) == cand.candidate_texts(sample) == (["v1", long, "3.5"], 1)
+        assert not hasattr(runner, "MAX_CANDIDATES") and not hasattr(cand, "MAX_CANDIDATES")
 
-    def test_the_first_candidates_are_kept_and_the_rest_counted(self, monkeypatch):
-        monkeypatch.setattr(cand, "MAX_CANDIDATES", 3)
-        assert cand.limit_candidates(["a", "b", "c", "d", "e"]) == (["a", "b", "c"], 2)
+    def test_any_number_of_candidates_is_kept_in_order(self):
+        many = [f"v1 + {k}" for k in range(250_000)]
+        assert runner._texts(many) == cand.candidate_texts(many) == (many, 0)
 
     def _adapter(self, tmp_path, engine, body, **kwargs):
         worker = tmp_path / "w.py"
@@ -338,13 +352,27 @@ class TestProtocol:
     def test_an_expression_and_its_front_arrive_with_the_expression_as_the_pick(self, tmp_path, engine):
         adapter = self._adapter(tmp_path, engine, f'''
             def fit(x, y, *, x_val, variables, meta, options, state):
-                return {{"expression": "{EXACT}", "candidates": ["2.0*v1", "{EXACT}", None, "v1" * 6000]}}
+                return {{"expression": "{EXACT}", "candidates": ["2.0*v1", "{EXACT}", None, "v1*" * 6000 + "v1"]}}
         ''')
         record = self._record(adapter)
         assert record["prediction_success"] and record["predicted_expression"] == "2.0*x1 - 0.5*x2 + 1.0"
-        assert record["candidate_expressions"] == ["2.0*v1", EXACT] and record["candidate_prediction"] == 1
+        assert record["candidate_expressions"] == ["2.0*v1", EXACT, "v1*" * 6000 + "v1"]
+        assert record["candidate_prediction"] == 1
         assert record["candidate_notation"] == "infix" and record["candidate_variables"] == ["v1", "v2"]
-        assert record["candidates_dropped"] == 2       # a missing entry and an over-long one, dropped by the runner
+        assert record["candidates_dropped"] == 1       # the missing entry: the worker had no string for it
+
+    def test_a_worker_s_many_and_long_candidates_all_arrive(self, tmp_path, engine):
+        # more candidates, and longer ones, than srbf 0.22.0 kept (100,000 of at most 10,000 characters)
+        adapter = self._adapter(tmp_path, engine, f'''
+            def fit(x, y, *, x_val, variables, meta, options, state):
+                return {{"expression": "{EXACT}",
+                         "candidates": ["v1 + %d" % k for k in range(120_000)] + ["v1*" * 6000 + "v1"]}}
+        ''')
+        record = self._record(adapter)
+        got = record["candidate_expressions"]
+        assert len(got) == 120_002 and got[:3] == ["v1 + 0", "v1 + 1", "v1 + 2"] and got[119_999] == "v1 + 119999"
+        assert got[120_000] == "v1*" * 6000 + "v1" and got[120_001] == EXACT and record["candidate_prediction"] == 120_001
+        assert not record.get("candidates_dropped")
 
     def test_an_expression_the_worker_did_not_list_is_added_to_its_candidates(self, tmp_path, engine):
         adapter = self._adapter(tmp_path, engine, '''
