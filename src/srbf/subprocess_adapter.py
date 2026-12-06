@@ -791,11 +791,17 @@ class SubprocessAdapter(EvaluationModelAdapter):
                                outcome="recovered")
 
         record["fit_time"] = reply.get("fit_time")
-        # A worker's extra joins the row. It may fill the fields that report on its own prediction while they are
-        # empty (METHOD_REPORTED_FIELDS); any other key the row already has stays srbf's, and the worker's value is
-        # kept beside it under worker_extra.
+        # A worker's extra joins the row. A worker that names its answer (`expression`) may fill the fields that report
+        # on that answer while they are empty (METHOD_REPORTED_FIELDS); without one, srbf's selection picks the answer,
+        # which need not be the candidate the extra describes. Any other key the row already has stays srbf's, and the
+        # worker's value is kept beside it under worker_extra.
+        reports_on_answer = bool(reply.get("expression"))
         for key, value in (reply.get("extra") or {}).items():
-            if key not in record or (key in METHOD_REPORTED_FIELDS and record[key] is None):
+            if key in METHOD_REPORTED_FIELDS:
+                joins = reports_on_answer and record.get(key) is None
+            else:
+                joins = key not in record
+            if joins:
                 record[key] = value
             else:
                 record.setdefault("worker_extra", {})[key] = value

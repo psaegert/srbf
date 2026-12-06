@@ -29,7 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the worker's tests inside the environment and the checkpoint through srbf's subprocess adapter. No CI job builds a
   worker environment (docs/adapters.md). docs/models.md lists the T8 checkpoints with their pinned revisions.
 - `model_adapter.seed` on a `flash_ansr_worker` block seeds every fit of the worker, as `options: {seed: N}` does;
-  given in both places, the two must agree.
+  given in both places, the two must agree. It was dropped before; no shipped config sets it.
 - **Protocol ids** (`srbf.releases`). Every change a result can depend on (the draws and their acceptance, the judge's
   engine and metric definitions, the run rules) moves the dev id `YYYY-MM.dev_N`, `srbf.releases.PROTOCOL_DEV`, dated
   by the calendar month of the change; a refactor, the docs or one method's adapter do not. Once a dev id has proven
@@ -52,10 +52,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `type: flash_ansr_worker` with `python: {{ROOT}}/envs/flash-ansr-0.19.1/bin/python`;
   `flash-ansr-v25.0-T8-3M-worker_srbf.yaml`, the same block with another environment path, is folded into
   `flash-ansr-v25.0-T8-3M_srbf.yaml`. srbf's tests run without flash-ansr only, and the CI matrix has no flash-ansr leg.
-- A worker's `extra` fills the fields that report on its prediction (`ranking`, `predicted_score`, `predicted_mdl`,
-  `predicted_n_nodes`, `predicted_pareto_rank`, `predicted_log_prob`) while they are empty. They went to
-  `worker_extra` before, so a Flash-ANSR worker's ranking, score, log-probability and two-part code were missing from
-  the row and from the raw columns of `srbf table`. Every other field a row already has stays srbf's.
+- A worker that names its answer (`expression`) fills, through its `extra`, the fields that report on that answer
+  (`ranking`, `predicted_score`, `predicted_mdl`, `predicted_n_nodes`, `predicted_pareto_rank`, `predicted_log_prob`)
+  while they are empty, as the in-process Flash-ANSR adapter did. They went to `worker_extra` before, so a Flash-ANSR
+  worker's ranking, score, log-probability and two-part code were missing from the row and from the raw columns of
+  `srbf table`. When srbf's selection picks the answer among the candidates, they stay in `worker_extra`; every other
+  field a row already has stays srbf's.
 - The Lample-Charton baseline samples from its skeleton pool in sorted order. The order followed the interpreter's hash
   seed, so a seeded run drew different skeletons in different processes.
 - `__meta__['env']` and the `git_*` keys record srbf's own process (srbf, SimpliPy, symbolic-data, torch, numpy,

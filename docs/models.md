@@ -59,7 +59,7 @@ checkpoint where the configs look for it:
 |---|---|
 | `psaegert/flash-ansr-v25.0-T8-3M` | `d1324395d53191833e4b5927d3e5322aea902ade` |
 | `psaegert/flash-ansr-v25.0-T8-20M` | `d4b45cf7190449a48b6e9b12ae0c4ee508903a07` |
-| `psaegert/flash-ansr-v25.0-T8-120M` | `6106f7ac55e4504d247de9be4a38953e694f0d53` |
+| `psaegert/flash-ansr-v25.0-T8-120M` | `4e181f36611dd58c484c13f13c0cd371e3c69c91` |
 
 `scripts/smoke_worker_env.sh` checks an environment end to end
 ([The Flash-ANSR worker environment](adapters.md#the-flash-ansr-worker-environment)). The configs

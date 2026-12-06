@@ -600,6 +600,26 @@ def test_a_worker_fills_the_fields_that_report_on_its_prediction(tmp_path, engin
     assert record["worker_extra"] == {"fit_time": 99.0, "eq_id": "other"}
 
 
+def test_a_worker_without_an_answer_does_not_fill_them(tmp_path, engine):
+    """Without an `expression`, srbf's selection picks the answer among the candidates; the extra may describe another
+    candidate, so its report stays under worker_extra and the row's fields stay empty."""
+    worker = """
+    def fit(x, y, *, x_val, variables, meta, options, state):
+        return {"candidates": ["2.0*x1", "2.0*x1 - 0.5*x2 + 1.0"], "fit_time": 1.0,
+                "extra": {"predicted_mdl": 5.0, "predicted_score": -1.0, "ranking": {"mode": "mdl"}}}
+    """
+    adapter = SubprocessAdapter(worker=_write_worker(tmp_path, worker), simplipy_engine=engine,
+                                selection={"mode": "mdl"})
+    adapter.prepare()
+    try:
+        record = adapter.evaluate_sample(_sample()).to_mapping()
+    finally:
+        adapter.close()
+    assert record["prediction_success"] and record["predicted_expression"] == "2.0*x1 - 0.5*x2 + 1.0"
+    assert record.get("predicted_mdl") is None and record.get("predicted_score") is None and record.get("ranking") is None
+    assert record["worker_extra"] == {"predicted_mdl": 5.0, "predicted_score": -1.0, "ranking": {"mode": "mdl"}}
+
+
 class TestSelection:
     """A worker that ends with several candidates and no rule for picking one (a hall of fame) returns them all;
     `selection: {mode: mdl}` picks the one with the shortest two-part code, Flash-ANSR's ranking."""
