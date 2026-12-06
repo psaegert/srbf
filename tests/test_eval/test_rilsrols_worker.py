@@ -101,6 +101,17 @@ def test_the_author_configuration_the_budget_and_the_seed_reach_the_regressor(fa
     assert w.load({})["max_fit_calls"] == 1_000_000
 
 
+def test_above_200_columns_the_row_says_rilsrols_read_200_but_not_which(fake_rilsrols):
+    rng = np.random.default_rng(0)
+    for width, count in ((200, None), (201, 200)):
+        X = rng.uniform(1, 2, size=(32, width))
+        y = A * X[:, 0] * np.sin(X[:, 1]) + B
+        out = w.fit(X.tolist(), y.tolist(), x_val=[], variables=["v%d" % (i + 1) for i in range(width)], meta={},
+                    options={}, state=w.load({}))
+        assert out["extra"].get("n_inputs_used") == count and "inputs_used" not in out["extra"]
+        assert "expression" in out                     # every column is handed over; RILS-ROLS chooses
+
+
 def test_a_run_the_time_guard_stopped_is_marked(fake_rilsrols, monkeypatch):
     X, y = _data()
     monkeypatch.setattr(_Regressor, "stopped_by_time", True)

@@ -51,10 +51,11 @@ def record_inputs(record: dict[str, Any], problem: Any) -> None:
     method read, ``n_inputs_used`` counts them, and ``inputs_cut_by`` says who left the others out: ``"method"`` (the
     method itself, such as E2E's selection of ten columns or a Flash-ANSR model's encoder width) or ``"srbf"`` (srbf,
     for a method that would fail on more columns and has no rule of its own, such as NeSymReS's three), None when it
-    read every column. An adapter reports them when it reads fewer columns (``inputs_used``, or ``n_inputs_used`` for
-    the first columns, and ``inputs_cut_by``, default ``"method"``). A problem the method answered without such a
-    report had every column read. On a problem without an answer only what the adapter reported is recorded, and the
-    fields it did not report stay None.
+    read every column. An adapter reports them when it reads fewer columns: ``inputs_used`` names the columns, and
+    ``inputs_cut_by`` (default ``"method"``) says whose cut it was. A method that chooses its columns without saying
+    which reports only ``n_inputs_used``; its row keeps ``inputs_used`` None (RILS-ROLS's 200 of a wider problem). srbf's
+    own cut always names its columns. A problem the method answered without such a report had every column read. On a
+    problem without an answer only what the adapter reported is recorded, and the fields it did not report stay None.
     """
     x = getattr(problem, "x_support", None)
     if x is None or getattr(problem, "is_placeholder", False):
@@ -65,8 +66,15 @@ def record_inputs(record: dict[str, Any], problem: Any) -> None:
     n = int(x.shape[1]) if x.ndim == 2 else 1
     record["n_inputs"] = n
     used = record.get("inputs_used")
-    if used is None and record.get("n_inputs_used") is not None:
-        used = range(min(int(record["n_inputs_used"]), n))
+    count = record.get("n_inputs_used")
+    if used is None and count is not None:
+        if int(count) >= n:
+            used = range(n)                       # every column read
+        else:                                     # a count of the method's own choice, its columns not named
+            if (record.get("inputs_cut_by") or "method") != "method":
+                raise ValueError("a cut by srbf names its columns (inputs_used), not only their count")
+            record["n_inputs_used"], record["inputs_used"], record["inputs_cut_by"] = int(count), None, "method"
+            return
     if used is None and not record.get("prediction_success"):
         for key in ("n_inputs_used", "inputs_used", "inputs_cut_by"):
             record.setdefault(key, None)

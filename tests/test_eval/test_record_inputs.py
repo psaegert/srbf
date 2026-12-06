@@ -21,13 +21,19 @@ def test_an_answer_without_a_report_read_every_column():
                    "inputs_cut_by": None}
 
 
-def test_a_method_that_reads_the_first_columns_says_how_many():
-    row = {"prediction_success": True, "n_inputs_used": 17}
-    record_inputs(row, _problem(20))
-    assert row["inputs_used"] == list(range(17)) and row["n_inputs_used"] == 17 and row["inputs_cut_by"] == "method"
-    row = {"prediction_success": True, "n_inputs_used": 17}
+def test_a_count_alone_names_no_columns():
+    # RILS-ROLS keeps 200 of a wider problem's columns and does not say which: the row says how many, not which
+    for success in (True, False):
+        row = {"prediction_success": success, "n_inputs_used": 200}
+        record_inputs(row, _problem(241))
+        assert (row["n_inputs"], row["n_inputs_used"], row["inputs_used"], row["inputs_cut_by"]) == (241, 200, None, "method")
+    # a count that covers the problem: every column read
+    row = {"prediction_success": True, "n_inputs_used": 200}
     record_inputs(row, _problem(5))
-    assert row["inputs_used"] == list(range(5)) and row["inputs_cut_by"] is None
+    assert row["inputs_used"] == list(range(5)) and row["n_inputs_used"] == 5 and row["inputs_cut_by"] is None
+    # srbf knows which columns it handed over: its cut names them
+    with pytest.raises(ValueError, match="names its columns"):
+        record_inputs({"prediction_success": True, "n_inputs_used": 3, "inputs_cut_by": "srbf"}, _problem(4))
 
 
 def test_a_selection_is_named_by_its_columns_and_srbf_s_cut_as_srbf_s():

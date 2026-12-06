@@ -106,10 +106,11 @@ DSO workers do this ([Models](models.md)).
 
 A problem may have more input columns than a method reads. A method with its own rule for that, a
 selection of columns or a fixed width it reads the first columns of, applies it, and its worker
-reports which columns it read in `extra`: `inputs_used`, their indices, or `n_inputs_used` when they
-are the first ones. A method without such a rule that would fail on more columns is handed only as
-many as it reads, the first ones, by its worker or adapter, which then also reports
-`inputs_cut_by: "srbf"`. srbf writes `n_inputs`, `inputs_used`, `n_inputs_used` and `inputs_cut_by`
+reports which columns it read in `extra`: `inputs_used`, their indices. A method that chooses its
+columns without saying which reports only how many, `n_inputs_used`, and its row leaves
+`inputs_used` empty. A method without such a rule that would fail on more columns is handed only as
+many as it reads, the first ones, by its worker or adapter, which then reports `inputs_used` and
+`inputs_cut_by: "srbf"`; a cut by srbf that names only a count raises. srbf writes `n_inputs`, `inputs_used`, `n_inputs_used` and `inputs_cut_by`
 into every row ([Results](results.md#the-result-file)). A worker that reports nothing has had every
 column read.
 
