@@ -24,6 +24,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `format_version`, and its `protocol` is its dev's public id. Release 2026-12 is 2026-12.dev_1, not yet published
   under a public id; its `release.json` keeps its bytes (a test pins its SHA-256).
 
+### Changed
+
+- **DSO and uDSR hand in their hall of fame and their front.** The candidates srbf judges for DSO's arms were the
+  Pareto front of complexity and reward over every expression the run evaluated. They are DSO's two curated sets:
+  its hall of fame, the 100 expressions of highest reward over the run, best first, selected as DSO's logger selects
+  them (`hof` in DSO's `config_common.json`, which a worker without a log directory does not write), then the members
+  of the front that the hall of fame lacks, by complexity. Each expression is a candidate once;
+  `extra["candidate_sets"]`, aligned with the candidates, says which set each came from (`hof`, `front`, `both`).
+  `extra` keeps the hall of fame with its rewards (`hall_of_fame`) and the front (`front`). A hall of fame or front
+  that cannot be built is recorded in `extra` (`hall_of_fame_error`, `front_error`) where it was dropped without a
+  word, and the other set is the candidates.
+- **The worker protocol states which candidates a method returns.** A method that keeps a hall of fame returns its
+  hall of fame (both, if it keeps two such sets, as DSO keeps its front); one without returns the final pool it picks its answer from (its front, its final population, the
+  samples or beams it fitted); a method that ends with one model returns none (`srbf/worker/runner.py`,
+  [Adapters](docs/adapters.md#candidates)).
+
 ### Fixed
 
 - **A run that continues a result file is checked against the run that wrote it, and the file keeps both.**
