@@ -48,6 +48,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **DSO's clock stops once it holds its answer and its candidates.** DSO's worker timed writing its answer, its hall
+  of fame and its front out as text; it now times the search and the choice of both sets (as DSO's own programs) and
+  writes them out after the clock, as srbf's other workers do (owner ruling 2026-12-06).
 - **The oracle and the refining baselines (`lample_charton`, `brute_force`) fit with `srbf.fit`** and no longer need
   flash-ansr. `tests/test_fit_fixtures.py` runs `srbf.oracle.refit_formula` on the 300 recorded oracle fits and gets
   every candidate flash-ansr 0.20.1 gave (expression, constants, FVU, price, score, order, spelling). The oracle orders

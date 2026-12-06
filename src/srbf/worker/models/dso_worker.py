@@ -76,7 +76,9 @@ so each fit's child starts single-threaded, forks its pool before it runs anythi
 numba's compiled functions are cached on disk (a temporary directory per worker): the warm-up child compiles them once,
 and every later child loads them, so no fit pays for compilation. A child dies with the worker (``PR_SET_PDEATHSIG``);
 one that dies or exceeds ``max_seconds`` plus 15 minutes fails its problem, with the reason, and the worker stays up.
-``fit_time`` is measured inside the child and does not include the fork.
+``fit_time`` is measured inside the child and does not include the fork. It ends once DSO holds its answer and has
+chosen its hall of fame and front (as its own programs); writing them out as text follows, untimed (owner ruling
+2026-12-06).
 
 The prediction is DSO's own answer, the expression with the highest reward (inverse normalized RMSE on the
 training data) of the whole run, printed from its token sequence at full precision (DSO prints LINEAR's
@@ -374,14 +376,23 @@ def string_deviation(expression, names, X, reference):
 # ---------------------------------------------------------------------------------------------------------------
 # the hall of fame and the Pareto front
 
-def hall_of_fame(programs, names, size=HALL_OF_FAME):
+def hall_of_fame_programs(programs, size=HALL_OF_FAME):
     """DSO's hall of fame: the ``size`` programs of highest reward among ``programs`` (``Program.cache``: every
     expression the run evaluated), best first. The selection is DSO's own line (``StatsLogger.save_results`` in
     dso/train_stats.py), so ties and non-finite rewards fall where DSO puts them, invalid programs included."""
     r = [p.r for p in programs]
-    i_hof = np.argsort(r)[-size:][::-1]
-    return [{"expression": infix(programs[i].traversal, names), "complexity": float(programs[i].complexity),
-             "length": len(programs[i].traversal), "reward": float(programs[i].r)} for i in i_hof]
+    return [programs[i] for i in np.argsort(r)[-size:][::-1]]
+
+
+def describe(program, names):
+    """A program as srbf records it: its expression written out (:func:`infix`), complexity, length and reward."""
+    return {"expression": infix(program.traversal, names), "complexity": float(program.complexity),
+            "length": len(program.traversal), "reward": float(program.r)}
+
+
+def hall_of_fame(programs, names, size=HALL_OF_FAME):
+    """:func:`hall_of_fame_programs`, written out (:func:`describe`)."""
+    return [describe(p, names) for p in hall_of_fame_programs(programs, size)]
 
 
 def candidate_union(hof, front):
@@ -411,7 +422,7 @@ def pareto_mask(costs):
     return keep
 
 
-def pareto_front(programs, names):
+def front_programs(programs):
     """DSO's own front (complexity against reward) over every valid expression it evaluated, by complexity."""
     programs = [p for p in programs if not getattr(p, "invalid", False) and np.isfinite(p.r)]
     if not programs:
@@ -419,12 +430,12 @@ def pareto_front(programs, names):
     costs = np.array([(float(p.complexity), -float(p.r)) for p in programs])
     order = np.lexsort((costs[:, 1], costs[:, 0]))
     costs, programs = costs[order], [programs[i] for i in order]
-    front = []
-    for keep, p in zip(pareto_mask(costs), programs):
-        if keep:
-            front.append({"expression": infix(p.traversal, names), "complexity": float(p.complexity),
-                          "length": len(p.traversal), "reward": float(p.r)})
-    return front
+    return [p for keep, p in zip(pareto_mask(costs), programs) if keep]
+
+
+def pareto_front(programs, names):
+    """:func:`front_programs`, written out (:func:`describe`)."""
+    return [describe(p, names) for p in front_programs(programs)]
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -661,21 +672,27 @@ def fit_here(x, y, *, x_val, variables, meta, options, state):
                 guard_hit = True
                 break
         best = trainer.p_r_best
-        expression = infix(best.traversal, names)
         # DSO's two curated sets, its hall of fame (its logger's ``hof``) and its front (``save_pareto_front``), are the
-        # candidates; both are part of what the method returns, so they are timed
+        # candidates: choosing them is part of what the method returns, so it is timed
         programs = list(Program.cache.values())
-        hof, front, failures = None, None, {}
-        try:
-            hof = hall_of_fame(programs, names)
-        except Exception as exc:  # noqa: BLE001 - the answer stands without it; the row says why
-            failures["hall_of_fame_error"] = f"{type(exc).__name__}: {exc}"
-        try:
-            front = pareto_front(programs, names)
-        except Exception as exc:  # noqa: BLE001 - as above
-            failures["front_error"] = f"{type(exc).__name__}: {exc}"
+        chosen, failures = {}, {}
+        for key, choose in (("hall_of_fame", hall_of_fame_programs), ("front", front_programs)):
+            try:
+                chosen[key] = choose(programs)
+            except Exception as exc:  # noqa: BLE001 - the answer stands without it; the row says why
+                failures[key + "_error"] = f"{type(exc).__name__}: {exc}"
+        # the method holds its answer and candidates as its own programs: writing them out as text is not timed
+        # (owner ruling 2026-12-06), nor is the bookkeeping below
+        fit_time = time.perf_counter() - started
+        expression = infix(best.traversal, names)
+        written = {}
+        for key, members in chosen.items():
+            try:
+                written[key] = [describe(p, names) for p in members]
+            except Exception as exc:  # noqa: BLE001 - as above
+                failures[key + "_error"] = f"{type(exc).__name__}: {exc}"
+        hof, front = written.get("hall_of_fame"), written.get("front")
         candidates, candidate_sets = (None, None) if hof is None and front is None else candidate_union(hof, front)
-        fit_time = time.perf_counter() - started   # the search, its answer, hall of fame and front; the bookkeeping below is not timed
 
         extra = {"arm": state["arm"], "seed": seed, "n_samples": state["n_samples"], "threads": threads,
                  "nevals": int(trainer.nevals),

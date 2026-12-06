@@ -404,16 +404,53 @@ def test_a_hall_of_fame_or_front_that_fails_is_recorded_and_the_answer_stands(fa
     def broken(*args, **kwargs):
         raise RuntimeError("no hall today")
 
-    monkeypatch.setattr(w, "hall_of_fame", broken)
+    monkeypatch.setattr(w, "hall_of_fame_programs", broken)
     out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=state)
     assert out["extra"]["hall_of_fame_error"] == "RuntimeError: no hall today" and "front_error" not in out["extra"]
     assert out["candidates"] == [e["expression"] for e in out["extra"]["front"]]      # the front alone
     assert out["extra"]["candidate_sets"] == ["front"] * len(out["candidates"])
-    monkeypatch.setattr(w, "pareto_front", broken)
+    monkeypatch.setattr(w, "front_programs", broken)
     out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=state)
     assert out["candidates"] is None and out["expression"]
     assert out["extra"]["hall_of_fame_error"] == out["extra"]["front_error"] == "RuntimeError: no hall today"
     assert "hall_of_fame" not in out["extra"] and "front" not in out["extra"] and "candidate_sets" not in out["extra"]
+
+
+def test_a_set_whose_members_cannot_be_written_out_is_recorded_and_the_answer_stands(fake_dso, monkeypatch):
+    Optimizer.programs = [P1, P2]
+    X, y = _data()
+    state = w.load({"arm": "dsr", "n_samples": 26000, "seed": 1})
+    real = w.describe
+    calls = []
+
+    def describe_once(program, names):        # the hall of fame is written out first; its second member fails
+        calls.append(program)
+        if len(calls) == 2:
+            raise ValueError("token 'q' has no spelling")
+        return real(program, names)
+
+    monkeypatch.setattr(w, "describe", describe_once)
+    out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=state)
+    assert out["extra"]["hall_of_fame_error"] == "ValueError: token 'q' has no spelling" and out["expression"]
+    assert "hall_of_fame" not in out["extra"] and out["extra"]["candidate_sets"] == ["front"] * len(out["candidates"])
+
+
+def test_writing_the_answer_and_the_candidates_as_text_is_not_timed(fake_dso, monkeypatch):
+    Optimizer.programs = [P1, P2]
+    X, y = _data()
+    state = w.load({"arm": "dsr", "n_samples": 26000, "seed": 1})
+    delay, real = 0.2, w.infix
+
+    def slow_infix(traversal, names):
+        time.sleep(delay)
+        return real(traversal, names)
+
+    monkeypatch.setattr(w, "infix", slow_infix)
+    started = time.perf_counter()
+    out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=state)
+    elapsed = time.perf_counter() - started
+    # the answer and 2 + 2 set members are written out: five slowed calls, none of them in fit_time
+    assert out["fit_time"] < delay and elapsed - out["fit_time"] >= 5 * delay
 
 
 def test_the_front_keeps_the_non_dominated_valid_expressions():
