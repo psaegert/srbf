@@ -12,9 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   failed the problem: its own error, its worker's crash or out-of-memory, an answer srbf could not read), `timeout`
   (out of time, or hung twice), `infra` (the method never got to answer: a worker that could not be started again, a
   config that cannot pick an answer from candidates, an exception escaping one of srbf's own adapters, a
-  worker's `candidate_extras` that cannot be matched to its candidates, a NeSymReS answer with complex values that
-  srbf's real-valued evaluation cannot hold), or empty with an answer and for a
-  placeholder. `infra` rows are srbf's, not the method's misses. A run (a unit of a campaign) with any is rerun
+  worker's `candidate_extras` that cannot be matched to its candidates), or empty with an answer and for a
+  placeholder. A NeSymReS answer complex at some points is answered: it is NaN where its imaginary part is not 0 and
+  its real part where it is exactly 0, and it is judged as it is (its non-finite points make it a miss under the rule
+  for non-finite predictions); a complex numpy array lost its imaginary parts without a word before. `infra` rows are srbf's, not the method's misses. A run (a unit of a campaign) with any is rerun
   whole, its old result file moved aside first; srbf has no mode that retries single rows. `error_detail` holds the whole traceback of every exception an adapter catches, srbf's
   in-process adapters and the benchmark loop included (they kept only its message), next to the worker's full
   message it already held. `srbf.benchmark.record_error_class` sets the field; an unknown class raises.
@@ -126,7 +127,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `extra["candidate_sets"]`, aligned with the candidates, says which set each came from (`hof`, `front`, `both`).
   `extra` keeps the hall of fame with its rewards (`hall_of_fame`) and the front (`front`). A hall of fame or front
   that cannot be built is recorded in `extra` (`hall_of_fame_error`, `front_error`) where it was dropped without a
-  word, and the other set is the candidates.
+  word, and the other set is the candidates. A member that cannot be written out stays in its set with `expression` None and its reason
+  (`error`), is not a candidate, and is counted (`hall_of_fame_unwritten`, `front_unwritten`); the rest of its set
+  stands, as for Bingo's hall of fame and front.
 - **The worker protocol states which candidates a method returns.** A method that keeps a hall of fame returns its
   hall of fame (both, if it keeps two such sets, as DSO keeps its front); one without returns the final pool it picks its answer from (its front, its final population, the
   samples or beams it fitted); a method that ends with one model returns none (`srbf/worker/runner.py`,

@@ -325,36 +325,40 @@ class TestBaselineVariableDialect:
         assert mapping["predicted_skeleton_prefix"] == ["+", "x1", "x2"]
         assert mapping["predicted_expression"] == "+ x1 x2"
 
-    def test_an_answer_srbf_cannot_evaluate_as_real_values_is_srbf_s_failure(self, monkeypatch) -> None:
+    def test_an_answer_complex_at_some_points_is_answered_and_nan_exactly_there(self, monkeypatch) -> None:
+        """The judge evaluates the answer: a NeSymReS answer complex at some points is the method's answer, NaN where it
+        has no real value and its real part where the imaginary part is exactly 0, and the row is answered (a rerun of
+        the deterministic method would give the same answer, so it is no infrastructure failure)."""
         import sympy
 
-        # complex values raise a named error; any other failure of the cast stays what it was
-        with pytest.raises(model_adapters.ComplexValuesError):
-            model_adapters._real([1.0, 2 + 1j])
-        with pytest.raises(model_adapters.ComplexValuesError):
-            model_adapters._evaluate_symbolic_expression(sympy.I, np.ones((2, 1)), np.zeros((0, 1)))
-        with pytest.raises(TypeError) as raised:
-            model_adapters._real([1.0, object()])
-        assert not isinstance(raised.value, model_adapters.ComplexValuesError)
+        x = sympy.Symbol("x_1")
+        real = model_adapters._real
+        np.testing.assert_array_equal(real([1.0, 2 + 1j, 3 + 0j]), [1.0, np.nan, 3.0])
+        np.testing.assert_array_equal(real(np.array([1 + 0j, 2 - 1j])), [1.0, np.nan])   # a complex numpy array too
+        np.testing.assert_array_equal(real(np.array([sympy.Float(2.5), sympy.I], dtype=object)), [2.5, np.nan])
+        assert real([1, 2]).dtype == np.float64
+        with pytest.raises((TypeError, ValueError)):
+            real([1.0, object()])                                                  # what is no number still raises
+        y, y_val = model_adapters._evaluate_symbolic_expression(sympy.I * (x - 1) + x, np.array([[1.0], [2.0]]),
+                                                                np.zeros((0, 1)))
+        np.testing.assert_array_equal(y.ravel(), [1.0, np.nan])
+        assert y.shape == (2, 1) and y_val.shape == (0, 1)
 
         monkeypatch.setattr(model_adapters, "_HAVE_NESYMRES", True)
         sample = EvaluationSample(
-            x_support=np.ones((2, 2), dtype=float), y_support=np.zeros((2, 1), dtype=float),
+            x_support=np.array([[1.0, 0.0], [2.0, 0.0]]), y_support=np.array([[1.0], [2.0]]),
             x_validation=np.zeros((0, 2), dtype=float), y_validation=np.zeros((0, 1), dtype=float),
             metadata={"variables": ["v1", "v2"], "skeleton": ["+", "x1", "x2"]})
-        rows = {}
-        for name, error in (("complex", model_adapters.ComplexValuesError("not 'complex'")), ("other", ValueError("x"))):
-            def evaluate(*args, error=error):
-                raise error
-
-            monkeypatch.setattr(model_adapters, "_evaluate_symbolic_expression", evaluate)
-            adapter = model_adapters.NeSymReSAdapter(
-                model=_DummyModel(), simplipy_engine=_SplitEngine(), remove_padding=False,
-                fitfunc=lambda X, y: {"best_bfgs_preds": ["+ x_1 x_2"], "best_bfgs_consts": [[]]})
-            rows[name] = adapter.evaluate_sample(sample).to_mapping()
-        assert rows["complex"]["error_class"] == "infra" and not rows["complex"]["prediction_success"]
-        assert rows["complex"]["error"].startswith("Failed to evaluate NeSymReS expression")
-        assert "error_class" not in rows["other"] and "Traceback" in rows["other"]["error_detail"]
+        monkeypatch.setattr(sympy, "lambdify", lambda symbols, expr, module: lambda *cols: cols[0] + 1j * (cols[0] - 1))
+        adapter = model_adapters.NeSymReSAdapter(
+            model=_DummyModel(), simplipy_engine=_SplitEngine(), remove_padding=False,
+            fitfunc=lambda X, y: {"best_bfgs_preds": ["+ x_1 x_2"], "best_bfgs_consts": [[]]})
+        row = adapter.evaluate_sample(sample).to_mapping()
+        assert row["prediction_success"] and "error" not in row and not row.get("error_class")
+        np.testing.assert_array_equal(np.asarray(row["y_pred"]).ravel(), [1.0, np.nan])
+        from srbf.benchmark import record_error_class
+        record_error_class(row)
+        assert row["error_class"] is None
 
     def test_e2e_adapter_maps_its_prediction_onto_the_ground_truth_names(self) -> None:
         class _Tree:

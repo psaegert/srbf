@@ -96,7 +96,9 @@ config_common.json, ``StatsLogger.save_results``), then the members of its Paret
 of fame lacks, by complexity. Each expression is a candidate once; ``extra["candidate_sets"]``, aligned with the
 candidates, says which set each came from (``hof``, ``front`` or ``both``). ``extra`` keeps the hall of fame with its
 rewards (``hall_of_fame``) and the front (``front``). If either cannot be built, ``extra`` says why
-(``hall_of_fame_error``, ``front_error``), the other is the candidates, and the answer is returned.
+(``hall_of_fame_error``, ``front_error``), the other is the candidates, and the answer is returned. A member that
+cannot be written out stays in its set with ``expression`` None and its reason (``error``), is not a candidate, and is
+counted (``hall_of_fame_unwritten``, ``front_unwritten``); the rest of its set stands.
 """
 import os
 
@@ -385,24 +387,50 @@ def hall_of_fame_programs(programs, size=HALL_OF_FAME):
 
 
 def describe(program, names):
-    """A program as srbf records it: its expression written out (:func:`infix`), complexity, length and reward."""
-    return {"expression": infix(program.traversal, names), "complexity": float(program.complexity),
-            "length": len(program.traversal), "reward": float(program.r)}
+    """A program as srbf records it: its expression written out (:func:`infix`), complexity, length and reward. A
+    program that cannot be written out keeps ``expression`` None and the reason in ``error``; measures that cannot be
+    read stay None, with the reason in ``measures_error``."""
+    entry = {"expression": None, "complexity": None, "length": None, "reward": None}
+    try:
+        entry["expression"] = infix(program.traversal, names)
+    except Exception as exc:  # noqa: BLE001 - recorded with the member
+        entry["error"] = f"{type(exc).__name__}: {exc}"
+    try:
+        entry.update(complexity=float(program.complexity), length=len(program.traversal), reward=float(program.r))
+    except Exception as exc:  # noqa: BLE001 - recorded with the member
+        entry["measures_error"] = f"{type(exc).__name__}: {exc}"
+    return entry
+
+
+def written_members(programs, names):
+    """Each program written out (:func:`describe`), one entry per program: whatever fails for one member stays with
+    that member, with its reason, and the others stand."""
+    out = []
+    for program in programs:
+        try:
+            out.append(describe(program, names))
+        except Exception as exc:  # noqa: BLE001 - recorded with the member
+            out.append({"expression": None, "complexity": None, "length": None, "reward": None,
+                        "error": f"{type(exc).__name__}: {exc}"})
+    return out
 
 
 def hall_of_fame(programs, names, size=HALL_OF_FAME):
     """:func:`hall_of_fame_programs`, written out (:func:`describe`)."""
-    return [describe(p, names) for p in hall_of_fame_programs(programs, size)]
+    return written_members(hall_of_fame_programs(programs, size), names)
 
 
 def candidate_union(hof, front):
     """The candidates of a DSO run: its two curated sets, the hall of fame (best first) and then the members of the
     Pareto front it lacks (by complexity), each expression once, and the set each came from (``hof``, ``front`` or
-    ``both``), aligned with them. A set that could not be built (None) adds nothing."""
+    ``both``), aligned with them. A set that could not be built (None) adds nothing, and a member that could not be
+    written out (``expression`` None) is no candidate."""
     order, sets = [], {}
     for name, members in (("hof", hof or []), ("front", front or [])):
         for member in members:
             text = member["expression"]
+            if text is None:
+                continue
             if text not in sets:
                 order.append(text)
                 sets[text] = name
@@ -435,7 +463,7 @@ def front_programs(programs):
 
 def pareto_front(programs, names):
     """:func:`front_programs`, written out (:func:`describe`)."""
-    return [describe(p, names) for p in front_programs(programs)]
+    return written_members(front_programs(programs), names)
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -685,12 +713,8 @@ def fit_here(x, y, *, x_val, variables, meta, options, state):
         # (owner ruling 2026-12-06), nor is the bookkeeping below
         fit_time = time.perf_counter() - started
         expression = infix(best.traversal, names)
-        written = {}
-        for key, members in chosen.items():
-            try:
-                written[key] = [describe(p, names) for p in members]
-            except Exception as exc:  # noqa: BLE001 - as above
-                failures[key + "_error"] = f"{type(exc).__name__}: {exc}"
+        written = {key: written_members(members, names) for key, members in chosen.items()}
+        unwritten = {key + "_unwritten": sum(m["expression"] is None for m in members) for key, members in written.items()}
         hof, front = written.get("hall_of_fame"), written.get("front")
         candidates, candidate_sets = (None, None) if hof is None and front is None else candidate_union(hof, front)
 
@@ -718,6 +742,7 @@ def fit_here(x, y, *, x_val, variables, meta, options, state):
             extra["front"] = front
         if candidates is not None:
             extra["candidate_sets"] = candidate_sets
+        extra.update(unwritten)
         extra.update(failures)
 
         return {"expression": expression, "candidates": candidates, "fit_time": fit_time, "extra": extra}

@@ -572,8 +572,6 @@ class NeSymReSAdapter(EvaluationModelAdapter):
                 _print_fvu_summary(support_fvu, validation_fvu)
         except Exception as exc:  # pragma: no cover - evaluation errors
             record["error"] = f"Failed to evaluate NeSymReS expression: {exc}"
-            if isinstance(exc, ComplexValuesError):
-                record["error_class"] = "infra"   # srbf cannot hold the answer's complex values; not the method's failure
             record["error_detail"] = traceback.format_exc()
             record["prediction_success"] = False
 
@@ -622,20 +620,20 @@ def _convert_constants(constants: Any) -> list[float] | Any:
     return constants
 
 
-class ComplexValuesError(TypeError):
-    """An answer whose values are complex at some points, which srbf's real-valued evaluation of a NeSymReS answer cannot
-    hold. srbf's limitation, not the method's failure: such rows are ``error_class: infra`` (owner ruling 2026-12-06)
-    until srbf judges these answers."""
-
-
 def _real(values: Any) -> np.ndarray:
-    """``values`` as float64; complex values raise :class:`ComplexValuesError`."""
-    try:
-        return np.asarray(values, dtype=float)
-    except TypeError as exc:
-        if any(isinstance(v, complex) for v in np.asarray(values, dtype=object).ravel()):
-            raise ComplexValuesError(str(exc)) from exc
-        raise
+    """``values`` as float64: an answer's real values. Where a value is complex with a nonzero imaginary part the answer
+    has no real value and the point is NaN; where the imaginary part is exactly 0 its real part stands. The answer is
+    the method's and is judged as it is (the judge evaluates the answer): its non-finite points make it a miss under
+    the rule for non-finite predictions, as for any other answer. Values that are not numbers raise."""
+    array = np.asarray(values)
+    if array.dtype == object:
+        try:
+            return array.astype(float)
+        except TypeError:
+            array = array.astype(complex)   # Python's or SymPy's complex numbers; what is no number raises here
+    if np.iscomplexobj(array):
+        return np.where(array.imag == 0, array.real, np.nan).astype(float)
+    return array.astype(float)
 
 
 def _evaluate_symbolic_expression(predicted_expr: Any, X_support: np.ndarray, X_val: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
