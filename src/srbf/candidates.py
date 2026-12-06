@@ -58,10 +58,6 @@ STORE_SUFFIX = ".candidates"
 #: Bumped whenever a judgement changes without a change to srbf's source (it is part of the judge's fingerprint).
 JUDGE_VERSION = 1
 
-#: A worker's candidates beyond this many are dropped (the first ones are kept) and counted.
-MAX_CANDIDATES = 100_000
-#: A worker's candidate written with more characters than this is dropped and counted.
-MAX_CANDIDATE_CHARS = 10_000
 #: Seconds the judge spends on one candidate (reading, pricing and evaluating it) before it gives up on it: the
 #: candidate is unevaluable, with the reason, and the judge goes on with the next one (:func:`judge_candidates`).
 JUDGE_TIMEOUT_S = 10.0
@@ -80,7 +76,7 @@ NOTATIONS = ("infix", "prefix")
 #: ``candidate_expressions`` (list of strings), ``candidate_notation`` (one of :data:`NOTATIONS`, default ``infix``),
 #: ``candidate_variables`` (the column names the method was handed; default the record's ``variables``),
 #: ``candidate_prediction`` (the index of the method's own pick among them, or None) and ``candidates_dropped`` (how
-#: many the adapter could not keep).
+#: many entries the method returned without a string).
 CANDIDATE_FIELDS = ("candidate_expressions", "candidate_notation", "candidate_variables", "candidate_prediction",
                     "candidates_dropped")
 
@@ -176,18 +172,18 @@ def evaluate_prefix(engine: Any, prefix: Sequence[str], variables: Sequence[str]
     return tuple(outputs)
 
 
-def limit_candidates(candidates: Sequence[Any] | None) -> tuple[list[str], int]:
-    """A worker's candidates within the protocol's limits: the first :data:`MAX_CANDIDATES` strings of at most
-    :data:`MAX_CANDIDATE_CHARS` characters, and how many were dropped (a missing entry counts as dropped)."""
+def candidate_texts(candidates: Sequence[Any] | None) -> tuple[list[str], int]:
+    """A worker's candidates as strings, every one of them, in the worker's order, whatever their number or length;
+    and how many entries were missing (``None``: the worker had no string for that candidate), which it counts in
+    ``candidates_dropped``."""
     kept: list[str] = []
-    dropped = 0
+    missing = 0
     for candidate in candidates or []:
-        text = None if candidate is None else str(candidate)
-        if text is None or len(text) > MAX_CANDIDATE_CHARS or len(kept) >= MAX_CANDIDATES:
-            dropped += 1
+        if candidate is None:
+            missing += 1
             continue
-        kept.append(text)
-    return kept, dropped
+        kept.append(str(candidate))
+    return kept, missing
 
 
 # ---- judging --------------------------------------------------------------------------------------------------------
@@ -504,16 +500,34 @@ class CandidateLog:
                 warnings.warn(f"{self.path}: cutting off {size - end} bytes of an unfinished record", RuntimeWarning)
                 with open(self.path, "r+b") as fh:
                     fh.truncate(end)
-        self._fh: Any = open(self.path, "ab")
+        # unbuffered: a record reaches the file in one write, or is undone (append)
+        self._fh: Any = open(self.path, "ab", buffering=0)
+        self.broken: str | None = None
         self._write_sidecar()
 
     def append(self, row: int, *, expressions: Sequence[str], judgement: Judgement, notation: str,
                variables: Sequence[str], prediction: int | None = None, meta: Mapping[str, Any] | None = None) -> int:
-        """Append one problem's candidates and their judgement; returns the bytes written."""
+        """Append one problem's candidates and their judgement; returns the bytes written.
+
+        A write that fails (a full disk, a quota, an interrupt) is undone: the log is cut back to where the record began
+        and the error raised, so the log never holds part of a record in front of whole ones (a reader stops at the
+        first broken record). A log that cannot be cut back refuses every later append."""
+        if self.broken is not None:
+            raise OSError(f"{self.path}: a failed write could not be undone ({self.broken}); no record is appended "
+                          f"after it")
         record = _record(row, expressions=expressions, judgement=judgement, notation=notation, variables=variables,
                          prediction=prediction, meta=meta, judge=(self.judge or {}).get("fingerprint"))
-        self._fh.write(record)
-        self._fh.flush()
+        start = os.fstat(self._fh.fileno()).st_size
+        try:
+            view = memoryview(record)
+            while view:
+                view = view[self._fh.write(view):]
+        except BaseException as exc:
+            try:
+                os.ftruncate(self._fh.fileno(), start)
+            except OSError as undo:
+                self.broken = f"{type(exc).__name__}: {exc}; cutting back: {undo}"
+            raise
         self.rows.add(int(row))
         return len(record)
 
@@ -565,8 +579,10 @@ class CandidateRecorder:
     candidate log.
 
     Called by the benchmark driver after the method has answered, so nothing here is part of ``fit_time``. The record
-    keeps ``n_candidates`` and ``candidates_judge_time`` (seconds), and ``candidates_dropped`` when the adapter could
-    not keep every candidate. ``tag`` names the log: the result file's stem (a shard's own)."""
+    keeps ``n_candidates`` and ``candidates_judge_time`` (seconds), and ``candidates_dropped`` when the method returned
+    entries without a string. :meth:`record` raises when it cannot judge or store them (the benchmark driver then
+    keeps them in the record, :meth:`srbf.benchmark.Benchmark._record_candidates`). ``tag`` names the log: the result
+    file's stem (a shard's own)."""
 
     def __init__(self, store: str | Path, *, engine: Any, tag: str = "run", engine_name: str | None = None,
                  run_meta: Mapping[str, Any] | None = None) -> None:
@@ -598,8 +614,7 @@ class CandidateRecorder:
             return 0
         row = record.get("eval_row_index")
         if row is None:
-            warnings.warn("a record without an eval_row_index: its candidates are not stored", RuntimeWarning)
-            return 0
+            raise ValueError("a record without an eval_row_index: the store files candidates by row")
         x_fit = np.asarray(sample.x_support, dtype=float)
         x_val = np.asarray(sample.x_validation, dtype=float)
         if len(variables) != x_fit.shape[1]:
@@ -798,9 +813,9 @@ def rejudge_candidates(result_file: str | os.PathLike[str], *, engine: Any, engi
 
 
 __all__ = [
-    "CANDIDATE_FIELDS", "JUDGE_TIMEOUT_S", "MAX_CANDIDATES", "MAX_CANDIDATE_CHARS", "NOTATIONS", "STATUS_JUDGED", "STATUS_NAMES",
+    "CANDIDATE_FIELDS", "JUDGE_TIMEOUT_S", "NOTATIONS", "STATUS_JUDGED", "STATUS_NAMES",
     "STATUS_UNEVALUABLE", "STATUS_UNPRICED", "STATUS_UNREADABLE", "CandidateLog", "CandidateRecorder", "CandidateSet",
     "Judgement", "candidate_judge_fingerprint", "candidate_store_path", "evaluate_prefix", "iter_candidates",
-    "judge_candidates", "judge_identity", "limit_candidates", "load_candidates", "read_expression", "read_manifests",
+    "candidate_texts", "judge_candidates", "judge_identity", "load_candidates", "read_expression", "read_manifests",
     "read_spelled", "rejudge_candidates", "spell_expression", "unknown_symbols",
 ]
