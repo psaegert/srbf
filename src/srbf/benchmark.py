@@ -30,7 +30,7 @@ import traceback
 import warnings
 from collections import Counter
 from pathlib import Path
-from typing import Any, Callable, Iterable, Mapping, Optional
+from typing import Any, Callable, Iterable, Mapping, Optional, Sequence
 
 from tqdm import tqdm
 
@@ -93,8 +93,14 @@ class Benchmark:
         candidates: bool | str = True,
         engine_name: Optional[str] = None,
         warmup: bool = False,
+        resumed_from: Optional[Mapping[str, Any]] = None,
+        allow_differing: Sequence[str] = (),
     ) -> None:
         self.source = source
+        # The __meta__ of the result file this run continues (None for a fresh run), and the identity entries
+        # (srbf.shards.identity_keys) that may differ from it: see _continue_runs.
+        self.resumed_from = dict(resumed_from) if resumed_from is not None else None
+        self.allow_differing = tuple(allow_differing)
         # (index, count) when this run is one shard of a unit (`srbf run --shard`); stamped into __meta__.
         self.shard = (int(shard[0]), int(shard[1])) if shard is not None else None
         self.model_adapter = model_adapter
@@ -142,6 +148,7 @@ class Benchmark:
         experiment: str | None = None,
         shard: tuple[int, int] | None = None,
         build_adapter: bool = True,
+        allow_differing: Sequence[str] = (),
     ) -> "Benchmark":
         """Build a ready-to-run `Benchmark` from a unified run config.
 
@@ -190,11 +197,17 @@ class Benchmark:
         warmup = check_warmup_setting(runner_cfg.get("warmup", False))
         engine_name = model_cfg.get("simplipy_engine")
 
+        from srbf.shards import identity_keys
+        unknown = sorted(set(allow_differing) - set(identity_keys()))
+        if unknown:
+            raise ValueError(f"allow_differing names {unknown}, which are not identity entries {identity_keys()}")
         initial_results = None
         if resume_flag and output_path:
             initial_results = run_config.load_existing_results(output_path)
         store = ResultStore(initial_results)
         existing = store.size
+        # A run that continues a result file is checked against the run that wrote it (Benchmark._continue_runs).
+        resumed_from = run_config.load_existing_meta(output_path) if existing and output_path else None
 
         # Explicit total: CLI override, runner.limit, or data_source.target_size. When none is set, the
         # source's own size_hint bounds the run (finite for a frozen catalog; unbounded otherwise).
@@ -251,7 +264,8 @@ class Benchmark:
         benchmark = cls(source, adapter, result_store=store, output_path=output_path, save_every=save_every,
                         limit=remaining, completed=False, total_limit=total_limit, existing_results=existing,
                         config_provenance=config_provenance, shard=shard, candidates=candidates,
-                        engine_name=None if engine_name is None else str(engine_name), warmup=warmup)
+                        engine_name=None if engine_name is None else str(engine_name), warmup=warmup,
+                        resumed_from=resumed_from, allow_differing=allow_differing)
         benchmark.build_time = build_time
         return built(benchmark)
 
@@ -268,6 +282,7 @@ class Benchmark:
         sweep_filter: Mapping[str, Any] | None = None,
         shard: tuple[int, int] | None = None,
         build_adapter: bool = True,
+        allow_differing: Sequence[str] = (),
     ) -> "list[Benchmark]":
         """Expand a config (``experiments:`` map and/or inline ``!sweep``) into a list of Benchmarks.
 
@@ -304,6 +319,7 @@ class Benchmark:
                     experiment=None,
                     shard=shard,
                     build_adapter=build_adapter,
+                    allow_differing=allow_differing,
                 )
                 run_label: dict[str, Any] = {}
                 if exp_name is not None:
@@ -389,6 +405,7 @@ class Benchmark:
         recorder = self._candidate_recorder(resolved_output, meta)
         try:
             self._set_up(meta)
+            self._continue_runs(meta)
         except BaseException:
             if recorder is not None:
                 recorder.close()
@@ -476,6 +493,30 @@ class Benchmark:
             tracker.print_summary("Final summary")
 
         return final_snapshot
+
+    def _continue_runs(self, meta: dict[str, Any]) -> None:
+        """A run that continues a result file adds rows to what another run wrote. That run's identity (the
+        :data:`srbf.shards.RUN_IDENTITY` entries of its ``__meta__``: srbf's version and commit, the libraries, the
+        worker, the config, the draws, the experiment, the protocol) must be this run's, except in the entries
+        ``allow_differing`` names; otherwise the run stops here, before its first problem. The file keeps every earlier
+        run's identity in ``__meta__['runs']``, oldest first, each with the number of rows the file held when that run
+        ended, so a file continued under other code says which rows came from which run. Called once the set-up has
+        put the worker's report into ``meta``."""
+        earlier = self.resumed_from
+        if earlier is None:
+            return
+        from srbf.shards import _identity
+        before, now = _identity(earlier), _identity(meta)
+        differ = sorted(key for key in now if now[key] != before[key])
+        refused = [key for key in differ if key not in self.allow_differing]
+        if refused:
+            where = substitute_root_path(str(self.output_path)) if self.output_path else "the result file"
+            changes = "; ".join(f"{key}: {before[key]!r} -> {now[key]!r}" for key in refused)
+            raise ValueError(f"{where}: its {self.existing_results} rows were written by another run ({changes}). Write "
+                             f"to another output, run from scratch (--no-resume), or pass --allow-differing KEY for "
+                             f"each entry that may differ")
+        meta["runs"] = [*(earlier.get("runs") or []),
+                        {"rows": self.existing_results, "identity": before, "timestamp": earlier.get("timestamp")}]
 
     def _set_up(self, meta: dict[str, Any]) -> None:
         """Everything before the first timed problem, recorded in ``meta``: the adapter's ``prepare``, the warm-up, what

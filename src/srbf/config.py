@@ -775,6 +775,18 @@ def coerce_optional_int(value: Any, field_name: str) -> int | None:
         raise ValueError(f"{field_name} must be an integer or null") from exc
 
 
+def load_existing_meta(path: str) -> dict[str, Any]:
+    """The ``__meta__`` of the result file at ``path`` (what the run that wrote it recorded), or ``{}`` when the file
+    is absent or records none."""
+    resolved = Path(substitute_root_path(path))
+    if not resolved.exists():
+        return {}
+    with resolved.open("rb") as handle:
+        payload = pickle.load(handle)
+    meta = payload.get("__meta__") if isinstance(payload, Mapping) else None
+    return dict(meta) if isinstance(meta, Mapping) else {}
+
+
 def load_existing_results(path: str) -> Mapping[str, Sequence[Any]] | None:
     """Load a pickled results mapping for resume (stripping the ``__meta__`` key), or ``None`` if absent."""
     resolved = Path(substitute_root_path(path))
@@ -800,5 +812,6 @@ __all__ = [
     "coerce_int",
     "coerce_float",
     "coerce_optional_int",
+    "load_existing_meta",
     "load_existing_results",
 ]

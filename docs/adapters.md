@@ -72,10 +72,10 @@ A dict with at least `expression`, `candidates` or `error`:
 | `expression` | the prediction, an infix string with numeric constants |
 | `y_pred`, `y_pred_val` | your method's own values on `x` and `x_val`. Without them srbf evaluates the expression itself. With them the numeric metrics are computed from these values, so return them only if they are what the expression computes |
 | `constants` | the fitted constants, stored as `predicted_constants` |
-| `fit_time` | seconds. Without it, the time around the call to `fit` is taken; the protocol and srbf's own work are never part of it |
+| `fit_time` | seconds, from the data's arrival until the method holds its answer and its candidates; writing them as text, and anything srbf computes from them, come after ([When the clock stops](fairness.md#when-the-clock-stops)). Without it, the time around the call to `fit` is taken; the protocol and srbf's own work are never part of it |
 | `extra` | a dict of anything JSON can hold, merged into the result row: a Pareto front, diagnostics. A worker that returns its `expression` may fill the fields that report on that answer (`ranking`, `predicted_score`, `predicted_mdl`, `predicted_n_nodes`, `predicted_pareto_rank`, `predicted_log_prob`); any other key that a row already has, and these when srbf's selection picks the answer, is kept under `worker_extra` instead |
 | `error` | a message. The problem counts as failed and the worker goes on with the next one |
-| `candidates` | every expression the method ends with: its own front (a hall of fame, a Pareto front) or the expressions it fitted (samples, beams), each an infix string like `expression` with its fitted constants written in. srbf judges and stores them all ([Candidates](#candidates)). Without `expression`, srbf picks one of them only when the config sets `selection`; otherwise the problem counts as failed |
+| `candidates` | every expression the method ends with: its hall of fame (both, if it keeps two such sets), or without one the final pool it picks its answer from (its front, its final population, the samples or beams it fitted), each an infix string like `expression` with its fitted constants written in. srbf judges and stores them all ([Candidates](#candidates)). Without `expression`, srbf picks one of them only when the config sets `selection`; otherwise the problem counts as failed |
 
 An exception in `fit` is recorded as that problem's error, with its traceback, and the worker stays
 up. Whatever the worker prints goes to its log file and never into the protocol. What `info`
@@ -135,17 +135,36 @@ A method answers each problem with one expression and often ends with more: a ha
 Pareto front, the samples or beams it fitted. srbf keeps every one of them and judges each the way
 it judges a prediction, so that a method's whole front can be compared, not only its answer.
 
-**What a worker returns.** A method that keeps a diverse front of its own returns that front as
-`candidates`, not its whole population. A method that fits several expressions returns those. A
-method with one model returns no candidates, and its answer is its only one. `expression` stays the
+**What a worker returns.** A method that keeps a hall of fame, a set it chose from everything it
+tried, returns it as `candidates`; one that keeps two such sets returns both (DSO: its hall of fame
+and its Pareto front). A method without one returns the final pool it picks its answer from: its front, its
+final population, the samples or beams it fitted. A method that ends with one model returns no
+candidates, and its answer is its only one. `expression` stays the
 answer; srbf adds it to the candidates when the list does not hold it. Each candidate carries its
 fitted constants: a `<constant>` placeholder makes it unreadable. srbf stores every candidate the
 worker returns, whatever their number or length; a candidate its engine cannot read is stored with
 the status unreadable and its reason. An entry that is `None` (the worker had no string for that
 candidate) cannot be stored and is counted in the row's `candidates_dropped`.
 
-**Time.** Producing the candidates is part of what the method returns, so it counts in `fit_time`;
-a worker that reports its own `fit_time` includes it. srbf judges them after the method has
+**What the method knows about them.** A worker may return `candidate_extras` beside `candidates`:
+a dict from a name to a list with one value per entry of `candidates`, any JSON value, for
+example the log-probability a model gave each candidate, its own score or error, how often it
+was sampled:
+
+```python
+return {"expression": best, "candidates": texts,
+        "candidate_extras": {"log_prob": log_probs, "multiplicity": counts}}
+```
+
+srbf stores them with the candidates as the method gave them and never judges with them. The
+values of an entry that is `None` leave with it; the answer srbf adds to the candidates has none
+(`None`). A list of another length than `candidates` fails the problem with the reason, since its
+values cannot be matched to their candidates. What the method knows about the problem as a whole
+(how many candidates it found invalid, how many fits did not converge) goes in `extra`, and from
+there into the row.
+
+**Time.** Choosing the candidates is part of what the method does, so it counts in `fit_time`;
+writing them as text does not ([When the clock stops](fairness.md#when-the-clock-stops)). srbf judges them after the method has
 answered, outside `fit_time`, and records the seconds in `candidates_judge_time`.
 
 **Judging.** Each candidate is read by the run's engine like an expression (above), priced as written by
@@ -163,7 +182,7 @@ and the judge goes on with the next one, so one pathological candidate cannot st
 record per problem, appended when the problem is done, so a run of thousands of problems adds two
 files, not thousands. A record holds the problem's `eval_row_index`, each candidate as the method
 wrote it and as the judge read it, its price, both FVUs, its status, which candidate is the method's
-answer, and the fingerprint of the judge; a checksum ends the log at a record that a killed run left
+answer, the method's `candidate_extras`, and the fingerprint of the judge; a checksum ends the log at a record that a killed run left
 unfinished. Each shard of a run writes a log of its own into the same directory. A problem that is
 fitted again on resume appends a newer record, and readers take the newest one. `niter_000064.json`
 beside the log names the judge, its engine and versions. `runner.candidates` switches the store off
@@ -183,6 +202,7 @@ for problem in iter_candidates("results/evaluation/scaling/pysr/fastsrb/niter_00
     answer = problem.predicted                             # index of the method's own answer, or None
     answered = problem.meta["prediction_success"]          # False for a method that picked no answer
     texts = problem.expressions                            # as the method wrote them
+    log_prob = problem.extras.get("log_prob")              # the method's own values, one per candidate
 ```
 
 `load_candidates` returns the same as a mapping from `eval_row_index` to the problem's candidates.
@@ -206,7 +226,7 @@ keeps.
 | Flash-ANSR | every candidate it fitted, best first |
 | PySR | its hall of fame (`equations_`) |
 | Operon | its Pareto front (`pareto_front_`) |
-| DSO | its Pareto front of complexity against reward over every expression it evaluated |
+| DSO | its two curated sets: its hall of fame, the 100 expressions of highest reward over the run (DSO's `hof`), best first, then the members of its Pareto front of complexity against reward that the hall of fame lacks; `extra["candidate_sets"]` says which set each came from (`hof`, `front`, `both`) |
 | Bingo | the Pareto front of the equations it refits at the end (`get_pareto_front`) |
 | QLattice | the models `get_diverse_models` returns |
 | TiSR | its hall of fame; it has no answer of its own, and `selection` picks one |
