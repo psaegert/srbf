@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **What a method knows about each candidate is stored with it.** A worker may return `candidate_extras` beside
+  `candidates`: a name to one JSON value per candidate (the log-probability a model gave it, its own score, how often
+  it was sampled). The runner and the subprocess adapter keep them aligned with the candidates they keep (the values
+  of an entry without a string leave with it; the answer srbf adds has none), and the candidate log stores them as
+  given, one JSON text per value; `CandidateSet.extras` reads them back and `srbf rejudge` keeps them. An in-process
+  adapter puts them in its record as `candidate_extras`. Values that cannot be matched to their candidates (a list of
+  another length) fail the problem with the reason. This replaces 0.22's opt-in ledger of the in-process Flash-ANSR
+  adapter (`candidate_store_dir`) for every method.
 - **`srbf.fit`: srbf's own constant fitter**, a port of flash-ansr 0.20.1's candidate path (tag `v0.20.1`): which
   literals a fit may move, the restart search (seven optimizers, four kinds of starting-value noise), the canonical form
   and the refit of a merged one, the MDL price, the score and the two-part code's order, the constant ladder and the
