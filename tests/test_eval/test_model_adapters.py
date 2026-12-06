@@ -99,6 +99,8 @@ def test_nesymres_is_handed_every_column_whatever_the_law_uses(monkeypatch):
 
     np.testing.assert_array_equal(captured["support"], sample.x_support[:, :3])
     assert "variable_names" not in result.values or result.values["variable_names"] != ["x3", "x4"]
+    # srbf cut the fourth column, and the failed fit keeps the record of it
+    assert result.values["inputs_used"] == [0, 1, 2] and result.values["inputs_cut_by"] == "srbf"
 
 
 class _FakePySRModel:
@@ -323,6 +325,37 @@ class TestBaselineVariableDialect:
         assert mapping["predicted_skeleton_prefix"] == ["+", "x1", "x2"]
         assert mapping["predicted_expression"] == "+ x1 x2"
 
+    def test_an_answer_srbf_cannot_evaluate_as_real_values_is_srbf_s_failure(self, monkeypatch) -> None:
+        import sympy
+
+        # complex values raise a named error; any other failure of the cast stays what it was
+        with pytest.raises(model_adapters.ComplexValuesError):
+            model_adapters._real([1.0, 2 + 1j])
+        with pytest.raises(model_adapters.ComplexValuesError):
+            model_adapters._evaluate_symbolic_expression(sympy.I, np.ones((2, 1)), np.zeros((0, 1)))
+        with pytest.raises(TypeError) as raised:
+            model_adapters._real([1.0, object()])
+        assert not isinstance(raised.value, model_adapters.ComplexValuesError)
+
+        monkeypatch.setattr(model_adapters, "_HAVE_NESYMRES", True)
+        sample = EvaluationSample(
+            x_support=np.ones((2, 2), dtype=float), y_support=np.zeros((2, 1), dtype=float),
+            x_validation=np.zeros((0, 2), dtype=float), y_validation=np.zeros((0, 1), dtype=float),
+            metadata={"variables": ["v1", "v2"], "skeleton": ["+", "x1", "x2"]})
+        rows = {}
+        for name, error in (("complex", model_adapters.ComplexValuesError("not 'complex'")), ("other", ValueError("x"))):
+            def evaluate(*args, error=error):
+                raise error
+
+            monkeypatch.setattr(model_adapters, "_evaluate_symbolic_expression", evaluate)
+            adapter = model_adapters.NeSymReSAdapter(
+                model=_DummyModel(), simplipy_engine=_SplitEngine(), remove_padding=False,
+                fitfunc=lambda X, y: {"best_bfgs_preds": ["+ x_1 x_2"], "best_bfgs_consts": [[]]})
+            rows[name] = adapter.evaluate_sample(sample).to_mapping()
+        assert rows["complex"]["error_class"] == "infra" and not rows["complex"]["prediction_success"]
+        assert rows["complex"]["error"].startswith("Failed to evaluate NeSymReS expression")
+        assert "error_class" not in rows["other"] and "Traceback" in rows["other"]["error_detail"]
+
     def test_e2e_adapter_maps_its_prediction_onto_the_ground_truth_names(self) -> None:
         class _Tree:
             def infix(self):  # noqa: D401 - simple stub
@@ -387,6 +420,35 @@ class TestBaselineVariableDialect:
 
         assert mapping["predicted_expression"] == "( ( x1 + x1 ) * 1.0 )"
         assert mapping["predicted_expression_prefix"] == ["*", "+", "x1", "x1", "1.0"]
+        assert "inputs_used" not in mapping          # an estimator that names no selection read every column
+
+    def test_e2e_adapter_records_the_columns_e2e_selected(self) -> None:
+        from simplipy import SimpliPyEngine
+
+        class _Tree:
+            def infix(self):  # noqa: D401 - simple stub
+                return "x_0"
+
+        class _Estimator:
+            def fit(self, X, y, verbose=False):  # noqa: D401 - E2E's fit keeps the columns it selected, per dataset
+                self.top_k_features = [[4, 0]]
+
+            def predict(self, X):  # noqa: D401 - simple stub
+                return np.zeros(X.shape[0])
+
+            def retrieve_tree(self, with_infos=True):  # noqa: D401 - simple stub
+                return {"predicted_tree": _Tree()}
+
+        engine = SimpliPyEngine.load("acj-4-llm_0.15", install=True)
+        adapter = model_adapters.E2EAdapter(model_path="unused", simplipy_engine=engine)
+        adapter._estimator = _Estimator()
+        sample = EvaluationSample(
+            x_support=np.ones((2, 5), dtype=float), y_support=np.zeros((2, 1)),
+            x_validation=np.zeros((0, 5), dtype=float), y_validation=np.zeros((0, 1)),
+            metadata={"variables": ["v1", "v2", "v3", "v4", "v5"], "skeleton": ["x1"]},
+        )
+
+        assert adapter.evaluate_sample(sample).to_mapping()["inputs_used"] == [0, 4]
 
 
 class TestWorkerVariableDialect:

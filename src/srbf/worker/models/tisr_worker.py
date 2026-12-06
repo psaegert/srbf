@@ -98,6 +98,10 @@ for _variable in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
 import numpy as np  # noqa: E402
 
 COMMIT = "9e628e68ee0b0e05b3736b3f25321e502ea03d6f"   # TiSR main, 2026-01-08
+#: The most input columns TiSR can be handed: it indexes variables with an ``Int8`` (``node_n_eval_n_utilities.jl:8,13``),
+#: and its first draw of variable 128 raises ``InexactError`` (``genetic_ops.jl:18``). TiSR has no rule of its own for
+#: wider data, so srbf hands it the first 127 columns and records the cut as srbf's (owner ruling 2026-12-06).
+MAX_INPUTS = 127
 TREE = "d7f805458ee067ff63405c655490de0870ac17fe"     # the git tree of COMMIT, as the environment's Manifest pins it
 TISR_UUID = "e1088136-a916-4db6-8e31-3a049800401f"
 JULIA_VERSION = "1.12.7"
@@ -478,12 +482,17 @@ def info(state):
 
 
 def fit(x, y, *, x_val, variables, meta, options, state):
-    X = np.ascontiguousarray(np.asarray(x, dtype=np.float64))
-    Y = np.ascontiguousarray(np.asarray(y, dtype=np.float64).ravel())
+    X = np.asarray(x, dtype=np.float64)
     names = list(variables)
+    cut = {}
+    if X.ndim == 2 and X.shape[1] > MAX_INPUTS:
+        X, names = X[:, :MAX_INPUTS], names[:MAX_INPUTS]
+        cut = {"inputs_used": list(range(MAX_INPUTS)), "inputs_cut_by": "srbf"}
+    X = np.ascontiguousarray(X)
+    Y = np.ascontiguousarray(np.asarray(y, dtype=np.float64).ravel())
     seed = run_seed(X, Y, state["seed"])
     values = problem_values(state["config"], state["config_by_problem"], state["keys"], str((meta or {}).get("benchmark_eq_id")))
-    extra = {"seed": seed, "generations": state["generations"], "threads": state.get("threads", 1)}
+    extra = {"seed": seed, "generations": state["generations"], "threads": state.get("threads", 1), **cut}
     if state["keys"]:
         extra["problem_settings"] = {"%s.%s" % key: value for key, value in zip(state["keys"], values)}
 

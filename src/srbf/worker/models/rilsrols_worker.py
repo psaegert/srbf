@@ -69,6 +69,10 @@ VERSION = "1.6.7"
 # The wall-clock limit, in seconds: the hour of the author's paper (SRBench 2.0 ran the same). A guard; the
 # ladder's largest budget takes a small fraction of it.
 TIME_GUARD = 3600
+#: The most input columns RILS-ROLS reads (``max_feat = 200``, ``rils_rols_cpp.cpp:92``): with more, it keeps the 200 with
+#: the highest R^2 against the target, each column on its own (``rils_rols_cpp.cpp:757-768``). The row records that it
+#: read 200 (``n_inputs_used``) but not which, since the method does not report its choice.
+MAX_INPUTS = 200
 
 # The first author's benchmark configuration (SRBench submission, cavalab/srbench bf17345) on top of the
 # package's defaults, written out in full so that no default can change the method silently. The budget, the time
@@ -296,6 +300,8 @@ def fit(x, y, *, x_val, variables, meta, options, state):
     seed = run_seed(X, Y, state["seed"])
     params = build_params(state["max_fit_calls"], seed, state.get("config"))
     extra = {"seed": seed, "max_fit_calls": state["max_fit_calls"], "threads": 1}
+    if X.ndim == 2 and X.shape[1] > MAX_INPUTS:
+        extra["n_inputs_used"] = MAX_INPUTS          # its own choice of columns, not named
     report = run_method(X, Y, names, params, wait=params["max_time"] + GRACE_SECONDS)
     for key in ("model", "fit_calls", "total_time", "best_time", "answer_form"):
         if key in report:

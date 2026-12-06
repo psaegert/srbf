@@ -3,6 +3,7 @@ from __future__ import annotations
 
 
 import time
+import traceback
 import warnings
 import functools
 import re
@@ -100,6 +101,7 @@ class OracleAdapter(EvaluationModelAdapter):
                                 variable_names=record.get("variable_names"))
         except (OverflowError, TypeError, ValueError) as exc:
             record["error"] = str(exc)
+            record["error_detail"] = traceback.format_exc()
             record["prediction_success"] = False
             return EvaluationResult(record)
         record["fit_time"] = time.perf_counter() - fit_t0
@@ -147,6 +149,11 @@ def _evaluate_refiner_baseline(model: Any, sample: EvaluationSample) -> Evaluati
     record["ranking"] = _baseline_ranking_config(model)
 
     y_fit = sample.y_support_noisy if sample.y_support_noisy is not None else sample.y_support
+    # the model reads as many columns as its skeleton pool has variables: the first ones, the rest left out
+    width = getattr(model, "n_variables", None)
+    n_columns = sample.x_support.shape[1] if np.ndim(sample.x_support) == 2 else 1
+    if width is not None and n_columns > int(width):
+        record["inputs_used"] = list(range(int(width)))
 
     fit_time_start = time.perf_counter()
     try:
@@ -155,6 +162,7 @@ def _evaluate_refiner_baseline(model: Any, sample: EvaluationSample) -> Evaluati
         record["prediction_success"] = True
     except Exception as exc:  # pragma: no cover - baseline errors vary
         record["error"] = str(exc)
+        record["error_detail"] = traceback.format_exc()
         record["prediction_success"] = False
         return EvaluationResult(record)
 
@@ -173,6 +181,7 @@ def _evaluate_refiner_baseline(model: Any, sample: EvaluationSample) -> Evaluati
         record["y_pred_val"] = np.asarray(y_pred_val).copy()
     except Exception as exc:  # pragma: no cover - baseline errors vary
         record["error"] = str(exc)
+        record["error_detail"] = traceback.format_exc()
         record["prediction_success"] = False
         return EvaluationResult(record)
 
@@ -185,6 +194,7 @@ def _evaluate_refiner_baseline(model: Any, sample: EvaluationSample) -> Evaluati
         record["predicted_skeleton_prefix"] = normalize_skeleton(predicted_prefix)
     except Exception as exc:  # pragma: no cover - parse errors vary
         record["error"] = f"Failed to extract expression: {exc}"
+        record["error_detail"] = traceback.format_exc()
         record["prediction_success"] = False
         return EvaluationResult(record)
 
@@ -355,14 +365,21 @@ class E2EAdapter(EvaluationModelAdapter):
             record["prediction_success"] = True
         except Exception as exc:  # pragma: no cover - upstream exceptions vary
             record["error"] = str(exc)
+            record["error_detail"] = traceback.format_exc()
             record["prediction_success"] = False
             return EvaluationResult(record)
+        # E2E reads at most `max_input_dimension` columns and picks them itself, by their correlation with the target
+        # (`get_top_k_features`); the row records which
+        selected = (getattr(self._estimator, "top_k_features", None) or [None])[0]
+        if selected is not None:
+            record["inputs_used"] = sorted(int(i) for i in selected)
 
         try:
             y_pred = self._estimator.predict(X_support)
             y_pred_val = self._estimator.predict(X_val) if X_val.size else np.empty_like(sample.y_validation)
         except Exception as exc:  # pragma: no cover - defensive guard
             record["error"] = str(exc)
+            record["error_detail"] = traceback.format_exc()
             record["prediction_success"] = False
             return EvaluationResult(record)
 
@@ -413,6 +430,7 @@ class E2EAdapter(EvaluationModelAdapter):
                 print("[E2EAdapter][debug] skeleton:", record["predicted_skeleton_prefix"], flush=True)
         except Exception as exc:  # pragma: no cover - parse errors vary
             record["error"] = f"Failed to parse E2E expression: {exc}"
+            record["error_detail"] = traceback.format_exc()
             record["prediction_success"] = False
             return EvaluationResult(record)
 
@@ -472,6 +490,13 @@ class NeSymReSAdapter(EvaluationModelAdapter):
         X_support = sample.x_support.copy()
         X_validation = sample.x_validation.copy()
 
+        # NeSymReS has no rule for more columns than its checkpoint reads and would fail on them, so srbf hands it the
+        # first ones (owner ruling 2026-12-06); narrower problems are padded with zero columns, which it reads as unused
+        n_columns = X_support.shape[1] if X_support.ndim == 2 else 1
+        if self._max_variables is not None and n_columns > self._max_variables:
+            record["inputs_used"], record["inputs_cut_by"] = list(range(self._max_variables)), "srbf"
+        else:
+            record["inputs_used"] = list(range(n_columns))
         X_support = self._prepare_inputs(X_support)
         X_validation = self._prepare_inputs(X_validation)
         y_fit = (sample.y_support_noisy if sample.y_support_noisy is not None else sample.y_support).reshape(-1)
@@ -483,6 +508,7 @@ class NeSymReSAdapter(EvaluationModelAdapter):
             record["prediction_success"] = True
         except Exception as exc:  # pragma: no cover - upstream exceptions vary
             record["error"] = str(exc)
+            record["error_detail"] = traceback.format_exc()
             record["prediction_success"] = False
             return EvaluationResult(record)
 
@@ -509,6 +535,7 @@ class NeSymReSAdapter(EvaluationModelAdapter):
             record["predicted_skeleton_prefix"] = normalize_skeleton(predicted_prefix)
         except Exception as exc:  # pragma: no cover - parse errors
             record["error"] = f"Failed to parse NeSymReS expression: {exc}"
+            record["error_detail"] = traceback.format_exc()
             record["prediction_success"] = False
             return EvaluationResult(record)
 
@@ -545,6 +572,9 @@ class NeSymReSAdapter(EvaluationModelAdapter):
                 _print_fvu_summary(support_fvu, validation_fvu)
         except Exception as exc:  # pragma: no cover - evaluation errors
             record["error"] = f"Failed to evaluate NeSymReS expression: {exc}"
+            if isinstance(exc, ComplexValuesError):
+                record["error_class"] = "infra"   # srbf cannot hold the answer's complex values; not the method's failure
+            record["error_detail"] = traceback.format_exc()
             record["prediction_success"] = False
 
         return EvaluationResult(record)
@@ -592,13 +622,29 @@ def _convert_constants(constants: Any) -> list[float] | Any:
     return constants
 
 
+class ComplexValuesError(TypeError):
+    """An answer whose values are complex at some points, which srbf's real-valued evaluation of a NeSymReS answer cannot
+    hold. srbf's limitation, not the method's failure: such rows are ``error_class: infra`` (owner ruling 2026-12-06)
+    until srbf judges these answers."""
+
+
+def _real(values: Any) -> np.ndarray:
+    """``values`` as float64; complex values raise :class:`ComplexValuesError`."""
+    try:
+        return np.asarray(values, dtype=float)
+    except TypeError as exc:
+        if any(isinstance(v, complex) for v in np.asarray(values, dtype=object).ravel()):
+            raise ComplexValuesError(str(exc)) from exc
+        raise
+
+
 def _evaluate_symbolic_expression(predicted_expr: Any, X_support: np.ndarray, X_val: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     from sympy import lambdify  # lazy: only the NeSymReS baseline adapter needs sympy
     var_symbols = [f"x_{idx + 1}" for idx in range(X_support.shape[1])]
     evaluate_expression = lambdify(var_symbols, predicted_expr, "numpy")
-    y_pred = np.asarray(evaluate_expression(*X_support.T), dtype=float).reshape(-1, 1)
+    y_pred = _real(evaluate_expression(*X_support.T)).reshape(-1, 1)
     if X_val.size > 0:
-        y_pred_val = np.asarray(evaluate_expression(*X_val.T), dtype=float).reshape(-1, 1)
+        y_pred_val = _real(evaluate_expression(*X_val.T)).reshape(-1, 1)
     else:
         y_pred_val = np.empty((0, 1), dtype=float)
     return y_pred, y_pred_val

@@ -32,6 +32,7 @@ import subprocess
 import sys
 import threading
 import time
+import traceback
 import warnings
 from pathlib import Path
 from typing import Any, Mapping
@@ -750,6 +751,8 @@ class SubprocessAdapter(EvaluationModelAdapter):
         if self._process is None:
             if self._dead_reason is not None:
                 record["error"] = "worker unavailable: " + self._dead_reason.splitlines()[0]
+                record["error_detail"] = self._dead_reason
+                record["error_class"] = "infra"          # the method never saw this problem
                 record["prediction_success"] = False
                 return EvaluationResult(record)
             raise RuntimeError("SubprocessAdapter.prepare must be called before evaluation")
@@ -772,6 +775,7 @@ class SubprocessAdapter(EvaluationModelAdapter):
                 if not policy:                           # no hang policy: the historical timeout handling
                     record["error"] = f"{type(exc).__name__}: {str(exc).splitlines()[0]}"
                     record["error_detail"] = str(exc)
+                    record["error_class"] = "timeout"
                     record["prediction_success"] = False
                     self._recover(str(exc))
                     return EvaluationResult(record)
@@ -784,12 +788,14 @@ class SubprocessAdapter(EvaluationModelAdapter):
                 if hangs >= 2 or self._process is None:
                     record["error"] = f"hung twice ({type(exc).__name__}: {str(exc).splitlines()[0]})"
                     record["error_detail"] = str(exc)
+                    record["error_class"] = "timeout"
                     record["prediction_success"] = False
                     record["worker_hangs"] = hangs
                     return EvaluationResult(record)
             except WorkerError as exc:
                 record["error"] = f"{type(exc).__name__}: {str(exc).splitlines()[0]}"
                 record["error_detail"] = str(exc)
+                record["error_class"] = "method"     # the worker died on this problem: the method's crash or OOM
                 record["prediction_success"] = False
                 record["worker_hangs"] = hangs
                 self._recover(str(exc))
@@ -819,6 +825,9 @@ class SubprocessAdapter(EvaluationModelAdapter):
             detail = str(reply["error"]).rstrip()
             record["error"] = detail.splitlines()[-1] if detail else "worker error"
             record["error_detail"] = detail
+            # the method's own error, reported by its worker; "infra" when the runner says the worker's own code failed
+            # around the method (candidate_extras that cannot be matched to the candidates)
+            record["error_class"] = "infra" if reply.get("error_class") == "infra" else "method"
             record["prediction_success"] = False
             return EvaluationResult(record)
 
@@ -830,6 +839,8 @@ class SubprocessAdapter(EvaluationModelAdapter):
             extras = aligned_extras(reply.get("candidate_extras"), reply.get("candidates"))
         except (TypeError, ValueError) as exc:     # values that cannot be matched to their candidates
             record["error"] = f"{type(exc).__name__}: {exc}"
+            record["error_detail"] = traceback.format_exc()
+            record["error_class"] = "infra"          # the worker's code, not the method
             record["prediction_success"] = False
             return EvaluationResult(record)
         # From here on the record carries the worker's candidates and, once there is one, the answer it judges.
@@ -838,6 +849,7 @@ class SubprocessAdapter(EvaluationModelAdapter):
             if self.selection is None:
                 record["error"] = (f"the worker returned {len(candidates)} candidates and no single answer; "
                                    f"set model_adapter.selection to pick one")
+                record["error_class"] = "infra"      # the run's config, not the method
                 record["prediction_success"] = False
                 return EvaluationResult(record)
             started = time.perf_counter()

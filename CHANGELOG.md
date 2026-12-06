@@ -8,13 +8,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Why a problem has no answer, and the whole message.** Every row carries `error_class`: `method` (the method
+  failed the problem: its own error, its worker's crash or out-of-memory, an answer srbf could not read), `timeout`
+  (out of time, or hung twice), `infra` (the method never got to answer: a worker that could not be started again, a
+  config that cannot pick an answer from candidates, an exception escaping one of srbf's own adapters, a
+  worker's `candidate_extras` that cannot be matched to its candidates, a NeSymReS answer with complex values that
+  srbf's real-valued evaluation cannot hold), or empty with an answer and for a
+  placeholder. `infra` rows are srbf's, not the method's misses. A run (a unit of a campaign) with any is rerun
+  whole, its old result file moved aside first; srbf has no mode that retries single rows. `error_detail` holds the whole traceback of every exception an adapter catches, srbf's
+  in-process adapters and the benchmark loop included (they kept only its message), next to the worker's full
+  message it already held. `srbf.benchmark.record_error_class` sets the field; an unknown class raises.
+- **Every row says which input columns the method read.** `n_inputs` (the problem's columns), `inputs_used` (the
+  indices the method read), `n_inputs_used` and `inputs_cut_by` (`method`, `srbf`, or empty when it read every
+  column). A method with its own rule for wide problems applies it and says so: E2E's selection of ten columns
+  (recorded from E2E's `top_k_features`), a Flash-ANSR worker's encoder width, srbf's baselines' pool width. A
+  method without one that would fail on more columns is handed the first ones by srbf: NeSymReS reads its
+  checkpoint's three, TiSR the first 127 (its variable index is an 8-bit integer), and their rows say
+  `inputs_cut_by: srbf`, also when the fit then fails. A worker reports its columns in `extra` (`inputs_used` and
+  `inputs_cut_by`); one that chooses its columns without naming them reports only `n_inputs_used`, and its row
+  leaves `inputs_used` empty (RILS-ROLS keeps 200 of a wider problem's columns by their R^2). One that reports
+  nothing on a problem it answered had every column read. A report naming columns the problem lacks, a cut by srbf
+  with only a count, or an unknown `inputs_cut_by`, raises (owner ruling 2026-12-06).
 - **What a method knows about each candidate is stored with it.** A worker may return `candidate_extras` beside
   `candidates`: a name to one JSON value per candidate (the log-probability a model gave it, its own score, how often
   it was sampled). The runner and the subprocess adapter keep them aligned with the candidates they keep (the values
   of an entry without a string leave with it; the answer srbf adds has none), and the candidate log stores them as
   given, one JSON text per value; `CandidateSet.extras` reads them back and `srbf rejudge` keeps them. An in-process
   adapter puts them in its record as `candidate_extras`. Values that cannot be matched to their candidates (a list of
-  another length) fail the problem with the reason. This replaces 0.22's opt-in ledger of the in-process Flash-ANSR
+  another length) fail the problem with the reason, as `infra` (the worker's code, not the method), in the runner and
+  in the subprocess adapter alike. This replaces 0.22's opt-in ledger of the in-process Flash-ANSR
   adapter (`candidate_store_dir`) for every method.
 - **`srbf.fit`: srbf's own constant fitter**, a port of flash-ansr 0.20.1's candidate path (tag `v0.20.1`): which
   literals a fit may move, the restart search (seven optimizers, four kinds of starting-value noise), the canonical form
@@ -67,6 +89,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   timed (owner ruling 2026-12-06; [When the clock stops](docs/fairness.md#when-the-clock-stops)). The workers whose
   `fit_time` changes, measured on twelve FastSRB problems at two budgets each (median and largest share of the fit):
   - Bingo writes its answer and its front after the clock: 0.1 ms per problem, at most 0.3 ms (under 0.01 %).
+  - DSO (DSR and uDSR) times its search and its choice of the hall of fame and the front (as DSO's own programs)
+    and writes the answer and both sets out after the clock: 2.1 ms, at most 6.3 ms (at most 0.04 %), on the same
+    twelve problems at 4,000 samples per arm.
   - GP-GOMEA reads its model's text (`get_model`) after the clock: 0.2 ms, at most 0.3 ms (at most 0.09 %).
   - Operon reports its own `fit_time`, the noise estimate and the fit; the runner timed the whole call before,
     writing the answer and the front included: 1.0 ms, at most 1.7 ms (at most 0.5 %).
@@ -176,6 +201,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- **`env.flash_ansr` is not part of a run's identity.** srbf's environment holds no flash-ansr, so the entry is
+  None in every run of this version, and `srbf merge` and a resumed run do not compare it. A Flash-ANSR worker's
+  version stays in the identity as `worker.flash_ansr`.
 - **The in-process adapter types `flash_ansr` and `flash_ansr_hybrid`, and the `flash-ansr` and `hybrid` extras.**
   srbf and flash-ansr do not depend on each other. A config with a removed type raises and says what to write instead:
   a `flash_ansr` block is a `flash_ansr_worker` block with `python:` (the worker environment's interpreter) and

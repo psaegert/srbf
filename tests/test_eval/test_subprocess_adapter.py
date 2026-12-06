@@ -220,7 +220,7 @@ class TestFailureHandling:
         try:
             bad = adapter.evaluate_sample(_sample(eq_id="bad")).to_mapping()
             assert bad["prediction_success"] is False and "poison" in bad["error"]
-            assert "Traceback" in bad["error_detail"]
+            assert "Traceback" in bad["error_detail"] and bad["error_class"] == "method"
             good = adapter.evaluate_sample(_sample(eq_id="fine")).to_mapping()
             assert good["prediction_success"] is True
             assert adapter._restarts == 0
@@ -234,12 +234,14 @@ class TestFailureHandling:
         try:
             first = adapter.evaluate_sample(_sample(eq_id="slow")).to_mapping()
             assert first["prediction_success"] is False and first["error"].startswith("WorkerTimeout")
+            assert first["error_class"] == "timeout"
             assert adapter._restarts == 1 and adapter._process is not None        # restarted once
             second = adapter.evaluate_sample(_sample(eq_id="slow")).to_mapping()
             assert second["prediction_success"] is False
             assert adapter._process is None                                        # two in a row: budget exhausted
             dead = adapter.evaluate_sample(_sample(eq_id="fine")).to_mapping()
             assert dead["prediction_success"] is False and dead["error"].startswith("worker unavailable")
+            assert dead["error_class"] == "infra" and dead["error_detail"]
         finally:
             adapter.close()
 
@@ -266,6 +268,7 @@ class TestFailureHandling:
             crashed = adapter.evaluate_sample(_sample(eq_id="crash")).to_mapping()
             assert crashed["prediction_success"] is False
             assert crashed["error"].startswith("WorkerCrashed") and "returncode 3" in crashed["error"]
+            assert crashed["error_class"] == "method"
             assert adapter.evaluate_sample(_sample(eq_id="fine")).to_mapping()["prediction_success"] is True
         finally:
             adapter.close()
@@ -405,6 +408,7 @@ class TestHangPolicy:
         try:
             row = adapter.evaluate_sample(_sample(eq_id="sleeps")).to_mapping()
             assert row["prediction_success"] is False and row["error"].startswith("hung twice")
+            assert row["error_class"] == "timeout"
             assert row["worker_hangs"] == 2 and "WorkerHang" in row["error"]
             events = self._log(tmp_path)
             assert [e["outcome"] for e in events] == ["retry", "failed"] and all(e["kind"] == "idle" for e in events)
@@ -710,6 +714,7 @@ class TestSelection:
         finally:
             adapter.close()
         assert not record["prediction_success"] and "2 candidates and no single answer" in record["error"]
+        assert record["error_class"] == "infra"
         assert "selection" not in record
 
     def test_no_candidate_with_a_finite_code_is_a_failed_problem(self, tmp_path, engine):
