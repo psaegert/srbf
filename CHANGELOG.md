@@ -41,6 +41,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Bingo keeps its hall of fame.** `extra["hall_of_fame"]` holds the hall of fame Bingo's search kept
+  (`archipelago.hall_of_fame`, before the refit), written like the answer with Bingo's complexity and fitness; the
+  scored candidates stay the refitted front (`get_pareto_front`). Nothing is dropped without a record: a member that
+  cannot be written stays in `front` or `hall_of_fame` with its reason (`error`) and is not a candidate, and a front
+  or hall of fame that cannot be read is named in `front_error` or `hall_of_fame_error` (each a silent skip before).
 - **`fit_time` ends once the method holds its answer and its candidates.** Writing them as text is not timed,
   whether the method's own printer or srbf's rewrite into the benchmark's operators does it, and neither are the
   predictions a worker asks of the method for srbf; choosing them (a hall of fame, a front, their refit) stays

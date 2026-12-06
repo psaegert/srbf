@@ -79,8 +79,9 @@ class _EquationRegressor:
 
 
 class _Island:
-    def __init__(self, evaluations, generations):
+    def __init__(self, evaluations, generations, hall_of_fame=()):
         self._evaluations, self.generational_age = evaluations, generations
+        self.hall_of_fame = list(hall_of_fame)          # Bingo's ParetoFront of AGraphs, before the refit
 
     def get_fitness_evaluation_count(self):
         return self._evaluations
@@ -101,7 +102,8 @@ class _Regressor:
 
     def fit(self, X, y):
         self.omp_during_fit = os.environ.get("OMP_NUM_THREADS")
-        self.archipelago = _Island(evaluations=41_234, generations=40)
+        self.archipelago = _Island(evaluations=41_234, generations=40,
+                                   hall_of_fame=[_AGraph(*SIMPLE, fitness=0.6), _AGraph(*BEST, fitness=3e-17)])
         self.best = _EquationRegressor(_AGraph(*BEST, fitness=2e-17))
         self.front = [_EquationRegressor(_AGraph(*SIMPLE, fitness=0.5)), self.best]
         return self
@@ -282,3 +284,53 @@ def test_writing_the_answer_and_the_front_as_text_is_not_timed(fake_bingo, monke
     elapsed = time.perf_counter() - started
     assert len(out["candidates"]) == 2
     assert elapsed - out["fit_time"] >= 3 * delay
+
+
+def test_the_hall_of_fame_the_search_kept_is_written_beside_the_scored_front(fake_bingo):
+    out = _fit(w.load({}))
+    hof = out["extra"]["hall_of_fame"]
+    assert hof == [{"expression": "v1", "complexity": 1, "fitness": 0.6},
+                   {"expression": out["expression"], "complexity": 10, "fitness": 3e-17}]
+    assert out["extra"]["front"] == [{"expression": "v1", "complexity": 1, "fitness": 0.5},
+                                     {"expression": out["expression"], "complexity": 10, "fitness": 2e-17}]
+    assert out["candidates"] == ["v1", out["expression"]]          # the refitted front is what srbf scores
+    assert not any(key.endswith("_error") for key in out["extra"])
+
+
+def test_a_member_that_cannot_be_written_stays_with_its_reason_and_is_not_a_candidate(fake_bingo, monkeypatch):
+    fit = _Regressor.fit
+
+    def with_an_unwritable_member(self, X, y):
+        fit(self, X, y)
+        broken = _AGraph([[1, 0, 0]], (float("inf"),), fitness=0.25)
+        self.front.insert(1, _EquationRegressor(broken))
+        self.archipelago.hall_of_fame.append(broken)
+        return self
+
+    monkeypatch.setattr(_Regressor, "fit", with_an_unwritable_member)
+    out = _fit(w.load({}))
+    for kept in (out["extra"]["front"][1], out["extra"]["hall_of_fame"][2]):
+        assert kept["expression"] is None and kept["complexity"] == 1 and kept["fitness"] == 0.25
+        assert kept["error"].startswith("ValueError: Bingo's equation holds a non-finite constant")
+    assert out["candidates"] == ["v1", out["expression"]]
+    assert out["expression"] == "(((2.5000000000000004*log(abs(v1)))/sqrt(abs(v2))) + (-0.125))"
+
+
+def test_a_front_or_hall_of_fame_that_cannot_be_read_is_named_and_the_answer_stands(fake_bingo, monkeypatch):
+    fit = _Regressor.fit
+
+    def without_either(self, X, y):
+        fit(self, X, y)
+        del self.archipelago.hall_of_fame
+        return self
+
+    def no_front(self):
+        raise ValueError("Pareto front not set. Make sure fit() was called.")
+
+    monkeypatch.setattr(_Regressor, "fit", without_either)
+    monkeypatch.setattr(_Regressor, "get_pareto_front", no_front)
+    out = _fit(w.load({}))
+    assert out["extra"]["front_error"] == "ValueError: Pareto front not set. Make sure fit() was called."
+    assert out["extra"]["hall_of_fame_error"].startswith("AttributeError:")
+    assert out["candidates"] is None and "front" not in out["extra"] and "hall_of_fame" not in out["extra"]
+    assert out["expression"] and out["extra"]["evaluations"] == 41_234
