@@ -19,6 +19,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   leaves `inputs_used` empty (RILS-ROLS keeps 200 of a wider problem's columns by their R^2). One that reports
   nothing on a problem it answered had every column read. A report naming columns the problem lacks, a cut by srbf
   with only a count, or an unknown `inputs_cut_by`, raises (owner ruling 2026-12-06).
+- **What a method knows about each candidate is stored with it.** A worker may return `candidate_extras` beside
+  `candidates`: a name to one JSON value per candidate (the log-probability a model gave it, its own score, how often
+  it was sampled). The runner and the subprocess adapter keep them aligned with the candidates they keep (the values
+  of an entry without a string leave with it; the answer srbf adds has none), and the candidate log stores them as
+  given, one JSON text per value; `CandidateSet.extras` reads them back and `srbf rejudge` keeps them. An in-process
+  adapter puts them in its record as `candidate_extras`. Values that cannot be matched to their candidates (a list of
+  another length) fail the problem with the reason. This replaces 0.22's opt-in ledger of the in-process Flash-ANSR
+  adapter (`candidate_store_dir`) for every method.
 - **`srbf.fit`: srbf's own constant fitter**, a port of flash-ansr 0.20.1's candidate path (tag `v0.20.1`): which
   literals a fit may move, the restart search (seven optimizers, four kinds of starting-value noise), the canonical form
   and the refit of a merged one, the MDL price, the score and the two-part code's order, the constant ladder and the
@@ -41,6 +49,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   worker environment (docs/adapters.md). docs/models.md lists the T8 checkpoints with their pinned revisions.
 - `model_adapter.seed` on a `flash_ansr_worker` block seeds every fit of the worker, as `options: {seed: N}` does;
   given in both places, the two must agree. It was dropped before; no shipped config sets it.
+- **A result file names the worker's code, its packages and the config's text.** The runner reports the SHA-256 of
+  the worker's source file (`__meta__["worker"]["worker_sha256"]`) and the version of every package installed in its
+  interpreter (`packages`; a listing that fails is named in `packages_error`); `__meta__["config_text"]` keeps the
+  config's text next to its hash. `worker.worker_sha256` is part of a run's identity: shards of a changed worker
+  script do not merge, and a run does not continue a file a changed worker script wrote, unless `--allow-differing
+  worker.worker_sha256` names it (`srbf merge`, `srbf run`). A file written before this change records no hash, so
+  continuing it with a worker needs the same allowance.
 - **Protocol ids** (`srbf.releases`). Every change a result can depend on (the draws and their acceptance, the judge's
   engine and metric definitions, the run rules) moves the dev id `YYYY-MM.dev_N`, `srbf.releases.PROTOCOL_DEV`, dated
   by the calendar month of the change; a refactor, the docs or one method's adapter do not. Once a dev id has proven
@@ -52,6 +67,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`fit_time` ends once the method holds its answer and its candidates.** Writing them as text is not timed,
+  whether the method's own printer or srbf's rewrite into the benchmark's operators does it, and neither are the
+  predictions a worker asks of the method for srbf; choosing them (a hall of fame, a front, their refit) stays
+  timed (owner ruling 2026-12-06; [When the clock stops](docs/fairness.md#when-the-clock-stops)). The workers whose
+  `fit_time` changes, measured on twelve FastSRB problems at two budgets each (median and largest share of the fit):
+  - Bingo writes its answer and its front after the clock: 0.1 ms per problem, at most 0.3 ms (under 0.01 %).
+  - GP-GOMEA reads its model's text (`get_model`) after the clock: 0.2 ms, at most 0.3 ms (at most 0.09 %).
+  - Operon reports its own `fit_time`, the noise estimate and the fit; the runner timed the whole call before,
+    writing the answer and the front included: 1.0 ms, at most 1.7 ms (at most 0.5 %).
+  - PySR reports its own `fit_time`, PySR's `fit`; the runner timed the whole call before, the two predictions for
+    srbf and the copy of the hall of fame included: 8 ms, at most 21 ms (at most 0.4 %). PySR writes its hall of
+    fame inside its `fit` (4 to 20 ms), which stays timed.
+
+  A time from an earlier version includes these parts: compare times across this change with these sizes in mind.
 - **The oracle and the refining baselines (`lample_charton`, `brute_force`) fit with `srbf.fit`** and no longer need
   flash-ansr. `tests/test_fit_fixtures.py` runs `srbf.oracle.refit_formula` on the 300 recorded oracle fits and gets
   every candidate flash-ansr 0.20.1 gave (expression, constants, FVU, price, score, order, spelling). The oracle orders
@@ -75,12 +104,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   scipy, CUDA); a worker reports its method's packages under `__meta__['worker']`.
 - `srbf analyze` names a `flash_ansr_worker` run after its checkpoint directory, as it names the in-process Flash-ANSR
   runs of older result files. `srbf check` fails a block without `type` (it assumed `flash_ansr`).
+- **DSO and uDSR hand in their hall of fame and their front.** The candidates srbf judges for DSO's arms were the
+  Pareto front of complexity and reward over every expression the run evaluated. They are DSO's two curated sets:
+  its hall of fame, the 100 expressions of highest reward over the run, best first, selected as DSO's logger selects
+  them (`hof` in DSO's `config_common.json`, which a worker without a log directory does not write), then the members
+  of the front that the hall of fame lacks, by complexity. Each expression is a candidate once;
+  `extra["candidate_sets"]`, aligned with the candidates, says which set each came from (`hof`, `front`, `both`).
+  `extra` keeps the hall of fame with its rewards (`hall_of_fame`) and the front (`front`). A hall of fame or front
+  that cannot be built is recorded in `extra` (`hall_of_fame_error`, `front_error`) where it was dropped without a
+  word, and the other set is the candidates.
+- **The worker protocol states which candidates a method returns.** A method that keeps a hall of fame returns its
+  hall of fame (both, if it keeps two such sets, as DSO keeps its front); one without returns the final pool it picks its answer from (its front, its final population, the
+  samples or beams it fitted); a method that ends with one model returns none (`srbf/worker/runner.py`,
+  [Adapters](docs/adapters.md#candidates)).
 
 ### Fixed
 
 - The four in-process T8 configs could not load their checkpoints. Each names SimpliPy 0.14's engine (`acj-5-4-llm`),
   which SimpliPy 0.15, srbf's, refuses (`IncompatibleArtifactError`); the in-process adapter ran them with srbf's
   flash-ansr 0.20.1 and SimpliPy 0.15. They run in the 0.19.1 environment now (smoke: T8-3M end to end).
+- **A run that continues a result file is checked against the run that wrote it, and the file keeps both.**
+  Resuming compared only the frozen draws, and the continued file recorded only the last run's `__meta__`, so rows
+  written under one commit, config or worker were continued under another without a trace. A continuing run now
+  compares its identity (the entries `srbf merge` compares across shards) with the file's, once the method is set
+  up and before its first problem, and stops, naming each entry with both values, unless `srbf run
+  --allow-differing KEY` (`allow_differing` in Python) names it. The file keeps every earlier run's identity in
+  `__meta__['runs']` with the number of rows it held when that run ended; `srbf merge` keeps each shard's earlier
+  runs with that shard (`shard_identities`).
+- **Fit times are read off the monotonic clock everywhere.** The in-process adapters (Flash-ANSR, the oracle, the
+  refining baselines, E2E, NeSymReS) and the Flash-ANSR worker timed a fit with `time.time()`, the wall clock, which an
+  NTP correction or a manual clock change steps: a fit timed across such a step came out negative or far too long.
+  They use `time.perf_counter()`, as the worker runner already did. The judges are unchanged.
+
 - **A run records the code it ran also where git cannot run.** On a machine without git (compute nodes of some
   clusters), the provenance recorded an empty commit and branch and called the checkout clean, so the result did
   not name its code and a merge of shards could not tell two commits apart. The commit and branch are now read

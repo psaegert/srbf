@@ -352,8 +352,8 @@ def _fit_in_child(connection, parent, X, Y, params):
         model = GPGOMEARegressor(**params)
         started = time.perf_counter()
         model.fit(X, Y)
+        seconds = time.perf_counter() - started   # the search; writing its model as text is not timed
         text = model.get_model()
-        seconds = time.perf_counter() - started
         connection.send({"model": text, "seconds": seconds, "evaluations": int(model.get_evaluations()),
                          "nodes": int(model.get_n_nodes()), "predict": np.asarray(model.predict(X), dtype=float).ravel()})
     except BaseException:  # noqa: BLE001 - the parent reports it as this problem's error

@@ -14,8 +14,9 @@ never changes another method's value. [In the package](#in-the-package) says whe
 
 A **run** is one method at one budget on one problem. Every problem is run once per budget, and the index assumes
 that every method sees the same data for a problem: the same support points, validation points and noise. A method
-that keeps its own front of formulas (a hall of fame) hands in that front; other methods hand in what they fitted,
-such as their samples or beams. A failed run hands in nothing.
+that keeps a hall of fame hands in its hall of fame (PySR the best formula of each size, DSO the 100 formulas of
+highest reward over the run); other methods hand in what they fitted, such as their samples or beams. A failed run
+hands in nothing.
 
 srbf's judge gives every candidate formula \(c\) two numbers:
 

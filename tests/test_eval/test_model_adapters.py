@@ -484,3 +484,32 @@ def test_the_root_token_is_replaced_in_worker_options_and_in_the_data_source(tmp
     monkeypatch.setenv("HOME", str(tmp_path))
     run_config.build_catalog_source({"catalog": "~/catalogs/mine.yaml"}, target_size=None, skip=0)
     assert seen["catalog"] == f"{tmp_path}/catalogs/mine.yaml"          # and a home-relative path is expanded
+
+
+class _SlowPredictPySRModel(_FakePySRModel):
+    """A fitted PySR model whose predictions take ``delay`` seconds each."""
+    delay = 0.2
+
+    def predict(self, X):
+        import time
+        time.sleep(self.delay)
+        return np.zeros(len(X))
+
+    def get_best(self):
+        return {"equation": "x1"}
+
+
+def test_pysr_worker_times_the_search_and_not_the_predictions(monkeypatch):
+    """``fit_time`` is PySR's fit; srbf's two predictions (support and validation) come after the clock."""
+    import time
+
+    from srbf.worker.models import pysr_worker
+    monkeypatch.setattr(pysr_worker, "create_model", lambda **kwargs: _SlowPredictPySRModel(1, 10))
+    options = {"niterations": 1}
+    state = pysr_worker.load(options)
+    X = np.random.default_rng(0).uniform(size=(16, 2))
+    started = time.perf_counter()
+    out = pysr_worker.fit(X, X[:, 0], x_val=X.tolist(), variables=["x1", "x2"], meta={}, options=options, state=state)
+    elapsed = time.perf_counter() - started
+    assert out["expression"] == "x1" and len(out["y_pred_val"]) == 16
+    assert elapsed - out["fit_time"] >= 2 * _SlowPredictPySRModel.delay
