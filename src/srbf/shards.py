@@ -152,7 +152,7 @@ def _combine(paths: Sequence[str], *, allow_partial: bool,
 #: (``timestamp``), how long its setup took (``setup``) and its ``shard`` entry may differ.
 RUN_IDENTITY: tuple[tuple[str, ...], ...] = (
     ("env", "srbf"), ("git", "commit"), ("git", "tracked_diff_sha"),
-    ("env", "simplipy"), ("env", "symbolic_data"), ("env", "flash_ansr"),
+    ("env", "simplipy"), ("env", "symbolic_data"),
     ("worker", "simplipy"), ("worker", "flash_ansr"), ("worker", "simplipy_engine"), ("worker", "model_sha256"),
     ("config_sha",), ("draws", "sha256"), ("experiment",), ("protocol_dev",),
 )

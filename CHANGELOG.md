@@ -116,6 +116,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- **`env.flash_ansr` is not part of a run's identity.** srbf's environment holds no flash-ansr, so the entry is
+  None in every run of this version, and `srbf merge` and a resumed run do not compare it. A Flash-ANSR worker's
+  version stays in the identity as `worker.flash_ansr`.
 - **The in-process adapter types `flash_ansr` and `flash_ansr_hybrid`, and the `flash-ansr` and `hybrid` extras.**
   srbf and flash-ansr do not depend on each other. A config with a removed type raises and says what to write instead:
   a `flash_ansr` block is a `flash_ansr_worker` block with `python:` (the worker environment's interpreter) and
