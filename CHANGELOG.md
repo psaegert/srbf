@@ -25,6 +25,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `config_common.json`, which a worker without a log directory does not write), from the same cache. `extra` keeps
   them with their rewards (`hall_of_fame`); the front stays in `extra["front"]`. A hall of fame or front that cannot
   be built is recorded in `extra` (`hall_of_fame_error`, `front_error`) where it was dropped without a word.
+- **The worker protocol states which candidates a method returns.** A method that keeps a hall of fame returns its
+  hall of fame; one without returns the final pool it picks its answer from (its front, its final population, the
+  samples or beams it fitted); a method that ends with one model returns none (`srbf/worker/runner.py`,
+  [Adapters](docs/adapters.md#candidates)).
 
 ### Fixed
 

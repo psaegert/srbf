@@ -34,10 +34,10 @@ Worker contract -- a Python file (or module) defining:
     ``fit_time`` (seconds; measured around the call when absent), ``extra`` (a JSON-serializable
     dict merged into the result record), ``error`` (a message; the sample counts as failed).
     ``"candidates"``: every expression the method ends with, a list of infix strings like
-    ``expression`` (each with its fitted constants written in): a method that keeps a diverse front
-    of its own (a hall of fame, a Pareto front) returns that front, not its whole population; one
-    that fits several expressions (samples, beams) returns those; a method with one model returns
-    none. srbf judges and stores every candidate and the expression with them; ``expression``
+    ``expression`` (each with its fitted constants written in): a method that keeps a hall of fame
+    returns its hall of fame; one without returns the final pool it picks its answer from (its
+    front, its final population, the samples or beams it fitted); a method that ends with one
+    model returns none. srbf judges and stores every candidate and the expression with them; ``expression``
     stays the answer. A method that ends with candidates and no rule of its own for picking one
     returns ``"candidates"`` without ``"expression"``; srbf then picks one only if the config sets
     ``selection``, and records the problem as failed otherwise. Every candidate is kept, whatever
