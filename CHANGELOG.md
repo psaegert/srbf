@@ -19,6 +19,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Fit times are read off the monotonic clock everywhere.** The in-process adapters (Flash-ANSR, the oracle, the
+  refining baselines, E2E, NeSymReS) and the Flash-ANSR worker timed a fit with `time.time()`, the wall clock, which an
+  NTP correction or a manual clock change steps: a fit timed across such a step came out negative or far too long.
+  They use `time.perf_counter()`, as the worker runner already did. The judges are unchanged.
+
 - **`srbf merge` and the analysis of sharded runs join the shards' columns.** A result file holds a column once a row
   carries it (`error_detail` appears once a fit fails with a message), so a shard without such a row lacks the column,
   and the merge refused shards whose columns differed although they were one run. The merge takes the union and stores

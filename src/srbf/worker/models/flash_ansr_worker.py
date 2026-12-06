@@ -200,14 +200,14 @@ def fit(x, y, *, x_val, variables, meta, options, state):
     numpy_errors = getattr(model, "numpy_errors", None)
     kwargs = {} if state["seed"] is None else {"seed": state["seed"]}
     precision = torch.autocast(device_type="cuda", dtype=torch.bfloat16) if state["autocast"] else nullcontext()
-    started = time.time()
+    started = time.perf_counter()
     try:
         with np.errstate(all=numpy_errors) if numpy_errors is not None else nullcontext(), precision:
             result = model.fit(X, Y, variable_names=list(variables) if variables else "auto",
                                complexity=state["complexity"], **kwargs)
     except (ConvergenceError, OverflowError, TypeError, ValueError) as exc:
         return {"error": str(exc), "extra": used}
-    fit_time = time.time() - started
+    fit_time = time.perf_counter() - started
 
     best = result.best
     if best is None:
