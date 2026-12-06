@@ -42,6 +42,7 @@ frame = pd.DataFrame({key: snapshot[key] for key in ("benchmark_eq_id", "predict
 | `y_pred`, `y_pred_val` | the prediction's values on the support and validation points |
 | `prediction_success`, `error` | whether a prediction could be parsed and evaluated, and why not |
 | `fit_time` | seconds for the problem |
+| `n_inputs`, `inputs_used`, `n_inputs_used`, `inputs_cut_by` | how many input columns the problem hands the method, the indices of those the method read and how many, and who left the others out: `method` (the method's own rule, such as E2E's selection of the ten columns most correlated with the target or the first columns a Flash-ANSR encoder reads), `srbf` (for a method that has no rule and would fail on more columns, such as NeSymReS, which is handed its checkpoint's first three), empty when it read every column. A method answers in the problem's names whichever columns it read, and its answer is judged against the whole problem. A problem the method answered without saying which columns it read had every one read; on a problem without an answer the fields the adapter did not report are empty ([Wide problems](adapters.md#wide-problems)) |
 | `predicted_constants`, `predicted_score`, `predicted_log_prob` | what the method reports about its prediction, where it does |
 | `predicted_mdl` | the prediction's description length in bits, as the method priced it (Flash-ANSR); `derive_metrics` and `srbf table` price it again with the judge's engine, in bits |
 | `placeholder`, `placeholder_reason` | see below |

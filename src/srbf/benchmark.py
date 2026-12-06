@@ -31,12 +31,56 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Optional
 
+import numpy as np
 from tqdm import tqdm
 
 from srbf.candidates import CANDIDATE_FIELDS, CandidateRecorder, candidate_store_path
 from srbf.store import ResultStore
 from srbf.shards import shard_output_path, shard_share
 from srbf.paths import substitute_root_path
+
+
+#: Who left a problem's other input columns out, when a method read fewer than it was handed (``inputs_cut_by``).
+INPUTS_CUT_BY = ("method", "srbf")
+
+
+def record_inputs(record: dict[str, Any], problem: Any) -> None:
+    """The row's input columns.
+
+    ``n_inputs`` is how many columns the problem hands the method. ``inputs_used`` lists the indices of those the
+    method read, ``n_inputs_used`` counts them, and ``inputs_cut_by`` says who left the others out: ``"method"`` (the
+    method itself, such as E2E's selection of ten columns or a Flash-ANSR model's encoder width) or ``"srbf"`` (srbf,
+    for a method that would fail on more columns and has no rule of its own, such as NeSymReS's three), None when it
+    read every column. An adapter reports them when it reads fewer columns (``inputs_used``, or ``n_inputs_used`` for
+    the first columns, and ``inputs_cut_by``, default ``"method"``). A problem the method answered without such a
+    report had every column read. On a problem without an answer only what the adapter reported is recorded, and the
+    fields it did not report stay None.
+    """
+    x = getattr(problem, "x_support", None)
+    if x is None or getattr(problem, "is_placeholder", False):
+        for key in ("n_inputs", "n_inputs_used", "inputs_used", "inputs_cut_by"):
+            record.setdefault(key, None)
+        return
+    x = np.asarray(x)
+    n = int(x.shape[1]) if x.ndim == 2 else 1
+    record["n_inputs"] = n
+    used = record.get("inputs_used")
+    if used is None and record.get("n_inputs_used") is not None:
+        used = range(min(int(record["n_inputs_used"]), n))
+    if used is None and not record.get("prediction_success"):
+        for key in ("n_inputs_used", "inputs_used", "inputs_cut_by"):
+            record.setdefault(key, None)
+        return
+    used = [int(i) for i in (range(n) if used is None else used)]
+    if any(i < 0 or i >= n for i in used) or len(set(used)) != len(used):
+        raise ValueError(f"inputs_used {used} are not distinct columns of a problem with {n}")
+    record["inputs_used"], record["n_inputs_used"] = used, len(used)
+    if len(used) == n:
+        record["inputs_cut_by"] = None
+    else:
+        record["inputs_cut_by"] = record.get("inputs_cut_by") or "method"
+        if record["inputs_cut_by"] not in INPUTS_CUT_BY:
+            raise ValueError(f"inputs_cut_by is {record['inputs_cut_by']!r}, not one of {INPUTS_CUT_BY}")
 
 
 def check_candidates_setting(value: Any) -> bool | str:
@@ -413,6 +457,7 @@ class Benchmark:
                         result = self._evaluate(problem)
                 except Exception as exc:  # pragma: no cover - defensive guard
                     result = self._handle_exception(problem, exc)
+                record_inputs(result, problem)
                 self._record_candidates(recorder, problem, result)
 
                 self.result_store.append(result)

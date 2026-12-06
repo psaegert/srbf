@@ -147,6 +147,11 @@ def _evaluate_refiner_baseline(model: Any, sample: EvaluationSample) -> Evaluati
     record["ranking"] = _baseline_ranking_config(model)
 
     y_fit = sample.y_support_noisy if sample.y_support_noisy is not None else sample.y_support
+    # the model reads as many columns as its skeleton pool has variables: the first ones, the rest left out
+    width = getattr(model, "n_variables", None)
+    n_columns = sample.x_support.shape[1] if np.ndim(sample.x_support) == 2 else 1
+    if width is not None and n_columns > int(width):
+        record["inputs_used"] = list(range(int(width)))
 
     fit_time_start = time.time()
     try:
@@ -357,6 +362,11 @@ class E2EAdapter(EvaluationModelAdapter):
             record["error"] = str(exc)
             record["prediction_success"] = False
             return EvaluationResult(record)
+        # E2E reads at most `max_input_dimension` columns and picks them itself, by their correlation with the target
+        # (`get_top_k_features`); the row records which
+        selected = (getattr(self._estimator, "top_k_features", None) or [None])[0]
+        if selected is not None:
+            record["inputs_used"] = sorted(int(i) for i in selected)
 
         try:
             y_pred = self._estimator.predict(X_support)
@@ -472,6 +482,13 @@ class NeSymReSAdapter(EvaluationModelAdapter):
         X_support = sample.x_support.copy()
         X_validation = sample.x_validation.copy()
 
+        # NeSymReS has no rule for more columns than its checkpoint reads and would fail on them, so srbf hands it the
+        # first ones (owner ruling 2026-12-06); narrower problems are padded with zero columns, which it reads as unused
+        n_columns = X_support.shape[1] if X_support.ndim == 2 else 1
+        if self._max_variables is not None and n_columns > self._max_variables:
+            record["inputs_used"], record["inputs_cut_by"] = list(range(self._max_variables)), "srbf"
+        else:
+            record["inputs_used"] = list(range(n_columns))
         X_support = self._prepare_inputs(X_support)
         X_validation = self._prepare_inputs(X_validation)
         y_fit = (sample.y_support_noisy if sample.y_support_noisy is not None else sample.y_support).reshape(-1)

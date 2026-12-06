@@ -495,8 +495,9 @@ model_adapter:
 The three paths and the engine are required. `beam_width` is the budget and `n_restarts` the
 restarts of its constant fit; both default to the values in the checkpoint's own config. `device`
 defaults to `cpu`. The model takes a fixed number of input variables. A problem with fewer is
-padded with zero columns; a problem with more is given to the model with its first columns only,
-with a warning, and the prediction is still judged against the full problem.
+padded with zero columns. NeSymReS has no rule of its own for more columns and fails on them, so srbf
+hands it the first ones, with a warning, and records the cut in the row (`inputs_used`,
+`inputs_cut_by: srbf`). The prediction is still judged against the full problem.
 
 ## E2E
 

@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Every row says which input columns the method read.** `n_inputs` (the problem's columns), `inputs_used` (the
+  indices the method read), `n_inputs_used` and `inputs_cut_by` (`method`, `srbf`, or empty when it read every
+  column). A method with its own rule for wide problems applies it and says so: E2E's selection of ten columns
+  (recorded from E2E's `top_k_features`), a Flash-ANSR worker's encoder width, srbf's baselines' pool width. A
+  method without one that would fail on more columns is handed the first ones by srbf: NeSymReS reads its
+  checkpoint's three, and its rows say `inputs_cut_by: srbf`, also when the fit then fails. A worker reports its
+  columns in `extra` (`inputs_used` or `n_inputs_used`, and `inputs_cut_by`); one that reports nothing on a
+  problem it answered had every column read. A report naming columns the problem lacks, or an unknown
+  `inputs_cut_by`, raises (owner ruling 2026-12-06).
 - **`srbf.fit`: srbf's own constant fitter**, a port of flash-ansr 0.20.1's candidate path (tag `v0.20.1`): which
   literals a fit may move, the restart search (seven optimizers, four kinds of starting-value noise), the canonical form
   and the refit of a merged one, the MDL price, the score and the two-part code's order, the constant ladder and the

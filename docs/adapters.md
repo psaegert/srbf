@@ -102,6 +102,17 @@ it follows: written as `setup(state, options, *, warmup)`, it is told whether th
 follows (`warmup=True`), and the method is warmed up once, not twice. The shipped PySR, TiSR and
 DSO workers do this ([Models](models.md)).
 
+### Wide problems
+
+A problem may have more input columns than a method reads. A method with its own rule for that, a
+selection of columns or a fixed width it reads the first columns of, applies it, and its worker
+reports which columns it read in `extra`: `inputs_used`, their indices, or `n_inputs_used` when they
+are the first ones. A method without such a rule that would fail on more columns is handed only as
+many as it reads, the first ones, by its worker or adapter, which then also reports
+`inputs_cut_by: "srbf"`. srbf writes `n_inputs`, `inputs_used`, `n_inputs_used` and `inputs_cut_by`
+into every row ([Results](results.md#the-result-file)). A worker that reports nothing has had every
+column read.
+
 ### How an expression is read
 
 The expression is parsed by the judge's SimpliPy engine. It reads

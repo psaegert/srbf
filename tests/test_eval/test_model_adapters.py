@@ -99,6 +99,8 @@ def test_nesymres_is_handed_every_column_whatever_the_law_uses(monkeypatch):
 
     np.testing.assert_array_equal(captured["support"], sample.x_support[:, :3])
     assert "variable_names" not in result.values or result.values["variable_names"] != ["x3", "x4"]
+    # srbf cut the fourth column, and the failed fit keeps the record of it
+    assert result.values["inputs_used"] == [0, 1, 2] and result.values["inputs_cut_by"] == "srbf"
 
 
 class _FakePySRModel:
@@ -387,6 +389,35 @@ class TestBaselineVariableDialect:
 
         assert mapping["predicted_expression"] == "( ( x1 + x1 ) * 1.0 )"
         assert mapping["predicted_expression_prefix"] == ["*", "+", "x1", "x1", "1.0"]
+        assert "inputs_used" not in mapping          # an estimator that names no selection read every column
+
+    def test_e2e_adapter_records_the_columns_e2e_selected(self) -> None:
+        from simplipy import SimpliPyEngine
+
+        class _Tree:
+            def infix(self):  # noqa: D401 - simple stub
+                return "x_0"
+
+        class _Estimator:
+            def fit(self, X, y, verbose=False):  # noqa: D401 - E2E's fit keeps the columns it selected, per dataset
+                self.top_k_features = [[4, 0]]
+
+            def predict(self, X):  # noqa: D401 - simple stub
+                return np.zeros(X.shape[0])
+
+            def retrieve_tree(self, with_infos=True):  # noqa: D401 - simple stub
+                return {"predicted_tree": _Tree()}
+
+        engine = SimpliPyEngine.load("acj-4-llm_0.15", install=True)
+        adapter = model_adapters.E2EAdapter(model_path="unused", simplipy_engine=engine)
+        adapter._estimator = _Estimator()
+        sample = EvaluationSample(
+            x_support=np.ones((2, 5), dtype=float), y_support=np.zeros((2, 1)),
+            x_validation=np.zeros((0, 5), dtype=float), y_validation=np.zeros((0, 1)),
+            metadata={"variables": ["v1", "v2", "v3", "v4", "v5"], "skeleton": ["x1"]},
+        )
+
+        assert adapter.evaluate_sample(sample).to_mapping()["inputs_used"] == [0, 4]
 
 
 class TestWorkerVariableDialect:
