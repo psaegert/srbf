@@ -704,10 +704,10 @@ def _model_name(model_cfg: Mapping[str, Any]) -> str:
     return kind
 
 
-def _read_output(path: str, warn: Any = None) -> dict[str, Any] | None:
+def _read_output(path: str, warn: Any = None, allow_differing: Sequence[str] = ()) -> dict[str, Any] | None:
     """A run's results: its output file, or where the run was sharded (``srbf run --shard``) and not merged, its shard
-    files read as one (:func:`srbf.shards.read_shards`; missing shards are reported through ``warn``). None when
-    neither exists yet."""
+    files read as one (:func:`srbf.shards.read_shards`, with ``allow_differing``; missing shards and the identity
+    entries the shards differ in are reported through ``warn``). None when neither exists yet."""
     import pickle
 
     from srbf.shards import read_shards, shard_files
@@ -720,7 +720,10 @@ def _read_output(path: str, warn: Any = None) -> dict[str, Any] | None:
         if warn is not None:
             warn(f"no results yet: {path}")
         return None
-    snapshot, summary = read_shards(shards)
+    snapshot, summary = read_shards(shards, allow_differing=allow_differing)
+    for key, values in summary["differing"].items():
+        if warn is not None:
+            warn(f"{path}: the shards differ in {key} (allowed): {', '.join(map(str, values))}")
     if summary["missing"] and warn is not None:
         warn(f"{path}: read {len(summary['shards'])} of {summary['count']} shards; shards {summary['missing']} have no "
              "results yet")
@@ -729,7 +732,8 @@ def _read_output(path: str, warn: Any = None) -> dict[str, Any] | None:
 
 def runs_from_config(config: str, *, model: str | None = None, warn: Any = None,
                      benchmarks: Mapping[str, str] | None = None,
-                     subsets: Mapping[str, Sequence[str] | None] | None = None) -> list[RunResult]:
+                     subsets: Mapping[str, Sequence[str] | None] | None = None,
+                     allow_differing: Sequence[str] = ()) -> list[RunResult]:
     """The RunResult of every (experiment, sweep rung) of a run config whose output exists.
 
     The manifest ``srbf analyze`` otherwise reads is derived from the config: ``catalog`` is the
@@ -739,7 +743,8 @@ def runs_from_config(config: str, *, model: str | None = None, warn: Any = None,
     (``ladder=128`` -> 128), ``model`` the given name or one derived from the adapter block (the
     checkpoint directory, the worker's name). A run sharded with ``srbf run --shard`` and not merged is read from its
     shard files, as ``srbf table`` reads them. Outputs that do not exist yet are skipped and reported through
-    ``warn``, and so are the shards of a run that have no results yet. ``benchmarks`` ({catalog: benchmark}) is taken
+    ``warn``, and so are the shards of a run that have no results yet. ``allow_differing`` names the identity entries
+    such shards may differ in (:func:`srbf.shards.merge_shards`). ``benchmarks`` ({catalog: benchmark}) is taken
     instead of the catalogs' metadata. A snapshot without a ``subset`` column (written before runs recorded it) gets one from ``subsets`` ({catalog: the subset of
     each problem}, by ``eval_row_index``), by default from its catalog's problems when the catalogs are read
     (:func:`srbf.suites.catalog_subsets`; not when ``benchmarks`` is given).
@@ -762,7 +767,7 @@ def runs_from_config(config: str, *, model: str | None = None, warn: Any = None,
             if not output:
                 continue
             path = substitute_root_path(str(output))
-            snapshot = _read_output(path, warn)
+            snapshot = _read_output(path, warn, allow_differing)
             if snapshot is None:
                 continue
             axis, scaling = "scaling", None
