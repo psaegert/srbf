@@ -31,6 +31,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   library: every other entry must still agree, each differing entry is reported with its values, and the merged file
   records every shard's identity (`shard_identities`). Neither judge's fingerprint changes (`shards.py`, `analysis.py`
   and `__main__.py` are not among their sources).
+- **The hang watchdog stops a fit only when it is idle, also when its process pool has ended.** `hang_after_idle_s` measures the
+  CPU of the worker's processes over a window. That count left out the CPU of processes that had ended, so when a
+  fit's process pool ended (flash-ansr's refiner pool, for one) the count fell, the window read as negative, and a
+  fit that was working was stopped as idle; its retry could be stopped the same way and the problem failed as hung.
+  The count now includes the CPU of the processes each one has reaped (`/proc/<pid>/stat` cutime and cstime), and
+  a window in which the count falls is not idle. A fit that stalls still shows a window near zero and is stopped.
+  Seen on fits longer than the window: in one run, 81 problems were stopped this way and 39 of them failed.
 - **Every candidate a method returns is stored.** The worker protocol kept at most 100,000 candidates per problem, of
   at most 10,000 characters each, and dropped the rest (counted in `candidates_dropped`). Both limits are gone: srbf
   stores every candidate string, in the worker's order, whatever their number or length. `candidates_dropped` now

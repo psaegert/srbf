@@ -279,7 +279,9 @@ them. A search that hangs usually still burns a CPU thread, so it only shows in 
 `hang_overdue_factor: 30` treats a fit as hung when it takes more than 30 times
 the run's median fit, and never less than `hang_overdue_floor_s` (60 seconds), once
 `hang_overdue_min_history` (10) fits have returned. `hang_after_idle_s: 120` treats a fit as hung
-when the worker's processes used less than `hang_idle_cpu_s` (1) CPU second in the last 120 seconds.
+when the worker's processes used less than `hang_idle_cpu_s` (1) CPU second in the last 120 seconds. Their count
+includes the processes they started and reaped, so a worker whose process pool has ended keeps the pool's CPU; a
+window in which the count falls (a process that ended and was reaped outside the worker's processes) is not idle.
 A hung fit is stopped, the worker restarted without touching `max_restarts`, and the problem tried
 once more; `hang_log` names a file that records every such event.
 
