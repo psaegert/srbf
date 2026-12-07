@@ -305,12 +305,18 @@ class _SlowFirstAttempt(OracleCheck):
     """An oracle check whose first attempt would burn CPU far past its cap and whose later attempts pass at once.
     ``capped`` receives, for every attempt that reaches the cap, the CPU time the whole capped call ran on the clock
     the cap counts (:func:`_cap_clock`); the cap covers all of ``_check``, so a first call that loads the catalog may
-    reach it before the loop below starts."""
+    reach it before the loop below starts. ``engine`` is the judge's loaded engine, named as the draws' engine, as
+    :func:`oracle_check` builds a check: the worker draws the catalog with it instead of loading one of its own inside
+    the first attempt's timing (:func:`test_an_attempts_journal_timing_leaves_out_the_catalogs_setup`)."""
 
-    def __init__(self, catalog, settings, time_cap, capped: list[float]) -> None:
-        super().__init__(adapter=None, judge_engine=None, time_cap=time_cap)
+    def __init__(self, catalog, settings, time_cap, capped: list[float], engine=None) -> None:
+        super().__init__(adapter=None, judge_engine=engine, time_cap=time_cap,
+                         engine_name=None if engine is None else settings.simplipy_engine)
         self.script = _ScriptedCheck(catalog, settings)
         self.capped = capped
+
+    def evidence(self, problem, *, checked: bool = True) -> None:
+        return None                                  # it judges no restart: nothing for a re-check
 
     def __call__(self, problem) -> str:
         clock, _ = _cap_clock()
@@ -336,7 +342,7 @@ def _children() -> tuple[int, int]:
     return threading.active_count(), len(multiprocessing.active_children())
 
 
-def test_an_attempt_that_reaches_the_cap_fails_with_time_and_the_next_one_runs(tmp_path):
+def test_an_attempt_that_reaches_the_cap_fails_with_time_and_the_next_one_runs(tmp_path, engine):
     import functools
     import signal
 
@@ -347,7 +353,7 @@ def test_an_attempt_that_reaches_the_cap_fails_with_time_and_the_next_one_runs(t
     journal = tmp_path / "journal.jsonl"
     capped: list[float] = []
     summary = accept_draws([str(catalog)], tmp_path / "attempts.json", rule="r", settings=settings, journal=journal,
-                           check_factory=functools.partial(_SlowFirstAttempt, str(catalog), settings, 0.3, capped),
+                           check_factory=functools.partial(_SlowFirstAttempt, str(catalog), settings, 0.3, capped, engine),
                            log=lambda _: None)
     chosen = json.loads((tmp_path / "attempts.json").read_text())["catalogs"]["toy"]["attempts"]["1"]
     assert all(c == {"attempt": 2, "formula_inherent": False, "failures": [TIME], "outcome": "accepted"} for c in chosen.values())
@@ -355,13 +361,40 @@ def test_an_attempt_that_reaches_the_cap_fails_with_time_and_the_next_one_runs(t
     # the cap stops an attempt once the profiling clock reaches it; that clock samples whole ticks and runs ahead of
     # process_time under load, so the floor is read on it, with one tick of tolerance (its resolution)
     _, slack = _cap_clock()
-    assert len(capped) == 4 and all(0.3 - slack <= c < 5 for c in capped)
-    # the journal records process_time, which may stop up to PROCESS_TIME_MARGIN short of the cap
+    assert len(capped) == 4 and all(0.3 - slack <= c < 1 for c in capped)
+    # the journal records process_time, which may stop up to PROCESS_TIME_MARGIN short of the cap; the worker draws the
+    # catalog with the check's engine, so the first attempt carries no engine load either (0.31 s, against 4.2 s with an
+    # engine of its own: test_an_attempts_journal_timing_leaves_out_the_catalogs_setup)
     first = [json.loads(line) for line in journal.read_text().splitlines()[1:] if json.loads(line)["attempt"] == 1]
-    assert all(e["verdict"] == TIME and 0.3 - PROCESS_TIME_MARGIN <= e["timing"]["cpu_seconds"] < 5 for e in first)
+    assert all(e["verdict"] == TIME and 0.3 - PROCESS_TIME_MARGIN <= e["timing"]["cpu_seconds"] < 1 for e in first)
     # nothing left behind: no thread, no process, the profiling timer off and the previous handler back
     assert _children() == before
     assert signal.getitimer(signal.ITIMER_PROF) == (0.0, 0.0) and signal.getsignal(signal.SIGPROF) == handler
+
+
+class _AcceptAtOnce:
+    """A check that accepts every attempt at once and names no engine: the worker draws the catalog with an engine of
+    its own, loaded for the catalog's first attempt."""
+
+    def __call__(self, problem) -> str:
+        return ACCEPTED
+
+
+@pytest.mark.xfail(strict=True, reason=(
+    "judge_attempt starts an attempt's clock before the worker builds the catalog's draws (_catalog), so the first "
+    "attempt of each catalog in a worker carries the catalog's setup: 3.7-4.5 CPU s here (CatalogDraws loading its own "
+    "engine), 167 CPU s for erbench-syneq (15,903 problems) with the judge's engine shared (2026-12-07). Verdicts are "
+    "unaffected: the cap wraps the check alone. To be fixed in the next version (setup before the clock)."))
+def test_an_attempts_journal_timing_leaves_out_the_catalogs_setup(tmp_path):
+    draws = pytest.importorskip("symbolic_data.draws")
+    catalog = _toy(tmp_path)
+    settings = draws.DrawsSettings(n_support=16, n_validation=8, max_trials=4, simplipy_engine="acj-4-llm_0.15")
+    journal = tmp_path / "journal.jsonl"
+    accept_draws([str(catalog)], tmp_path / "attempts.json", rule="r", settings=settings, journal=journal,
+                 check_factory=_AcceptAtOnce, log=lambda _: None)
+    attempts = [json.loads(line) for line in journal.read_text().splitlines()[1:]]
+    # an attempt is one draw and one check that accepts at once: milliseconds, the catalog's first included
+    assert len(attempts) == 4 and all(e["timing"]["cpu_seconds"] < 0.1 for e in attempts)
 
 
 def test_the_cap_abandons_the_oracle_in_the_middle_of_its_restarts(engine):
