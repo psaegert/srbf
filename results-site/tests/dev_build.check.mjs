@@ -44,6 +44,8 @@ test('the copy holds one release, without its keyed files', () => {
   const files = readdirSync(join(SITE, 'data', REL));
   expect(files).toContain('results.js');
   expect(files.filter((f) => /^sealed/.test(f))).toEqual([]);
+  const dot = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((d) => d.name.startsWith('.') ? [relative(SITE, join(dir, d.name))] : d.isDirectory() ? dot(join(dir, d.name)) : []);
+  expect(dot(SITE), 'no dotfile ships (a .gitignore names the keyed files)').toEqual([]);
 });
 
 test('the public payload holds no method: every result opens with a key', () => {

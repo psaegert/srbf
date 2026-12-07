@@ -132,20 +132,22 @@ def build(site: Path, out: Path, release: str, keyed_base: str) -> None:
         shutil.rmtree(out)
     out.mkdir(parents=True)
     for p in site.iterdir():
-        if p.name in SKIP or p.name.endswith(".local.html") or p.name == "data":
+        if p.name in SKIP or p.name.startswith(".") or p.name.endswith(".local.html") or p.name == "data":
             continue
         if p.is_dir():
             shutil.copytree(p, out / p.name)
         else:
             shutil.copy2(p, out / p.name)
     (out / "data").mkdir()
-    for p in (site / "data").iterdir():   # everything but the other releases' payloads
+    for p in (site / "data").iterdir():   # everything but the other releases' payloads (and dotfiles)
+        if p.name.startswith("."):
+            continue
         if p.is_file():
             shutil.copy2(p, out / "data" / p.name)
         elif p.is_dir() and not RELEASE_DIR.fullmatch(p.name):
             shutil.copytree(p, out / "data" / p.name)
     shutil.copytree(payload, out / "data" / release,
-                    ignore=lambda d, names: [x for x in names if Path(d) == payload and x in KEYED])
+                    ignore=lambda d, names: [x for x in names if x.startswith(".") or (Path(d) == payload and x in KEYED)])
 
     texts = page_texts(facts)
     head = ('<meta name="robots" content="noindex, nofollow" />\n'
