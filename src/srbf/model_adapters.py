@@ -570,7 +570,7 @@ class NeSymReSAdapter(EvaluationModelAdapter):
 
             if self.debug:
                 _print_fvu_summary(support_fvu, validation_fvu)
-        except Exception as exc:  # pragma: no cover - evaluation errors
+        except Exception as exc:
             record["error"] = f"Failed to evaluate NeSymReS expression: {exc}"
             record["error_detail"] = traceback.format_exc()
             record["prediction_success"] = False

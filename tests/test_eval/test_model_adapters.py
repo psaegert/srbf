@@ -360,6 +360,29 @@ class TestBaselineVariableDialect:
         record_error_class(row)
         assert row["error_class"] is None
 
+    def test_an_answer_that_cannot_be_evaluated_is_the_methods_failure(self, monkeypatch) -> None:
+        """An answer whose values are no numbers at all fails the row as the method's failure, never as infrastructure:
+        a rerun of the deterministic method would give the same answer and fail the same way."""
+        import sympy
+
+        monkeypatch.setattr(model_adapters, "_HAVE_NESYMRES", True)
+        sample = EvaluationSample(
+            x_support=np.array([[1.0, 0.0], [2.0, 0.0]]), y_support=np.array([[1.0], [2.0]]),
+            x_validation=np.zeros((0, 2), dtype=float), y_validation=np.zeros((0, 1), dtype=float),
+            metadata={"variables": ["v1", "v2"], "skeleton": ["+", "x1", "x2"]})
+        monkeypatch.setattr(sympy, "lambdify",
+                            lambda symbols, expr, module: lambda *cols: np.array([object()] * len(cols[0]), dtype=object))
+        adapter = model_adapters.NeSymReSAdapter(
+            model=_DummyModel(), simplipy_engine=_SplitEngine(), remove_padding=False,
+            fitfunc=lambda X, y: {"best_bfgs_preds": ["+ x_1 x_2"], "best_bfgs_consts": [[]]})
+        row = adapter.evaluate_sample(sample).to_mapping()
+        assert not row["prediction_success"]
+        assert row["error"].startswith("Failed to evaluate NeSymReS expression")
+        assert not row.get("error_class")
+        from srbf.benchmark import record_error_class
+        record_error_class(row)
+        assert row["error_class"] == "method"
+
     def test_e2e_adapter_maps_its_prediction_onto_the_ground_truth_names(self) -> None:
         class _Tree:
             def infix(self):  # noqa: D401 - simple stub
