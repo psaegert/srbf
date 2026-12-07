@@ -39,8 +39,8 @@ Bingo's own printed equation, the evaluations and generations used, and the Pare
 refitted equations (``get_pareto_front``, on which the answer lies) is returned as ``candidates``, each member written
 like the answer, which srbf judges and stores. ``extra["hall_of_fame"]`` keeps the hall of fame the search itself kept
 (``archipelago.hall_of_fame``, the Pareto front of complexity against fitness before the refit), written the same way
-and not judged. A member that cannot be written keeps its reason (``error``); a front or hall of fame that cannot be
-read is named in ``front_error`` or ``hall_of_fame_error``, and the answer stands. ``fit_time`` ends once Bingo holds its answer and its front;
+and not judged. A member that cannot be written keeps its reason (``error``) and is counted (``front_unwritten``,
+``hall_of_fame_unwritten``); a front or hall of fame that cannot be read is named in ``front_error`` or ``hall_of_fame_error``, and the answer stands. ``fit_time`` ends once Bingo holds its answer and its front;
 writing them as text is not timed.
 
 Nothing in Bingo is patched. Three settings of its surroundings are fixed, none of which the search sees:
@@ -368,8 +368,10 @@ def fit(x, y, *, x_val, variables, meta, options, state):
         extra["string_deviation"] = string_deviation(expression, names, X, best.equation.evaluate_equation_at(X))
     if front is not None:
         extra["front"] = front
+        extra["front_unwritten"] = sum(member["expression"] is None for member in front)
     if hall_of_fame is not None:
         extra["hall_of_fame"] = hall_of_fame
+        extra["hall_of_fame_unwritten"] = sum(member["expression"] is None for member in hall_of_fame)
     # a member that cannot be written stays in extra["front"] with its reason, and is not a candidate
     candidates = None if front is None else [member["expression"] for member in front if member["expression"]]
     return {"expression": expression, "candidates": candidates, "fit_time": fit_time, "extra": extra}

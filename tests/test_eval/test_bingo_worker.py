@@ -295,6 +295,7 @@ def test_the_hall_of_fame_the_search_kept_is_written_beside_the_scored_front(fak
     assert out["extra"]["front"] == [{"expression": "v1", "complexity": 1, "fitness": 0.5},
                                      {"expression": out["expression"], "complexity": 10, "fitness": 2e-17}]
     assert out["candidates"] == ["v1", out["expression"]]          # the refitted front is what srbf scores
+    assert out["extra"]["front_unwritten"] == 0 and out["extra"]["hall_of_fame_unwritten"] == 0
     assert not any(key.endswith("_error") for key in out["extra"])
 
 
@@ -313,6 +314,7 @@ def test_a_member_that_cannot_be_written_stays_with_its_reason_and_is_not_a_cand
     for kept in (out["extra"]["front"][1], out["extra"]["hall_of_fame"][2]):
         assert kept["expression"] is None and kept["complexity"] == 1 and kept["fitness"] == 0.25
         assert kept["error"].startswith("ValueError: Bingo's equation holds a non-finite constant")
+    assert out["extra"]["front_unwritten"] == 1 and out["extra"]["hall_of_fame_unwritten"] == 1
     assert out["candidates"] == ["v1", out["expression"]]
     assert out["expression"] == "(((2.5000000000000004*log(abs(v1)))/sqrt(abs(v2))) + (-0.125))"
 
@@ -334,4 +336,5 @@ def test_a_front_or_hall_of_fame_that_cannot_be_read_is_named_and_the_answer_sta
     assert out["extra"]["front_error"] == "ValueError: Pareto front not set. Make sure fit() was called."
     assert out["extra"]["hall_of_fame_error"].startswith("AttributeError:")
     assert out["candidates"] is None and "front" not in out["extra"] and "hall_of_fame" not in out["extra"]
+    assert "front_unwritten" not in out["extra"] and "hall_of_fame_unwritten" not in out["extra"]
     assert out["expression"] and out["extra"]["evaluations"] == 41_234
