@@ -926,7 +926,11 @@ The worker returns the Pareto front of the equations Bingo refits at the end, on
 lies, as the problem's candidates ([Candidates](adapters.md#candidates)): Bingo's refit of the front is part of
 `fit_time`, and writing its members as text comes after the clock. It also
 stores Bingo's own printed equation in the `bingo_string` column and the front with Bingo's fitness in
-the `front` column. `configs/evaluation/scaling/bingo_fastsrb.yaml` sweeps the
+the `front` column. The `hall_of_fame` column keeps the hall of fame the search itself kept (the archipelago's
+Pareto front of complexity against fitness, before the refit), written the same way with Bingo's measures; srbf
+does not judge it. A member that cannot be written keeps its reason in `error` and is not a candidate. A front or a
+hall of fame that cannot be read is named in `front_error` or `hall_of_fame_error`, and the answer stands.
+`configs/evaluation/scaling/bingo_fastsrb.yaml` sweeps the
 evaluations in doublings from 2^14 up to about 100 s per problem on the reference machine.
 
 ## Sampling and enumeration baselines
