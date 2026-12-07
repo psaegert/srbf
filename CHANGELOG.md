@@ -8,13 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **uDSR\* sets its BLAS threads itself.** The DSO worker's option `blas_threads` (an int, or null for BLAS as the
-  environment set it, the default) sets the threads of numpy's and scipy's OpenBLAS in the worker and every fit:
-  `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS` and `MKL_NUM_THREADS` before DSO loads its libraries, and the OpenBLAS
-  numpy loaded before the options arrive, at run time. uDSR\*'s LINEAR token fits by least squares, whose sums BLAS
-  splits by thread, so the thread count changed uDSR\*'s answers from one machine to another; its config sets 1.
-  DSR's answers do not depend on it. Every row records the setting and the threads each OpenBLAS had when the fit
-  started (`blas_threads`, `blas_threads_in_use` in `extra`).
+- **uDSR\* sets its BLAS and OpenMP threads itself.** The DSO worker's option `blas_threads` (an int, or null for
+  BLAS and OpenMP as the environment set them, the default) sets the threads of numpy's and scipy's OpenBLAS, and of
+  every OpenMP library DSO loads, in the worker and every fit: `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS` and
+  `MKL_NUM_THREADS` before DSO loads its libraries, and the OpenBLAS numpy loaded before the options arrive, at run
+  time. uDSR\*'s LINEAR token fits by least squares, whose sums BLAS splits by thread, so the thread count changed
+  uDSR\*'s answers from one machine to another; its config sets 1. DSR's answers do not depend on it. Every row
+  records the setting and the threads each OpenBLAS had when the fit started (`blas_threads`, `blas_threads_in_use`
+  in `extra`).
 - **Why a problem has no answer, and the whole message.** Every row carries `error_class`: `method` (the method
   failed the problem: its own error, its worker's crash or out-of-memory, an answer srbf could not read), `timeout`
   (out of time, or hung twice), `infra` (the method never got to answer: a worker that could not be started again, a

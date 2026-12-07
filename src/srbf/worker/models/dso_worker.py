@@ -56,12 +56,13 @@ Three patches to DSO v3.0.0 are applied in :func:`load`, each the smallest chang
   is left as it is. GP-meld's own evaluation pool (``gp_meld.parallel_eval``, sized by DSO at every CPU) stays off:
   it sends every new expression through the pool and back, and made uDSR* fits slower in every run we timed; a
   config can switch it on, and the worker stops that pool too.
-* ``blas_threads`` (int or null, null): the threads of BLAS (OpenBLAS: numpy's and scipy's) in the worker and in
-  every fit. uDSR*'s LINEAR token fits its coefficients by least squares, whose sums BLAS splits by thread, so the
-  thread count changes uDSR*'s answers (DSR has no LINEAR, and its answers do not change). An int sets the thread
-  count: ``OMP_NUM_THREADS``, ``OPENBLAS_NUM_THREADS`` and ``MKL_NUM_THREADS`` before DSO loads, for the libraries it
-  loads, and the OpenBLAS numpy loaded before the options arrive, at run time. null leaves BLAS as the worker's
-  environment set it (OpenBLAS reads ``OMP_NUM_THREADS`` when it loads, and starts a thread per CPU without it).
+* ``blas_threads`` (int or null, null): the threads of BLAS and OpenMP in the worker and in every fit (OpenBLAS:
+  numpy's and scipy's, and every OpenMP library DSO loads). uDSR*'s LINEAR token fits its coefficients by least
+  squares, whose sums BLAS splits by thread, so the thread count changes uDSR*'s answers (DSR has no LINEAR, and its
+  answers do not change). An int sets the thread count: ``OMP_NUM_THREADS`` (read by every OpenMP library, not only
+  BLAS), ``OPENBLAS_NUM_THREADS`` and ``MKL_NUM_THREADS`` before DSO loads, for the libraries it loads, and the
+  OpenBLAS numpy loaded before the options arrive, at run time. null leaves BLAS and OpenMP as the worker's
+  environment set them (they read ``OMP_NUM_THREADS`` when they load, and start a thread per CPU without it).
   srbf's uDSR* configs set 1. Every row records the setting (``extra["blas_threads"]``) and the threads each loaded
   OpenBLAS had when the fit started (``extra["blas_threads_in_use"]``).
 * ``max_seconds`` (float, 3600): a wall-clock guard checked after each iteration, set far above any budget of the
@@ -196,9 +197,9 @@ ARM_CONFIGS = {
     },
 }
 
-# BLAS (the ``blas_threads`` option). OpenBLAS reads its thread count from these variables once, when it loads; its
-# setter and getter go by these names in the builds numpy and scipy ship (plain, with the 64-bit integer suffix, and
-# scipy-openblas's).
+# BLAS and OpenMP (the ``blas_threads`` option; OMP_NUM_THREADS caps every OpenMP library, not only BLAS). OpenBLAS
+# reads its thread count from these variables once, when it loads; its setter and getter go by these names in the
+# builds numpy and scipy ship (plain, with the 64-bit integer suffix, and scipy-openblas's).
 BLAS_VARIABLES = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")
 _OPENBLAS_NAMES = ("openblas_%s_num_threads", "openblas_%s_num_threads64_", "scipy_openblas_%s_num_threads64_",
                    "scipy_openblas_%s_num_threads")
@@ -246,7 +247,7 @@ def blas_threads_in_use():
 
 
 def set_blas_variables(n):
-    """BLAS on ``n`` threads in libraries loaded from now on, and in processes started from now on."""
+    """BLAS and OpenMP on ``n`` threads in libraries loaded from now on, and in processes started from now on."""
     for variable in BLAS_VARIABLES:
         os.environ[variable] = str(n)
 
