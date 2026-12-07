@@ -1,0 +1,1 @@
+window.RESULTS_V2_PRED=window.RESULTS_V2_PRED||{};(function(){var R=window.RESULTS_V2_PRED;R["2026-12"]=R["2026-12"]||{};R["2026-12"]["truth|spl-noise-data-scarcity-grid|0"]={"0":["+ + * 0.3 pow x1 3 * 0.5 pow x1 2 * 2 x1","+ * 2 x1 + / pow x1 2 2 * 0.3 pow x1 3"]};})();

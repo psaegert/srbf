@@ -2,12 +2,18 @@
 // payload, says it is a development copy with a link to the main page, asks search engines not to index it, and carries
 // no word the public pages may not carry and no fact of the release the site is built for.
 import { test, expect } from '@playwright/test';
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const SITE = process.env.DEV_SITE;
 const PAGES = readdirSync(SITE).filter((f) => f.endsWith('.html')).sort();
-const RELEASES = readdirSync(join(SITE, 'data'), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
+const RELEASES = readdirSync(join(SITE, 'data'), { withFileTypes: true }).filter((d) => d.isDirectory() && /^\d{4}-\d{2}[a-z]?$/.test(d.name)).map((d) => d.name);
+
+const FACTS = JSON.parse(readFileSync(join(SITE, 'data', RELEASES[0], 'facts.json'), 'utf8'));
+// what the release the site is built for says and this one does not: its counts, its name, its runs and budget steps
+const BANNED = [/6,660|Release 2026-09|29 problem sets|29 published problem sets/]
+  .concat(FACTS.repeats === 1 ? [/\brun twice\b|\bsecond runs?\b/] : [])
+  .concat(FACTS.budget_step !== 2 ? [/twice the one before/] : []);
 
 test('the copy holds one release, without its keyed files', () => {
   expect(RELEASES.length).toBe(1);
@@ -25,11 +31,12 @@ for (const name of PAGES) {
     await page.goto(name);
     await page.waitForLoadState('networkidle');
     expect(errors).toEqual([]);
-    expect(data.filter((p) => !p.startsWith('/data/' + RELEASES[0] + '/') && /^\/data\/[^/]+\//.test(p))).toEqual([]);
+    expect(data.filter((p) => !p.startsWith('/data/' + RELEASES[0] + '/') && /^\/data\/\d{4}-\d{2}[a-z]?\//.test(p))).toEqual([]);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
     await expect(page.locator('.dev-notice a[href="../"]')).toBeVisible();
     expect(await page.content()).not.toMatch(/private|sealed|decrypt|password/i);
+    if (name === 'explorer.html') { expect(data).toContain('/data/' + RELEASES[0] + '/results.js'); }   // the filter above sees requests
     const text = await page.locator('body').innerText();
-    expect(text).not.toMatch(/6,660|Release 2026-09|29 problem sets|29 published problem sets/);
+    for (const re of BANNED) { expect(text).not.toMatch(re); }
   });
 }

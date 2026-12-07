@@ -1,0 +1,1 @@
+window.RESULTS_V2_PAIRCELLS=window.RESULTS_V2_PAIRCELLS||{};(function(){var R=window.RESULTS_V2_PAIRCELLS,rel="2026-12";var X=R[rel]=R[rel]||{};var P={"f1_score":{},"f1_score@answered":{}};Object.keys(P).forEach(function(k){var Y=X[k]=X[k]||{};Object.keys(P[k]).forEach(function(p){Y[p]=P[k][p];});});})();

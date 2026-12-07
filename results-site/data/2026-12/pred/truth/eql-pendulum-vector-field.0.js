@@ -1,0 +1,1 @@
+window.RESULTS_V2_PRED=window.RESULTS_V2_PRED||{};(function(){var R=window.RESULTS_V2_PRED;R["2026-12"]=R["2026-12"]||{};R["2026-12"]["truth|eql-pendulum-vector-field|0"]={"0":["/ x2 9.81","/ x2 9.81"],"1":["/ x2 9.81","/ x2 9.81"],"2":["/ x2 9.81","/ x2 9.81"],"3":["neg sin x1","neg sin x1"],"4":["neg sin x1","neg sin x1"],"5":["neg sin x1","neg sin x1"]};})();

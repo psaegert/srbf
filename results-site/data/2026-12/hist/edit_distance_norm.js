@@ -1,0 +1,1 @@
+window.RESULTS_V2_HIST=window.RESULTS_V2_HIST||{};(function(){var R=window.RESULTS_V2_HIST;R["2026-12"]=R["2026-12"]||{};var H=R["2026-12"];H["edit_distance_norm"]=H["edit_distance_norm"]||{lo:0.0,hi:1.0,nb:128,cells:{}};Object.assign(H["edit_distance_norm"].cells,{});})();

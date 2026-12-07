@@ -1,0 +1,16 @@
+{
+ "release": "2026-12",
+ "name": "Release 2026-12",
+ "problems": 14261,
+ "catalogs": 179,
+ "problem_types": {
+  "synthetic": 10164,
+  "scientific": 3087,
+  "handcrafted": 696,
+  "measured": 314
+ },
+ "largest_catalog": 1024,
+ "repeats": 1,
+ "catalogs_with_results": 88,
+ "budget_step": 8
+}

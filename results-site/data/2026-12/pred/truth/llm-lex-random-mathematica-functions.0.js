@@ -1,0 +1,1 @@
+window.RESULTS_V2_PRED=window.RESULTS_V2_PRED||{};(function(){var R=window.RESULTS_V2_PRED;R["2026-12"]=R["2026-12"]||{};R["2026-12"]["truth|llm-lex-random-mathematica-functions|0"]={"0":["exp + sin * np.pi x1 pow x2 2","exp + sin * np.pi x1 pow x2 2"],"1":["* x1 x2","* x1 x2"],"2":["/ * x1 x2 x3","/ * x1 x2 x3"]};})();

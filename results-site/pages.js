@@ -6,6 +6,8 @@
 (function () {
   "use strict";
   var S = window.RESULTS_V2_SUMMARY;
+  // runs per problem (the exporter records them; 2026-09's payload predates that: two)
+  var RUNS = S && S.release && S.release.runs > 0 ? S.release.runs : 2;
   if (!S) { return; }
 
   function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); }
@@ -73,7 +75,7 @@
       var b = budgetsOf(m);
       var end = (S.summary.ladder || {})[m.key] || {};
       var why = end.reason ? " " + end.reason : end.end === "reached" ? " Its ladder has reached about " + (S.summary.ladder_top_s || 1000).toLocaleString() + " s per problem, where it ends." : "";
-      return '<span class="v2chip" data-m="' + esc(m.key) + '" title="' + esc(m.label + (b.length ? ": both runs on every problem set and a measured time, at every budget from " + b[0].toLocaleString() + " to " + b[b.length - 1].toLocaleString() + "." : ".") + why) + '">' + swatch(m) + esc(m.label) + "</span>";
+      return '<span class="v2chip" data-m="' + esc(m.key) + '" title="' + esc(m.label + (b.length ? ": " + (RUNS === 1 ? "its run" : RUNS === 2 ? "both runs" : "all " + RUNS + " runs") + " on every problem set and a measured time, at every budget from " + b[0].toLocaleString() + " to " + b[b.length - 1].toLocaleString() + "." : ".") + why) + '">' + swatch(m) + esc(m.label) + "</span>";
     }).join("") + "</div>";
   }
   var going = sum.in_progress.map(function (k) { return BY[k]; }).filter(Boolean);
@@ -82,5 +84,5 @@
     html += '<div class="v2sched"><span class="v2lab">Scheduled</span>' + sum.scheduled.map(function (x) { return '<span class="v2chip" title="' + esc(x.note) + '">' + esc(x.label) + "</span>"; }).join("") + "</div>" +
       '<details class="v2schednotes"><summary>About the scheduled methods</summary><dl>' + sum.scheduled.map(function (x) { return "<dt>" + esc(x.label) + "</dt><dd>" + esc(x.note) + "</dd>"; }).join("") + "</dl></details>";
   }
-  root.innerHTML = html || '<p class="v2hint">No method has been planned yet.</p>';
+  root.innerHTML = html || '<p class="v2hint">No method of this release is listed here yet. A method that opens with a key is shown in the <a href="explorer.html">explorer</a>, under Methods.</p>';
 })();

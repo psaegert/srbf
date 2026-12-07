@@ -24,7 +24,8 @@ import sys
 from pathlib import Path
 
 KEYED = ("sealed.js", "sealed")          # the keyed files of a release payload (tools/seal.mjs)
-SKIP = {"tests", "private", "tools", "README.md"}
+SKIP = {"tests", "private", "tools", "README.md", "build_local.sh"}   # the maintainer's, not the site's
+RELEASE_DIR = re.compile(r"\d{4}-\d{2}[a-z]?")     # data/<release>/: a release's payload
 
 
 def words(text: str) -> str:
@@ -37,8 +38,11 @@ def page_texts(f: dict) -> dict[str, list[tuple[str, str, int]]]:
     n = lambda v: f"{v:,}"   # noqa: E731
     types = f["problem_types"]
     covered = f"Results so far cover {f['catalogs_with_results']} of the {f['catalogs']} problem sets."
-    runs = ("Every method is run once on every problem." if f["repeats"] == 1
-            else f"Every method is run {f['repeats']} times on every problem.")
+    once = {1: "once", 2: "twice"}[f["repeats"]]   # a release with more runs per problem needs its own wording
+    runs = f"Every method is run {once} on every problem."
+    step = f["budget_step"]
+    words_of = {4: "four", 8: "eight", 16: "sixteen"}   # a release with another step needs its own wording
+    times = "twice" if step == 2 else f"{words_of[step]} times"
     return {
         "index.html": [
             (words("6,660 problems from 29 published problem sets"),
@@ -50,12 +54,27 @@ def page_texts(f: dict) -> dict[str, list[tuple[str, str, int]]]:
              f"{f['catalogs']} problem sets with {n(f['problems'])} problems: the Feynman equations, the classic "
              "benchmark sets, physics collections, machine-generated formulas and measured data,", 1),
             (words("<h2>Release 2026-09</h2>"), f"<h2>{html.escape(f['name'])}</h2>", 1),
+            (words("and each is twice the one before,"), f"and each is {times} the one before,", 1),
             (words('<p class="home-text"> E2E, NeSymReS and Flash-ANSR are neural networks') + r".*?</p>",
              f'<p class="home-text">\n        This is the page of the next release while it is being built. {covered}'
              " Results are added as the methods finish; while the release is being built, each opens with a key: in "
              "the explorer, under Methods, &ldquo;open a method with a key&rdquo;.\n      </p>", 1),
         ],
         "guide.html": [
+            (words("Each problem is one known formula, with 512 data points given to the method and 512") + r".*?"
+             + words("with new points each time."),
+             "Most problems are a known formula: the method is given 512 points sampled from the ranges the problem "
+             "set specifies, without noise, and 512 held-out points are used only to check the formula it returns. "
+             "Problems published as data files keep their authors' data, split and number of points; measured data "
+             f"has no known formula. The points were drawn once for the release, and every method is run {once} on "
+             "each problem.", 1),
+            (words("A problem set counts as done once each of its problems has at least one finished run. Each "
+                   "problem is run twice, and its value is the average of its finished runs, so while the second "
+                   "runs finish, some problems rest on one run."),
+             "A problem set counts as done once each of its problems has its result." if f["repeats"] == 1 else
+             "A problem set counts as done once each of its problems has at least one finished run. Each problem is "
+             "run twice, and its value is the average of its finished runs, so while the second runs finish, some "
+             "problems rest on one run.", 1),
             (words("Each problem is one known formula, the ground truth, taken from one of 29 published problem sets,")
              + r".*?" + words("shows each set on its own."),
              f"Each problem is a set of points and, except for measured data, the formula that produced them (the "
@@ -75,6 +94,15 @@ def page_texts(f: dict) -> dict[str, list[tuple[str, str, int]]]:
             # release's methods
             (r"\s*<p>\s*" + words("Flash-ANSR's training data is generated this way, with all 29 problem sets "
                                   "excluded.") + r".*?</p>", "", 1),
+        ],
+        "metrics.html": [
+            (words(r"each problem is run twice and counts with the average of its runs."),
+             "each problem is run once." if f["repeats"] == 1 else
+             "each problem is run twice and counts with the average of its runs.", 1),
+        ],
+        "progress.html": [
+            (words("Every problem set is run twice at each budget."),
+             f"Every problem set is run {once} at each budget.", 1),
         ],
     }
 
@@ -111,9 +139,11 @@ def build(site: Path, out: Path, release: str, keyed_base: str) -> None:
         else:
             shutil.copy2(p, out / p.name)
     (out / "data").mkdir()
-    for p in (site / "data").iterdir():
+    for p in (site / "data").iterdir():   # everything but the other releases' payloads
         if p.is_file():
             shutil.copy2(p, out / "data" / p.name)
+        elif p.is_dir() and not RELEASE_DIR.fullmatch(p.name):
+            shutil.copytree(p, out / "data" / p.name)
     shutil.copytree(payload, out / "data" / release,
                     ignore=lambda d, names: [x for x in names if Path(d) == payload and x in KEYED])
 

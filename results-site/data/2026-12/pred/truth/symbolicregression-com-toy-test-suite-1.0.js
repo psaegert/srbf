@@ -1,0 +1,1 @@
+window.RESULTS_V2_PRED=window.RESULTS_V2_PRED||{};(function(){var R=window.RESULTS_V2_PRED;R["2026-12"]=R["2026-12"]||{};R["2026-12"]["truth|symbolicregression-com-toy-test-suite-1|0"]={"0":["+ * - x1 3 - x2 3 * 2 sin * - x1 4 - x2 4","+ * 2 sin * - x1 4 - x2 4 * - x1 3 - x2 3"]};})();

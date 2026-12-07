@@ -1,0 +1,1 @@
+window.RESULTS_V2_PAIRCELLS=window.RESULTS_V2_PAIRCELLS||{};(function(){var R=window.RESULTS_V2_PAIRCELLS,rel="2026-12";var X=R[rel]=R[rel]||{};var P={"log10_fvu_val":{}};Object.keys(P).forEach(function(k){var Y=X[k]=X[k]||{};Object.keys(P[k]).forEach(function(p){Y[p]=P[k][p];});});})();

@@ -1,0 +1,1 @@
+window.RESULTS_V2_PRED=window.RESULTS_V2_PRED||{};(function(){var R=window.RESULTS_V2_PRED;R["2026-12"]=R["2026-12"]||{};R["2026-12"]["truth|hierbosss-single-atom-catalysis-and-synthetic-polynomial|0"]={"0":["* * 5 + x1 x2 x3","* 5 * x3 + x1 x2"]};})();

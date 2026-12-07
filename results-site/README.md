@@ -198,8 +198,13 @@ counts beside it) in place of the live release's, carries a line saying it is a 
 engines not to index it. Every method of the development release is keyed, and the keyed files (`sealed.js` and
 `sealed/`) are not part of the deploy: they are uploaded to the Hugging Face dataset repository
 `psaegert/srbf-site-data` under `dev/<release>/`, and the explorer reads them from there (`window.SRBF_KEYED_BASE`;
-without it, from `data/<release>/` as before). New results therefore reach `/dev` with an upload alone; a change to
-the pages needs a push to `site/dev` and a deploy (`gh workflow run pages.yaml --ref main`).
+without it, from `data/<release>/` as before). New results reach `/dev` with an upload of the keyed files, and with a
+push to `site/dev` and a deploy (`gh workflow run pages.yaml --ref main`) when the public payload changes with them.
+
+The payload of a release whose every method is keyed is exported with `--public '' --scheduled ''`: no method is
+public, and the schedule of the live release is not listed as its own. Where a page states a fact of the live release
+(its problem counts, runs per problem, budget steps), `build_dev_site.py` replaces it with the development release's,
+from `facts.json`, and each replacement must match as often as it says.
 
 `tests/dev_build.check.mjs` checks the built copy: every page loads without errors, reads only its release, is marked
 and not indexed, and names no fact of the live release:

@@ -1,0 +1,1 @@
+window.RESULTS_V2_PRED=window.RESULTS_V2_PRED||{};(function(){var R=window.RESULTS_V2_PRED;R["2026-12"]=R["2026-12"]||{};R["2026-12"]["truth|esr-cosmology-datasets|0"]={"0":["* 4543 - + * 0.315 pow x1 3 1 0.315","* 4543 + * 0.315 pow x1 3 0.685"]};})();

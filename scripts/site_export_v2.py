@@ -1813,12 +1813,13 @@ def ladder_end(key: str, timing: dict[str, Any]) -> tuple[str | None, str | None
     return ("reached", None) if seconds and max(seconds) >= LADDER_TOP_S / math.sqrt(2) else (None, None)
 
 
-def progress_summary(methods: list[dict[str, Any]], status: dict[str, list[int | None]], timing: dict[str, Any]) -> dict[str, Any]:
+def progress_summary(methods: list[dict[str, Any]], status: dict[str, list[int | None]], timing: dict[str, Any],
+                     scheduled: set[str] | None = None) -> dict[str, Any]:
     """Which methods are finished, in progress and scheduled: the one rule the Results page's progress line and the
     Progress page both show. Finished: every planned run has its results, every budget of the plan a measured time, and
     the ladder has reached its end (ladder_end). In progress: every other published method; `more_budgets` names those
     whose planned runs and times are all in but whose ladder goes on. Scheduled: SCHEDULED's methods the release does
-    not carry yet. In progress runs from the least advanced method to the most: by its largest measured time per problem
+    not carry yet (of those in `scheduled`, when given). In progress runs from the least advanced method to the most: by its largest measured time per problem
     (none first), so the Progress page shows the methods furthest from the end first."""
     finished: list[str] = []
     in_progress: list[str] = []
@@ -1840,14 +1841,15 @@ def progress_summary(methods: list[dict[str, Any]], status: dict[str, list[int |
     in_progress = sorted(in_progress, key=lambda k: reach[k])   # stable: equal reach keeps the method order
     return {"finished": finished, "in_progress": in_progress, "more_budgets": more, "ladder": ends,
             "ladder_top_s": LADDER_TOP_S,
-            "scheduled": [{"label": label, "note": note} for key, label, note in SCHEDULED if key not in carried]}
+            "scheduled": [{"label": label, "note": note} for key, label, note in SCHEDULED
+                          if key not in carried and (scheduled is None or key in scheduled)]}
 
 
 def summary_payload(payload: dict[str, Any]) -> dict[str, Any]:
     """The few kB the Progress page and the guide need (the protocol texts, the progress, the times per budget), so
     neither loads the release's full data."""
     keep = ("key", "label", "color", "budgets", "dash", "ink")
-    return {"release": {k: payload["release"].get(k) for k in ("id", "updated", "generated", "scoring", "judge", "versions")},
+    return {"release": {k: payload["release"].get(k) for k in ("id", "updated", "generated", "scoring", "judge", "versions", "runs")},
             "timing_note": payload.get("timing_note", ""),
             "problem_sets": len(payload["catalogs"]), "problems": sum(c["laws"] for c in payload["catalogs"]),
             "methods": [{k: m[k] for k in keep if k in m} for m in payload["methods"]],
@@ -1938,6 +1940,8 @@ def main() -> None:
     ap.add_argument("--site-dir", default=None, help="results-site directory (default: two levels above out.js); the private overlay's base path is relative to it (the release's is data/<release>/)")
     ap.add_argument("--public", default=",".join(m[0] for m in METHODS))
     ap.add_argument("--private", default="")
+    ap.add_argument("--scheduled", default=",".join(k for k, _, _ in SCHEDULED),
+                    help="the SCHEDULED methods this release lists as scheduled (comma-separated keys; '' for none)")
     ap.add_argument("--private-dir", default=None)
     ap.add_argument("--lenient-metadata", action="store_true",
                     help="take a catalog's own name for a row that names no benchmark or subset, and count a row that names "
@@ -1946,6 +1950,9 @@ def main() -> None:
     ap.add_argument("--methods-file", default=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "results-site", "private", "methods.json"),
                     help="JSON list of local-only method entries, shaped like METHODS (default: results-site/private/methods.json, if it exists)")
     a = ap.parse_args()
+    scheduled = {k for k in a.scheduled.split(",") if k}
+    if scheduled - {k for k, _, _ in SCHEDULED}:
+        sys.exit(f"--scheduled names methods SCHEDULED does not list: {sorted(scheduled - {k for k, _, _ in SCHEDULED})}")
     if a.methods_file and os.path.exists(a.methods_file):
         METHODS.extend(tuple(entry) for entry in json.load(open(a.methods_file)))
     public = [k for k in a.public.split(",") if k]
@@ -1968,6 +1975,8 @@ def main() -> None:
     row_types: dict[str, dict[int, str]] = {}
     inputs_read: dict[tuple[str, str, int], list[int]] = {}
     data = load_rows(a.root, benchmarks, row_subsets, strict=not a.lenient_metadata, types=row_types, inputs=inputs_read)
+    # how many runs the release makes on each problem: the explorer offers that many in its Predictions view
+    runs = len({d for per in data.values() for cell in per.values() for d, _ in cell})
     derive_improvability(data, improvability_pool(public), usable)
     present: dict[str, int] = defaultdict(int)
     for mk in data:
@@ -2026,7 +2035,7 @@ def main() -> None:
         listed = listed_metrics(cells)
         payload: dict[str, Any]
         payload = {"schema": 2, "base": base,
-                   "release": {"id": a.release, "title": a.title or a.release, "notes": a.notes, "versions": release_versions(keys), "generated": dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
+                   "release": {"id": a.release, "title": a.title or a.release, "notes": a.notes, "runs": runs, "versions": release_versions(keys), "generated": dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
                                "updated": dt.datetime.now().astimezone().isoformat(timespec="minutes"),   # with its offset: shown in the reader's time zone
                                "scoring": "Every method is allowed to return one formula per problem, its prediction, and picks it by its own rule. The ? after a method's name describes that rule; the label beside it says who chose the method's settings.",
                                "judge": "Every prediction is checked the same way against the true formula. Numeric Recovery: it reproduces the 512 held-out points almost exactly (FVU at most 2^-23: a typical error of at most 0.035 % of the true values' spread). Symbolic Recovery: once both formulas are simplified into a standard form, they are identical when their numbers are ignored (so x^2 matches x^3; stricter versions also check exponents and all numbers)."},
@@ -2041,7 +2050,7 @@ def main() -> None:
                                for k, l, p, col, g, prov, _, sel in methods],
                    "cells": cells, "status": status, "progress": progress, "timing": timing, "timing_note": timing_note,
                    "inputs_unread": unread}
-        payload["summary"] = progress_summary(payload["methods"], status, timing)
+        payload["summary"] = progress_summary(payload["methods"], status, timing, scheduled)
         return payload, hists
 
     def write_set(payload: dict[str, Any], hists: dict[str, Any], cells: tuple[dict[str, Any], dict[str, Any]], out_js: str, out_dir: str, var: str, note: str | None) -> None:

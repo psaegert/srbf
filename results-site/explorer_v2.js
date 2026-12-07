@@ -27,6 +27,9 @@
   var headRoot = document.getElementById("results-headline-v2");
   if ((!root && !headRoot) || typeof window.RESULTS_V2 === "undefined") { return; }
   var D = JSON.parse(JSON.stringify(window.RESULTS_V2));
+  // how many runs the release makes on each problem (its exporter records them; 2026-09's payload predates that: two)
+  var RUNS = D.release && D.release.runs > 0 ? D.release.runs : 2;
+  function runOf(v) { var n = parseInt(v, 10); return n >= 1 && n <= RUNS ? n : 1; }
   var REL = D.release.id;
   // another release is on screen (the routing script decided before this file ran): leave the page and its URL alone
   D.status = D.status || {}; D.timing = D.timing || {};
@@ -43,6 +46,11 @@
       if (!D.methods.some(function (x) { return x.key === m.key; })) { D.methods.push(Object.assign({}, m, { local: !!withBase, overlay: true })); added.push(m.key); }
     });
     Object.assign(D.cells, P.cells || {}); Object.assign(D.status, P.status || {}); Object.assign(D.timing, P.timing || {});
+    // its methods' budgets: a release whose every method arrives with a key lists none of its own
+    Object.keys(P.cells || {}).forEach(function (mk) { Object.keys(P.cells[mk] || {}).forEach(function (c) {
+      Object.keys(P.cells[mk][c] || {}).forEach(function (r) { var n = +r; if (isFinite(n) && D.rungs.indexOf(n) < 0) { D.rungs.push(n); } });
+    }); });
+    D.rungs.sort(function (a, b) { return a - b; });
     // its values and formulas problem by problem: indexed like the release's, and, when it arrived with a key, each file
     // sealed on its own under the overlay's file keys (sealedFile below)
     ["pp", "pred", "pv"].forEach(function (k) { if (P[k]) { D[k] = Object.assign(D[k] || {}, P[k]); } });
@@ -225,7 +233,7 @@
     if (q.has("imp")) { state.impute = q.get("imp") !== "0"; any = true; }
     if (q.has("tier")) { state.tier = q.get("tier") === "all" ? "all" : "main"; }
     if (q.has("ps") && CAT[q.get("ps")]) { state.pset = q.get("ps"); any = true; }
-    if (q.has("pr")) { state.prun = q.get("pr") === "2" ? 2 : 1; any = true; }
+    if (q.has("pr")) { state.prun = runOf(q.get("pr")); any = true; }
     if (q.has("pn")) { state.pprob = Math.max(0, (parseInt(q.get("pn"), 10) || 1) - 1); any = true; }
     ["cx", "cy", "cv", "ca", "cb"].forEach(function (k) { if (q.has(k)) { state[k] = q.get(k); any = true; } });
     if (["curves", "years", "table", "matrix", "dist", "corr", "ranks", "paired", "preds"].indexOf(state.view) < 0) { state.view = "curves"; }
@@ -233,7 +241,7 @@
     if (!isPP(state.cx)) { state.cx = isPP("mdl_ratio") ? "mdl_ratio" : (D.metrics.filter(function (m) { return m.pp; })[0] || {}).key || null; }
     if (!isPP(state.cy)) { state.cy = isPP("log10_fvu_val") ? "log10_fvu_val" : state.cx; }
     if (["contour", "heat", "points", "trend", "matrix", "vs"].indexOf(state.cv) < 0) { state.cv = "contour"; }
-    if (state.prun !== 2) { state.prun = 1; }
+    state.prun = runOf(state.prun);
     state.pprob = Math.max(0, state.pprob | 0);
     if (["hist", "ecdf", "cats", "rungs"].indexOf(state.dmode) < 0) { state.dmode = "hist"; }
     if (!METRIC[state.dmetric]) { state.dmetric = "log10_fvu_val"; }
@@ -279,7 +287,7 @@
     q.set("x", state.xaxis); q.set("r", String(state.rung)); q.set("pm", state.pm); q.delete("pt"); if (state.pm === "time" && state.pt) { q.set("pt", String(state.pt)); } if (state.base) { q.set("b", state.base); } q.set("rows", state.rows); q.set("ok", String(state.valid)); q.set("imp", state.impute ? "1" : "0");
     ["dm", "dv", "dn", "rm", "t", "ps", "pr", "pn", "pp", "cx", "cy", "cv", "ca", "cb", "yp"].forEach(function (k) { q.delete(k); });   // a link carries only what its display reads
     if (state.view === "years") { q.set("yp", state.yplots.join(",")); }
-    if (state.view === "preds") { if (state.pset) { q.set("ps", state.pset); } q.set("pr", String(state.prun)); q.set("pn", String(state.pprob + 1)); }
+    if (state.view === "preds") { if (state.pset) { q.set("ps", state.pset); } if (RUNS > 1) { q.set("pr", String(state.prun)); } q.set("pn", String(state.pprob + 1)); }
     if (state.view === "dist") { q.set("dm", state.dmetric); q.set("dv", state.dmode); q.set("dn", state.dnorm); }
     if (state.view === "ranks") { q.set("rm", state.rmetric); }
     if (state.view === "corr") { q.set("cv", state.cv); if (state.cv !== "matrix") { q.set("cy", state.cy); } if (state.cv !== "matrix" && state.cv !== "vs") { q.set("cx", state.cx); } if ((state.cv === "matrix" || state.cv === "vs") && state.ca) { q.set("ca", state.ca); q.set("cb", state.cb || state.ca); } }
@@ -465,6 +473,7 @@
     openWithKey(key).then(function (r) {
       if (r.opened) { saveKey(key); }
       if (r.added.length) {
+        if (D.rungs.indexOf(state.rung) < 0) { rungChosen = false; }   // the budget chosen before is not one of theirs
         shell(); render();
         var after = root.querySelector(".v2addmmsg");
         if (after && !quiet) { after.textContent = "Added " + labelsOf(r.added) + "."; }
@@ -1975,7 +1984,7 @@
       '<span class="v2segwrap"><span class="v2lab">problem</span><span class="v2step">' + probBtn(i > 0 ? i - 1 : null, "◀", "previous") +
       '<input type="number" class="v2predprob" data-state="pnum" min="1" max="' + n + '" value="' + (i + 1) + '" aria-label="problem number">' +
       '<span class="v2hint v2predof">of ' + n + "</span>" + probBtn(i < n - 1 ? i + 1 : null, "▶", "next") + "</span></span>" +
-      seg("prun", String(run), [["1", "run 1"], ["2", "run 2"]], "run " + help(TERMS.draw1, "What is a run?"), "which run") + "</div>" +
+      (RUNS > 1 ? seg("prun", String(run), Array.from({ length: RUNS }, function (_, k) { return [String(k + 1), "run " + (k + 1)]; }), "run " + help(TERMS.draw1, "What is a run?"), "which run") : "") + "</div>" +
       '<div class="v2viewbar">' + posControl(shown, help(TERMS.predat, "Which budget does each method show?")) + "</div>";
     var gt = get("truth|" + c);
     var rows = shown.map(function (m) {
@@ -2249,7 +2258,7 @@
     ["matrix", "all pairs", "The rank correlation of every pair of metrics, for two methods at once", "pairs"],
     ["vs", "method vs method", "One metric with one method on each axis, problem by problem", "A vs B"]];
   var CTERMS = {
-    weights: "Each point is one run of a method on one problem. A run weighs what it weighs in a distribution: every problem as it counts in an average (the problem types the same, within a type each benchmark by the square root of its number of problems, every problem of a benchmark the same), and a problem's two runs share its weight. Without this, the largest problem set would make up four fifths of every chart.",
+    weights: "Each point is one run of a method on one problem. A run weighs what it weighs in a distribution: every problem as it counts in an average (the problem types the same, within a type each benchmark by the square root of its number of problems, every problem of a benchmark the same), and a problem's runs share its weight. Without this, the largest problem set would make up four fifths of every chart.",
     strips: "Values that pile up at a bound of their metric, such as the log10 FVU of an exact fit or an overlap of exactly 0 or 1, and values beyond the range on screen, are drawn in a strip along the frame instead of inside it. Inside, a smoothed region or a colour scale would turn a pile-up into a blob, or wash out everything else. The table below the chart gives the share of each method's runs in every strip.",
     rho: "Spearman's rank correlation over the runs, weighted as in the charts: 1 when the two metrics put the runs in the same order, -1 in the opposite order, and near 0 when the order on one does not follow the order on the other. Ties share a rank, and a value in a strip counts as lower or higher than every value inside the frame. The 95 % interval treats each problem as one observation.",
     cbetween: "Between two budgets a method was run at, its runs at both are drawn: each run of the lower budget weighs (1 \u2212 w) of its usual weight and each run of the upper one w, where w is how far the position lies from the lower budget towards the upper one on a logarithmic scale. Every point is a run the method made, as in a distribution that blends the two budgets' histograms. The legend names the two budgets (\u2248). Slide to any time or budget, or type one into the box; the arrows step to the next time limit or budget.",
@@ -2889,6 +2898,7 @@
     if (!s) { return ""; }
     var parts = [[s.finished.length, "finished"], [s.in_progress.length, "in progress"], [s.scheduled.length, "scheduled"]]
       .filter(function (p) { return p[0] > 0; }).map(function (p, i) { return p[0] + (i ? " " : p[0] === 1 ? " method " : " methods ") + p[1]; });
+    if (!parts.length) { return ""; }   // a release that lists no method of its own (each opens with a key): no count to give
     return '<p class="v2progline"><span class="v2kicker">Progress</span> ' + parts.join(" · ") + ' · <a href="progress.html">details by method and budget</a></p>';
   }
   // When the release was last refreshed: stored with its offset, shown in the reader's own time zone, with how long ago
@@ -3026,7 +3036,7 @@
     if (key === "pm") { state.pm = val === "time" && anyTime() ? "time" : "budget"; return; }
     if (key === "dmetric" && !METRIC[val]) { return; }
     if (key === "pset") { if (CAT[val]) { state.pset = val; state.pprob = 0; } return; }
-    if (key === "prun") { state.prun = val === "2" ? 2 : 1; return; }
+    if (key === "prun") { state.prun = runOf(val); return; }
     if (key === "pprob") { state.pprob = Math.max(0, parseInt(val, 10) || 0); return; }
     if (key === "pnum") { state.pprob = Math.max(0, (parseInt(val, 10) || 1) - 1); return; }
     if (key === "cv") { if (CMODES.some(function (o) { return o[0] === val; })) { state.cv = val; csel = null; } return; }
@@ -3072,7 +3082,7 @@
     if (b.classList.contains("v2rmplot")) { (b.dataset.list === "yp" ? state.yplots : state.plots).splice(+b.dataset.i, 1); render(); return; }
     if (b.dataset.act === "corr-swap") { var cxy = state.cx; state.cx = state.cy; state.cy = cxy; render(); return; }
     if (b.dataset.act === "corr-clear") { csel = null; render(); return; }
-    if (b.dataset.act === "corr-open" && csel) { state.view = "preds"; state.pset = csel.c; state.pprob = csel.row; if (state.pm === "time" && refTime(csel.m, csel.r)) { state.pt = refTime(csel.m, csel.r); } else { state.pm = "budget"; state.rung = csel.r; } state.prun = csel.d === 2 ? 2 : 1; if (state.cats.indexOf(csel.c) < 0) { state.cats.push(csel.c); } render(); return; }
+    if (b.dataset.act === "corr-open" && csel) { state.view = "preds"; state.pset = csel.c; state.pprob = csel.row; if (state.pm === "time" && refTime(csel.m, csel.r)) { state.pt = refTime(csel.m, csel.r); } else { state.pm = "budget"; state.rung = csel.r; } state.prun = runOf(csel.d); if (state.cats.indexOf(csel.c) < 0) { state.cats.push(csel.c); } render(); return; }
     if (b.classList.contains("v2swap")) { var sp = state.plots[+b.dataset.i]; if (sp && METRIC[sp.x]) { state.plots[+b.dataset.i] = { x: sp.y, y: sp.x }; render(); } return; }
     var act = b.dataset.act; if (!act) { return; }
     if (act === "add-plot") {   // a plot the reader does not have yet, on the axis the last one uses

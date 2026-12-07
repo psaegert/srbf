@@ -1,0 +1,1 @@
+window.RESULTS_V2_PRED=window.RESULTS_V2_PRED||{};(function(){var R=window.RESULTS_V2_PRED;R["2026-12"]=R["2026-12"]||{};R["2026-12"]["truth|bms-synthetic-prior-expression-and-bessel-functions|0"]={"0":["/ * * x1 + -1.19 x2 cos x1 * 0.29 log 0.29","/ * x1 * cos x1 * - x2 1.19 inv log 0.29 0.29"],"1":["besselj x2 x1","besselj x2 x1"]};})();

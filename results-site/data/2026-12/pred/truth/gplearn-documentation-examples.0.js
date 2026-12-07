@@ -1,0 +1,1 @@
+window.RESULTS_V2_PRED=window.RESULTS_V2_PRED||{};(function(){var R=window.RESULTS_V2_PRED;R["2026-12"]=R["2026-12"]||{};R["2026-12"]["truth|gplearn-documentation-examples|0"]={"0":["- + - pow x1 2 pow x2 2 x2 1","- - + x2 pow x1 2 pow x2 2 1"]};})();

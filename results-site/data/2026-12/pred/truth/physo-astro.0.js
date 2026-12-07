@@ -1,0 +1,1 @@
+window.RESULTS_V2_PRED=window.RESULTS_V2_PRED||{};(function(){var R=window.RESULTS_V2_PRED;R["2026-12"]=R["2026-12"]||{};R["2026-12"]["truth|physo-astro|0"]={"0":["/ 0.984 * / x1 1.391 pow + 1 / x1 1.391 2","/ * 1.369 inv pow + / x1 1.391 1 2 x1"],"1":["* pow 1.072 2 + * 1.315 pow x1 3 - 1 1.315","* 1.149 - * 1.315 pow x1 3 0.315"]};})();

@@ -1,0 +1,1 @@
+window.RESULTS_V2_RANKCELLS=window.RESULTS_V2_RANKCELLS||{};(function(){var R=window.RESULTS_V2_RANKCELLS,rel="2026-12";var X=R[rel]=R[rel]||{};var P={"expr_length_ratio":{}};Object.keys(P).forEach(function(k){var Y=X[k]=X[k]||{};Object.keys(P[k]).forEach(function(p){Y[p]=P[k][p];});});})();
