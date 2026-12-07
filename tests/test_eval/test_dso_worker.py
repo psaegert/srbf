@@ -506,6 +506,64 @@ def test_threads_are_a_resource_default_one_and_all_means_every_cpu(fake_dso):
             w.load({"arm": "dsr", "threads": bad})
 
 
+def _blas_unset(monkeypatch):
+    """No BLAS variable in the environment, and each one as it was after the test."""
+    for variable in w.BLAS_VARIABLES:
+        monkeypatch.setenv(variable, "7")
+        monkeypatch.delenv(variable)
+
+
+def _openblas_threads(threadpoolctl):
+    return [i["num_threads"] for i in threadpoolctl.threadpool_info() if i.get("internal_api") == "openblas"]
+
+
+def test_blas_threads_by_default_leave_blas_and_its_environment_as_they_were(fake_dso, monkeypatch):
+    threadpoolctl = pytest.importorskip("threadpoolctl")
+    _blas_unset(monkeypatch)
+    before = _openblas_threads(threadpoolctl)
+    state = w.load({"arm": "udsr"})
+    assert state["blas_threads"] is None and not any(v in os.environ for v in w.BLAS_VARIABLES)
+    assert _openblas_threads(threadpoolctl) == before
+    X, y = _data()
+    out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=state)
+    assert out["extra"]["blas_threads"] is None
+    assert out["extra"]["blas_threads_in_use"] == w.blas_threads_in_use()
+    assert sorted(out["extra"]["blas_threads_in_use"].values()) == sorted(before)
+
+
+def test_blas_threads_set_blas_before_dso_loads_and_every_row_records_them(fake_dso, monkeypatch):
+    threadpoolctl = pytest.importorskip("threadpoolctl")
+    if not _openblas_threads(threadpoolctl):
+        pytest.skip("no OpenBLAS loaded in this interpreter")
+    _blas_unset(monkeypatch)
+    seen = {}
+    fake = w._require_dso
+
+    def require():
+        seen.update({v: os.environ.get(v) for v in w.BLAS_VARIABLES})
+        return fake()
+
+    monkeypatch.setattr(w, "_require_dso", require)
+    with threadpoolctl.threadpool_limits(limits=3, user_api="blas"):   # a count the option must change; restored after
+        assert set(_openblas_threads(threadpoolctl)) == {3}
+        state = w.load({"arm": "udsr", "blas_threads": 1})
+        assert seen == {v: "1" for v in w.BLAS_VARIABLES}        # in place when DSO's libraries load
+        assert set(_openblas_threads(threadpoolctl)) == {1}       # and the OpenBLAS numpy loaded before, at run time
+        X, y = _data()
+        out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=state)
+    assert out["extra"]["blas_threads"] == 1
+    assert out["extra"]["blas_threads_in_use"] and set(out["extra"]["blas_threads_in_use"].values()) == {1}
+    assert w.info(state)["blas_threads"] == 1 and set(w.info(state)["blas_threads_in_use"].values()) == {1}
+
+
+def test_blas_threads_are_a_positive_int_or_null(fake_dso, monkeypatch):
+    _blas_unset(monkeypatch)
+    for bad in (0, -1, "all", "1", 2.5, True):
+        with pytest.raises(ValueError, match="blas_threads"):
+            w.load({"arm": "udsr", "blas_threads": bad})
+    assert not any(v in os.environ for v in w.BLAS_VARIABLES)
+
+
 def test_the_pools_are_stopped_after_a_fit():
     class Pool:
         def __init__(self):

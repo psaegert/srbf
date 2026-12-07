@@ -56,6 +56,14 @@ Three patches to DSO v3.0.0 are applied in :func:`load`, each the smallest chang
   is left as it is. GP-meld's own evaluation pool (``gp_meld.parallel_eval``, sized by DSO at every CPU) stays off:
   it sends every new expression through the pool and back, and made uDSR* fits slower in every run we timed; a
   config can switch it on, and the worker stops that pool too.
+* ``blas_threads`` (int or null, null): the threads of BLAS (OpenBLAS: numpy's and scipy's) in the worker and in
+  every fit. uDSR*'s LINEAR token fits its coefficients by least squares, whose sums BLAS splits by thread, so the
+  thread count changes uDSR*'s answers (DSR has no LINEAR, and its answers do not change). An int sets the thread
+  count: ``OMP_NUM_THREADS``, ``OPENBLAS_NUM_THREADS`` and ``MKL_NUM_THREADS`` before DSO loads, for the libraries it
+  loads, and the OpenBLAS numpy loaded before the options arrive, at run time. null leaves BLAS as the worker's
+  environment set it (OpenBLAS reads ``OMP_NUM_THREADS`` when it loads, and starts a thread per CPU without it).
+  srbf's uDSR* configs set 1. Every row records the setting (``extra["blas_threads"]``) and the threads each loaded
+  OpenBLAS had when the fit started (``extra["blas_threads_in_use"]``).
 * ``max_seconds`` (float, 3600): a wall-clock guard checked after each iteration, set far above any budget of the
   ladders. When it passes, the best expression so far is returned and ``guard_hit`` is set.
 * ``warmup`` (bool, true): run a small throwaway fit in :func:`setup`, before the clock, so that the one-time
@@ -187,6 +195,72 @@ ARM_CONFIGS = {
         "logging": dict(_LOGGING),
     },
 }
+
+# BLAS (the ``blas_threads`` option). OpenBLAS reads its thread count from these variables once, when it loads; its
+# setter and getter go by these names in the builds numpy and scipy ship (plain, with the 64-bit integer suffix, and
+# scipy-openblas's).
+BLAS_VARIABLES = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")
+_OPENBLAS_NAMES = ("openblas_%s_num_threads", "openblas_%s_num_threads64_", "scipy_openblas_%s_num_threads64_",
+                   "scipy_openblas_%s_num_threads")
+
+
+def resolve_blas_threads(value):
+    """The ``blas_threads`` option: None (BLAS as the environment set it) or an int >= 1."""
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+        raise ValueError("blas_threads must be an int >= 1 or null, got %r" % (value,))
+    return value
+
+
+def _openblas_libraries():
+    """The paths of the OpenBLAS libraries this process has loaded (numpy and scipy each ship their own)."""
+    paths = []
+    try:
+        with open("/proc/self/maps") as maps:
+            for line in maps:
+                fields = line.split()
+                if len(fields) >= 6 and "openblas" in os.path.basename(fields[-1]).lower() and fields[-1] not in paths:
+                    paths.append(fields[-1])
+    except OSError:   # no /proc: no library is found, and the row's blas_threads_in_use is empty
+        pass
+    return paths
+
+
+def _openblas_function(path, verb):
+    library = ctypes.CDLL(path)   # already loaded: the same handle
+    for name in _OPENBLAS_NAMES:
+        function = getattr(library, name % verb, None)
+        if function is not None:
+            return function
+    return None
+
+
+def blas_threads_in_use():
+    """The thread count of every loaded OpenBLAS, by file name (None for a build without the getter)."""
+    out = {}
+    for path in _openblas_libraries():
+        get = _openblas_function(path, "get")
+        out[os.path.basename(path)] = None if get is None else int(get())
+    return out
+
+
+def set_blas_variables(n):
+    """BLAS on ``n`` threads in libraries loaded from now on, and in processes started from now on."""
+    for variable in BLAS_VARIABLES:
+        os.environ[variable] = str(n)
+
+
+def set_blas_threads(n):
+    """BLAS on ``n`` threads in this process: the variables (:func:`set_blas_variables`) and every OpenBLAS already
+    loaded, which read them before. Returns :func:`blas_threads_in_use`."""
+    set_blas_variables(n)
+    for path in _openblas_libraries():
+        set_threads = _openblas_function(path, "set")
+        if set_threads is not None:
+            set_threads(ctypes.c_int(n))
+    return blas_threads_in_use()
+
 
 PATCHES = ("gp_meld_evaluates_bred_trees", "linear_inverts_neg_and_n4", "gp_meld_clone_shares_primitive_set")
 
@@ -613,13 +687,17 @@ def load(options):
     arm = options.get("arm")
     if arm not in ARMS:
         raise ValueError("options.arm must be one of %s, got %r" % (", ".join(ARMS), arm))
+    blas_threads = resolve_blas_threads(options.get("blas_threads"))
+    if blas_threads is not None:
+        set_blas_variables(blas_threads)   # before DSO loads scipy, TensorFlow and numba, which read them as they load
     modules = _require_dso()
+    blas = set_blas_threads(blas_threads) if blas_threads is not None else blas_threads_in_use()
     patches = apply_patches(modules)
     numba_cache = _cache_numba()
     state = {"arm": arm, "n_samples": int(options.get("n_samples", 2_000_000)), "seed": int(options.get("seed", 0)),
              "max_seconds": float(options.get("max_seconds", 3600.0)), "config": dict(options.get("config") or {}),
              "threads": resolve_threads(options.get("threads", 1)), "modules": modules, "patches": patches,
-             "numba_cache": numba_cache}
+             "numba_cache": numba_cache, "blas_threads": blas_threads, "blas": blas}
     return state
 
 
@@ -657,7 +735,8 @@ def _source_commit(dso_module):
 
 
 def info(state):
-    out = {"worker": "dso", "arm": state["arm"], "patches": list(state["patches"])}
+    out = {"worker": "dso", "arm": state["arm"], "patches": list(state["patches"]),
+           "blas_threads": state.get("blas_threads"), "blas_threads_in_use": state.get("blas")}
     try:
         import tensorflow as tf
         out["tensorflow"] = tf.__version__
@@ -678,6 +757,7 @@ def fit(x, y, *, x_val, variables, meta, options, state):
 
 def fit_here(x, y, *, x_val, variables, meta, options, state):
     """One fit in this process (the child's side of :func:`fit`)."""
+    blas = blas_threads_in_use()   # what this fit's BLAS runs on, before it starts
     X = np.asarray(x, dtype=np.float64)
     Y = np.asarray(y, dtype=np.float64).ravel()
     names = list(variables)
@@ -719,7 +799,7 @@ def fit_here(x, y, *, x_val, variables, meta, options, state):
         candidates, candidate_sets = (None, None) if hof is None and front is None else candidate_union(hof, front)
 
         extra = {"arm": state["arm"], "seed": seed, "n_samples": state["n_samples"], "threads": threads,
-                 "nevals": int(trainer.nevals),
+                 "blas_threads": state.get("blas_threads"), "blas_threads_in_use": blas, "nevals": int(trainer.nevals),
                  "iterations": int(trainer.iteration), "reward": float(best.r), "traversal": token_sequence(best.traversal, names),
                  "model_complexity": float(best.complexity), "model_length": len(best.traversal),
                  "early_stop": bool((best.evaluate or {}).get("success")), "guard_hit": guard_hit,

@@ -23,6 +23,9 @@ run:
       # no threads option: uDSR* runs in DSO's default configuration (reward pool n_cores_batch 1), timed with the whole
       # machine available (owner 2026-09-30: "one config, the default one")
       arm: udsr
+      # BLAS on one thread, as uDSR*'s own setting: LINEAR's least squares is split by thread, so the count changes
+      # the answers; one thread gives the same answers on every machine and was faster on the reference machine
+      blas_threads: 1
       n_samples: !sweep
         name: ladder
         values: [13000, 26000, 52000, 104000, 208000]

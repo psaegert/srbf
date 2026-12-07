@@ -600,6 +600,7 @@ model_adapter:
   options:
     arm: udsr
     n_samples: 13000
+    blas_threads: 1
 ```
 
 | key | default | meaning |
@@ -607,6 +608,7 @@ model_adapter:
 | `options.arm` | required | `dsr` or `udsr` |
 | `options.n_samples` | `2000000` | expressions the RNN samples and GP-meld breeds, repeats included: the budget |
 | `options.seed` | `0` | mixed with a hash of the problem's data into the run's seed |
+| `options.blas_threads` | `null` | BLAS threads in the worker and every fit; `null` leaves BLAS as the environment set it. uDSR\*'s config sets `1` (see below) |
 | `options.max_seconds` | `3600` | a wall-clock guard far above every budget of the ladders; when it passes, the best expression so far is returned and `guard_hit` is set |
 | `options.warmup` | `true` | run a small throwaway fit in the worker's `setup`, before the clock, so that compiling DSO's numba functions is not part of the first problem's time. Skipped when srbf's warm-up problem follows (`runner.warmup: true`), a fit of the run's own configuration that compiles and caches the same functions |
 | `python`, `env`, `timeout`, `max_restarts`, `worker_log` | | as for every worker ([the config keys](adapters.md#the-config-keys)) |
@@ -651,6 +653,12 @@ method; its docstring gives the details.
   configuration, its one configuration, with the whole machine available to it. DSO pins its TensorFlow session to
   one thread itself. GP-meld's own evaluation pool (`parallel_eval`) stays off: it sends every new expression
   through the pool and back, and made uDSR* slower in every run we timed.
+- The option `blas_threads` sets the threads of BLAS (numpy's and scipy's OpenBLAS). uDSR\* fits the polynomial
+  token's coefficients by least squares, and BLAS splits its sums by thread, so the thread count changes uDSR\*'s
+  answers; DSR's do not change. uDSR\*'s config sets 1: the same answers on every machine, and faster fits on the
+  reference machine. Without the option, BLAS takes its thread count from `OMP_NUM_THREADS` when it loads, or
+  one thread per CPU. Every row records the setting and the threads each OpenBLAS had when the fit started
+  (`blas_threads`, `blas_threads_in_use` in `extra`).
 - Every fit runs in a child process of its own, and its answer comes back through a pipe. DSO builds its reward pool
   with `fork` inside every fit, and a process that has already run a fit carries TensorFlow's and numba's thread
   pools, so forking from it can deadlock: DSR hung this way on the reference machine. The worker never runs a fit
