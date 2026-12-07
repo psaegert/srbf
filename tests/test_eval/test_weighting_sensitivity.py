@@ -5,6 +5,7 @@ averages with a split benchmark's parts on their own, without types, and within 
 and every problem equal (q = 1), the pairs whose order changes and the pairs whose significance flips. Without problem
 types its q = 0 and q = 1 rows are the sensitivity rows srbf analyze wrote at 103c0f90b
 (tests/fixtures/weighting_sensitivity_103c0f90b.json), pinned to the character but for their labels."""
+import dataclasses
 import json
 import os
 
@@ -163,7 +164,7 @@ def test_the_main_results_count_the_problem_types_equally_and_the_opt_in_compare
     runs = [RunResult(model=m, benchmark=b, snapshot=_typed(_snapshot(n, 2, rate, rng), kind))
             for m, rates in (("a", (0.9, 0.1)), ("b", (0.2, 0.8)))
             for (b, n, kind), rate in zip((("gen", 40, "synthetic"), ("lab", 4, "measured")), rates)]
-    lb = leaderboard(runs, metrics=metrics()[:1], operator_arity=ARITY)
+    lb = leaderboard(runs, metrics=metrics()[:1], operator_arity=ARITY, partial=True)   # two of the four types
     label = metrics()[0].label
     untyped = leaderboard(runs, metrics=metrics()[:1], operator_arity=ARITY, weighting=SENSITIVITY[1])
     for model in ("a", "b"):
@@ -171,7 +172,44 @@ def test_the_main_results_count_the_problem_types_equally_and_the_opt_in_compare
         share = {b: float(np.mean([v for v in (np.asarray(rows[b].scored[metrics()[0].key], float))])) for b in rows}
         assert lb.set_index("model").loc[model, label] == pytest.approx(0.5 * share["gen"] + 0.5 * share["lab"])
         assert untyped.set_index("model").loc[model, label] == pytest.approx((np.sqrt(40) * share["gen"] + 2 * share["lab"]) / (np.sqrt(40) + 2))
-    lines = weighting_sensitivity_lines(runs, lb, metrics()[:1], operator_arity=ARITY)
+    lines = weighting_sensitivity_lines(runs, lb, metrics()[:1], operator_arity=ARITY, partial=True)
     assert sum(HEADLINE.label in x for x in lines) == 2 and all(sum(w.label in x for x in lines) == 2 for w in SENSITIVITY)
     row = next(x for x in lines if x.startswith(f"| {label} |"))
     assert "a and b" in row.split("|")[2] or "b and a" in row.split("|")[2], lines   # the order depends on the weighting
+
+
+def _four_type_runs(kinds, n=6):
+    rng = np.random.default_rng(2)
+    return [RunResult(model=m, benchmark=f"set-{kind}", snapshot=_typed(_snapshot(n, 2, rate, rng), kind))
+            for m, rate in (("a", 0.7), ("b", 0.3)) for kind in kinds]
+
+
+def test_a_four_type_average_of_runs_that_lack_a_type_is_refused_unless_partial(tmp_path):
+    """The formula render of Release 2026-12 alone held no measured problem: an average over runs on it counted the
+    three types it held equally and read as the four-type average. It is refused, and named when asked for."""
+    from srbf.analysis import IncompleteTypes, build_report, leaderboard, problem_type_counts, scaling_table, type_coverage
+    three = _four_type_runs(("synthetic", "scientific", "handcrafted"))
+    for call in (lambda: leaderboard(three, metrics=metrics()[:1], operator_arity=ARITY),
+                 lambda: build_report(three, str(tmp_path / "refused"), operator_arity=ARITY),
+                 lambda: scaling_table([dataclasses.replace(r, scaling=1.0) for r in three], metrics()[0], operator_arity=ARITY)):
+        with pytest.raises(IncompleteTypes, match="no measured problems"):
+            call()
+    lb = leaderboard(three, metrics=metrics()[:1], operator_arity=ARITY, partial=True)
+    assert set(lb["problem_types"]) == {"synthetic 6, scientific 6, handcrafted 6, measured 0"}
+    page = open(build_report(three, str(tmp_path / "partial"), operator_arity=ARITY, partial_types=True)).read()
+    assert "Problems by type: synthetic 6, scientific 6, handcrafted 6, measured 0." in page
+    assert "These averages cover 3 of the 4 problem types: the runs hold no measured problems" in page
+    assert type_coverage(problem_type_counts(three, metrics()[0], operator_arity=ARITY)) == lb["problem_types"][0]
+
+
+def test_runs_of_all_four_types_or_of_none_are_averaged_as_they_are(tmp_path):
+    from srbf.analysis import build_report, leaderboard
+    four = _four_type_runs(("synthetic", "scientific", "handcrafted", "measured"))
+    lb = leaderboard(four, metrics=metrics()[:1], operator_arity=ARITY)
+    assert set(lb["problem_types"]) == {"synthetic 6, scientific 6, handcrafted 6, measured 6"}
+    page = open(build_report(four, str(tmp_path / "four"), operator_arity=ARITY)).read()
+    assert "Problems by type: synthetic 6, scientific 6, handcrafted 6, measured 6." in page and "These averages cover" not in page
+    untyped = [dataclasses.replace(r, snapshot={k: v for k, v in r.snapshot.items() if k != "problem_type"}, scored=None)
+               for r in four]
+    assert set(leaderboard(untyped, metrics=metrics()[:1], operator_arity=ARITY)["problem_types"]) == {"untyped 24"}
+    assert "Problems by type" not in open(build_report(untyped, str(tmp_path / "untyped"), operator_arity=ARITY)).read()
