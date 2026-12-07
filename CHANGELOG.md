@@ -100,6 +100,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **SimpliPy is held at 0.15.1** (`simplipy>=0.15.1,<0.15.2`). SimpliPy 0.15.2 writes a fraction as one number token
+  (`1/3` where 0.15.1 writes `/ 1 3`), which changes the canonical forms that srbf's fitter returns and that both
+  judges compare and price. srbf's results, frozen draws and test fixtures are on 0.15.1; the pin holds them on one
+  SimpliPy until srbf moves to a later release deliberately, with its fixtures and judgements renewed together.
+  Both judge fingerprints include SimpliPy's version, so judgements made under another version are told apart.
 - **Bingo keeps its hall of fame.** `extra["hall_of_fame"]` holds the hall of fame Bingo's search kept
   (`archipelago.hall_of_fame`, before the refit), written like the answer with Bingo's complexity and fitness; the
   scored candidates stay the refitted front (`get_pareto_front`). Nothing is dropped without a record: a member that
