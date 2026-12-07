@@ -532,9 +532,15 @@ python scripts/patch_symbolicregression.py e2e/symbolicregression
 pip install -e e2e/symbolicregression
 ```
 
-The patch lets the code run on current NumPy and PyTorch; the model itself is untouched. Then
+The patch lets the code run on current NumPy and PyTorch; the model itself is untouched, and the
+last step installs E2E's own requirements (among them `numexpr` and the authors' `sympytorch` fork, which
+loading the weights imports; `srbf[baselines]` does not provide them). Then
 download the weights (`model1.pt`)
 into `models/e2e/`, as the upstream repository describes.
+
+The weights are E2E's pickled model, and loading them runs code from the file, so the adapter loads `model1.pt`
+only when its SHA-256 is the published file's (`169569a0648ae1a4f1ac2bbb376fa5ebb70ebce4bfcf23d6666323596990ff91`, 374,775,977 bytes) and refuses any other file. A
+config may name another checkpoint's hash as `model_sha256`.
 
 ```yaml
 model_adapter:
@@ -549,6 +555,7 @@ model_adapter:
 | key | default | meaning |
 |---|---|---|
 | `model_path` | required | the weights |
+| `model_sha256` | the published `model1.pt`'s | the SHA-256 the weights must have |
 | `candidates_per_bag` | `1` | candidates decoded per bag of points: the budget |
 | `max_input_points` | `200` | points per bag |
 | `max_number_bags` | `10` | bags per problem |

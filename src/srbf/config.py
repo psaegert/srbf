@@ -29,6 +29,7 @@ from simplipy import SimpliPyEngine
 from srbf.data_sources import CatalogSource
 from srbf.model_adapters import (
     BruteForceAdapter,
+    E2E_MODEL_SHA256,
     E2EAdapter,
     LampleChartonAdapter,
     NeSymReSAdapter,
@@ -468,6 +469,7 @@ def _build_e2e_adapter(config: Mapping[str, Any]) -> E2EAdapter:
         n_trees_to_refine=n_trees_to_refine,
         rescale=rescale,
         max_generated_output_len=max_generated_output_len,
+        model_sha256=str(config.get("model_sha256", E2E_MODEL_SHA256)),
     )
 
 

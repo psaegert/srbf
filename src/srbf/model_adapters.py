@@ -6,6 +6,7 @@ import time
 import traceback
 import warnings
 import functools
+import hashlib
 import re
 from typing import Any, Callable, Iterable, Mapping, TYPE_CHECKING
 
@@ -25,6 +26,12 @@ PySRRegressor = None
 
 E2ERegressor: type[Any] | None  # pragma: no cover - assigned lazily
 E2ERegressor = None
+
+#: SHA-256 of E2E's published checkpoint, ``model1.pt`` of facebookresearch/symbolicregression
+#: (https://dl.fbaipublicfiles.com/symbolicregression/model1.pt, 374,775,977 bytes). The file is E2E's pickled model,
+#: not a state dict: torch loads it only with ``weights_only=False``, which runs code from the file, so
+#: :class:`E2EAdapter` loads a checkpoint only when its hash is the one it was given (this one by default).
+E2E_MODEL_SHA256 = "169569a0648ae1a4f1ac2bbb376fa5ebb70ebce4bfcf23d6666323596990ff91"
 
 _torch_module: Any | None  # pragma: no cover - assigned lazily
 _torch_module = None
@@ -280,8 +287,10 @@ class E2EAdapter(EvaluationModelAdapter):
         rescale: bool = True,
         max_generated_output_len: int = 200,
         debug: bool = False,
+        model_sha256: str = E2E_MODEL_SHA256,
     ) -> None:
         self.model_path = model_path
+        self.model_sha256 = model_sha256
         self.simplipy_engine = simplipy_engine
         self.device = device
         self.candidates_per_bag = candidates_per_bag
@@ -302,31 +311,16 @@ class E2EAdapter(EvaluationModelAdapter):
         torch_mod = _require_torch()
         Estimator = _require_e2e_regressor()
 
-        # Allowlist E2E classes for safe deserialization on torch>=2.6.
-        add_safe_globals = getattr(torch_mod.serialization, "add_safe_globals", None)
-        if add_safe_globals is not None:
-            try:  # pragma: no cover - depends on optional dependency
-                from symbolicregression.model.model_wrapper import ModelWrapper  # type: ignore
-                from symbolicregression.model.embedders import LinearPointEmbedder  # type: ignore
-
-                add_safe_globals([ModelWrapper, LinearPointEmbedder])
-            except Exception:
-                pass
-
-        try:
-            model = torch_mod.load(self.model_path, map_location=torch_mod.device(self.device))
-        except Exception as exc:  # pragma: no cover - defensive retry
-            if "Weights only load failed" not in str(exc):
-                raise
-            model = torch_mod.load(
-                self.model_path,
-                map_location=torch_mod.device(self.device),
-                weights_only=False,
-            )
-        try:
-            model.to(self.device)
-        except Exception:  # pragma: no cover - defensive guard
-            pass
+        # The checkpoint is E2E's pickled model, which torch loads only with weights_only=False: unpickling runs code
+        # from the file. It is loaded only when it is the file whose SHA-256 the adapter was given.
+        digest = _sha256_file(self.model_path)
+        if digest != self.model_sha256:
+            raise ValueError(
+                f"E2E checkpoint {self.model_path} has SHA-256 {digest}, expected {self.model_sha256} "
+                f"(model_sha256; the default is E2E's published model1.pt): it is not loaded, since loading it runs "
+                f"code from the file")
+        model = torch_mod.load(self.model_path, map_location=torch_mod.device(self.device), weights_only=False)
+        model.to(self.device)
 
         if hasattr(model, "beam_size"):
             model.beam_size = self.candidates_per_bag
@@ -673,6 +667,15 @@ def _first_non_none(value: Any) -> Any:
                 return item
         return None
     return value
+
+
+def _sha256_file(path: str) -> str:
+    """The SHA-256 of the file at ``path``, read in 1 MiB blocks."""
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for block in iter(functools.partial(handle.read, 1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
 
 
 def _require_torch() -> Any:

@@ -171,6 +171,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **E2E loads its checkpoint on a current torch, and only the published file.** E2E's `model1.pt` is a pickled model,
+  which torch 2.6 and later refuse under their default `weights_only=True`; the adapter retried with
+  `weights_only=False` only when the error text matched, after an allowlist step whose `except Exception: pass` hid
+  any import error of E2E's package (the requirements its own install brings: `numexpr`, a `sympytorch` fork). The
+  adapter checks the file's SHA-256 against the published checkpoint's (`srbf.model_adapters.E2E_MODEL_SHA256`; a
+  config may name another file's hash as `model_sha256`), refuses a file that differs before torch reads it, and
+  loads the file it accepts with `weights_only=False`.
 - The four in-process T8 configs could not load their checkpoints. Each names SimpliPy 0.14's engine (`acj-5-4-llm`),
   which SimpliPy 0.15, srbf's, refuses (`IncompatibleArtifactError`); the in-process adapter ran them with srbf's
   flash-ansr 0.20.1 and SimpliPy 0.15. They run in the 0.19.1 environment now (smoke: T8-3M end to end).
