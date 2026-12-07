@@ -217,8 +217,8 @@ and metric definitions, the run rules) as `YYYY-MM.dev_N`, the month being the c
 (`srbf.releases.PROTOCOL_DEV`); a refactor, the docs or one method's adapter do not move it. Every run records the dev id
 it ran under (`protocol_dev` in its provenance). Once a dev id has proven stable it is published under a public id
 `YYYY-MM.x`, cited as "Protocol YYYY-MM.x" (`srbf.releases.PROTOCOLS`): x counts the protocols published from that month,
-so it is usually 1. Results are published only for runs under a published protocol. The formula render of Release
-2026-12 is 2026-12.dev_1 and its data part 2026-12.dev_2; neither has a public id yet.
+so it is usually 1. Results are published only for runs under a published protocol. Release 2026-12 is
+2026-12.dev_1, its formula render and its data part alike; it has no public id yet.
 
 
 ```bash

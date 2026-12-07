@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Release 2026-12 holds its data problems: the data part** (`srbf.releases.Part`, protocol 2026-12.dev_2). The
+- **Release 2026-12 holds its data problems: the data part** (`srbf.releases.Part`, under the release's protocol 2026-12.dev_1). The
   release was published with the draws of its 88 formula catalogs alone (13,196 problems): its 1,065 data, stored and
   pinned-point problems in 91 catalogs had no frozen draws, all 314 of its measured problems among them, so a run on
   the release covered three of its four problem types. Their draws are rendered with the same tools and settings as

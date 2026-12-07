@@ -55,7 +55,7 @@ def test_release_2026_12_holds_every_problem_type_over_its_two_renders():
     problems, the 314 measured among them, so the two renders hold the release's 14,261 problems."""
     release = RELEASES["2026-12"]
     (data,) = release.parts
-    assert (data.name, data.dev, data.catalogs, data.problems, data.attempts_sha256) == ("data", "2026-12.dev_2", 91, 1065, None)
+    assert (data.name, data.dev, data.catalogs, data.problems, data.attempts_sha256) == ("data", "2026-12.dev_1", 91, 1065, None)
     assert data.manifest_sha256.startswith("14548e11") and release.manifest_sha256.startswith("9f144ad7")
     assert release.problem_types == {"synthetic": 10164, "scientific": 3087, "handcrafted": 696, "measured": 314}
     assert release.total_problems == 14261 == release.problems + data.problems
@@ -166,6 +166,17 @@ def test_a_release_whose_parts_or_types_do_not_add_up_is_refused():
     with pytest.raises(ValueError, match="older than"):
         dataclasses.replace(base, parts=(dataclasses.replace(data, dev="2026-11.dev_9"),),
                             problem_types={})
+
+
+def test_a_part_under_the_release_s_own_dev_id_or_a_later_one_is_accepted():
+    """Release 2026-12's data part was drawn under the release's own rules, so it carries the release's dev id; a part
+    rendered after a protocol change carries the later one. Only an older dev id is refused."""
+    base = RELEASES["2026-12"]
+    (data,) = base.parts
+    assert data.dev == base.dev == "2026-12.dev_1"
+    for dev in (base.dev, "2026-12.dev_2", "2027-01.dev_1"):
+        release = dataclasses.replace(base, parts=(dataclasses.replace(data, dev=dev),))
+        assert release.parts[0].dev == dev and release.total_problems == 14261
 
 
 def _licensing():

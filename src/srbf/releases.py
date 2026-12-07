@@ -15,8 +15,9 @@ Their record was published before dev ids existed: it keeps its bytes, and its d
 **Parts.** A release can hold more than one render. Release 2026-12 was published with the draws of its formula catalogs
 alone: its 1,065 data, stored and pinned-point problems (all 314 of its measured problems among them) had no draws,
 because the acceptance document covered only the formula problems and the render was cut to them. The draws of those
-problems were rendered on 2026-12-06 as the release's **data part** (:class:`Part`, 2026-12.dev_2), with the same
-tools and settings, into their own render with their own manifest, so the formula render keeps its pins and every
+problems were rendered on 2026-12-06 as the release's **data part** (:class:`Part`), with the same tools and settings
+and under the release's protocol, 2026-12.dev_1 (more problems drawn under the same rules change no rule a result
+depends on), into their own render with their own manifest, so the formula render keeps its pins and every
 result run on it keeps its release. :func:`release_of` gives the release of a manifest of either render, and a
 release records how many problems of each problem type it holds over all its renders (``problem_types``), which
 ``scripts/check_release_complete.py`` checks the renders against.
@@ -48,7 +49,7 @@ __all__ = ["PROTOCOL_DEV", "PROTOCOLS", "Part", "Release", "RELEASES", "check_pr
 
 #: The protocol state of this srbf (see the module docstring): bump N with every change a result can depend on, or
 #: start the month's ``dev_1`` when the change falls in a new calendar month. Every run records it.
-PROTOCOL_DEV = "2026-12.dev_2"   # dev_2: the data part of Release 2026-12 (the draws of its data problems)
+PROTOCOL_DEV = "2026-12.dev_1"   # Release 2026-12, both renders (its formula problems and its data part)
 
 #: The published protocols: public id ``YYYY-MM.x`` -> the dev id it names. An entry is added when a dev has proven
 #: stable and is published under that id, and never changes after. Results are published only for runs whose dev id
@@ -110,7 +111,7 @@ class Part:
     release's tag. ``attempts_sha256`` is None for a render without an acceptance document (data, stored and
     pinned-point problems are never checked: each keeps attempt 1)."""
     name: str                     # the part's name, also the suffix of its folder (``draws/<tag>-<name>``)
-    dev: str                      # the dev id it was rendered under
+    dev: str                      # the dev id it was rendered under: the release's own or a later one
     rendered: str                 # the day it was rendered (ISO date)
     manifest_sha256: str
     attempts_sha256: str | None
@@ -186,7 +187,7 @@ RELEASES: dict[str, Release] = {
         parts=(
             Part(
                 name="data",
-                dev="2026-12.dev_2",
+                dev="2026-12.dev_1",
                 rendered="2026-12-06",
                 manifest_sha256="14548e11f508e8e1f06318464062ef5c5f84bc28b399adc22feefddce7271002",
                 attempts_sha256=None,
