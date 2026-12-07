@@ -1,14 +1,14 @@
 name: deploy-results-site
 
-# Test-gated Pages deploy: the functionality suite (Playwright, desktop + mobile) and the
-# copy lint must pass against the exact artifact before it ships.
-#
-# FROZEN (2026-12-05): the live site stays the 2026-09 board as last deployed (2026-12-03) while the Release 2026-12
-# site is built. No push deploys it; a deploy is started by hand (workflow_dispatch) once the new site is ready, and then
-# the push trigger comes back:
-#   push:
-#     branches: [main]
-#     paths: ["results-site/**"]
+# Test-gated Pages deploy of two trees:
+#   /     the live site, frozen at 5122adc8f (deployed 2026-12-03, run 47116924383). Its results-site tree is checked
+#         out at that commit and must be byte-identical to ROOT_TREE, so the live site does not change.
+#   /dev  the development copy of the next release's page, built from the head of DEV_REF by
+#         results-site/tools/build_dev_site.py. The release's keyed files are not part of the deploy: the explorer
+#         reads them from KEYED_BASE.
+# The copy lint, the public guard and the functionality suite (Playwright, desktop + mobile) run on DEV_REF's
+# results-site, and the built /dev tree gets a suite of its own, before anything ships. A deploy is started by hand
+# (workflow_dispatch) and ships DEV_REF's head as of its start.
 on:
   workflow_dispatch:
 
@@ -21,11 +21,24 @@ concurrency:
   group: pages
   cancel-in-progress: true
 
+env:
+  ROOT_SHA: 5122adc8ff6833123236e330fdbce86e15391f9a
+  ROOT_TREE: b058803ba65fecac217b352d49d17c068c765784
+  DEV_REF: site/dev
+  DEV_RELEASE: "2026-12"
+  KEYED_BASE: https://huggingface.co/datasets/psaegert/srbf-site-data/resolve/main/dev
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    outputs:
+      dev_sha: ${{ steps.dev.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.DEV_REF }}
+      - id: dev
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -41,6 +54,10 @@ jobs:
       - name: Functionality suite (desktop + mobile)
         working-directory: results-site/tests
         run: npx playwright test --config playwright.config.mjs
+      - name: Build /dev and run its suite
+        run: |
+          python3 results-site/tools/build_dev_site.py results-site "$RUNNER_TEMP/dev" --release "$DEV_RELEASE" --keyed-base "$KEYED_BASE"
+          cd results-site/tests && DEV_SITE="$RUNNER_TEMP/dev" npx playwright test --config dev_build.config.mjs
 
   # The upload and the deployment run in separate jobs, as in GitHub's Pages starter workflow: deploy-pages looks the
   # artifact up once, and in the same job it can run before the upload is listed ("No artifacts named github-pages",
@@ -50,10 +67,26 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.ROOT_SHA }}
+          path: root
+      - name: The live site is the frozen tree
+        run: test "$(git -C root rev-parse HEAD:results-site)" = "$ROOT_TREE"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.test.outputs.dev_sha }}
+          path: dev
+      - name: Assemble / and /dev
+        run: |
+          mkdir site
+          cp -a root/results-site/. site/
+          test ! -e site/dev
+          python3 dev/results-site/tools/build_dev_site.py dev/results-site site/dev --release "$DEV_RELEASE" --keyed-base "$KEYED_BASE"
+          du -sb site site/dev
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: results-site
+          path: site
 
   deploy:
     needs: build
