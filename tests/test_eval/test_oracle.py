@@ -3,15 +3,13 @@ by flash-ansr's candidate path, without a checkpoint, a tokenizer or a vocabular
 import numpy as np
 import pytest
 
-pytest.importorskip("flash_ansr", reason="the oracle fits with flash-ansr's refiner (pip install 'srbf[flash-ansr]')")
-from flash_ansr.scoring import resolve_ranking  # noqa: E402
 from simplipy import SimpliPyEngine  # noqa: E402
 
 from srbf import config as run_config  # noqa: E402
 from srbf.core import EvaluationSample  # noqa: E402
 from srbf.metrics.numeric import is_perfect_fit  # noqa: E402
-from srbf.model_adapters import FlashANSRAdapter, OracleAdapter  # noqa: E402
-from srbf.oracle import first_recovery, oracle_candidate, refine_config, refit_formula  # noqa: E402
+from srbf.model_adapters import OracleAdapter  # noqa: E402
+from srbf.oracle import TWO_PART, first_recovery, oracle_candidate, refine_config, refit_formula  # noqa: E402
 from srbf.warmup import warmup_sample  # noqa: E402
 
 ENGINE = "acj-4-llm_0.15"
@@ -63,8 +61,10 @@ def test_the_oracle_recovers_the_law_and_its_answer_is_its_prediction(engine):
     assert np.allclose(best.constants, [2.5])
     assert is_perfect_fit(sample.y_validation, best.predict(sample.x_validation))
     # the answer's prefix (constants at full precision) evaluates to what the answer predicts
-    from flash_ansr.inference import evaluate_prefix
-    assert np.allclose(np.asarray(evaluate_prefix(engine, best.prefix, sample.x_validation)).reshape(-1),
+    X_val = np.asarray(sample.x_validation, dtype=float)
+    code = engine.as_code(best.prefix, variables=[f"x{i + 1}" for i in range(X_val.shape[1])])
+    value = engine.code_to_lambda(code)(*X_val.T)
+    assert np.allclose(np.broadcast_to(np.asarray(value, dtype=float).reshape(-1), (len(sample.x_validation),)),
                        best.predict(sample.x_validation), rtol=1e-12, atol=0)
     # best first, under the ranking: every other candidate scores no better
     assert all(best.score <= c.score for c in fit.candidates)
@@ -155,7 +155,7 @@ def test_a_formula_that_does_not_fit_the_data_is_not_recovered(engine):
 
 
 def test_the_adapter_answers_from_the_ground_truth_and_hands_over_its_candidates(engine):
-    adapter = OracleAdapter(engine, refine=refine_config({"n_restarts": 4}), ranking=resolve_ranking("mdl"), seed=0)
+    adapter = OracleAdapter(engine, refine=refine_config({"n_restarts": 4}), ranking=TWO_PART, seed=0)
     sample = _sample(WIDE_LAW, f=_wide_law, n_columns=20)
     record = adapter.evaluate_sample(sample).to_mapping()
     assert record["prediction_success"] is True and record["fit_time"] > 0
@@ -171,13 +171,13 @@ def test_the_adapter_answers_from_the_ground_truth_and_hands_over_its_candidates
 
 
 def test_the_adapter_needs_a_ground_truth(engine):
-    adapter = OracleAdapter(engine, refine=refine_config(None), ranking=resolve_ranking("mdl"))
+    adapter = OracleAdapter(engine, refine=refine_config(None), ranking=TWO_PART)
     record = adapter.evaluate_sample(_sample(None)).to_mapping()
     assert record["prediction_success"] is False and "ground truth" in record["error"]
 
 
 def test_the_adapter_answers_the_warm_up_problem(engine):
-    adapter = OracleAdapter(engine, refine=refine_config({"n_restarts": 4}), ranking=resolve_ranking("mdl"), seed=0)
+    adapter = OracleAdapter(engine, refine=refine_config({"n_restarts": 4}), ranking=TWO_PART, seed=0)
     sample = warmup_sample()
     record = adapter.evaluate_sample(sample).to_mapping()
     assert record["prediction_success"] is True
@@ -207,30 +207,9 @@ def test_the_config_refuses_what_the_oracle_does_not_read(extra, message):
         run_config.build_model_adapter(block)
 
 
-def test_the_flash_ansr_adapter_has_no_oracle_mode():
-    block = {"type": "flash_ansr", "model_path": "x", "evaluation_config": {
+def test_the_flash_ansr_worker_has_no_oracle_mode():
+    block = {"type": "flash_ansr_worker", "python": "/env/bin/python", "model_path": "x", "evaluation_config": {
         "n_restarts": 8, "refiner_p0_noise": "normal", "ranking": {"mode": "mdl"},
         "generation_config": {"method": "oracle"}}}
     with pytest.raises(ValueError, match="type: oracle"):
         run_config.flash_ansr_settings(block)
-
-
-def test_a_decoder_never_sees_the_ground_truth():
-    """The Flash-ANSR adapter hands a model nothing of the problem's ground truth: its generation config is untouched."""
-    import flash_ansr.utils.generation as generation
-
-    class _Model:
-        def __init__(self, generation_config):
-            self.generation_config = generation_config
-            self.numpy_errors = None
-            self.seen = []
-
-        def fit(self, X, y, **kwargs):
-            self.seen.append(self.generation_config)
-            raise ValueError("stop after generation config")
-
-    config = generation.SoftmaxSamplingConfig(draws=4)
-    model = _Model(config)
-    FlashANSRAdapter(model).evaluate_sample(_sample(LAW))
-    assert model.seen == [config] and model.seen[0] is config
-    assert "expression" not in config.to_kwargs()

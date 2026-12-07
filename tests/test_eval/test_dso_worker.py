@@ -404,16 +404,75 @@ def test_a_hall_of_fame_or_front_that_fails_is_recorded_and_the_answer_stands(fa
     def broken(*args, **kwargs):
         raise RuntimeError("no hall today")
 
-    monkeypatch.setattr(w, "hall_of_fame", broken)
+    monkeypatch.setattr(w, "hall_of_fame_programs", broken)
     out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=state)
     assert out["extra"]["hall_of_fame_error"] == "RuntimeError: no hall today" and "front_error" not in out["extra"]
     assert out["candidates"] == [e["expression"] for e in out["extra"]["front"]]      # the front alone
     assert out["extra"]["candidate_sets"] == ["front"] * len(out["candidates"])
-    monkeypatch.setattr(w, "pareto_front", broken)
+    monkeypatch.setattr(w, "front_programs", broken)
     out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=state)
     assert out["candidates"] is None and out["expression"]
     assert out["extra"]["hall_of_fame_error"] == out["extra"]["front_error"] == "RuntimeError: no hall today"
     assert "hall_of_fame" not in out["extra"] and "front" not in out["extra"] and "candidate_sets" not in out["extra"]
+
+
+def test_a_member_that_cannot_be_written_stays_with_its_reason_and_is_not_a_candidate(fake_dso, monkeypatch):
+    """One member that cannot be written out keeps its place and its reason; the rest of its set stands, and the
+    count is in extra (the same shape as Bingo and RASR)."""
+    Optimizer.programs = [P1, P2]
+    X, y = _data()
+    state = w.load({"arm": "dsr", "n_samples": 26000, "seed": 1})
+    real = w.describe
+    calls = []
+
+    def describe_once(program, names):        # the hall of fame is written out first; its second member fails
+        calls.append(program)
+        if len(calls) == 2:
+            raise ValueError("token 'q' has no spelling")
+        return real(program, names)
+
+    monkeypatch.setattr(w, "describe", describe_once)
+    out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=state)
+    extra = out["extra"]
+    assert "hall_of_fame_error" not in extra and "front_error" not in extra and out["expression"]
+    assert len(extra["hall_of_fame"]) == 2 and extra["hall_of_fame"][0]["expression"] == out["expression"]
+    assert extra["hall_of_fame"][1]["expression"] is None
+    assert extra["hall_of_fame"][1]["error"] == "ValueError: token 'q' has no spelling"
+    assert extra["hall_of_fame_unwritten"] == 1 and extra["front_unwritten"] == 0
+    front = [m["expression"] for m in extra["front"]]
+    assert None not in front and out["candidates"] == [out["expression"]] + [e for e in front if e != out["expression"]]
+    assert extra["candidate_sets"] == ["both", "front"]
+
+
+def test_a_program_that_cannot_be_written_keeps_its_measures_and_its_reason():
+    class _Token:
+        name, arity = "q", 2
+
+    class _Program:
+        traversal, complexity, r = [_Token()], 4, 0.25
+
+    entry = w.describe(_Program(), ["v1"])
+    assert entry["expression"] is None and entry["error"]
+    assert (entry["complexity"], entry["length"], entry["reward"]) == (4.0, 1, 0.25) and "measures_error" not in entry
+    assert w.candidate_union([entry], None) == ([], [])
+
+
+def test_writing_the_answer_and_the_candidates_as_text_is_not_timed(fake_dso, monkeypatch):
+    Optimizer.programs = [P1, P2]
+    X, y = _data()
+    state = w.load({"arm": "dsr", "n_samples": 26000, "seed": 1})
+    delay, real = 0.2, w.infix
+
+    def slow_infix(traversal, names):
+        time.sleep(delay)
+        return real(traversal, names)
+
+    monkeypatch.setattr(w, "infix", slow_infix)
+    started = time.perf_counter()
+    out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=state)
+    elapsed = time.perf_counter() - started
+    # the answer and 2 + 2 set members are written out: five slowed calls, none of them in fit_time
+    assert out["fit_time"] < delay and elapsed - out["fit_time"] >= 5 * delay
 
 
 def test_the_front_keeps_the_non_dominated_valid_expressions():

@@ -5,8 +5,7 @@ block. To enter a method of your own, see [Adding your method](adapters.md).
 
 | `type` | method | installation |
 |---|---|---|
-| `flash_ansr` | [Flash-ANSR](#flash-ansr) and its prior reference | `pip install "srbf[flash-ansr]"`, then download a checkpoint |
-| `flash_ansr_worker` | [a Flash-ANSR checkpoint in its own environment](#a-checkpoint-in-its-own-environment) | `pip install "flash-ansr>=0.19,<0.20"` in an environment of its own |
+| `flash_ansr_worker` | [Flash-ANSR](#flash-ansr) and its prior reference, in an environment of their own | `scripts/envs/build_flash_ansr_env.sh`, then download a checkpoint |
 | `pysr` | [PySR](#pysr) | `pip install pysr`, in an environment of its own if you like |
 | `subprocess`, `worker: operon` | [Operon](#operon) | `pip install pyoperon==0.6.1 scikit-learn`, in an environment of its own |
 | `subprocess`, `worker: rilsrols` | [RILS-ROLS](#rils-rols) | `scripts/envs/build_rilsrols_env.sh`, an environment of its own |
@@ -17,14 +16,15 @@ block. To enter a method of your own, see [Adding your method](adapters.md).
 | `subprocess`, `worker: gpgomea` | [GP-GOMEA](#gp-gomea) | `scripts/envs/build_gpgomea_env.sh envs/gpgomea`: a conda environment of its own, compiled from source |
 | `subprocess`, `worker: qlattice` | [QLattice](#qlattice) | `scripts/envs/build_qlattice_env.sh envs/qlattice`: a virtual environment with Python 3.12 |
 | `subprocess`, `worker: bingo` | [Bingo](#bingo) | `scripts/envs/build_bingo_env.sh`, a conda environment of its own |
-| `lample_charton`, `brute_force` | [prior sampling and enumeration](#sampling-and-enumeration-baselines) | `pip install "srbf[flash-ansr]"` (they fit constants with its refiner) |
-| `oracle` | [the oracle](#the-oracle), a reference given the true formula | `pip install "srbf[flash-ansr]"` (it fits constants with its refiner); no checkpoint |
+| `lample_charton`, `brute_force` | [prior sampling and enumeration](#sampling-and-enumeration-baselines) | nothing: they fit constants with srbf's fitter (`srbf.fit`) |
+| `oracle` | [the oracle](#the-oracle), a reference given the true formula | nothing: it fits constants with srbf's fitter (`srbf.fit`); no checkpoint |
 | `subprocess` | [any method, in its own environment](adapters.md) | yours |
 
 Two keys are common to every block. `config_provenance` states who chose the configuration
 ([Fairness](fairness.md#configuration-provenance-labels)). `simplipy_engine` names the engine the
 predictions are judged with; the srbf suite uses `acj-4-llm_0.15`, which is downloaded on first use.
-Every type needs it except `flash_ansr`, which takes the engine from its checkpoint.
+Every type needs it. A method with an engine of its own, such as a Flash-ANSR checkpoint, keeps that engine in its
+environment; srbf judges with the block's.
 
 **One environment per method.** Each method has a dependency set of its own: PySR brings Julia,
 and NeSymReS and E2E were released against earlier versions of their libraries. Installed side by
@@ -35,22 +35,49 @@ variable it should share ([The worker's environment](adapters.md#the-workers-env
 
 ## Flash-ANSR
 
+A Flash-ANSR checkpoint is tied to the flash-ansr and SimpliPy it was trained with: their vocabulary, canonical
+forms, engine and refiner. srbf does not import flash-ansr. The adapter type `flash_ansr_worker` runs a checkpoint in
+an environment that has them, through the shipped worker `src/srbf/worker/models/flash_ansr_worker.py`, and judges its
+answers with srbf's engine like any other method's.
+
+The T8 checkpoints are trained with flash-ansr 0.19.1 and SimpliPy 0.14.7. The environment runs SimpliPy 0.14.8, the
+security release of that line ([GHSA-9wrh-8xx4-gmh5](https://github.com/psaegert/simplipy/security/advisories/GHSA-9wrh-8xx4-gmh5)),
+which flash-ansr 0.19.1 accepts; seeded fits of T8-3M under 0.14.8 and 0.14.7 return the same answers and the same
+candidates. Each names its own SimpliPy engine
+(`acj-5-4-llm`), and only that SimpliPy line loads it. The recipe
+`scripts/envs/flash-ansr-0.19.1-requirements.txt` pins this environment, every package at its exact version, and the
+build script installs it without resolving anything:
+
 ```bash
-pip install "srbf[flash-ansr]"
-hf download psaegert/flash-ansr-v25.0-T8-3M --local-dir "$SRBF_ROOT/models/psaegert/flash-ansr-v25.0-T8-3M"   # also: -T8-20M, -T8-120M
+scripts/envs/build_flash_ansr_env.sh "$SRBF_ROOT/envs/flash-ansr-0.19.1"      # Python 3.13; torch 2.14.1 for CUDA 13.0
+"$SRBF_ROOT/envs/flash-ansr-0.19.1/bin/hf" download psaegert/flash-ansr-v25.0-T8-3M \
+    --revision d1324395d53191833e4b5927d3e5322aea902ade --local-dir "$SRBF_ROOT/models/psaegert/flash-ansr-v25.0-T8-3M"
 ```
 
-The adapter needs `flash-ansr`, which srbf installs only with the `flash-ansr` extra, and `hf` (from
-`huggingface_hub`, which comes with it) puts the checkpoint where the configs look for it. The configs
-`configs/evaluation/scaling/flash-ansr-v25.0-T8-*_srbf.yaml` evaluate the three sizes on the whole
-suite along a ladder of 1 to 65,536 draws.
+The recipe's torch is the CUDA 13.0 build from PyPI, which needs an NVIDIA driver of version 580 or newer; on a
+machine without a GPU it runs on the CPU. `hf` comes with the environment's `huggingface_hub` and puts each
+checkpoint where the configs look for it:
+
+| checkpoint | revision |
+|---|---|
+| `psaegert/flash-ansr-v25.0-T8-3M` | `d1324395d53191833e4b5927d3e5322aea902ade` |
+| `psaegert/flash-ansr-v25.0-T8-20M` | `d4b45cf7190449a48b6e9b12ae0c4ee508903a07` |
+| `psaegert/flash-ansr-v25.0-T8-120M` | `4e181f36611dd58c484c13f13c0cd371e3c69c91` |
+
+`scripts/smoke_worker_env.sh` checks an environment end to end
+([The Flash-ANSR worker environment](adapters.md#the-flash-ansr-worker-environment)). The configs
+`configs/evaluation/scaling/flash-ansr-v25.0-T8-*_srbf.yaml` evaluate the three sizes and the prior reference on the
+whole suite along a ladder of 1 to 65,536 draws.
 
 ```yaml
 model_adapter:
-  type: flash_ansr
+  type: flash_ansr_worker
   config_provenance: author_blessed
+  python: "{{ROOT}}/envs/flash-ansr-0.19.1/bin/python"
+  simplipy_engine: acj-4-llm_0.15          # the judge's engine; the checkpoint keeps its own
   model_path: "{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-3M"
   device: cuda
+  precision: auto
   evaluation_config:
     n_restarts: 8
     refiner_method: curve_fit_lm
@@ -65,8 +92,13 @@ model_adapter:
       draws: !sweep {name: ladder, values: [1, 32, 1024]}
 ```
 
+The block takes the keys below and the keys of every worker (`env`, `timeout`, `worker_log`, `max_restarts`; see
+[the config keys](adapters.md#the-config-keys)).
+
 | key | default | meaning |
 |---|---|---|
+| `python` | required | the interpreter of the environment that has the checkpoint's flash-ansr and SimpliPy |
+| `simplipy_engine` | required | the engine srbf judges the answers with; the checkpoint keeps its own in its environment |
 | `model_path` | required | the checkpoint directory |
 | `evaluation_config` | required | a mapping, or the path of a YAML file that holds it |
 | `evaluation_config.generation_config` | required | `method` (`softmax_sampling`, or `prior_sampling` for the prior reference) and its `kwargs`; `draws` is the budget |
@@ -75,12 +107,12 @@ model_adapter:
 | `evaluation_config.ranking` | required | how the prediction is chosen among the fitted candidates; see below. A `ranking` block directly under `model_adapter` replaces it |
 | `generation_overrides`, `evaluation_overrides` | none | mappings merged over `generation_config` and `evaluation_config`: the place for a `!sweep` |
 | `device` | `cpu` | the device of the model |
+| `precision` | the environment's flash-ansr's default | the transformer's arithmetic at inference: `auto`, `bf16` or `fp32` (below) |
 | `refiner_workers` | flash-ansr's default | processes that fit constants in parallel |
 | `emission`, `refine_scope` | `fittable` | which constants the model spells itself and which the refiner fits |
 | `constant_ladder` | on | re-spell fitted constants as integers, fractions and multiples of \(\pi\) and \(e\), and let the ranking choose |
-| `seed` | none | seeds every fit (the draws and each candidate's restarts), so that the same problem gives the same answer; without it every fit draws fresh entropy |
-| `complexity` | `none` | condition the model on a target complexity: `none`, `ground_truth` or a number |
-| `candidate_store_dir` | none | a directory that receives every candidate of every problem, one compressed `.npz` per problem, readable with `srbf.candidate_store.CandidateStoreReader` (its `mdl` column in bits; `mdl_bits(block)` also reads the stores that hold thousandths of a bit) |
+| `seed` | none | seeds every fit (the draws and each candidate's restarts), so that the same problem gives the same answer; without it every fit draws fresh entropy. `options: {seed: N}` says the same; the two may not disagree |
+| `complexity` | `none` | condition the model on a target complexity: `none` or a number. `ground_truth` is refused: a worker never sees the ground truth |
 
 **Ranking.** `mode` is required and takes one of three values.
 
@@ -91,101 +123,33 @@ ranking: {mode: weighted, weights: {n_nodes: 0.05}}      # log10 FVU + weighted 
 ranking: {mode: pareto, metrics: [fvu, n_nodes], tie_break: fvu}
 ```
 
-The resolved ranking is stored in every result file. Unknown keys in the block are an error.
+srbf refuses the loose ranking keys of older configs and passes the block on as written; the worker's flash-ansr
+resolves it and refuses keys it does not know. The resolved ranking is stored in every result file.
 
-Every candidate the model fits, with its fitted constants, goes to the run as one of the problem's candidates,
-judged by srbf like every method's ([Candidates](adapters.md#candidates)). `candidate_store_dir` is a store of its own: the model's
-record of every candidate (token ids, its own FVU and ranking columns) for re-ranking offline.
+**What the worker returns.** The model's answer and every candidate it fitted, best first, each an infix string in
+the problem's column names with its fitted constants at full precision. Each goes to the run as one of the problem's
+candidates, read and judged by srbf like every method's ([How an expression is read](adapters.md#how-an-expression-is-read),
+[Candidates](adapters.md#candidates)); `runner.candidates` stores them. `fit_time` is measured around the model's
+fit; loading the checkpoint is the worker's `load`, before the clock
+([Setup before the clock](fairness.md#setup-before-the-clock)). The result file records the worker's flash-ansr,
+SimpliPy and torch versions, the checkpoint's SHA-256 and engine, and the resolved ranking.
+
+**Precision.** `auto` is bf16 on a CUDA device with native bf16 (compute capability 8.0 or newer) and fp32
+elsewhere; `bf16` is an error where it is not native; `fp32` is full precision. A flash-ansr that has this setting
+applies it; for one that does not, such as the T8 environment's, the worker runs the fit under bf16 autocast by the
+same rule. Without the key the environment's flash-ansr keeps its own default, fp32 for the T8 environment. Every row
+records the precision in force as `inference_precision`.
 
 **The prior reference.** With `generation_config.method: prior_sampling` the model is not used: the
 candidates are drawn from the training prior that ships beside the checkpoint
 (`catalog_train.yaml`) and then fitted and ranked like any other. It measures what the prior alone
 is worth (`configs/evaluation/scaling/flash-ansr-v25.0-T8-prior_srbf.yaml`).
 
-### A checkpoint in its own environment
-
-A checkpoint is tied to the flash-ansr and SimpliPy it was trained with: their vocabulary, canonical forms and
-refiner. The adapter type `flash_ansr_worker` runs it in an environment that has them, through the shipped worker
-`src/srbf/worker/models/flash_ansr_worker.py`, and judges its answers with srbf's engine like any other method's.
-The T8 checkpoints are trained with flash-ansr 0.19 and SimpliPy 0.14:
-
-```bash
-python -m venv "$SRBF_ROOT/envs/flash-ansr-0.19"
-"$SRBF_ROOT/envs/flash-ansr-0.19/bin/pip" install "flash-ansr>=0.19,<0.20"     # brings SimpliPy 0.14
-```
-
-```yaml
-model_adapter:
-  type: flash_ansr_worker
-  config_provenance: author_blessed
-  python: "{{ROOT}}/envs/flash-ansr-0.19/bin/python"
-  simplipy_engine: acj-4-llm_0.15          # the judge's engine; the checkpoint keeps its own
-  model_path: "{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-3M"
-  device: cuda
-  precision: auto
-  evaluation_config:
-    n_restarts: 8
-    refiner_method: curve_fit_lm
-    refiner_p0_noise: normal
-    refiner_p0_noise_kwargs: {loc: 0.0, scale: 5}
-    ranking: {mode: mdl}
-    generation_config:
-      method: softmax_sampling
-      kwargs: {draws: 1024, max_len: 160, batch_size: 128, temperature: 1, simplify: true, unique: true}
-```
-
-The block takes the keys of a `flash_ansr` block and the keys of a worker (`python`, `env`, `timeout`,
-`worker_log`, `max_restarts`, see [the config keys](adapters.md#the-config-keys)). Two keys of the `flash_ansr`
-block are refused: `complexity: ground_truth`, which needs the problem's ground truth (it never reaches a worker), and
-`candidate_store_dir`, the in-process adapter's own store (the run judges and stores the worker's candidates). `options: {seed: N}` seeds every fit's draws and constant fits; without it they are
-unseeded, as in the in-process adapter.
-
-The worker returns the model's answer and every candidate it fitted, best first, each an infix string in the
-problem's column names with its fitted constants at full precision. The judge reads them as it reads any worker's
-expressions ([How an expression is read](adapters.md#how-an-expression-is-read)). `fit_time` is measured around the
-model's fit, as the in-process adapter measures it; loading the checkpoint is the worker's `load`, before the clock
-([Setup before the clock](fairness.md#setup-before-the-clock)). The result file records the worker's flash-ansr,
-SimpliPy and torch versions, the checkpoint's SHA-256 and engine, and the resolved ranking.
-
-`precision` is the transformer's arithmetic at inference: `auto` (bf16 on a CUDA device with native bf16, compute
-capability 8.0 or newer, and fp32 elsewhere), `bf16` (an error where it is not native) or `fp32`. A flash-ansr that
-has this setting applies it; for one that does not, the worker runs the fit under bf16 autocast by the same rule.
-Without the key the environment's flash-ansr keeps its own default, fp32 for the 0.19 line. Every row records the
-precision in force as `inference_precision`. `configs/evaluation/scaling/flash-ansr-v25.0-T8-3M-worker_srbf.yaml`
-evaluates T8-3M this way on the whole suite.
-
-## Flash-ANSR + PySR
-
-The adapter type `flash_ansr_hybrid` evaluates flash-ansr's hybrid (`flash_ansr.hybrid`, flash-ansr >= 0.19,
-`pip install srbf[hybrid]`): Flash-ANSR draws and fits candidates, its best `k_seeds` seed PySR's
-populations, PySR's hall of fame is priced the way Flash-ANSR prices its own candidates, and Flash-ANSR's
-ranking picks the prediction from the combined pool.
-
-```yaml
-model_adapter:
-  type: flash_ansr_hybrid
-  flash_ansr: {type: flash_ansr, model_path: "{{ROOT}}/models/flash-ansr-v25.0-T8-20M", ...}   # a full flash_ansr block
-  hybrid:
-    rungs: [[512, 16], [1024, 64], [2048, 256], [4096, 512], [8192, 1024]]   # (draws, PySR iterations) per budget
-    k_seeds: 100
-    snapshot_dir: "{{ROOT}}/snapshots/hybrid"   # one generation pass per problem serves every budget of the ladder
-  pysr: {warmup: true}
-```
-
-The budget is a pair: Flash-ANSR's draws and PySR's iterations, paired so that both stages take the same time on
-the reference machine (r* = 0.5; `flash_ansr.hybrid.R_STAR_LADDER`); the axis is labelled by the draws. The hybrid
-can also run by the clock (`hybrid: {budget_s: T, ratio: r}`: Flash-ANSR gets (1 - r) T of wall time, PySR the
-rest), which is how the ratio was chosen.
-
 ## The oracle
 
 The adapter type `oracle` is a reference, not a method. It is given each problem's ground truth, the true formula,
 and only has to fit its constants. It shows how often fitting alone recovers a formula whose form is known, which
-bounds what a method that first has to find the form can reach. It needs flash-ansr's refiner and no checkpoint:
-
-```bash
-pip install "srbf[flash-ansr]"
-```
+bounds what a method that first has to find the form can reach. It needs no checkpoint and nothing beyond srbf:
 
 ```yaml
 model_adapter:
@@ -201,9 +165,10 @@ model_adapter:
 
 Each fittable literal of the ground truth (a coefficient or an offset: what SimpliPy's `mask_fittable` policy masks)
 becomes a free constant, and each structural literal (a pow exponent, a root index) stays as written. The constants
-are then fitted by the path every Flash-ANSR candidate takes (`srbf.oracle`): `n_restarts` Levenberg-Marquardt fits
-from random starting values, the best fit in its canonical form, the constant ladder, a duplicate with the exponents
-free, and the ranking, which picks the answer among these spellings. The answer and every spelling go to the run as
+are then fitted by srbf's fitter (`srbf.fit`, which reproduces flash-ansr 0.20.1's candidate path fit by fit):
+`n_restarts` Levenberg-Marquardt fits from random starting values, the best fit in its canonical form, the constant
+ladder, a duplicate with the exponents free, and the two-part code, which picks the answer among these spellings. The
+oracle ranks by the two-part code only: its `ranking` block says `{mode: mdl}` and nothing else. The answer and every spelling go to the run as
 the problem's candidates ([Candidates](adapters.md#candidates)). No checkpoint, tokenizer or vocabulary takes part: a
 formula over any number of variables, with any operator the engine reads, is fitted as it is written. A problem
 without a ground truth (a data catalog) gets no answer.
@@ -225,8 +190,8 @@ without a ground truth (a data catalog) gets no answer.
 strict for the oracle as for every method: where the refitted law comes back in another form, a constant factor or a
 root spelled differently, that is another structure.
 
-`fit_time` is the time of the fit alone: the oracle loads nothing and runs no model. A `flash_ansr` block refuses
-`generation_config.method: oracle`; the oracle is this type.
+`fit_time` is the time of the fit alone: the oracle loads nothing and runs no model. A `flash_ansr_worker` block
+refuses `generation_config.method: oracle`; the oracle is this type.
 
 ## PySR
 
@@ -261,6 +226,11 @@ PySR searches over the operators the expressions are written in: `+ - * / ^`, `r
 operators `neg abs inv sin cos tan asin acos atan sinh cosh tanh asinh acosh atanh exp log`. The
 worker returns PySR's own predictions and the whole hall of fame as the problem's candidates
 ([Candidates](adapters.md#candidates)), and keeps PySR's measures of each equation in the `equations` column.
+`fit_time` is PySR's `fit`. PySR writes its hall of fame inside that call (each equation's string, its SymPy
+form and a compiled function), which the worker cannot separate from the search without changing PySR, so it
+stays in `fit_time`: about 4 to 20 ms per problem on twelve FastSRB problems at 2 and 32 iterations, under
+0.4 % of the fit. The predictions the worker asks of PySR come after the clock
+([When the clock stops](fairness.md#when-the-clock-stops)).
 `configs/evaluation/scaling/pysr_fastsrb.yaml` sweeps the iterations from 1 to 16,384.
 
 ## Operon
@@ -304,6 +274,9 @@ and division.
 
 **What to know when reading the results:**
 - Operon searches in single precision (float32).
+- `fit_time` is the noise estimate and Operon's fit. pyoperon writes each member of its front at six digits inside
+  its fit, which stays in `fit_time`; the worker writes the answer and the front at full precision after the clock
+  ([When the clock stops](fairness.md#when-the-clock-stops)).
 - It always returns its model as `a * f(x) + b`, with a weight on every variable. On a law without such constants
   that shape rarely matches the ground truth symbol for symbol, so its numeric recovery is the comparable rate.
 - The option `threads` sets how many threads a search runs on (default 1, the author's and pyoperon's own). The
@@ -396,6 +369,12 @@ same data and seed, the changed and the unchanged build take the same steps and 
   data and seed give the same answer on the same machine.
 
 RILS-ROLS ends with one model, so its answer is the problem's only candidate ([Candidates](adapters.md#candidates)).
+
+**Wide problems.** RILS-ROLS reads at most 200 input columns (`max_feat = 200`, `rils_rols_cpp.cpp:92`). Handed
+more, it keeps the 200 with the highest R^2 against the target, each column on its own, and never looks at the others
+(`rils_rols_cpp.cpp:757-768`). That is the method's own rule, so srbf hands it every column; the row records
+`n_inputs_used: 200` and `inputs_cut_by: method`, and leaves `inputs_used` empty, because RILS-ROLS does not report
+which 200 it kept.
 
 `configs/evaluation/scaling/rilsrols_fastsrb.yaml` sweeps the fitness evaluations in doublings from 2^6, the first
 power of two above the method's first step (scoring the perturbations of its starting model), up to 2^22, about
@@ -490,6 +469,10 @@ as one of the problem's candidates ([Candidates](adapters.md#candidates)).
   halls of fame. TiSR picks parents by their rank and crowding, and an expression that has not been through a
   selection yet, as all of an island's first expressions, carries values that TiSR never set. srbf runs TiSR as it
   is.
+- TiSR indexes the input columns with an 8-bit integer (`node_n_eval_n_utilities.jl:8,13`): on a problem with 128
+  columns or more, its first draw of column 128 fails the fit (`genetic_ops.jl:18`). TiSR has no rule of its own for
+  wide data, so the worker hands it the first 127 columns and the row records the cut (`inputs_used`,
+  `inputs_cut_by: srbf`). The answer is judged against the whole problem.
 
 `configs/evaluation/scaling/tisr_fastsrb.yaml` sweeps the generations in doublings from 1 to 2048, about 100 s per
 problem on the reference machine. `configs/evaluation/panels/tisr_fastsrb2025_fastsrb.yaml` runs the protocol of the
@@ -527,11 +510,15 @@ model_adapter:
   device: cuda
 ```
 
+NeSymReS fits its constants on SymPy expressions and returns its beams as strings from within its own
+fit, so writing them is part of `fit_time` ([When the clock stops](fairness.md#when-the-clock-stops)).
+
 The three paths and the engine are required. `beam_width` is the budget and `n_restarts` the
 restarts of its constant fit; both default to the values in the checkpoint's own config. `device`
 defaults to `cpu`. The model takes a fixed number of input variables. A problem with fewer is
-padded with zero columns; a problem with more is given to the model with its first columns only,
-with a warning, and the prediction is still judged against the full problem.
+padded with zero columns. NeSymReS has no rule of its own for more columns and fails on them, so srbf
+hands it the first ones, with a warning, and records the cut in the row (`inputs_used`,
+`inputs_cut_by: srbf`). The prediction is still judged against the full problem.
 
 ## E2E
 
@@ -545,9 +532,15 @@ python scripts/patch_symbolicregression.py e2e/symbolicregression
 pip install -e e2e/symbolicregression
 ```
 
-The patch lets the code run on current NumPy and PyTorch; the model itself is untouched. Then
+The patch lets the code run on current NumPy and PyTorch; the model itself is untouched, and the
+last step installs E2E's own requirements (among them `numexpr` and the authors' `sympytorch` fork, which
+loading the weights imports; `srbf[baselines]` does not provide them). Then
 download the weights (`model1.pt`)
 into `models/e2e/`, as the upstream repository describes.
+
+The weights are E2E's pickled model, and loading them runs code from the file, so the adapter loads `model1.pt`
+only when its SHA-256 is the published file's (`169569a0648ae1a4f1ac2bbb376fa5ebb70ebce4bfcf23d6666323596990ff91`, 374,775,977 bytes) and refuses any other file. A
+config may name another checkpoint's hash as `model_sha256`.
 
 ```yaml
 model_adapter:
@@ -562,6 +555,7 @@ model_adapter:
 | key | default | meaning |
 |---|---|---|
 | `model_path` | required | the weights |
+| `model_sha256` | the published `model1.pt`'s | the SHA-256 the weights must have |
 | `candidates_per_bag` | `1` | candidates decoded per bag of points: the budget |
 | `max_input_points` | `200` | points per bag |
 | `max_number_bags` | `10` | bags per problem |
@@ -668,8 +662,8 @@ method; its docstring gives the details.
   whose worker stops using the CPU for 60 seconds, or runs 30 times longer than the run's median problem, is tried
   once more in a fresh worker, and a second hang fails it. Every hang is logged.
 
-The worker returns DSO's two curated sets as the problem's candidates ([Candidates](adapters.md#candidates)), computed
-within `fit_time`: its hall of fame, the 100 expressions of highest reward over the run, best first, selected as DSO's
+The worker returns DSO's two curated sets as the problem's candidates ([Candidates](adapters.md#candidates)), chosen
+within `fit_time` and written out as text after it, with the answer: its hall of fame, the 100 expressions of highest reward over the run, best first, selected as DSO's
 logger selects them, then the members of its Pareto front of complexity against reward that the hall of fame lacks, by
 complexity. Each expression is a candidate once, and the `candidate_sets` column says which set each came from (`hof`,
 `front` or `both`). It keeps the hall of fame and the front with DSO's rewards in the `hall_of_fame` and `front`
@@ -849,6 +843,12 @@ empty mapping there, which states the same thing, every input numerical.
   computes the model's own prediction; the `protections` column names these functions.
 - The option `threads` sets the threads feyn fits its models on (the authors' "auto" is the cores minus one). The
   benchmark's configs set `threads: all`, so QLattice gets the whole machine, as every method does.
+- Every input column is offered on every problem. The authors' loop, which the worker runs, ranks the columns by
+  their mutual information with the target and sets each column's prior weight to 1 minus a hundredth of its rank:
+  1.0, 0.99, 0.98 and so on, never below 0.1, which the 91st column and every later one get (feyn's
+  `feyn.tools.estimate_priors`, `tools/_data/_data.py:265-270`). On a wide problem the columns that look unrelated
+  to the target on their own are drawn less often. No column is left out, and the row records that every column was
+  read.
 
 The worker returns every model the method returned, the answer first, as the problem's candidates
 ([Candidates](adapters.md#candidates)), stores the other models with QLattice's measures in the `diverse` column, and the largest deviation of the
@@ -930,16 +930,21 @@ each is written as the function it computes, so that srbf evaluates what Bingo e
 - Every fit runs in one process on one thread. The same data and seed give the same answer.
 
 The worker returns the Pareto front of the equations Bingo refits at the end, on which the answer
-lies, as the problem's candidates ([Candidates](adapters.md#candidates)), computed within `fit_time`. It also
+lies, as the problem's candidates ([Candidates](adapters.md#candidates)): Bingo's refit of the front is part of
+`fit_time`, and writing its members as text comes after the clock. It also
 stores Bingo's own printed equation in the `bingo_string` column and the front with Bingo's fitness in
-the `front` column. `configs/evaluation/scaling/bingo_fastsrb.yaml` sweeps the
+the `front` column. The `hall_of_fame` column keeps the hall of fame the search itself kept (the archipelago's
+Pareto front of complexity against fitness, before the refit), written the same way with Bingo's measures; srbf
+does not judge it. A member that cannot be written keeps its reason in `error` and is not a candidate. A front or a
+hall of fame that cannot be read is named in `front_error` or `hall_of_fame_error`, and the answer stands.
+`configs/evaluation/scaling/bingo_fastsrb.yaml` sweeps the
 evaluations in doublings from 2^14 up to about 100 s per problem on the reference machine.
 
 ## Sampling and enumeration baselines
 
 `lample_charton` fits expressions sampled from a generative `symbolic-data` catalog and
-`brute_force` enumerates them. Neither has weights, and both fit their constants with flash-ansr's refiner
-(`pip install "srbf[flash-ansr]"`). Both need `simplipy_engine` and a `catalog` to
+`brute_force` enumerates them. Neither has weights, and both fit their constants with srbf's fitter
+(`srbf.fit`). Both need `simplipy_engine` and a `catalog` to
 draw from; this is the adapter's own key and unrelated to `data_source.catalog`, which names the
 expressions being evaluated.
 

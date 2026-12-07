@@ -220,7 +220,7 @@ class TestFailureHandling:
         try:
             bad = adapter.evaluate_sample(_sample(eq_id="bad")).to_mapping()
             assert bad["prediction_success"] is False and "poison" in bad["error"]
-            assert "Traceback" in bad["error_detail"]
+            assert "Traceback" in bad["error_detail"] and bad["error_class"] == "method"
             good = adapter.evaluate_sample(_sample(eq_id="fine")).to_mapping()
             assert good["prediction_success"] is True
             assert adapter._restarts == 0
@@ -234,12 +234,14 @@ class TestFailureHandling:
         try:
             first = adapter.evaluate_sample(_sample(eq_id="slow")).to_mapping()
             assert first["prediction_success"] is False and first["error"].startswith("WorkerTimeout")
+            assert first["error_class"] == "timeout"
             assert adapter._restarts == 1 and adapter._process is not None        # restarted once
             second = adapter.evaluate_sample(_sample(eq_id="slow")).to_mapping()
             assert second["prediction_success"] is False
             assert adapter._process is None                                        # two in a row: budget exhausted
             dead = adapter.evaluate_sample(_sample(eq_id="fine")).to_mapping()
             assert dead["prediction_success"] is False and dead["error"].startswith("worker unavailable")
+            assert dead["error_class"] == "infra" and dead["error_detail"]
         finally:
             adapter.close()
 
@@ -266,6 +268,7 @@ class TestFailureHandling:
             crashed = adapter.evaluate_sample(_sample(eq_id="crash")).to_mapping()
             assert crashed["prediction_success"] is False
             assert crashed["error"].startswith("WorkerCrashed") and "returncode 3" in crashed["error"]
+            assert crashed["error_class"] == "method"
             assert adapter.evaluate_sample(_sample(eq_id="fine")).to_mapping()["prediction_success"] is True
         finally:
             adapter.close()
@@ -405,6 +408,7 @@ class TestHangPolicy:
         try:
             row = adapter.evaluate_sample(_sample(eq_id="sleeps")).to_mapping()
             assert row["prediction_success"] is False and row["error"].startswith("hung twice")
+            assert row["error_class"] == "timeout"
             assert row["worker_hangs"] == 2 and "WorkerHang" in row["error"]
             events = self._log(tmp_path)
             assert [e["outcome"] for e in events] == ["retry", "failed"] and all(e["kind"] == "idle" for e in events)
@@ -621,6 +625,50 @@ class TestWhatAWorkerSees:
                 assert "does not read Heaviside" in record["error"]
 
 
+def test_a_worker_fills_the_fields_that_report_on_its_prediction(tmp_path, engine):
+    """The fields that say how the method ranked and scored its answer are the method's to fill (a Flash-ANSR worker
+    sends its two-part code, log-probability, score and ranking); every other field of the row stays srbf's, and the
+    worker's value for it is kept under worker_extra."""
+    worker = """
+    def fit(x, y, *, x_val, variables, meta, options, state):
+        return {"expression": "x1", "fit_time": 1.0, "extra": {
+            "predicted_mdl": 114.212, "predicted_log_prob": -37.5, "predicted_score": -2.4, "predicted_n_nodes": 22,
+            "predicted_pareto_rank": -1, "ranking": {"mode": "mdl"}, "fit_time": 99.0, "eq_id": "other",
+            "note": "kept"}}
+    """
+    adapter = SubprocessAdapter(worker=_write_worker(tmp_path, worker), simplipy_engine=engine)
+    adapter.prepare()
+    try:
+        record = adapter.evaluate_sample(_sample()).to_mapping()
+    finally:
+        adapter.close()
+    assert (record["predicted_mdl"], record["predicted_log_prob"], record["predicted_score"]) == (114.212, -37.5, -2.4)
+    assert (record["predicted_n_nodes"], record["predicted_pareto_rank"]) == (22, -1)
+    assert record["ranking"] == {"mode": "mdl"} and record["note"] == "kept"
+    assert record["fit_time"] == 1.0 and record["eq_id"] == "toy"       # srbf's own fields stay srbf's
+    assert record["worker_extra"] == {"fit_time": 99.0, "eq_id": "other"}
+
+
+def test_a_worker_without_an_answer_does_not_fill_them(tmp_path, engine):
+    """Without an `expression`, srbf's selection picks the answer among the candidates; the extra may describe another
+    candidate, so its report stays under worker_extra and the row's fields stay empty."""
+    worker = """
+    def fit(x, y, *, x_val, variables, meta, options, state):
+        return {"candidates": ["2.0*x1", "2.0*x1 - 0.5*x2 + 1.0"], "fit_time": 1.0,
+                "extra": {"predicted_mdl": 5.0, "predicted_score": -1.0, "ranking": {"mode": "mdl"}}}
+    """
+    adapter = SubprocessAdapter(worker=_write_worker(tmp_path, worker), simplipy_engine=engine,
+                                selection={"mode": "mdl"})
+    adapter.prepare()
+    try:
+        record = adapter.evaluate_sample(_sample()).to_mapping()
+    finally:
+        adapter.close()
+    assert record["prediction_success"] and record["predicted_expression"] == "2.0*x1 - 0.5*x2 + 1.0"
+    assert record.get("predicted_mdl") is None and record.get("predicted_score") is None and record.get("ranking") is None
+    assert record["worker_extra"] == {"predicted_mdl": 5.0, "predicted_score": -1.0, "ranking": {"mode": "mdl"}}
+
+
 class TestSelection:
     """A worker that ends with several candidates and no rule for picking one (a hall of fame) returns them all;
     `selection: {mode: mdl}` picks the one with the shortest two-part code, Flash-ANSR's ranking."""
@@ -666,6 +714,7 @@ class TestSelection:
         finally:
             adapter.close()
         assert not record["prediction_success"] and "2 candidates and no single answer" in record["error"]
+        assert record["error_class"] == "infra"
         assert "selection" not in record
 
     def test_no_candidate_with_a_finite_code_is_a_failed_problem(self, tmp_path, engine):
@@ -690,8 +739,10 @@ class TestSelection:
         assert _subprocess_common_kwargs({"selection": {"mode": "mdl"}})["selection"] == {"mode": "mdl"}
         assert _subprocess_common_kwargs({})["selection"] is None
 
-    def test_the_score_is_flash_ansrs(self):
-        scoring = pytest.importorskip("flash_ansr.scoring")
+    def test_the_score_is_the_fitters(self):
+        """The score a worker's pool is ranked by is the one srbf's fitter (srbf.fit, a port of flash-ansr's candidate
+        path) ranks its own candidates by: one two-part code for every method."""
+        from srbf.fit import scoring
         from srbf.subprocess_adapter import two_part_score
         for n in (1, 16, 48, 512, 7500):
             for fvu in (0.0, 1e-30, 1e-12, 3e-4, 0.5, 2.0):

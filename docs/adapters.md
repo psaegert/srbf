@@ -72,8 +72,8 @@ A dict with at least `expression`, `candidates` or `error`:
 | `expression` | the prediction, an infix string with numeric constants |
 | `y_pred`, `y_pred_val` | your method's own values on `x` and `x_val`. Without them srbf evaluates the expression itself. With them the numeric metrics are computed from these values, so return them only if they are what the expression computes |
 | `constants` | the fitted constants, stored as `predicted_constants` |
-| `fit_time` | seconds. Without it, the time around the call to `fit` is taken; the protocol and srbf's own work are never part of it |
-| `extra` | a dict of anything JSON can hold, merged into the result row: a Pareto front, diagnostics. A key that a row already has is kept under `worker_extra` instead |
+| `fit_time` | seconds, from the data's arrival until the method holds its answer and its candidates; writing them as text, and anything srbf computes from them, come after ([When the clock stops](fairness.md#when-the-clock-stops)). Without it, the time around the call to `fit` is taken; the protocol and srbf's own work are never part of it |
+| `extra` | a dict of anything JSON can hold, merged into the result row: a Pareto front, diagnostics. A worker that returns its `expression` may fill the fields that report on that answer (`ranking`, `predicted_score`, `predicted_mdl`, `predicted_n_nodes`, `predicted_pareto_rank`, `predicted_log_prob`); any other key that a row already has, and these when srbf's selection picks the answer, is kept under `worker_extra` instead |
 | `error` | a message. The problem counts as failed and the worker goes on with the next one |
 | `candidates` | every expression the method ends with: its hall of fame (both, if it keeps two such sets), or without one the final pool it picks its answer from (its front, its final population, the samples or beams it fitted), each an infix string like `expression` with its fitted constants written in. srbf judges and stores them all ([Candidates](#candidates)). Without `expression`, srbf picks one of them only when the config sets `selection`; otherwise the problem counts as failed |
 
@@ -101,6 +101,18 @@ A `setup` that warms up on a throwaway fit of its own can leave that to srbf's w
 it follows: written as `setup(state, options, *, warmup)`, it is told whether the warm-up problem
 follows (`warmup=True`), and the method is warmed up once, not twice. The shipped PySR, TiSR and
 DSO workers do this ([Models](models.md)).
+
+### Wide problems
+
+A problem may have more input columns than a method reads. A method with its own rule for that, a
+selection of columns or a fixed width it reads the first columns of, applies it, and its worker
+reports which columns it read in `extra`: `inputs_used`, their indices. A method that chooses its
+columns without saying which reports only how many, `n_inputs_used`, and its row leaves
+`inputs_used` empty. A method without such a rule that would fail on more columns is handed only as
+many as it reads, the first ones, by its worker or adapter, which then reports `inputs_used` and
+`inputs_cut_by: "srbf"`; a cut by srbf that names only a count raises. srbf writes `n_inputs`, `inputs_used`, `n_inputs_used` and `inputs_cut_by`
+into every row ([Results](results.md#the-result-file)). A worker that reports nothing has had every
+column read.
 
 ### How an expression is read
 
@@ -146,8 +158,25 @@ worker returns, whatever their number or length; a candidate its engine cannot r
 the status unreadable and its reason. An entry that is `None` (the worker had no string for that
 candidate) cannot be stored and is counted in the row's `candidates_dropped`.
 
-**Time.** Producing the candidates is part of what the method returns, so it counts in `fit_time`;
-a worker that reports its own `fit_time` includes it. srbf judges them after the method has
+**What the method knows about them.** A worker may return `candidate_extras` beside `candidates`:
+a dict from a name to a list with one value per entry of `candidates`, any JSON value, for
+example the log-probability a model gave each candidate, its own score or error, how often it
+was sampled:
+
+```python
+return {"expression": best, "candidates": texts,
+        "candidate_extras": {"log_prob": log_probs, "multiplicity": counts}}
+```
+
+srbf stores them with the candidates as the method gave them and never judges with them. The
+values of an entry that is `None` leave with it; the answer srbf adds to the candidates has none
+(`None`). A list of another length than `candidates` fails the problem with the reason, since its
+values cannot be matched to their candidates. What the method knows about the problem as a whole
+(how many candidates it found invalid, how many fits did not converge) goes in `extra`, and from
+there into the row.
+
+**Time.** Choosing the candidates is part of what the method does, so it counts in `fit_time`;
+writing them as text does not ([When the clock stops](fairness.md#when-the-clock-stops)). srbf judges them after the method has
 answered, outside `fit_time`, and records the seconds in `candidates_judge_time`.
 
 **Judging.** Each candidate is read by the run's engine like an expression (above), priced as written by
@@ -165,7 +194,7 @@ and the judge goes on with the next one, so one pathological candidate cannot st
 record per problem, appended when the problem is done, so a run of thousands of problems adds two
 files, not thousands. A record holds the problem's `eval_row_index`, each candidate as the method
 wrote it and as the judge read it, its price, both FVUs, its status, which candidate is the method's
-answer, and the fingerprint of the judge; a checksum ends the log at a record that a killed run left
+answer, the method's `candidate_extras`, and the fingerprint of the judge; a checksum ends the log at a record that a killed run left
 unfinished. Each shard of a run writes a log of its own into the same directory. A problem that is
 fitted again on resume appends a newer record, and readers take the newest one. `niter_000064.json`
 beside the log names the judge, its engine and versions. `runner.candidates` switches the store off
@@ -185,6 +214,7 @@ for problem in iter_candidates("results/evaluation/scaling/pysr/fastsrb/niter_00
     answer = problem.predicted                             # index of the method's own answer, or None
     answered = problem.meta["prediction_success"]          # False for a method that picked no answer
     texts = problem.expressions                            # as the method wrote them
+    log_prob = problem.extras.get("log_prob")              # the method's own values, one per candidate
 ```
 
 `load_candidates` returns the same as a mapping from `eval_row_index` to the problem's candidates.
@@ -304,6 +334,31 @@ else passes through, among it `PATH`, `HOME`, `CUDA_VISIBLE_DEVICES`, the thread
 config's `env` is applied last, so a worker that should share one of the dropped variables gets it
 there, for example `env: {XDG_CACHE_HOME: /data/cache}`. The list is
 `srbf.subprocess_adapter.WORKER_ENV_DROPPED`.
+
+### The Flash-ANSR worker environment
+
+srbf's tests run without flash-ansr, and no CI job builds a worker environment. The shipped Flash-ANSR worker
+(`src/srbf/worker/models/flash_ansr_worker.py`) and its recipe (`scripts/envs/flash-ansr-0.19.1-requirements.txt`)
+are checked by hand, with one script, whenever either changes:
+
+```bash
+scripts/smoke_worker_env.sh "$SRBF_ROOT/envs/flash-ansr-0.19.1"
+```
+
+Run it from srbf's own environment, which must not have flash-ansr. It
+
+1. builds the worker environment at the prefix with `scripts/envs/build_flash_ansr_env.sh`, unless the prefix
+   already holds one, and checks its flash-ansr version;
+2. downloads the smallest checkpoint, `psaegert/flash-ansr-v25.0-T8-3M` at its pinned revision, and checks the
+   SHA-256 of its weights;
+3. runs the worker's own tests inside the worker environment, against its flash-ansr
+   (`scripts/smoke/test_flash_ansr_worker_in_env.py`), with pytest from a throwaway directory so that the
+   environment is not changed;
+4. runs the checkpoint through srbf's subprocess adapter on one problem on the CPU
+   (`scripts/smoke/test_flash_ansr_worker_real.py`).
+
+It ends with `SMOKE PASSED` and exit code 0, or stops at the first step that fails. A second argument names another
+recipe, `scripts/envs/flash-ansr-<version>-requirements.txt`, for a checkpoint trained with another flash-ansr.
 
 ## Opening a pull request
 

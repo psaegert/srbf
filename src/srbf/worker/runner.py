@@ -32,7 +32,8 @@ Worker contract -- a Python file (or module) defining:
     engine the run is judged with (``srbf_worker_helpers.respell_legacy_prefix`` converts the
     pre-0.12 vocabulary). Optional keys: ``y_pred`` and ``y_pred_val`` (the model's own
     predictions; srbf evaluates the expression itself when they are absent), ``constants``,
-    ``fit_time`` (seconds; measured around the call when absent), ``extra`` (a JSON-serializable
+    ``fit_time`` (seconds, until the method holds its answer and candidates; writing them as text is not part
+    of it; measured around the call when absent), ``extra`` (a JSON-serializable
     dict merged into the result record), ``error`` (a message; the sample counts as failed).
     ``"candidates"``: every expression the method ends with, a list of infix strings like
     ``expression`` (each with its fitted constants written in): a method that keeps a hall of fame
@@ -43,7 +44,11 @@ Worker contract -- a Python file (or module) defining:
     returns ``"candidates"`` without ``"expression"``; srbf then picks one only if the config sets
     ``selection``, and records the problem as failed otherwise. Every candidate is kept, whatever
     the number or length; an entry that is ``None`` (no string for that candidate) is counted in
-    ``candidates_dropped``.
+    ``candidates_dropped``. ``"candidate_extras"``: what the method knows about each candidate, a dict
+    from a name to a list with one JSON value per entry of ``candidates`` (``{"log_prob": [...],
+    "multiplicity": [...]}``); srbf stores them with the candidates, as they are. What the method
+    knows about the problem as a whole (counts of invalid or unconverged candidates) goes in
+    ``extra``.
 ``load(options) -> state``
     Optional. Called once after ``init`` with the config's ``options``; the returned object is
     passed to every ``fit`` as ``state``.
@@ -163,6 +168,23 @@ def _texts(candidates):
     return kept, missing
 
 
+def _extras(extras, candidates):
+    """The worker's per-candidate values (``candidate_extras``) as JSON values, each list aligned with ``candidates``
+    and without the entries of the candidates ``_texts`` leaves out (``None``); srbf's ``candidates.aligned_extras``
+    is the same rule. A value list of another length raises."""
+    if not isinstance(extras, dict):
+        raise TypeError("candidate_extras must be a dict of lists, one value per candidate, got %r"
+                        % type(extras).__name__)
+    keep = [candidate is not None for candidate in candidates]
+    out = {}
+    for name, values in extras.items():
+        values = list(values)
+        if len(values) != len(keep):
+            raise ValueError("candidate_extras[%r] has %d values for %d candidates" % (name, len(values), len(keep)))
+        out[str(name)] = [_jsonable(value) for value, kept in zip(values, keep) if kept]
+    return out
+
+
 def _takes_warmup(setup):
     """Whether a worker's ``setup`` takes the ``warmup`` keyword (``setup(state, options, *, warmup)``)."""
     try:
@@ -239,7 +261,15 @@ def serve(worker, target, rfile, wfile):
                 if reply["expression"] is not None:
                     reply["expression"] = str(reply["expression"])
                 if out.get("candidates") is not None:
-                    reply["candidates"], reply["candidates_dropped"] = _texts(out["candidates"])
+                    listed = list(out["candidates"])
+                    reply["candidates"], reply["candidates_dropped"] = _texts(listed)
+                    if out.get("candidate_extras") is not None:
+                        try:
+                            reply["candidate_extras"] = _extras(out["candidate_extras"], listed)
+                        except (TypeError, ValueError):
+                            # values that cannot be matched to their candidates: the worker's code, not the method
+                            reply["error_class"] = "infra"
+                            raise
                 reply["fit_time"] = float(out.get("fit_time", elapsed))
                 reply["extra"] = _jsonable(out.get("extra") or {})
                 if out.get("error") is not None:

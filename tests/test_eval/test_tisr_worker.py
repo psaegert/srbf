@@ -126,6 +126,23 @@ def test_no_member_is_picked_the_hall_of_fame_is_returned_as_candidates_in_the_b
     assert out["fit_time"] == 1.25
 
 
+def test_a_problem_wider_than_tisrs_index_is_handed_its_first_127_columns(julia):
+    rng = np.random.default_rng(0)
+    for width, handed in ((127, 127), (128, 127), (130, 127)):
+        X = rng.uniform(1, 2, size=(16, width))
+        names = ["c%d" % i for i in range(width)]
+        out = w.fit(X, 2.5 * X[:, 0] * X[:, 1] + 1.0, x_val=[], variables=names, meta={}, options={},
+                    state=w.load({"warmup": False}))
+        call = julia.calls[-1]
+        assert call["X"].shape == (16, handed) and np.array_equal(call["X"], X[:, :handed])
+        assert call["seed"] == w.run_seed(np.ascontiguousarray(X[:, :handed]), 2.5 * X[:, 0] * X[:, 1] + 1.0, 0)
+        if width > w.MAX_INPUTS:
+            assert out["extra"]["inputs_used"] == list(range(127)) and out["extra"]["inputs_cut_by"] == "srbf"
+        else:
+            assert "inputs_used" not in out["extra"] and "inputs_cut_by" not in out["extra"]
+        assert out["candidates"][1] == "(c0*c1)"                      # the answer in the problem's own names
+
+
 def test_a_string_that_does_not_compute_tisrs_values_shows_in_the_deviation(julia):
     X, y = _data()
     julia.report = lambda X: _report([(["b3", "v1", "v2"], X[:, 0] * X[:, 1] + 1.0)])

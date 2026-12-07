@@ -1,7 +1,8 @@
-"""srbf: the symbolic-regression benchmark framework, carved from flash-ansr.
+"""srbf: the symbolic-regression benchmark framework.
 
 The Benchmark driver + model adapters + metrics for evaluating symbolic-regression models over
-symbolic-data catalogs. Depends one-way on flash-ansr (srbf imports flash-ansr; never the reverse).
+symbolic-data catalogs. srbf never imports a method's package: a method with packages of its own, Flash-ANSR among
+them, runs as a worker in an environment of its own.
 """
 from srbf.benchmark import Benchmark
 from srbf.sweep import Sweep, register_sweep_yaml, resolve_sweeps
@@ -10,7 +11,7 @@ from srbf.result_processing import compute_derived_metrics, derive_metrics
 from srbf._version import package_version as _package_version
 
 # Register the `!sweep` YAML tag on import so loading any sweep config (e.g. via the shared
-# flash_ansr config loader) parses without first needing an explicit register_sweep_yaml() call.
+# srbf.paths.load_config) parses without first needing an explicit register_sweep_yaml() call.
 register_sweep_yaml()
 
 # The version of the code that runs: a source checkout's pyproject.toml, else the installed metadata, else "unknown"

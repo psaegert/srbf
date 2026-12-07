@@ -9,9 +9,10 @@ Motivation (see ../STANDARD_EVAL.md Section 7):
     (uint16 tokens, float64 scalars, uint8 flags), and STREAM: flush ONE problem at a time
     to its own compressed file, never holding the full pool or accumulating across problems.
 
-This module is dependency-light (numpy only) and is wired into FlashANSRAdapter (model_adapters.py):
-setting candidate_store_dir enables the save-all THOROUGH tier, streaming the full candidate ledger
-via a per-problem CandidateStoreWriter instead of keeping only the single best candidate.
+This module is dependency-light (numpy only). Flash-ANSR's in-process adapter, which srbf no longer has, streamed its
+full candidate ledger into such a store (the save-all THOROUGH tier, ``candidate_store_dir``) through a per-problem
+CandidateStoreWriter; the reader opens the stores it wrote. A worker's candidates are judged and stored by the run
+(``runner.candidates``) instead.
 
 Layout: one compressed .npz per (problem) under <out_dir>/, columns:
   tokens   uint16  [sum(len)]      flat concatenation of all candidates' token-ids

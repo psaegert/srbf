@@ -3,7 +3,6 @@ import pytest
 from simplipy import SimpliPyEngine
 
 from symbolic_data import LampleChartonCatalog
-pytest.importorskip("flash_ansr", reason="the refining baselines fit their constants with flash-ansr's refiner (pip install 'srbf[flash-ansr]')")
 from srbf.baselines.lample_charton_model import LampleChartonModel  # noqa: E402
 
 
@@ -203,3 +202,28 @@ def test_unique_sampling_uses_cached_pool(simplipy_engine: SimpliPyEngine) -> No
     assert used == {("x1",), ("<constant>",)}
     with pytest.raises(IndexError):
         model.predict(X, nth_best=5)
+
+
+def test_a_seeded_sample_is_the_same_in_every_process() -> None:
+    """The pool keeps its skeletons in a set, ordered by the interpreter's hash seed; a seeded sample must not follow
+    that order, or the same seed samples (and fits) other skeletons in another process."""
+    import json
+    import os
+    import subprocess
+    import sys
+
+    code = (
+        "import json, types\n"
+        "from srbf.baselines.lample_charton_model import LampleChartonModel\n"
+        "m = LampleChartonModel.__new__(LampleChartonModel)\n"
+        "m.samples, m.seed, m.unique, m.ignore_holdouts = 6, 7, True, True\n"
+        "m._pool = types.SimpleNamespace(skeletons={(op, 'x1', f'x{i}') for op in ('+', '*', '-') for i in range(1, 15)})\n"
+        "print(json.dumps(m._sample_skeletons()))\n"
+    )
+    samples = []
+    for hash_seed in ("0", "1", "2", "3"):
+        env = {**os.environ, "PYTHONHASHSEED": hash_seed}
+        out = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, check=True)
+        samples.append(json.loads(out.stdout.strip().splitlines()[-1]))
+    assert all(sample == samples[0] for sample in samples), samples
+    assert len({tuple(s) for s in samples[0]}) == 6

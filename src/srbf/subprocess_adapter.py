@@ -32,6 +32,7 @@ import subprocess
 import sys
 import threading
 import time
+import traceback
 import warnings
 from pathlib import Path
 from typing import Any, Mapping
@@ -39,10 +40,11 @@ from typing import Any, Mapping
 import numpy as np
 from symbolic_data.token_ops import normalize_expression, normalize_skeleton
 
-from srbf.candidates import candidate_texts, evaluate_prefix, read_spelled, spell_expression
+from srbf.candidates import aligned_extras, candidate_texts, evaluate_prefix, read_spelled, spell_expression
 from srbf.core import EvaluationModelAdapter, EvaluationResult, EvaluationSample
 from srbf.model_adapters import _compute_fvu_from_predictions
 from srbf.pricing import pricer
+from srbf.sample_metadata import METHOD_REPORTED_FIELDS
 from srbf.variable_renaming import skeleton_variable_names
 from srbf.warmup import warmup_outcome
 from srbf.worker import MODELS_DIR, RUNNER_PATH
@@ -179,8 +181,9 @@ def check_selection(selection: Mapping[str, Any] | None) -> dict[str, str] | Non
 def two_part_score(fvu: float, bits: float, n_points: int) -> float:
     """The two-part code of a fit on ``n_points`` finite support points: ``(n/2) log2 FVU + bits``, written on
     Flash-ANSR's ranking scale, ``log10 FVU + bits * 2 / (n log2 10)``, which orders the same way. The scale and the
-    edge cases are Flash-ANSR's (``flash_ansr.scoring``: ``two_part_strength``, ``score_from_fvu``, ``order_rows``), so
-    the rule picks among a worker's candidates what Flash-ANSR's ranking picks among its own: a perfect fit is floored
+    edge cases are those of srbf's fitter (``srbf.fit.scoring``: ``two_part_strength``, ``score_from_fvu``,
+    ``order_rows``, ported from Flash-ANSR), so the rule picks among a worker's candidates what Flash-ANSR's ranking
+    picks among its own: a perfect fit is floored
     at the float64 epsilon, an expression the engine cannot price scores +inf, and a non-finite or negative FVU (a fit
     that diverged) scores NaN, which sorts after everything."""
     if not np.isfinite(fvu) or fvu < 0.0:
@@ -748,6 +751,8 @@ class SubprocessAdapter(EvaluationModelAdapter):
         if self._process is None:
             if self._dead_reason is not None:
                 record["error"] = "worker unavailable: " + self._dead_reason.splitlines()[0]
+                record["error_detail"] = self._dead_reason
+                record["error_class"] = "infra"          # the method never saw this problem
                 record["prediction_success"] = False
                 return EvaluationResult(record)
             raise RuntimeError("SubprocessAdapter.prepare must be called before evaluation")
@@ -770,6 +775,7 @@ class SubprocessAdapter(EvaluationModelAdapter):
                 if not policy:                           # no hang policy: the historical timeout handling
                     record["error"] = f"{type(exc).__name__}: {str(exc).splitlines()[0]}"
                     record["error_detail"] = str(exc)
+                    record["error_class"] = "timeout"
                     record["prediction_success"] = False
                     self._recover(str(exc))
                     return EvaluationResult(record)
@@ -782,12 +788,14 @@ class SubprocessAdapter(EvaluationModelAdapter):
                 if hangs >= 2 or self._process is None:
                     record["error"] = f"hung twice ({type(exc).__name__}: {str(exc).splitlines()[0]})"
                     record["error_detail"] = str(exc)
+                    record["error_class"] = "timeout"
                     record["prediction_success"] = False
                     record["worker_hangs"] = hangs
                     return EvaluationResult(record)
             except WorkerError as exc:
                 record["error"] = f"{type(exc).__name__}: {str(exc).splitlines()[0]}"
                 record["error_detail"] = str(exc)
+                record["error_class"] = "method"     # the worker died on this problem: the method's crash or OOM
                 record["prediction_success"] = False
                 record["worker_hangs"] = hangs
                 self._recover(str(exc))
@@ -799,15 +807,27 @@ class SubprocessAdapter(EvaluationModelAdapter):
                                outcome="recovered")
 
         record["fit_time"] = reply.get("fit_time")
+        # A worker's extra joins the row. A worker that names its answer (`expression`) may fill the fields that report
+        # on that answer while they are empty (METHOD_REPORTED_FIELDS); without one, srbf's selection picks the answer,
+        # which need not be the candidate the extra describes. Any other key the row already has stays srbf's, and the
+        # worker's value is kept beside it under worker_extra.
+        reports_on_answer = bool(reply.get("expression"))
         for key, value in (reply.get("extra") or {}).items():
-            if key in record:
-                record.setdefault("worker_extra", {})[key] = value
+            if key in METHOD_REPORTED_FIELDS:
+                joins = reports_on_answer and record.get(key) is None
             else:
+                joins = key not in record
+            if joins:
                 record[key] = value
+            else:
+                record.setdefault("worker_extra", {})[key] = value
         if reply.get("error"):
             detail = str(reply["error"]).rstrip()
             record["error"] = detail.splitlines()[-1] if detail else "worker error"
             record["error_detail"] = detail
+            # the method's own error, reported by its worker; "infra" when the runner says the worker's own code failed
+            # around the method (candidate_extras that cannot be matched to the candidates)
+            record["error_class"] = "infra" if reply.get("error_class") == "infra" else "method"
             record["prediction_success"] = False
             return EvaluationResult(record)
 
@@ -815,12 +835,21 @@ class SubprocessAdapter(EvaluationModelAdapter):
         names = skeleton_variable_names(variables)
         candidates, dropped = candidate_texts(reply.get("candidates"))
         dropped += int(reply.get("candidates_dropped") or 0)
+        try:
+            extras = aligned_extras(reply.get("candidate_extras"), reply.get("candidates"))
+        except (TypeError, ValueError) as exc:     # values that cannot be matched to their candidates
+            record["error"] = f"{type(exc).__name__}: {exc}"
+            record["error_detail"] = traceback.format_exc()
+            record["error_class"] = "infra"          # the worker's code, not the method
+            record["prediction_success"] = False
+            return EvaluationResult(record)
         # From here on the record carries the worker's candidates and, once there is one, the answer it judges.
-        self._hand_over(record, candidates, None, variables, dropped)
+        self._hand_over(record, candidates, None, variables, dropped, extras)
         if not expression and candidates:
             if self.selection is None:
                 record["error"] = (f"the worker returned {len(candidates)} candidates and no single answer; "
                                    f"set model_adapter.selection to pick one")
+                record["error_class"] = "infra"      # the run's config, not the method
                 record["prediction_success"] = False
                 return EvaluationResult(record)
             started = time.perf_counter()
@@ -841,7 +870,7 @@ class SubprocessAdapter(EvaluationModelAdapter):
             record["error"] = "worker returned no expression"
             record["prediction_success"] = False
             return EvaluationResult(record)
-        self._hand_over(record, candidates, str(expression), variables, dropped)
+        self._hand_over(record, candidates, str(expression), variables, dropped, extras)
         expression = self._spelling(str(expression), variables)
         record["predicted_expression"] = expression
         try:
@@ -913,10 +942,12 @@ class SubprocessAdapter(EvaluationModelAdapter):
 
     @staticmethod
     def _hand_over(record: dict[str, Any], candidates: list[str], expression: str | None, variables: list[str],
-                   dropped: int) -> None:
-        """Put the worker's candidates into the record for the run to judge and store: as the worker wrote them, and
-        the answer the record judges among them (added when the worker did not list it)."""
+                   dropped: int, extras: dict[str, list[Any]] | None = None) -> None:
+        """Put the worker's candidates into the record for the run to judge and store: as the worker wrote them, with
+        what the worker knows about each (``candidate_extras``), and the answer the record judges among them (added
+        when the worker did not list it, with no extras of its own)."""
         listed = list(candidates)
+        extras = {name: list(values) for name, values in (extras or {}).items()}
         prediction = None
         if expression is not None:
             if expression in listed:
@@ -924,11 +955,15 @@ class SubprocessAdapter(EvaluationModelAdapter):
             else:
                 listed.append(expression)
                 prediction = len(listed) - 1
+                for values in extras.values():
+                    values.append(None)
         record["candidate_expressions"] = listed
         record["candidate_notation"] = "infix"
         record["candidate_variables"] = list(variables)
         record["candidate_prediction"] = prediction
         record["candidates_dropped"] = int(dropped)
+        if extras:
+            record["candidate_extras"] = extras
 
     def _select(self, candidates: list[str], variables: list[str], names: list[str], X_support: np.ndarray,
                 y_support: np.ndarray) -> tuple[int | None, dict[str, Any]]:

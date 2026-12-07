@@ -178,13 +178,14 @@ def _candidate_infix(prefix, names):
 
 
 def inputs_used(model, n_columns):
-    """How many of the problem's input columns the model reads: flash-ansr keeps the first ``n_variables`` (the most
-    its encoder was trained on) and drops the rest. None where the model does not say how many it reads."""
+    """The row's report of the input columns the model reads: flash-ansr keeps the first ``n_variables`` (the most
+    its encoder was trained on) and drops the rest, so the report names those first columns. Empty where the model
+    does not say how many it reads."""
     n = getattr(model, "n_variables", None)
     try:
-        return min(int(n_columns), int(n))
+        return {"inputs_used": list(range(min(int(n_columns), int(n))))}
     except (TypeError, ValueError):
-        return None
+        return {}
 
 
 def fit(x, y, *, x_val, variables, meta, options, state):
@@ -195,7 +196,7 @@ def fit(x, y, *, x_val, variables, meta, options, state):
     model = state["model"]
     X = np.asarray(x, dtype=float)
     Y = np.asarray(y, dtype=float).reshape(-1, 1)
-    used = {"n_inputs_used": inputs_used(model, X.shape[1] if X.ndim == 2 else 1)}
+    used = inputs_used(model, X.shape[1] if X.ndim == 2 else 1)
     names = {"x%d" % (i + 1): str(name) for i, name in enumerate(variables)}
     numpy_errors = getattr(model, "numpy_errors", None)
     kwargs = {} if state["seed"] is None else {"seed": state["seed"]}

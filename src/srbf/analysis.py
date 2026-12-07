@@ -32,7 +32,7 @@ from typing import Any, Iterable, Mapping, Sequence
 import numpy as np
 import pandas as pd
 
-from srbf.aggregate import Q_DESIGN, SPLIT_DEFAULT, Average, average, problem_value
+from srbf.aggregate import PROBLEM_TYPES, Q_DESIGN, SPLIT_DEFAULT, UNTYPED, Average, average, problem_value
 from srbf.result_processing import derive_metrics
 from srbf.table import RATE_COLUMNS
 
@@ -255,16 +255,71 @@ SENSITIVITY = (Weighting("four types, square root, a split benchmark's parts on 
                Weighting("four types, each problem equal within a type", q=1.0))
 
 
+class IncompleteTypes(ValueError):
+    """An average that counts the four problem types equally, asked of runs whose problems lack one of the types.
+
+    srbf weighs each type present the same (docs/averaging.md), so on such runs the average counts the types they hold
+    and still reads as the four-type average. Release 2026-12's formula render alone held no measured problem, and an
+    average over runs on it covered three types without a word. Pass ``partial=True`` to average over the types the
+    runs hold; the outputs name them."""
+
+
+def _type_counts(found: Mapping[str, tuple[list[list[Any]], list[str | None], list[str | None]]]) -> dict[str, int]:
+    """The problems of each type among ``found`` (:func:`_problems_subsets_types` per catalog), the problems without a
+    type under :data:`srbf.aggregate.UNTYPED`."""
+    counts: dict[str, int] = {}
+    for _, _, kinds in found.values():
+        for kind in kinds:
+            counts[kind or UNTYPED] = counts.get(kind or UNTYPED, 0) + 1
+    return counts
+
+
+def _check_types(counts: Mapping[str, int], partial: bool) -> None:
+    """Refuse (:class:`IncompleteTypes`) a four-type average over problems that are typed and lack a type."""
+    held = [t for t in PROBLEM_TYPES if counts.get(t)]
+    missing = [t for t in PROBLEM_TYPES if not counts.get(t)]
+    if held and missing and not partial:
+        raise IncompleteTypes(
+            f"the runs hold {', '.join(f'{counts[t]:,} {t}' for t in held)} problems and no {' and no '.join(missing)} "
+            f"problems; an average that counts the four problem types equally is not defined on them. Run the missing "
+            f"types, or pass partial=True (srbf analyze --partial-types) to average over the {len(held)} types they hold")
+
+
+def type_coverage(counts: Mapping[str, int]) -> str:
+    """The problems of each type, in :data:`srbf.aggregate.PROBLEM_TYPES` order, every type named even at 0 (e.g.
+    ``"synthetic 9,881, scientific 2,903, handcrafted 412, measured 0"``), the untyped ones last; "" for none."""
+    typed = any(counts.get(t) for t in PROBLEM_TYPES)
+    parts = [f"{t} {counts.get(t, 0):,}" for t in PROBLEM_TYPES] if typed else []
+    if counts.get(UNTYPED):
+        parts.append(f"{UNTYPED} {counts[UNTYPED]:,}")
+    return ", ".join(parts)
+
+
+def _found(runs: Sequence[RunResult], metric: Metric, *, engine: Any, operator_arity: Mapping[str, int] | None
+           ) -> dict[str, tuple[list[list[Any]], list[str | None], list[str | None]]]:
+    found = {cat: _problems_subsets_types(snaps, metric.key) for cat, snaps in
+             _by_catalog(runs, engine=engine, operator_arity=operator_arity).items()}
+    return {cat: ps for cat, ps in found.items() if ps[0]}
+
+
+def problem_type_counts(runs: Sequence[RunResult], metric: Metric | str, *, engine: Any = None,
+                        operator_arity: Mapping[str, int] | None = None) -> dict[str, int]:
+    """The problems of each problem type behind ``metric``'s average over ``runs`` (those without a type under
+    :data:`srbf.aggregate.UNTYPED`)."""
+    return _type_counts(_found(runs, as_metric(metric), engine=engine, operator_arity=operator_arity))
+
+
 def _summary(runs: Sequence[RunResult], metric: Metric, *, engine: Any, operator_arity: Mapping[str, int] | None,
-             q: float = Q_DESIGN, weighting: Weighting | None = None) -> Average | None:
+             q: float = Q_DESIGN, weighting: Weighting | None = None, partial: bool = False) -> Average | None:
     """``metric`` averaged over the benchmarks of ``runs``, the results site's average (:func:`srbf.aggregate.average`):
     benchmarks > subsets > problems, a problem's subset and problem type from its rows (else its catalog, and
     untyped), the problem types counting equally, and the runs of one catalog are its draws. ``weighting`` (default
-    :data:`HEADLINE` with power ``q``) for :func:`weighting_sensitivity_lines`."""
+    :data:`HEADLINE` with power ``q``) for :func:`weighting_sensitivity_lines`. A typed weighting refuses typed runs
+    that lack one of the four types (:class:`IncompleteTypes`) unless ``partial``."""
     wt = weighting or Weighting(HEADLINE.label, q=q)
-    found = {cat: _problems_subsets_types(snaps, metric.key) for cat, snaps in
-             _by_catalog(runs, engine=engine, operator_arity=operator_arity).items()}
-    found = {cat: ps for cat, ps in found.items() if ps[0]}
+    found = _found(runs, metric, engine=engine, operator_arity=operator_arity)
+    if wt.typed:
+        _check_types(_type_counts(found), partial)
     subsets = {cat: subs for cat, (_, subs, _) in found.items() if any(subs)}
     types = {cat: kinds for cat, (_, _, kinds) in found.items()} if wt.typed else None
     return average({cat: p for cat, (p, _, _) in found.items()}, metric_kind(metric), benchmarks=_benchmark_of(runs),
@@ -320,14 +375,20 @@ def leaderboard(
     scaling: float | str | None = "max",
     q: float = Q_DESIGN,
     weighting: Weighting | None = None,
+    partial: bool = False,
 ) -> pd.DataFrame:
     """One row per model: each metric averaged over the benchmarks, with its 95 % interval over them.
 
     ``scaling`` picks the scaling coordinate per model (``'max'`` by default); pass a value to fix it. ``q`` is the
     benchmark weights' power within a problem type (1/2; 0: every benchmark equal, 1: every problem equal), and
     ``weighting`` a whole :class:`Weighting` instead (the main results: :data:`HEADLINE`). Returns a tidy DataFrame with
-    ``model``, ``scaling``, ``n_expressions`` (the problems behind the averages), ``n_benchmarks``, and
+    ``model``, ``scaling``, ``n_expressions`` (the problems behind the averages), ``n_benchmarks``,
+    ``problem_types`` (the problems of each type behind the first metric, :func:`type_coverage`), and
     ``<metric label>``, ``<metric label> lo``, ``<metric label> hi`` per metric.
+
+    A typed weighting (the main results) refuses runs that are typed and lack one of the four problem types
+    (:class:`IncompleteTypes`): their average would count the types present equally and read as the four-type
+    average. ``partial=True`` averages over the types the runs hold, and ``problem_types`` names them.
     """
     resolved: list[Metric] = [as_metric(m) for m in metrics]
     rows = []
@@ -337,11 +398,14 @@ def leaderboard(
         row: dict[str, Any] = {"model": model, "scaling": s}
         n_expr = 0
         for m in resolved:
-            value, lo, hi, n = _cells(_summary(at, m, engine=engine, operator_arity=operator_arity, q=q, weighting=weighting))
+            value, lo, hi, n = _cells(_summary(at, m, engine=engine, operator_arity=operator_arity, q=q, weighting=weighting,
+                                               partial=partial))
             row[m.label], row[f"{m.label} lo"], row[f"{m.label} hi"] = value, lo, hi
             n_expr = max(n_expr, n)
         row["n_expressions"] = n_expr
         row["n_benchmarks"] = len({r.benchmark for r in at})
+        row["problem_types"] = (type_coverage(problem_type_counts(at, resolved[0], engine=engine, operator_arity=operator_arity))
+                                if resolved else "")
         rows.append(row)
     df = pd.DataFrame(rows)
     # rank by the first metric (respecting its polarity)
@@ -357,15 +421,18 @@ def scaling_table(
     *,
     engine: Any = None,
     operator_arity: Mapping[str, int] | None = None,
+    partial: bool = False,
 ) -> pd.DataFrame:
     """A metric vs the scaling coordinate: one row per (model, scaling) with the average over benchmarks and its 95 %
-    interval (``value``, ``lo``, ``hi``). Returns empty if the runs carry no scaling axis."""
+    interval (``value``, ``lo``, ``hi``). Returns empty if the runs carry no scaling axis. ``partial`` as in
+    :func:`leaderboard`."""
     metric = as_metric(metric)
     rows = []
     for model in _models(runs):
         scalings = sorted({r.scaling for r in runs if r.model == model and r.scaling is not None})
         for s in scalings:
-            value, lo, hi, _n = _cells(_summary(_runs_at(runs, model, s), metric, engine=engine, operator_arity=operator_arity))
+            value, lo, hi, _n = _cells(_summary(_runs_at(runs, model, s), metric, engine=engine, operator_arity=operator_arity,
+                                                partial=partial))
             rows.append({"model": model, "scaling": s, "value": value, "lo": lo, "hi": hi})
     return pd.DataFrame(rows)
 
@@ -391,7 +458,9 @@ def per_benchmark_table(
         row: dict[str, Any] = {"model": model}
         for col in sorted({key(r) for r in runs}):
             at = [r for r in _runs_at(runs, model, s) if key(r) == col]
-            row[col] = _cells(_summary(at, metric, engine=engine, operator_arity=operator_arity))[0] if at else float("nan")
+            # one benchmark is a selection: its types are averaged as they come (docs/averaging.md)
+            row[col] = (_cells(_summary(at, metric, engine=engine, operator_arity=operator_arity, partial=True))[0]
+                        if at else float("nan"))
         rows.append(row)
     return pd.DataFrame(rows).set_index("model")
 
@@ -538,13 +607,15 @@ def _paired_significant(runs: Sequence[RunResult], a: str, b: str, metric: Metri
 
 
 def weighting_sensitivity_lines(runs: Sequence[RunResult], lb: pd.DataFrame, metrics: Sequence[Metric], *,
-                                engine: Any = None, operator_arity: Mapping[str, int] | None = None) -> list[str]:
+                                engine: Any = None, operator_arity: Mapping[str, int] | None = None,
+                                partial: bool = False) -> list[str]:
     """The weighting sensitivity, a separate analysis (``srbf analyze --weighting-sensitivity``): every model's
     averages under the main results' weighting (:data:`HEADLINE`) and under each of :data:`SENSITIVITY` (a split
     benchmark's parts on their own, no types, and within each type every benchmark equal and every problem equal), at
     the leaderboard's scaling; and per metric the pairs of models whose order is not the same under all of them, and
     the pairs whose difference is significant under some and not under others."""
-    alt = {wt: leaderboard(runs, metrics=metrics, engine=engine, operator_arity=operator_arity, weighting=wt) for wt in SENSITIVITY}
+    alt = {wt: leaderboard(runs, metrics=metrics, engine=engine, operator_arity=operator_arity, weighting=wt, partial=partial)
+           for wt in SENSITIVITY}
     lines = ["## Weighting sensitivity (separate analysis)", "",
              "The averages above count the four problem types equally and, within a type, weigh each benchmark by the "
              "square root of its number of problems, shared among its types by problem share. This analysis repeats them "
@@ -589,6 +660,7 @@ def build_report(
     figures_subdir: str = "figures",
     title: str = "Results",
     weighting_sensitivity: bool = False,
+    partial_types: bool = False,
 ) -> str:
     """Render the four standardized views to a Markdown page (``<out_dir>/results.md``) + PNG figures
     (``<out_dir>/<figures_subdir>/``). Returns the path to the written Markdown page.
@@ -596,7 +668,9 @@ def build_report(
     Each headline is an average over the benchmarks with its 95 % interval, as the results site averages
     (docs/averaging.md). Pass an ``engine`` (its ``operator_arity`` + ``simplify`` are used) or an explicit
     ``operator_arity``. ``weighting_sensitivity`` appends the separate weighting analysis
-    (:func:`weighting_sensitivity_lines`) after the main results.
+    (:func:`weighting_sensitivity_lines`) after the main results. The page names the problems of each type behind the
+    averages; runs that are typed and lack one of the four types are refused (:class:`IncompleteTypes`) unless
+    ``partial_types``, and the page then says which types the averages cover.
     """
     resolved: list[Metric] = [as_metric(m) for m in metrics]
     plt = _plt()
@@ -604,9 +678,16 @@ def build_report(
     fig_dir = os.path.join(out_dir, figures_subdir)
     os.makedirs(fig_dir, exist_ok=True)
 
-    lb = leaderboard(runs, metrics=resolved, engine=engine, operator_arity=operator_arity)
+    lb = leaderboard(runs, metrics=resolved, engine=engine, operator_arity=operator_arity, partial=partial_types)
     lines: list[str] = [f"# {title}", ""]
     lines += [AVERAGE_NOTE, ""]
+    counts = problem_type_counts(runs, resolved[0], engine=engine, operator_arity=operator_arity) if resolved else {}
+    if any(counts.get(t) for t in PROBLEM_TYPES):
+        missing = [t for t in PROBLEM_TYPES if not counts.get(t)]
+        lines += [f"Problems by type: {type_coverage(counts)}."
+                  + (f" **These averages cover {len(PROBLEM_TYPES) - len(missing)} of the {len(PROBLEM_TYPES)} problem "
+                     f"types: the runs hold no {' and no '.join(missing)} problems, and each type they hold weighs the "
+                     f"same.**" if missing else ""), ""]
 
     has_scaling = any(r.scaling is not None for r in runs)
 
@@ -628,7 +709,7 @@ def build_report(
 
     # 2. Scaling curves
     if has_scaling:
-        fig = scaling_figure(runs, headline, engine=engine, operator_arity=operator_arity)
+        fig = scaling_figure(runs, headline, engine=engine, operator_arity=operator_arity, partial=partial_types)
         p = os.path.join(figures_subdir, "scaling.png")
         fig.savefig(os.path.join(out_dir, p), dpi=130)
         plt.close(fig)
@@ -649,7 +730,8 @@ def build_report(
     lines += ["## Distribution", "", f"![distribution]({p})", ""]
 
     if weighting_sensitivity:
-        lines += weighting_sensitivity_lines(runs, lb, resolved, engine=engine, operator_arity=operator_arity)
+        lines += weighting_sensitivity_lines(runs, lb, resolved, engine=engine, operator_arity=operator_arity,
+                                             partial=partial_types)
 
     out_path = os.path.join(out_dir, "results.md")
     with open(out_path, "w", encoding="utf-8") as handle:
@@ -691,17 +773,21 @@ def load_runs(manifest_path: str) -> list[RunResult]:
 
 
 def _model_name(model_cfg: Mapping[str, Any]) -> str:
-    """A report name for an adapter block: the checkpoint directory, the worker's name, or the type."""
-    kind = str(model_cfg.get("type", "flash_ansr")).lower()
-    if kind == "flash_ansr":
-        return os.path.basename(str(model_cfg.get("model_path", "flash_ansr")).rstrip("/"))
+    """A report name for an adapter block: the checkpoint directory, the worker's name, or the type.
+
+    A Flash-ANSR checkpoint is named by its directory, whether its block runs it in a worker (``flash_ansr_worker``) or
+    is an older result's in-process block (``flash_ansr``, or no type, which meant it): reading older results needs no
+    flash-ansr, and their runs keep their names."""
+    kind = str(model_cfg.get("type") or "").lower()
+    if kind in ("", "flash_ansr", "flash_ansr_worker") and model_cfg.get("model_path"):
+        return os.path.basename(str(model_cfg["model_path"]).rstrip("/"))
     if kind == "subprocess":
         worker = str(model_cfg.get("worker", "worker")).rstrip("/")
         stem = os.path.splitext(os.path.basename(worker))[0]
         if stem == "worker" and os.path.basename(os.path.dirname(worker)):
             return os.path.basename(os.path.dirname(worker))  # adapters/<name>/worker.py, the scaffold's layout
         return stem[: -len("_worker")] if stem.endswith("_worker") else stem
-    return kind
+    return kind or "unknown"
 
 
 def _read_output(path: str, warn: Any = None, allow_differing: Sequence[str] = ()) -> dict[str, Any] | None:
@@ -828,7 +914,7 @@ def export_data(
         rec: dict[str, Any] = {"series": run.model, "version": run.version, "benchmark": run.benchmark,
                                "catalog": run.catalog, "axis": run.axis, "x": _json_num(run.scaling)}
         for m in resolved:
-            value, lo, hi, n = _cells(_summary([run], m, engine=engine, operator_arity=operator_arity))
+            value, lo, hi, n = _cells(_summary([run], m, engine=engine, operator_arity=operator_arity, partial=True))
             rec[m.key] = {"value": _json_num(value), "lo": _json_num(lo), "hi": _json_num(hi), "n": int(n)}
         records.append(rec)
 

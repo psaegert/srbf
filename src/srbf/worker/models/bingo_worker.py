@@ -37,7 +37,11 @@ it: ``log(u)`` computes ``log(|u|)`` and ``sqrt(u)`` computes ``sqrt(|u|)``, so 
 out. ``extra`` keeps the largest deviation of the string from Bingo's own values on the data (``string_deviation``),
 Bingo's own printed equation, the evaluations and generations used, and the Pareto front. The Pareto front of the
 refitted equations (``get_pareto_front``, on which the answer lies) is returned as ``candidates``, each member written
-like the answer, which srbf judges and stores; producing it is part of ``fit_time``.
+like the answer, which srbf judges and stores. ``extra["hall_of_fame"]`` keeps the hall of fame the search itself kept
+(``archipelago.hall_of_fame``, the Pareto front of complexity against fitness before the refit), written the same way
+and not judged. A member that cannot be written keeps its reason (``error``) and is counted (``front_unwritten``,
+``hall_of_fame_unwritten``); a front or hall of fame that cannot be read is named in ``front_error`` or ``hall_of_fame_error``, and the answer stands. ``fit_time`` ends once Bingo holds its answer and its front;
+writing them as text is not timed.
 
 Nothing in Bingo is patched. Three settings of its surroundings are fixed, none of which the search sees:
 
@@ -299,6 +303,25 @@ def info(state):
     return out
 
 
+def written(members, names, equation, complexity):
+    """Bingo's equations written like the answer, with Bingo's complexity and fitness: a member that cannot be written
+    keeps ``expression`` None and the reason in ``error``; measures that cannot be read stay None, with the reason in
+    ``measures_error``."""
+    out = []
+    for member in members:
+        entry = {"expression": None, "complexity": None, "fitness": None}
+        try:
+            entry["expression"] = infix(*equation_stack(equation(member)), names)
+        except Exception as exc:  # noqa: BLE001 - recorded with the member
+            entry["error"] = "%s: %s" % (type(exc).__name__, exc)
+        try:
+            entry["complexity"], entry["fitness"] = int(complexity(member)), float(member.fitness)
+        except Exception as exc:  # noqa: BLE001 - recorded with the member
+            entry["measures_error"] = "%s: %s" % (type(exc).__name__, exc)
+        out.append(entry)
+    return out
+
+
 def fit(x, y, *, x_val, variables, meta, options, state):
     X = np.asarray(x, dtype=np.float64)
     Y = np.asarray(y, dtype=np.float64).ravel()
@@ -312,21 +335,29 @@ def fit(x, y, *, x_val, variables, meta, options, state):
         warnings.simplefilter("ignore")
         model.fit(X, Y)
         best = model.get_best_individual()
+        failures = {}
+        # the scored candidates: the Pareto front of the refitted equations (get_pareto_front), on which the answer lies
+        try:
+            members = list(model.get_pareto_front())
+        except Exception as exc:  # noqa: BLE001 - recorded, and the answer stands
+            members, failures["front_error"] = None, "%s: %s" % (type(exc).__name__, exc)
+        # kept beside them: the hall of fame the search itself kept (the archipelago's Pareto front, before the refit)
+        archipelago = getattr(model, "archipelago", None)
+        try:
+            kept = list(archipelago.hall_of_fame)
+        except Exception as exc:  # noqa: BLE001 - recorded, and the answer stands
+            kept, failures["hall_of_fame_error"] = None, "%s: %s" % (type(exc).__name__, exc)
+    fit_time = time.perf_counter() - started   # the search, its answer and its front; writing them as text is not timed
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
         commands, constants = equation_stack(best.equation)
         expression = infix(commands, constants, names)
-        # Bingo's hall of fame (the Pareto front of its refitted equations) is part of what the method returns
-        front = None
-        try:
-            front = [{"expression": infix(*equation_stack(member.equation), names),
-                      "complexity": int(member.complexity), "fitness": float(member.fitness)}
-                     for member in model.get_pareto_front()]
-        except Exception:  # noqa: BLE001 - persistence is best-effort
-            pass
-    fit_time = time.perf_counter() - started   # the search, its answer and its front; the bookkeeping below is not timed
+        front = None if members is None else written(members, names, lambda m: m.equation, lambda m: m.complexity)
+        hall_of_fame = None if kept is None else written(kept, names, lambda m: m, lambda m: m.get_complexity())
 
     extra = {"seed": seed, "max_evals": state["max_evals"], "bingo_string": str(best),
-             "fitness": float(best.fitness), "model_complexity": int(best.complexity)}
-    archipelago = getattr(model, "archipelago", None)
+             "fitness": float(best.fitness), "model_complexity": int(best.complexity), **failures}
     if archipelago is not None:
         extra["evaluations"] = int(archipelago.get_fitness_evaluation_count())
         extra["generations"] = int(archipelago.generational_age)
@@ -337,5 +368,10 @@ def fit(x, y, *, x_val, variables, meta, options, state):
         extra["string_deviation"] = string_deviation(expression, names, X, best.equation.evaluate_equation_at(X))
     if front is not None:
         extra["front"] = front
-    candidates = None if front is None else [member["expression"] for member in front]
+        extra["front_unwritten"] = sum(member["expression"] is None for member in front)
+    if hall_of_fame is not None:
+        extra["hall_of_fame"] = hall_of_fame
+        extra["hall_of_fame_unwritten"] = sum(member["expression"] is None for member in hall_of_fame)
+    # a member that cannot be written stays in extra["front"] with its reason, and is not a candidate
+    candidates = None if front is None else [member["expression"] for member in front if member["expression"]]
     return {"expression": expression, "candidates": candidates, "fit_time": fit_time, "extra": extra}

@@ -9,8 +9,11 @@ here are the pure builders + parsing utilities it calls.
 
 The data source is now ALWAYS a catalog (``symbolic_data``): the old ``type: skeleton_dataset`` /
 ``type: fastsrb`` split is gone (FastSRB is the ``fastsrb`` catalog; the v23 val set is the frozen
-``v23-val`` catalog). Adapters no longer borrow a SimpliPy engine off a loaded dataset -- flash_ansr
-gets its engine from the loaded model; the other adapters require an explicit ``simplipy_engine``.
+``v23-val`` catalog). Adapters no longer borrow a SimpliPy engine off a loaded dataset: each names its engine
+(``simplipy_engine``), the engine the judge reads its answers with.
+
+srbf never imports flash-ansr. A Flash-ANSR checkpoint runs as a worker (``type: flash_ansr_worker``) in an environment
+of its own, which has the flash-ansr and SimpliPy the checkpoint needs.
 """
 from __future__ import annotations
 
@@ -19,36 +22,21 @@ import os
 import copy
 import pickle
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Callable, Mapping, MutableMapping, Sequence, cast
+from typing import Any, Callable, Mapping, MutableMapping, Sequence, cast
 
 from simplipy import SimpliPyEngine
 
 from srbf.data_sources import CatalogSource
 from srbf.model_adapters import (
     BruteForceAdapter,
+    E2E_MODEL_SHA256,
     E2EAdapter,
-    FlashANSRAdapter,
-    FlashANSRHybridAdapter,
     LampleChartonAdapter,
     NeSymReSAdapter,
     OracleAdapter,
 )
 from srbf.subprocess_adapter import BUILTIN_WORKERS, SubprocessAdapter
 from srbf.paths import load_config, substitute_root_path
-
-if TYPE_CHECKING:
-    from flash_ansr.scoring import RankingConfig
-
-
-def require_flash_ansr(what: str) -> None:
-    """Raise a clear error when flash-ansr, an optional install, is missing: srbf itself never needs it, only
-    the adapters built on it (``flash_ansr``, ``flash_ansr_hybrid``) and the two baselines that fit their constants
-    with its refiner (``lample_charton``, ``brute_force``)."""
-    try:
-        import flash_ansr  # noqa: F401
-    except ImportError as exc:
-        raise ImportError(f"{what} needs flash-ansr, which srbf does not install by default: "
-                          f"pip install 'srbf[flash-ansr]'") from exc
 
 
 # ---------------------------------------------------------------------------
@@ -147,8 +135,11 @@ def coerce_config_provenance(value: Any, field_name: str = "model_adapter.config
 
 
 def build_model_adapter(config: Mapping[str, Any]) -> Any:
-    """Build the model adapter for a ``model_adapter`` config, dispatching on its ``type`` field."""
-    declared = str(config.get("type", "flash_ansr"))
+    """Build the model adapter for a ``model_adapter`` config, dispatching on its ``type`` field (required)."""
+    if config.get("type") is None:
+        raise ValueError("model_adapter.type is required: name the adapter, e.g. `type: pysr`, "
+                         "`type: flash_ansr_worker` or `type: oracle` (docs/models.md)")
+    declared = str(config["type"])
     coerce_config_provenance(config.get("config_provenance"))  # reject invalid labels early
     if ":" in declared:
         # An adapter from another package: `type: mypackage.adapters:build` names a function that takes
@@ -159,6 +150,9 @@ def build_model_adapter(config: Mapping[str, Any]) -> Any:
         except (ImportError, AttributeError) as exc:
             raise ValueError(f"model_adapter.type {declared!r}: cannot import {function_name!r} from {module_name!r} ({exc})") from exc
         return builder(config)
+    retired = _RETIRED_ADAPTER_TYPES.get(declared.lower())
+    if retired is not None:
+        raise ValueError(f"model_adapter.type {declared.lower()!r} was removed: {retired}")
     builder = _ADAPTER_REGISTRY.get(declared.lower())
     if builder is None:
         raise ValueError(f"Unsupported model adapter type: {declared.lower()}; the built-in types are "
@@ -167,17 +161,17 @@ def build_model_adapter(config: Mapping[str, Any]) -> Any:
 
 
 def flash_ansr_settings(config: Mapping[str, Any]) -> dict[str, Any]:
-    """A ``flash_ansr`` block resolved into Flash-ANSR's policy, as plain data and without importing flash-ansr.
+    """A Flash-ANSR worker's block resolved into Flash-ANSR's policy, as plain data and without importing flash-ansr.
 
     Returns ``model_path`` (``{{ROOT}}`` replaced), ``generation`` (``method`` and ``kwargs``, the overrides merged and
     the emission format set), ``refine``, ``compute`` (the keys of flash-ansr's config objects), ``ranking`` (the
     ``ranking:`` block, checked for its keys but not resolved), ``ranking_where`` (where the block came from, for
-    messages), ``complexity`` and ``device`` (the device the adapter moves the model to). The in-process builder loads
-    the model with them; the ``flash_ansr_worker`` type hands them to the worker, whose own flash-ansr resolves them."""
+    messages), ``complexity`` and ``device`` (the device the worker moves the model to). The ``flash_ansr_worker`` type
+    hands them to the worker, whose own flash-ansr resolves them."""
     model_path = config.get("model_path")
     eval_config_payload = config.get("evaluation_config")
     if model_path is None or eval_config_payload is None:
-        raise ValueError("flash_ansr adapter requires model_path and evaluation_config")
+        raise ValueError("flash_ansr_worker requires model_path and evaluation_config")
 
     if isinstance(eval_config_payload, Mapping):
         eval_cfg = dict(eval_config_payload)
@@ -206,9 +200,11 @@ def flash_ansr_settings(config: Mapping[str, Any]) -> dict[str, Any]:
 
     # A retired ranking key in EITHER layer would be silently ignored and the run would rank at the
     # default -- the defect that left every srbf run to date at penalty 0.0. Check both, then
-    # check the REQUIRED `ranking` block (resolved by flash-ansr, before the model loads).
-    reject_retired_ranking_keys(config, where="model_adapter (flash_ansr)", retired=_RETIRED_FLASH_ANSR_RANKING_KEYS)
-    reject_retired_ranking_keys(eval_cfg, where="model_adapter.evaluation_config (flash_ansr)", retired=_RETIRED_FLASH_ANSR_RANKING_KEYS)
+    # check the REQUIRED `ranking` block (resolved by the worker's flash-ansr when it loads the checkpoint).
+    reject_retired_ranking_keys(config, where="model_adapter (flash_ansr_worker)",
+                                retired=_RETIRED_FLASH_ANSR_RANKING_KEYS)
+    reject_retired_ranking_keys(eval_cfg, where="model_adapter.evaluation_config (flash_ansr_worker)",
+                                retired=_RETIRED_FLASH_ANSR_RANKING_KEYS)
     ranking_block, ranking_where = ranking_block_of(config, eval_cfg)
 
     generation_kwargs = dict(generation_section.get("kwargs", {}))
@@ -262,7 +258,7 @@ def flash_ansr_settings(config: Mapping[str, Any]) -> dict[str, Any]:
     }
     # The transformer's inference precision (flash-ansr 0.20: 'auto' = bf16 where the GPU has it natively, 'bf16',
     # 'fp32'). Forwarded only when the config names it, so a flash-ansr without the key keeps loading; either way the
-    # precision in force is recorded with every result (FlashANSRAdapter.inference_precision).
+    # precision in force is recorded with every result (the worker's `inference_precision`).
     precision = config.get("precision", eval_cfg.get("precision"))
     if precision is not None:
         compute["precision"] = str(precision)
@@ -279,51 +275,19 @@ def flash_ansr_settings(config: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
-def _build_flash_ansr_adapter(config: Mapping[str, Any]) -> FlashANSRAdapter:
-    require_flash_ansr("the flash_ansr adapter")
-    from flash_ansr.flash_ansr import FlashANSR
-    from flash_ansr.utils.generation import create_generation_config
-
-    settings = flash_ansr_settings(config)
-    ranking = resolve_ranking_mapping(settings["ranking"], where=settings["ranking_where"])
-    generation_config = create_generation_config(method=settings["generation"]["method"],
-                                                 **settings["generation"]["kwargs"])
-
-    model = FlashANSR.load(
-        directory=settings["model_path"],
-        generation_config=generation_config,
-        refine=settings["refine"],
-        ranking=ranking,
-        compute=settings["compute"],
-    )
-
-    return FlashANSRAdapter(
-        model,
-        device=settings["device"],
-        complexity=settings["complexity"],
-        # substitute_root_path like every other path field (output/model_path/...); without it a
-        # {{ROOT}}-relative candidate_store_dir silently writes to a literal "{{ROOT}}/" dir (the capture
-        # is best-effort/error-swallowing). Production used an absolute SCRATCH path so never hit this.
-        candidate_store_dir=(
-            substitute_root_path(str(_csd)) if (_csd := config.get("candidate_store_dir")) is not None else None
-        ),
-        seed=None if config.get("seed") is None else coerce_int(config["seed"], "model_adapter.seed"),
-    )
-
-
 def _build_flash_ansr_worker_adapter(config: Mapping[str, Any]) -> SubprocessAdapter:
-    """A ``flash_ansr`` block run by the shipped Flash-ANSR worker (``srbf/worker/models/flash_ansr_worker.py``) in the
-    interpreter ``python`` names: a checkpoint that needs another flash-ansr and SimpliPy than srbf's runs there, its
-    answers judged by srbf's ``simplipy_engine``. The block's keys are the in-process adapter's (resolved by
-    :func:`flash_ansr_settings`), plus the subprocess keys (``python``, ``env``, ``timeout``, ``worker_log``, ...).
-    What needs a problem's ground truth on the method's side (``complexity: ground_truth``) and the in-process candidate
-    ledger (``candidate_store_dir``) are refused: the ground truth never reaches a worker."""
+    """A Flash-ANSR checkpoint run by the shipped worker (``srbf/worker/models/flash_ansr_worker.py``) in the interpreter
+    ``python`` names, the environment with the flash-ansr and SimpliPy the checkpoint needs; its answers are judged by
+    srbf's ``simplipy_engine``. The block's Flash-ANSR keys are resolved by :func:`flash_ansr_settings`; the subprocess
+    keys (``python``, ``env``, ``timeout``, ``worker_log``, ...) are every worker's. What needs a problem's ground truth
+    on the method's side (``complexity: ground_truth``) is refused, since the ground truth never reaches a worker, and so
+    is ``candidate_store_dir``: the run judges and stores a worker's candidates itself."""
     if not config.get("python"):
         raise ValueError("flash_ansr_worker requires 'python': the interpreter of the environment that has the "
                          "checkpoint's flash-ansr and SimpliPy")
     if config.get("candidate_store_dir") is not None:
-        raise ValueError("flash_ansr_worker: candidate_store_dir is the in-process adapter's ledger; a worker's "
-                         "candidates are judged and stored by the run (runner.candidates)")
+        raise ValueError("flash_ansr_worker: candidate_store_dir is not a key of a worker; a worker's candidates are "
+                         "judged and stored by the run (runner.candidates)")
     settings = flash_ansr_settings(config)
     complexity = settings["complexity"]
     if complexity == "ground_truth":
@@ -342,6 +306,15 @@ def _build_flash_ansr_worker_adapter(config: Mapping[str, Any]) -> SubprocessAda
         "device": settings["device"],
         **common["options"],
     }
+    # `seed:` seeds every fit's draws and constant fits (flash-ansr's `fit(seed=)`); the worker reads it from its
+    # options, where `options: {seed: N}` also puts it. Taken from either place, refused when the two disagree.
+    if config.get("seed") is not None:
+        seed = coerce_int(config["seed"], "model_adapter.seed")
+        given = common["options"].get("seed")
+        if given is not None and coerce_int(given, "model_adapter.options.seed") != seed:
+            raise ValueError(f"flash_ansr_worker: model_adapter.seed ({seed}) and model_adapter.options.seed ({given}) "
+                             "disagree; give the seed once")
+        common["options"]["seed"] = seed
     return SubprocessAdapter(
         worker="flash_ansr",
         simplipy_engine=resolve_simplipy_engine(config, adapter_name="flash_ansr_worker"),
@@ -496,11 +469,11 @@ def _build_e2e_adapter(config: Mapping[str, Any]) -> E2EAdapter:
         n_trees_to_refine=n_trees_to_refine,
         rescale=rescale,
         max_generated_output_len=max_generated_output_len,
+        model_sha256=str(config.get("model_sha256", E2E_MODEL_SHA256)),
     )
 
 
 def _build_lample_charton_adapter(config: Mapping[str, Any]) -> LampleChartonAdapter:
-    require_flash_ansr("the lample_charton adapter")
     from srbf.baselines import LampleChartonModel
 
     reject_retired_ranking_keys(config, where="model_adapter (lample_charton)")
@@ -527,7 +500,7 @@ def _build_lample_charton_adapter(config: Mapping[str, Any]) -> LampleChartonAda
 
 
 #: The keys of a ``type: oracle`` block besides ``type``, ``config_provenance`` and ``simplipy_engine``, and the
-#: flash-ansr ``RefineConfig`` field each refinement key sets.
+#: ``srbf.fit.RefineConfig`` field each refinement key sets.
 _ORACLE_REFINE_KEYS = {"n_restarts": "n_restarts", "refiner_method": "method", "refiner_p0_noise": "p0_noise",
                        "refiner_p0_noise_kwargs": "p0_noise_kwargs", "refine_scope": "scope",
                        "refine_typed_spans": "typed_spans", "constant_ladder": "constant_ladder",
@@ -535,12 +508,22 @@ _ORACLE_REFINE_KEYS = {"n_restarts": "n_restarts", "refiner_method": "method", "
 _ORACLE_KEYS = ("type", "config_provenance", "simplipy_engine", "ranking", "seed", *_ORACLE_REFINE_KEYS)
 
 
+def _oracle_ranking(block: Mapping[str, Any], where: str) -> dict[str, Any]:
+    """The oracle's ``ranking:`` block checked: the two-part code (``mode: mdl``), the one order its fitter has."""
+    from srbf.oracle import two_part_ranking
+
+    try:
+        return two_part_ranking(block)
+    except ValueError as exc:
+        raise ValueError(f"{where}: {exc}") from exc
+
+
 def _build_oracle_adapter(config: Mapping[str, Any]) -> OracleAdapter:
-    """The oracle (``srbf.oracle``): each problem's ground truth with its constants refitted by flash-ansr's candidate
-    path. Needs the engine (``simplipy_engine``) and the ranking (``ranking``); the refinement keys keep the spelling of
-    a ``flash_ansr`` block and default to flash-ansr's own values (8 restarts, ``curve_fit_lm``, N(0, 5^2) starting
-    values, the fittable scope, the constant ladder)."""
-    require_flash_ansr("the oracle")
+    """The oracle (``srbf.oracle``): each problem's ground truth with its constants refitted by srbf's fitter
+    (:mod:`srbf.fit`). Needs the engine (``simplipy_engine``) and the ranking (``ranking: {mode: mdl}``, the two-part
+    code, the only one the oracle orders by); the refinement keys keep the spelling of a Flash-ANSR block and
+    default to the fitter's values (8 restarts, ``curve_fit_lm``, N(0, 5^2) starting values, the fittable scope, the
+    constant ladder)."""
     from srbf.oracle import refine_config
 
     unknown = sorted(set(config) - set(_ORACLE_KEYS))
@@ -558,13 +541,12 @@ def _build_oracle_adapter(config: Mapping[str, Any]) -> OracleAdapter:
     return OracleAdapter(
         resolve_simplipy_engine(config, adapter_name="oracle"),
         refine=refine,
-        ranking=resolve_ranking_mapping(block, where=where),
+        ranking=_oracle_ranking(block, where),
         seed=coerce_optional_int(config.get("seed"), "model_adapter.seed"),
     )
 
 
 def _build_brute_force_adapter(config: Mapping[str, Any]) -> BruteForceAdapter:
-    require_flash_ansr("the brute_force adapter")
     from srbf.baselines import BruteForceModel
 
     reject_retired_ranking_keys(config, where="model_adapter (brute_force)")
@@ -593,7 +575,7 @@ def _build_brute_force_adapter(config: Mapping[str, Any]) -> BruteForceAdapter:
 #: Keys that a ranking config must NOT carry any more, and where their meaning went. They are
 #: silent-default hazards: a config carrying one would be ignored and the run would rank at
 #: whatever the default happens to be -- which is exactly how every srbf run to date came to rank
-#: at penalty 0.0 (`parsimony` was never read by the flash_ansr adapter at all; it is a PySR key).
+#: at penalty 0.0 (`parsimony` was never read by the Flash-ANSR adapter at all; it is a PySR key).
 #: Refuse them loudly instead. The refiner baselines (lample_charton, brute_force) keep their own
 #: `node_penalty` / `constants_penalty` / `likelihood_penalty` knobs; only the two never-read
 #: spellings are retired there.
@@ -601,7 +583,7 @@ _RETIRED_BASELINE_RANKING_KEYS = {
     "length_penalty": "node_penalty",
     "parsimony": "node_penalty",
 }
-#: On a flash_ansr adapter every loose penalty is retired: the ranking is the `ranking:` block.
+#: On a Flash-ANSR worker (and the oracle) every loose penalty is retired: the ranking is the `ranking:` block.
 _RETIRED_FLASH_ANSR_RANKING_KEYS = {
     "length_penalty": "ranking.weights.n_nodes (with ranking.mode: weighted)",
     "parsimony": "ranking.weights.n_nodes (with ranking.mode: weighted)",
@@ -611,7 +593,8 @@ _RETIRED_FLASH_ANSR_RANKING_KEYS = {
     "mdl_penalty": "ranking.mdl_strength (with ranking.mode: mdl)",
 }
 
-#: The keys a `ranking:` block may carry (flash-ansr's RankingConfig surface). `mode` is required.
+#: The keys a Flash-ANSR `ranking:` block may carry. `mode` is required. srbf checks the keys only; the worker's
+#: flash-ansr resolves the block when it loads the checkpoint, and refuses a value it does not know.
 _RANKING_BLOCK_KEYS = ("mode", "mdl_strength", "weights", "metrics", "tie_break")
 
 
@@ -628,37 +611,22 @@ def reject_retired_ranking_keys(
             )
 
 
-def resolve_ranking_block(config: Mapping[str, Any], eval_cfg: Mapping[str, Any]) -> "RankingConfig":
-    """Resolve the REQUIRED ``ranking:`` block of a flash_ansr adapter into flash-ansr's RankingConfig.
-
-    Read from ``model_adapter.ranking``; when absent, from ``evaluation_config.ranking``. When BOTH
-    carry one the adapter's block REPLACES the evaluation config's outright (no merge: a partial
-    merge across modes would combine the knobs of two modes, which the library refuses). Strict
-    inside: unknown keys raise, retired keys raise, ``mode`` is required (:func:`ranking_block_of`).
-    Vocabulary validation is flash-ansr's own ``resolve_ranking`` -- never a second copy of the tuples.
-
-    The block is required, not defaulted, on purpose: a run must SAY how it ranks, and a value stated
-    under a key that nothing reads would otherwise rank at the default without a word.
-    """
-    block, where = ranking_block_of(config, eval_cfg)
-    return resolve_ranking_mapping(block, where=where)
-
-
 def ranking_block_of(config: Mapping[str, Any], eval_cfg: Mapping[str, Any]) -> tuple[Mapping[str, Any], str]:
-    """The ``ranking:`` block of a flash_ansr adapter and where it was found, checked for its keys (no flash-ansr
-    needed): the adapter's block, else the evaluation config's; retired and unknown keys raise, ``mode`` is required."""
+    """The ``ranking:`` block of a Flash-ANSR worker and where it was found, checked for its keys: the adapter's block,
+    else the evaluation config's (the adapter's REPLACES the evaluation config's outright, no merge); retired and
+    unknown keys raise, ``mode`` is required. The block is required, not defaulted: a run must say how it ranks."""
     if "ranking" in config:
         block, where = config["ranking"], "model_adapter.ranking"
     elif "ranking" in eval_cfg:
         block, where = eval_cfg["ranking"], "model_adapter.evaluation_config.ranking"
     else:
         raise ValueError(
-            "model_adapter.ranking is required for a flash_ansr adapter and neither the adapter nor "
+            "model_adapter.ranking is required for a Flash-ANSR worker and neither the adapter nor "
             "its evaluation_config carries one. State the candidate ranking, e.g. "
             "`ranking: {mode: mdl}` (the library default: log10(FVU) + 1e-2 per bit of the refined "
             "expression's description length), `ranking: {mode: weighted, weights: {n_nodes: 0.05}}` "
             "(the pre-0.14 length penalty) or `ranking: {mode: pareto, metrics: [fvu, n_nodes]}`. "
-            "The historical effective value of every srbf flash_ansr run was penalty 0.0.")
+            "The historical effective value of every srbf Flash-ANSR run before the block was penalty 0.0.")
     if not isinstance(block, Mapping):
         raise ValueError(f"{where} must be a mapping; got {type(block).__name__}")
     reject_retired_ranking_keys(block, where=where, retired=_RETIRED_FLASH_ANSR_RANKING_KEYS)
@@ -670,29 +638,11 @@ def ranking_block_of(config: Mapping[str, Any], eval_cfg: Mapping[str, Any]) -> 
     return block, where
 
 
-def resolve_ranking_mapping(block: Mapping[str, Any], *, where: str) -> "RankingConfig":
-    """A checked ``ranking:`` block (:func:`ranking_block_of`) resolved by flash-ansr's own ``resolve_ranking``."""
-    require_flash_ansr("a flash_ansr ranking block")
-    from flash_ansr.scoring import resolve_ranking as _resolve
-    try:
-        return _resolve(
-            str(block["mode"]),
-            mdl_strength=(None if block.get("mdl_strength") is None
-                          else coerce_float(block["mdl_strength"], f"{where}.mdl_strength")),
-            weights=(None if block.get("weights") is None
-                     else {str(k): coerce_float(v, f"{where}.weights.{k}") for k, v in dict(block["weights"]).items()}),
-            metrics=(None if block.get("metrics") is None else tuple(str(m) for m in block["metrics"])),
-            tie_break=(None if block.get("tie_break") is None else str(block["tie_break"])),
-        )
-    except ValueError as exc:
-        raise ValueError(f"{where}: {exc}") from exc
-
-
 def resolve_simplipy_engine(config: Mapping[str, Any], *, adapter_name: str) -> SimpliPyEngine:
     """Load the adapter's SimpliPy engine from an explicit ``model_adapter.simplipy_engine`` path.
 
-    Unlike the pre-0.5.0 path, there is no dataset to borrow an engine from (the data source is a
-    catalog now), so non-flash_ansr adapters MUST set ``simplipy_engine`` explicitly.
+    There is no dataset to borrow an engine from (the data source is a catalog), so every adapter that judges
+    expressions sets ``simplipy_engine`` explicitly.
     """
     engine_override = config.get("simplipy_engine")
     if engine_override is None:
@@ -713,38 +663,8 @@ def _resolve_catalog_ref(config: Mapping[str, Any], *, adapter_name: str) -> str
     return dict(catalog)
 
 
-def _build_flash_ansr_hybrid_adapter(config: Mapping[str, Any]) -> FlashANSRHybridAdapter:
-    """Flash-ANSR seeding PySR (flash-ansr >= 0.19, ``pip install srbf[hybrid]``). Blocks: ``flash_ansr:`` (a full
-    flash_ansr adapter block: the model, its refinement and ranking settings, the device), ``hybrid:`` (the fields of
-    flash-ansr's ``HybridConfig`` -- by work ``draws`` / ``niterations`` / ``rungs``, or by the clock ``budget_s`` /
-    ``ratio`` / ``ratios``, and ``k_seeds`` -- plus ``snapshot_dir``, the per-problem generation cache) and optionally
-    ``pysr:`` (its ``PySRSettings``: ``maxsize``, ``parsimony``, ``model_selection``, ``warmup``, further
-    ``PySRRegressor`` kwargs)."""
-    flash_cfg = config.get("flash_ansr")
-    hybrid = config.get("hybrid")
-    pysr_cfg = config.get("pysr") or {}
-    if not isinstance(flash_cfg, Mapping) or not isinstance(hybrid, Mapping) or not isinstance(pysr_cfg, Mapping):
-        raise ValueError("flash_ansr_hybrid needs 'flash_ansr' and 'hybrid' mappings (and an optional 'pysr' mapping)")
-    try:
-        from flash_ansr.hybrid import HybridConfig, HybridRegressor
-    except ImportError as exc:  # pragma: no cover - environment dependent
-        raise ImportError("the flash_ansr_hybrid adapter needs flash-ansr >= 0.19 with PySR: pip install srbf[hybrid]") from exc
-    options = dict(hybrid)
-    snapshot_dir = options.pop("snapshot_dir", None)
-    flash = _build_flash_ansr_adapter(flash_cfg)
-    # The emission format is a sampling policy read from the flash_ansr block (flash-ansr 0.17); the adapter does not
-    # keep it, so take it from the same place the flash_ansr builder does.
-    options.setdefault("emission", str(flash_cfg.get("emission", "fittable")))
-    regressor = HybridRegressor(
-        flash.model, HybridConfig.from_mapping({**options, "pysr": dict(pysr_cfg)}),
-        snapshot_dir=substitute_root_path(str(snapshot_dir)) if snapshot_dir else None)
-    return FlashANSRHybridAdapter(flash, regressor)
-
-
 _ADAPTER_REGISTRY: dict[str, AdapterBuilder] = {
-    "flash_ansr": _build_flash_ansr_adapter,
     "flash_ansr_worker": _build_flash_ansr_worker_adapter,
-    "flash_ansr_hybrid": _build_flash_ansr_hybrid_adapter,
     "pysr": _build_pysr_adapter,
     "subprocess": _build_subprocess_adapter,
     "nesymres": _build_nesymres_adapter,
@@ -752,6 +672,16 @@ _ADAPTER_REGISTRY: dict[str, AdapterBuilder] = {
     "brute_force": _build_brute_force_adapter,
     "e2e": _build_e2e_adapter,
     "oracle": _build_oracle_adapter,
+}
+
+#: Adapter types srbf no longer has, and how to say the same run now.
+_RETIRED_ADAPTER_TYPES = {
+    "flash_ansr": ("srbf no longer imports flash-ansr. Run the checkpoint in an environment of its own: set "
+                   "`type: flash_ansr_worker` and `python:` to that environment's interpreter "
+                   "(scripts/envs/build_flash_ansr_env.sh builds one); the rest of the block stays as it is "
+                   "(docs/models.md)"),
+    "flash_ansr_hybrid": ("srbf no longer imports flash-ansr, and the hybrid has no worker; run it with "
+                          "flash-ansr's own `flash_ansr.hybrid`"),
 }
 
 

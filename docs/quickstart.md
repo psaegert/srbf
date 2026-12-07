@@ -90,14 +90,17 @@ environment and what a pull request carries.
 
 ## A released model
 
-The Flash-ANSR checkpoints are on the Hugging Face Hub. The Flash-ANSR adapter needs `flash-ansr`, which
-srbf installs only when asked (`srbf[flash-ansr]`). The evaluation configs are in the repository:
+The Flash-ANSR checkpoints are on the Hugging Face Hub. A checkpoint runs as a worker in an environment that has the
+flash-ansr and SimpliPy it was trained with; the build script installs that environment from a pinned recipe
+([Models](models.md#flash-ansr)). The evaluation configs are in the repository:
 
 ```bash
 git clone https://github.com/psaegert/srbf && cd srbf
-pip install ".[flash-ansr]"
+pip install .
 export SRBF_ROOT=$PWD
-hf download psaegert/flash-ansr-v25.0-T8-3M --local-dir models/psaegert/flash-ansr-v25.0-T8-3M
+scripts/envs/build_flash_ansr_env.sh envs/flash-ansr-0.19.1
+envs/flash-ansr-0.19.1/bin/hf download psaegert/flash-ansr-v25.0-T8-3M --revision d1324395d53191833e4b5927d3e5322aea902ade \
+    --local-dir models/psaegert/flash-ansr-v25.0-T8-3M
 ```
 
 The config `configs/evaluation/scaling/flash-ansr-v25.0-T8-3M_srbf.yaml` holds one experiment per
@@ -109,8 +112,8 @@ srbf run -c configs/evaluation/scaling/flash-ansr-v25.0-T8-3M_srbf.yaml \
     --experiment nguyen --sweep-filter ladder=32 -v
 ```
 
-Twelve problems at 32 candidates take about half a minute on a consumer GPU, most of it loading
-the model. The result is
+Twelve problems at 32 candidates take about half a minute on a consumer GPU, most of it starting
+the worker and loading the model. The result is
 `results/evaluation/scaling/flash-ansr-v25.0-T8-3M/nguyen/choices_000032.pkl`, one row per problem.
 `srbf analyze` takes several configs and puts their methods side by side:
 

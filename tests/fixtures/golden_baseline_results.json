@@ -1,15 +1,17 @@
 {
+ "reference": {
+  "srbf": "0.22.0",
+  "flash-ansr": "0.20.1"
+ },
+ "engine": "acj-4-llm_0.15",
+ "versions": {
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "simplipy": "0.15.1",
+  "symbolic-data": "0.19.0"
+ },
  "bruteforce": [
   {
-   "complexity": 2,
-   "constant_count": 0,
-   "expression": [
-    "abs",
-    "x1"
-   ],
-   "function_callable": true,
-   "fvu": 0.206273,
-   "has_refiner": true,
    "keys": [
     "beam",
     "complexity",
@@ -26,20 +28,50 @@
     "requested_complexity",
     "score"
    ],
-   "n_fits": 1,
+   "expression": [
+    "abs",
+    "x1"
+   ],
    "raw_beam_decoded": "abs x1",
-   "score": -0.585558
-  },
-  {
    "complexity": 2,
    "constant_count": 0,
+   "score": -0.585558,
+   "fvu": 0.206273,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
+   "keys": [
+    "beam",
+    "complexity",
+    "constant_count",
+    "expression",
+    "fits",
+    "function",
+    "fvu",
+    "log_prob",
+    "prompt_metadata",
+    "raw_beam",
+    "raw_beam_decoded",
+    "refiner",
+    "requested_complexity",
+    "score"
+   ],
    "expression": [
     "cosh",
     "x1"
    ],
-   "function_callable": true,
+   "raw_beam_decoded": "cosh x1",
+   "complexity": 2,
+   "constant_count": 0,
+   "score": -0.005834,
    "fvu": 0.78373,
-   "has_refiner": true,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
    "keys": [
     "beam",
     "complexity",
@@ -56,19 +88,19 @@
     "requested_complexity",
     "score"
    ],
-   "n_fits": 1,
-   "raw_beam_decoded": "cosh x1",
-   "score": -0.005834
-  },
-  {
-   "complexity": 1,
-   "constant_count": 1,
    "expression": [
     "<constant>"
    ],
-   "function_callable": true,
+   "raw_beam_decoded": "<constant>",
+   "complexity": 1,
+   "constant_count": 1,
+   "score": 0.05,
    "fvu": 1.0,
-   "has_refiner": true,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
    "keys": [
     "beam",
     "complexity",
@@ -85,20 +117,50 @@
     "requested_complexity",
     "score"
    ],
-   "n_fits": 1,
-   "raw_beam_decoded": "<constant>",
-   "score": 0.05
-  },
-  {
+   "expression": [
+    "harmonic",
+    "<constant>"
+   ],
+   "raw_beam_decoded": "harmonic <constant>",
    "complexity": 2,
    "constant_count": 1,
+   "score": 0.1,
+   "fvu": 1.0,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
+   "keys": [
+    "beam",
+    "complexity",
+    "constant_count",
+    "expression",
+    "fits",
+    "function",
+    "fvu",
+    "log_prob",
+    "prompt_metadata",
+    "raw_beam",
+    "raw_beam_decoded",
+    "refiner",
+    "requested_complexity",
+    "score"
+   ],
    "expression": [
     "neg",
     "<constant>"
    ],
-   "function_callable": true,
+   "raw_beam_decoded": "neg <constant>",
+   "complexity": 2,
+   "constant_count": 1,
+   "score": 0.1,
    "fvu": 1.0,
-   "has_refiner": true,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
    "keys": [
     "beam",
     "complexity",
@@ -115,20 +177,20 @@
     "requested_complexity",
     "score"
    ],
-   "n_fits": 1,
-   "raw_beam_decoded": "neg <constant>",
-   "score": 0.1
-  },
-  {
-   "complexity": 2,
-   "constant_count": 1,
    "expression": [
     "abs",
     "<constant>"
    ],
-   "function_callable": true,
+   "raw_beam_decoded": "abs <constant>",
+   "complexity": 2,
+   "constant_count": 1,
+   "score": 0.1,
    "fvu": 1.0,
-   "has_refiner": true,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
    "keys": [
     "beam",
     "complexity",
@@ -145,20 +207,20 @@
     "requested_complexity",
     "score"
    ],
-   "n_fits": 1,
-   "raw_beam_decoded": "abs <constant>",
-   "score": 0.1
-  },
-  {
-   "complexity": 2,
-   "constant_count": 1,
    "expression": [
     "tan",
     "<constant>"
    ],
-   "function_callable": true,
+   "raw_beam_decoded": "tan <constant>",
+   "complexity": 2,
+   "constant_count": 1,
+   "score": 0.1,
    "fvu": 1.0,
-   "has_refiner": true,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
    "keys": [
     "beam",
     "complexity",
@@ -175,20 +237,20 @@
     "requested_complexity",
     "score"
    ],
-   "n_fits": 1,
-   "raw_beam_decoded": "tan <constant>",
-   "score": 0.1
-  },
-  {
-   "complexity": 2,
-   "constant_count": 1,
    "expression": [
     "asin",
     "<constant>"
    ],
-   "function_callable": true,
+   "raw_beam_decoded": "asin <constant>",
+   "complexity": 2,
+   "constant_count": 1,
+   "score": 0.1,
    "fvu": 1.0,
-   "has_refiner": true,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
    "keys": [
     "beam",
     "complexity",
@@ -205,20 +267,20 @@
     "requested_complexity",
     "score"
    ],
-   "n_fits": 1,
-   "raw_beam_decoded": "asin <constant>",
-   "score": 0.1
-  },
-  {
-   "complexity": 2,
-   "constant_count": 1,
    "expression": [
     "acos",
     "<constant>"
    ],
-   "function_callable": true,
+   "raw_beam_decoded": "acos <constant>",
+   "complexity": 2,
+   "constant_count": 1,
+   "score": 0.1,
    "fvu": 1.0,
-   "has_refiner": true,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
    "keys": [
     "beam",
     "complexity",
@@ -235,20 +297,20 @@
     "requested_complexity",
     "score"
    ],
-   "n_fits": 1,
-   "raw_beam_decoded": "acos <constant>",
-   "score": 0.1
-  },
-  {
-   "complexity": 2,
-   "constant_count": 1,
    "expression": [
     "atan",
     "<constant>"
    ],
-   "function_callable": true,
+   "raw_beam_decoded": "atan <constant>",
+   "complexity": 2,
+   "constant_count": 1,
+   "score": 0.1,
    "fvu": 1.0,
-   "has_refiner": true,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
    "keys": [
     "beam",
     "complexity",
@@ -265,20 +327,20 @@
     "requested_complexity",
     "score"
    ],
-   "n_fits": 1,
-   "raw_beam_decoded": "atan <constant>",
-   "score": 0.1
-  },
-  {
-   "complexity": 2,
-   "constant_count": 1,
    "expression": [
     "sinh",
     "<constant>"
    ],
-   "function_callable": true,
+   "raw_beam_decoded": "sinh <constant>",
+   "complexity": 2,
+   "constant_count": 1,
+   "score": 0.1,
    "fvu": 1.0,
-   "has_refiner": true,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
    "keys": [
     "beam",
     "complexity",
@@ -295,20 +357,20 @@
     "requested_complexity",
     "score"
    ],
-   "n_fits": 1,
-   "raw_beam_decoded": "sinh <constant>",
-   "score": 0.1
-  },
-  {
-   "complexity": 2,
-   "constant_count": 1,
    "expression": [
     "asinh",
     "<constant>"
    ],
-   "function_callable": true,
+   "raw_beam_decoded": "asinh <constant>",
+   "complexity": 2,
+   "constant_count": 1,
+   "score": 0.1,
    "fvu": 1.0,
-   "has_refiner": true,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
    "keys": [
     "beam",
     "complexity",
@@ -325,20 +387,20 @@
     "requested_complexity",
     "score"
    ],
-   "n_fits": 1,
-   "raw_beam_decoded": "asinh <constant>",
-   "score": 0.1
-  },
-  {
-   "complexity": 2,
-   "constant_count": 1,
    "expression": [
     "atanh",
     "<constant>"
    ],
-   "function_callable": true,
+   "raw_beam_decoded": "atanh <constant>",
+   "complexity": 2,
+   "constant_count": 1,
+   "score": 0.1,
    "fvu": 1.0,
-   "has_refiner": true,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
    "keys": [
     "beam",
     "complexity",
@@ -355,20 +417,50 @@
     "requested_complexity",
     "score"
    ],
-   "n_fits": 1,
-   "raw_beam_decoded": "atanh <constant>",
-   "score": 0.1
-  },
-  {
+   "expression": [
+    "erf",
+    "<constant>"
+   ],
+   "raw_beam_decoded": "erf <constant>",
    "complexity": 2,
    "constant_count": 1,
+   "score": 0.1,
+   "fvu": 1.0,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
+   "keys": [
+    "beam",
+    "complexity",
+    "constant_count",
+    "expression",
+    "fits",
+    "function",
+    "fvu",
+    "log_prob",
+    "prompt_metadata",
+    "raw_beam",
+    "raw_beam_decoded",
+    "refiner",
+    "requested_complexity",
+    "score"
+   ],
    "expression": [
     "sin",
     "<constant>"
    ],
-   "function_callable": true,
+   "raw_beam_decoded": "sin <constant>",
+   "complexity": 2,
+   "constant_count": 1,
+   "score": 0.1,
    "fvu": 1.0,
-   "has_refiner": true,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
    "keys": [
     "beam",
     "complexity",
@@ -385,20 +477,50 @@
     "requested_complexity",
     "score"
    ],
-   "n_fits": 1,
-   "raw_beam_decoded": "sin <constant>",
-   "score": 0.1
-  },
-  {
+   "expression": [
+    "erfc",
+    "<constant>"
+   ],
+   "raw_beam_decoded": "erfc <constant>",
    "complexity": 2,
    "constant_count": 1,
+   "score": 0.1,
+   "fvu": 1.0,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
+   "keys": [
+    "beam",
+    "complexity",
+    "constant_count",
+    "expression",
+    "fits",
+    "function",
+    "fvu",
+    "log_prob",
+    "prompt_metadata",
+    "raw_beam",
+    "raw_beam_decoded",
+    "refiner",
+    "requested_complexity",
+    "score"
+   ],
    "expression": [
     "tanh",
     "<constant>"
    ],
-   "function_callable": true,
+   "raw_beam_decoded": "tanh <constant>",
+   "complexity": 2,
+   "constant_count": 1,
+   "score": 0.1,
    "fvu": 1.0,
-   "has_refiner": true,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
    "keys": [
     "beam",
     "complexity",
@@ -415,20 +537,20 @@
     "requested_complexity",
     "score"
    ],
-   "n_fits": 1,
-   "raw_beam_decoded": "tanh <constant>",
-   "score": 0.1
-  },
-  {
-   "complexity": 2,
-   "constant_count": 1,
    "expression": [
     "exp",
     "<constant>"
    ],
-   "function_callable": true,
+   "raw_beam_decoded": "exp <constant>",
+   "complexity": 2,
+   "constant_count": 1,
+   "score": 0.1,
    "fvu": 1.0,
-   "has_refiner": true,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
    "keys": [
     "beam",
     "complexity",
@@ -445,20 +567,20 @@
     "requested_complexity",
     "score"
    ],
-   "n_fits": 1,
-   "raw_beam_decoded": "exp <constant>",
-   "score": 0.1
-  },
-  {
-   "complexity": 2,
-   "constant_count": 1,
    "expression": [
     "cos",
     "<constant>"
    ],
-   "function_callable": true,
+   "raw_beam_decoded": "cos <constant>",
+   "complexity": 2,
+   "constant_count": 1,
+   "score": 0.100001,
    "fvu": 1.000003,
-   "has_refiner": true,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
    "keys": [
     "beam",
     "complexity",
@@ -475,20 +597,20 @@
     "requested_complexity",
     "score"
    ],
-   "n_fits": 1,
-   "raw_beam_decoded": "cos <constant>",
-   "score": 0.100001
-  },
-  {
-   "complexity": 2,
-   "constant_count": 1,
    "expression": [
     "cosh",
     "<constant>"
    ],
-   "function_callable": true,
+   "raw_beam_decoded": "cosh <constant>",
+   "complexity": 2,
+   "constant_count": 1,
+   "score": 0.10902,
    "fvu": 1.020986,
-   "has_refiner": true,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
    "keys": [
     "beam",
     "complexity",
@@ -505,20 +627,80 @@
     "requested_complexity",
     "score"
    ],
+   "expression": [
+    "ceil",
+    "<constant>"
+   ],
+   "raw_beam_decoded": "ceil <constant>",
+   "complexity": 2,
+   "constant_count": 1,
+   "score": 0.10902,
+   "fvu": 1.020986,
    "n_fits": 1,
-   "raw_beam_decoded": "cosh <constant>",
-   "score": 0.10902
+   "function_callable": true,
+   "has_refiner": true
   },
   {
+   "keys": [
+    "beam",
+    "complexity",
+    "constant_count",
+    "expression",
+    "fits",
+    "function",
+    "fvu",
+    "log_prob",
+    "prompt_metadata",
+    "raw_beam",
+    "raw_beam_decoded",
+    "refiner",
+    "requested_complexity",
+    "score"
+   ],
+   "expression": [
+    "erfc",
+    "x1"
+   ],
+   "raw_beam_decoded": "erfc x1",
    "complexity": 2,
    "constant_count": 0,
+   "score": 0.37023,
+   "fvu": 1.863074,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
+   "keys": [
+    "beam",
+    "complexity",
+    "constant_count",
+    "expression",
+    "fits",
+    "function",
+    "fvu",
+    "log_prob",
+    "prompt_metadata",
+    "raw_beam",
+    "raw_beam_decoded",
+    "refiner",
+    "requested_complexity",
+    "score"
+   ],
    "expression": [
     "cos",
     "x1"
    ],
-   "function_callable": true,
+   "raw_beam_decoded": "cos x1",
+   "complexity": 2,
+   "constant_count": 0,
+   "score": 0.42664,
    "fvu": 2.121487,
-   "has_refiner": true,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
    "keys": [
     "beam",
     "complexity",
@@ -535,20 +717,80 @@
     "requested_complexity",
     "score"
    ],
+   "expression": [
+    "floor",
+    "<constant>"
+   ],
+   "raw_beam_decoded": "floor <constant>",
+   "complexity": 2,
+   "constant_count": 1,
+   "score": 0.457322,
+   "fvu": 2.276786,
    "n_fits": 1,
-   "raw_beam_decoded": "cos x1",
-   "score": 0.42664
+   "function_callable": true,
+   "has_refiner": true
   },
   {
+   "keys": [
+    "beam",
+    "complexity",
+    "constant_count",
+    "expression",
+    "fits",
+    "function",
+    "fvu",
+    "log_prob",
+    "prompt_metadata",
+    "raw_beam",
+    "raw_beam_decoded",
+    "refiner",
+    "requested_complexity",
+    "score"
+   ],
+   "expression": [
+    "ceil",
+    "x1"
+   ],
+   "raw_beam_decoded": "ceil x1",
    "complexity": 2,
    "constant_count": 0,
+   "score": 0.536532,
+   "fvu": 2.732321,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
+   "keys": [
+    "beam",
+    "complexity",
+    "constant_count",
+    "expression",
+    "fits",
+    "function",
+    "fvu",
+    "log_prob",
+    "prompt_metadata",
+    "raw_beam",
+    "raw_beam_decoded",
+    "refiner",
+    "requested_complexity",
+    "score"
+   ],
    "expression": [
     "tanh",
     "x1"
    ],
-   "function_callable": true,
+   "raw_beam_decoded": "tanh x1",
+   "complexity": 2,
+   "constant_count": 0,
+   "score": 0.574293,
    "fvu": 2.980528,
-   "has_refiner": true,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
    "keys": [
     "beam",
     "complexity",
@@ -565,20 +807,20 @@
     "requested_complexity",
     "score"
    ],
-   "n_fits": 1,
-   "raw_beam_decoded": "tanh x1",
-   "score": 0.574293
-  },
-  {
-   "complexity": 2,
-   "constant_count": 0,
    "expression": [
     "atan",
     "x1"
    ],
-   "function_callable": true,
+   "raw_beam_decoded": "atan x1",
+   "complexity": 2,
+   "constant_count": 0,
+   "score": 0.584541,
    "fvu": 3.051696,
-   "has_refiner": true,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
    "keys": [
     "beam",
     "complexity",
@@ -595,20 +837,50 @@
     "requested_complexity",
     "score"
    ],
-   "n_fits": 1,
-   "raw_beam_decoded": "atan x1",
-   "score": 0.584541
-  },
-  {
+   "expression": [
+    "erf",
+    "x1"
+   ],
+   "raw_beam_decoded": "erf x1",
    "complexity": 2,
    "constant_count": 0,
+   "score": 0.593998,
+   "fvu": 3.118874,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
+   "keys": [
+    "beam",
+    "complexity",
+    "constant_count",
+    "expression",
+    "fits",
+    "function",
+    "fvu",
+    "log_prob",
+    "prompt_metadata",
+    "raw_beam",
+    "raw_beam_decoded",
+    "refiner",
+    "requested_complexity",
+    "score"
+   ],
    "expression": [
     "sin",
     "x1"
    ],
-   "function_callable": true,
+   "raw_beam_decoded": "sin x1",
+   "complexity": 2,
+   "constant_count": 0,
+   "score": 0.594465,
    "fvu": 3.122234,
-   "has_refiner": true,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
    "keys": [
     "beam",
     "complexity",
@@ -625,20 +897,20 @@
     "requested_complexity",
     "score"
    ],
-   "n_fits": 1,
-   "raw_beam_decoded": "sin x1",
-   "score": 0.594465
-  },
-  {
-   "complexity": 2,
-   "constant_count": 0,
    "expression": [
     "exp",
     "x1"
    ],
-   "function_callable": true,
+   "raw_beam_decoded": "exp x1",
+   "complexity": 2,
+   "constant_count": 0,
+   "score": 0.605361,
    "fvu": 3.201558,
-   "has_refiner": true,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
    "keys": [
     "beam",
     "complexity",
@@ -655,20 +927,20 @@
     "requested_complexity",
     "score"
    ],
-   "n_fits": 1,
-   "raw_beam_decoded": "exp x1",
-   "score": 0.605361
-  },
-  {
-   "complexity": 2,
-   "constant_count": 0,
    "expression": [
     "asinh",
     "x1"
    ],
-   "function_callable": true,
+   "raw_beam_decoded": "asinh x1",
+   "complexity": 2,
+   "constant_count": 0,
+   "score": 0.619299,
    "fvu": 3.305967,
-   "has_refiner": true,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
    "keys": [
     "beam",
     "complexity",
@@ -685,19 +957,19 @@
     "requested_complexity",
     "score"
    ],
-   "n_fits": 1,
-   "raw_beam_decoded": "asinh x1",
-   "score": 0.619299
-  },
-  {
-   "complexity": 1,
-   "constant_count": 0,
    "expression": [
     "x1"
    ],
-   "function_callable": true,
+   "raw_beam_decoded": "x1",
+   "complexity": 1,
+   "constant_count": 0,
+   "score": 0.620223,
    "fvu": 3.717262,
-   "has_refiner": true,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
    "keys": [
     "beam",
     "complexity",
@@ -714,20 +986,20 @@
     "requested_complexity",
     "score"
    ],
-   "n_fits": 1,
-   "raw_beam_decoded": "x1",
-   "score": 0.620223
-  },
-  {
-   "complexity": 2,
-   "constant_count": 0,
    "expression": [
     "neg",
     "x1"
    ],
-   "function_callable": true,
+   "raw_beam_decoded": "neg x1",
+   "complexity": 2,
+   "constant_count": 0,
+   "score": 0.670223,
    "fvu": 3.717262,
-   "has_refiner": true,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
    "keys": [
     "beam",
     "complexity",
@@ -744,20 +1016,20 @@
     "requested_complexity",
     "score"
    ],
-   "n_fits": 1,
-   "raw_beam_decoded": "neg x1",
-   "score": 0.670223
-  },
-  {
-   "complexity": 2,
-   "constant_count": 0,
    "expression": [
     "sinh",
     "x1"
    ],
-   "function_callable": true,
+   "raw_beam_decoded": "sinh x1",
+   "complexity": 2,
+   "constant_count": 0,
+   "score": 0.7716,
    "fvu": 4.694613,
-   "has_refiner": true,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
    "keys": [
     "beam",
     "complexity",
@@ -774,20 +1046,50 @@
     "requested_complexity",
     "score"
    ],
-   "n_fits": 1,
-   "raw_beam_decoded": "sinh x1",
-   "score": 0.7716
-  },
-  {
+   "expression": [
+    "floor",
+    "x1"
+   ],
+   "raw_beam_decoded": "floor x1",
    "complexity": 2,
    "constant_count": 0,
+   "score": 0.849216,
+   "fvu": 5.613273,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
+   "keys": [
+    "beam",
+    "complexity",
+    "constant_count",
+    "expression",
+    "fits",
+    "function",
+    "fvu",
+    "log_prob",
+    "prompt_metadata",
+    "raw_beam",
+    "raw_beam_decoded",
+    "refiner",
+    "requested_complexity",
+    "score"
+   ],
    "expression": [
     "inv",
     "x1"
    ],
-   "function_callable": true,
+   "raw_beam_decoded": "inv x1",
+   "complexity": 2,
+   "constant_count": 0,
+   "score": 1.393176,
    "fvu": 19.641561,
-   "has_refiner": true,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
    "keys": [
     "beam",
     "complexity",
@@ -804,20 +1106,20 @@
     "requested_complexity",
     "score"
    ],
-   "n_fits": 1,
-   "raw_beam_decoded": "inv x1",
-   "score": 1.393176
-  },
-  {
-   "complexity": 2,
-   "constant_count": 0,
    "expression": [
     "tan",
     "x1"
    ],
-   "function_callable": true,
+   "raw_beam_decoded": "tan x1",
+   "complexity": 2,
+   "constant_count": 0,
+   "score": 1.87106,
    "fvu": 59.028318,
-   "has_refiner": true,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
    "keys": [
     "beam",
     "complexity",
@@ -834,23 +1136,53 @@
     "requested_complexity",
     "score"
    ],
+   "expression": [
+    "harmonic",
+    "x1"
+   ],
+   "raw_beam_decoded": "harmonic x1",
+   "complexity": 2,
+   "constant_count": 0,
+   "score": 1.966609,
+   "fvu": 73.554417,
    "n_fits": 1,
-   "raw_beam_decoded": "tan x1",
-   "score": 1.87106
+   "function_callable": true,
+   "has_refiner": true
   }
  ],
  "lample": [
   {
-   "complexity": 3,
-   "constant_count": 0,
+   "keys": [
+    "beam",
+    "complexity",
+    "constant_count",
+    "expression",
+    "fits",
+    "function",
+    "fvu",
+    "log_prob",
+    "prompt_metadata",
+    "raw_beam",
+    "raw_beam_decoded",
+    "refiner",
+    "requested_complexity",
+    "score"
+   ],
    "expression": [
     "*",
     "x1",
     "x1"
    ],
-   "function_callable": true,
+   "raw_beam_decoded": "* x1 x1",
+   "complexity": 3,
+   "constant_count": 0,
+   "score": -15.50356,
    "fvu": 0.0,
-   "has_refiner": true,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
    "keys": [
     "beam",
     "complexity",
@@ -867,21 +1199,21 @@
     "requested_complexity",
     "score"
    ],
-   "n_fits": 1,
-   "raw_beam_decoded": "* x1 x1",
-   "score": -15.50356
-  },
-  {
-   "complexity": 3,
-   "constant_count": 1,
    "expression": [
     "+",
     "x1",
     "<constant>"
    ],
-   "function_callable": true,
+   "raw_beam_decoded": "+ x1 <constant>",
+   "complexity": 3,
+   "constant_count": 1,
+   "score": 0.537475,
    "fvu": 2.440476,
-   "has_refiner": true,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
    "keys": [
     "beam",
     "complexity",
@@ -898,20 +1230,20 @@
     "requested_complexity",
     "score"
    ],
-   "n_fits": 1,
-   "raw_beam_decoded": "+ x1 <constant>",
-   "score": 0.537475
-  },
-  {
-   "complexity": 2,
-   "constant_count": 0,
    "expression": [
     "sin",
     "x1"
    ],
-   "function_callable": true,
+   "raw_beam_decoded": "sin x1",
+   "complexity": 2,
+   "constant_count": 0,
+   "score": 0.594465,
    "fvu": 3.122234,
-   "has_refiner": true,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
    "keys": [
     "beam",
     "complexity",
@@ -928,38 +1260,17 @@
     "requested_complexity",
     "score"
    ],
-   "n_fits": 1,
-   "raw_beam_decoded": "sin x1",
-   "score": 0.594465
-  },
-  {
-   "complexity": 1,
-   "constant_count": 0,
    "expression": [
     "x1"
    ],
-   "function_callable": true,
-   "fvu": 3.717262,
-   "has_refiner": true,
-   "keys": [
-    "beam",
-    "complexity",
-    "constant_count",
-    "expression",
-    "fits",
-    "function",
-    "fvu",
-    "log_prob",
-    "prompt_metadata",
-    "raw_beam",
-    "raw_beam_decoded",
-    "refiner",
-    "requested_complexity",
-    "score"
-   ],
-   "n_fits": 1,
    "raw_beam_decoded": "x1",
-   "score": 0.620223
+   "complexity": 1,
+   "constant_count": 0,
+   "score": 0.620223,
+   "fvu": 3.717262,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
   }
  ]
 }

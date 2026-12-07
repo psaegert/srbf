@@ -5,9 +5,7 @@ and ``decontamination``.
 standardized results page from run outputs (the analysis stage); ``table`` judges result trees into one
 table, a row per problem and rung with every metric (what the results site is built from); ``rejudge`` judges the
 candidates a run stored again with this srbf's candidate judge; ``decontamination`` verifies a
-training catalog's holdout covers the benchmark set (fail-closed; see ``srbf.decontamination``). flash-ansr keeps the rest of its
-CLI (train / import-data / install / ...); only these evaluation-bound commands live here. The
-benchmark imports are ``srbf.*``; the flash-ansr ``utils`` imports are the cross-repo contract.
+training catalog's holdout covers the benchmark set (fail-closed; see ``srbf.decontamination``).
 """
 import argparse
 import os
@@ -61,6 +59,10 @@ def build_parser() -> argparse.ArgumentParser:
                                 help="Append the separate weighting analysis: the averages with a split benchmark's parts counted on their own, "
                                      "without types, and within each type with each benchmark equal and each problem equal, and the pairs "
                                      "whose order or significance changes")
+    analyze_parser.add_argument('--partial-types', action='store_true',
+                                help="Average runs that hold fewer than the four problem types over the types they hold "
+                                     "(without it, such runs are refused: their averages would read as four-type averages); "
+                                     "the page names the types covered")
 
     table_parser = subparsers.add_parser("table", help="Judge result trees into one table: a row per problem and rung, every metric")
     table_parser.add_argument('--tree', action='append', required=True, metavar='METHOD:DRAW:PATH',
@@ -238,7 +240,13 @@ def main(argv: list[str] | None = None) -> None:
             if not runs:
                 sys.exit("analyze: no run outputs found")
             engine = SimpliPyEngine.load(args.engine, install=True)
-            out = build_report(runs, args.out_dir, engine=engine, title=args.title, weighting_sensitivity=args.weighting_sensitivity)
+            from srbf.analysis import IncompleteTypes
+
+            try:
+                out = build_report(runs, args.out_dir, engine=engine, title=args.title,
+                                   weighting_sensitivity=args.weighting_sensitivity, partial_types=args.partial_types)
+            except IncompleteTypes as exc:
+                sys.exit(f"analyze: {exc}")
             print(f"Wrote {out}")
         case 'table':
             from srbf.suites import UnreadableCatalogs, UntypedCatalogs, catalog_problem_types, catalog_structure

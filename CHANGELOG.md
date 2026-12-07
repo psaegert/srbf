@@ -8,6 +8,80 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Why a problem has no answer, and the whole message.** Every row carries `error_class`: `method` (the method
+  failed the problem: its own error, its worker's crash or out-of-memory, an answer srbf could not read), `timeout`
+  (out of time, or hung twice), `infra` (the method never got to answer: a worker that could not be started again, a
+  config that cannot pick an answer from candidates, an exception escaping one of srbf's own adapters, a
+  worker's `candidate_extras` that cannot be matched to its candidates), or empty with an answer and for a
+  placeholder. A NeSymReS answer complex at some points is answered: it is NaN where its imaginary part is not 0 and
+  its real part where it is exactly 0, and it is judged as it is (its non-finite points make it a miss under the rule
+  for non-finite predictions); a complex numpy array lost its imaginary parts without a word before. `infra` rows are srbf's, not the method's misses. A run (a unit of a campaign) with any is rerun
+  whole, its old result file moved aside first; srbf has no mode that retries single rows. `error_detail` holds the whole traceback of every exception an adapter catches, srbf's
+  in-process adapters and the benchmark loop included (they kept only its message), next to the worker's full
+  message it already held. `srbf.benchmark.record_error_class` sets the field; an unknown class raises.
+- **Every row says which input columns the method read.** `n_inputs` (the problem's columns), `inputs_used` (the
+  indices the method read), `n_inputs_used` and `inputs_cut_by` (`method`, `srbf`, or empty when it read every
+  column). A method with its own rule for wide problems applies it and says so: E2E's selection of ten columns
+  (recorded from E2E's `top_k_features`), a Flash-ANSR worker's encoder width, srbf's baselines' pool width. A
+  method without one that would fail on more columns is handed the first ones by srbf: NeSymReS reads its
+  checkpoint's three, TiSR the first 127 (its variable index is an 8-bit integer), and their rows say
+  `inputs_cut_by: srbf`, also when the fit then fails. A worker reports its columns in `extra` (`inputs_used` and
+  `inputs_cut_by`); one that chooses its columns without naming them reports only `n_inputs_used`, and its row
+  leaves `inputs_used` empty (RILS-ROLS keeps 200 of a wider problem's columns by their R^2). One that reports
+  nothing on a problem it answered had every column read. A report naming columns the problem lacks, a cut by srbf
+  with only a count, or an unknown `inputs_cut_by`, raises (owner ruling 2026-12-06).
+- **What a method knows about each candidate is stored with it.** A worker may return `candidate_extras` beside
+  `candidates`: a name to one JSON value per candidate (the log-probability a model gave it, its own score, how often
+  it was sampled). The runner and the subprocess adapter keep them aligned with the candidates they keep (the values
+  of an entry without a string leave with it; the answer srbf adds has none), and the candidate log stores them as
+  given, one JSON text per value; `CandidateSet.extras` reads them back and `srbf rejudge` keeps them. An in-process
+  adapter puts them in its record as `candidate_extras`. Values that cannot be matched to their candidates (a list of
+  another length) fail the problem with the reason, as `infra` (the worker's code, not the method), in the runner and
+  in the subprocess adapter alike. This replaces 0.22's opt-in ledger of the in-process Flash-ANSR
+  adapter (`candidate_store_dir`) for every method.
+- **`srbf.fit`: srbf's own constant fitter**, a port of flash-ansr 0.20.1's candidate path (tag `v0.20.1`): which
+  literals a fit may move, the restart search (seven optimizers, four kinds of starting-value noise), the canonical form
+  and the refit of a merged one, the MDL price, the score and the two-part code's order, the constant ladder and the
+  typed-span duplicate. It reproduces flash-ansr 0.20.1 fit by fit: `tests/test_fit_fixtures.py` checks it against
+  golden fixtures recorded from flash-ansr 0.20.1 itself (`scripts/make_fitter_fixtures.py`, Release 2026-12 formula
+  problems): the same draws bit for bit, the same results to 1e-12. Each seeded stage draws from its own
+  `numpy.random.RandomState`, seeded as flash-ansr seeds numpy's global stream, so a seeded fit no longer touches the
+  global stream. One check is added: a starting-value noise that is neither a known name nor None raises
+  `ValueError` (flash-ansr 0.20.1 fitted from an unperturbed start instead); it changes no valid fit. The fitter ranks
+  the spellings of a fit by SimpliPy's certified price of their canonical form, through
+  `srbf.pricing.fitter_ranking_price`; the judge's price stays `srbf.pricing.price_bits`. Below the fitter's own
+  floor the fixtures compare values as equal (an FVU at most float64's epsilon; a loss at most epsilon times the
+  target's variance, with its covariance): the fitter reads none of them, and they differ between CPUs.
+- **The Flash-ANSR worker environment, pinned and checked.** `scripts/envs/flash-ansr-0.19.1-requirements.txt` pins
+  the environment the T8 checkpoints were trained with (flash-ansr 0.19.1, torch 2.14.1, Python 3.13; SimpliPy 0.14.8,
+  the security release of the 0.14.7 they were trained with), every package at its exact version; `scripts/envs/build_flash_ansr_env.sh PREFIX [VERSION]` installs a recipe
+  without resolving anything and checks it. `scripts/smoke_worker_env.sh PREFIX` is the manual smoke of the worker and
+  its environment: it builds the environment, fetches T8-3M at a pinned revision and checks its weights' SHA-256, runs
+  the worker's tests inside the environment and the checkpoint through srbf's subprocess adapter. No CI job builds a
+  worker environment (docs/adapters.md). docs/models.md lists the T8 checkpoints with their pinned revisions.
+- `model_adapter.seed` on a `flash_ansr_worker` block seeds every fit of the worker, as `options: {seed: N}` does;
+  given in both places, the two must agree. It was dropped before; no shipped config sets it.
+- **Release 2026-12 holds its data problems: the data part** (`srbf.releases.Part`, under the release's protocol 2026-12.dev_1). The
+  release was published with the draws of its 88 formula catalogs alone (13,196 problems): its 1,065 data, stored and
+  pinned-point problems in 91 catalogs had no frozen draws, all 314 of its measured problems among them, so a run on
+  the release covered three of its four problem types. Their draws are rendered with the same tools and settings as
+  the formula render, in their own render (`manifest.json` SHA-256 `14548e11…`, folder `draws/2026-12-data`), so the
+  formula render keeps its pins and every result run on it keeps its release; data, stored and pinned-point problems
+  are not checked by the acceptance, so the part has no acceptance document. `Release.parts` lists a release's
+  renders beside its first, `Release.problem_types` the problems of each type over all of them (2026-12: 10,164
+  synthetic, 3,087 scientific, 696 handcrafted, 314 measured), and `release_of` answers for the manifest of any of
+  them (`part_of` names the part). The published `release.json` of the formula render keeps its bytes; a part's folder
+  holds its own record (`part_record`).
+- **`scripts/check_release_complete.py`** checks that a release's renders hold every problem the release records, by
+  type, each drawn once, with every file as its manifest records, and exits 1 on any gap. Every check made when the
+  formula render was published (its hashes, a second render byte for byte) passed without comparing the render with
+  the release; on that render alone this check reports the 1,065 missing problems and the empty measured type.
+- **`scripts/publish_frozen_draws.py --part NAME`** publishes a part of a release: without `--attempts` when the part
+  has none, its catalogs' sources read from the built data catalogs (`--data-catalogs`, symbolic-data's
+  `build/data-catalogs`, hosted on Hugging Face only), its draws routed to the main, share-alike and restricted
+  repositories by the license pass. A catalog the license pass clears member by member goes to the main repository
+  when symbolic-data's member check finds only cleared members in it (it was refused before), and every problem of a
+  restricted catalog must carry its terms and statement.
 - **A result file names the worker's code, its packages and the config's text.** The runner reports the SHA-256 of
   the worker's source file (`__meta__["worker"]["worker_sha256"]`) and the version of every package installed in its
   interpreter (`packages`; a listing that fails is named in `packages_error`); `__meta__["config_text"]` keeps the
@@ -26,6 +100,59 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Bingo keeps its hall of fame.** `extra["hall_of_fame"]` holds the hall of fame Bingo's search kept
+  (`archipelago.hall_of_fame`, before the refit), written like the answer with Bingo's complexity and fitness; the
+  scored candidates stay the refitted front (`get_pareto_front`). Nothing is dropped without a record: a member that
+  cannot be written stays in `front` or `hall_of_fame` with its reason (`error`), is counted in `front_unwritten` or
+  `hall_of_fame_unwritten` (as for DSO), and is not a candidate, and a front
+  or hall of fame that cannot be read is named in `front_error` or `hall_of_fame_error` (each a silent skip before).
+- **`fit_time` ends once the method holds its answer and its candidates.** Writing them as text is not timed,
+  whether the method's own printer or srbf's rewrite into the benchmark's operators does it, and neither are the
+  predictions a worker asks of the method for srbf; choosing them (a hall of fame, a front, their refit) stays
+  timed (owner ruling 2026-12-06; [When the clock stops](docs/fairness.md#when-the-clock-stops)). The workers whose
+  `fit_time` changes, measured on twelve FastSRB problems at two budgets each (median and largest share of the fit):
+  - Bingo writes its answer and its front after the clock: 0.1 ms per problem, at most 0.3 ms (under 0.01 %).
+  - DSO (DSR and uDSR) times its search and its choice of the hall of fame and the front (as DSO's own programs)
+    and writes the answer and both sets out after the clock: 2.1 ms, at most 6.3 ms (at most 0.04 %), on the same
+    twelve problems at 4,000 samples per arm.
+  - GP-GOMEA reads its model's text (`get_model`) after the clock: 0.2 ms, at most 0.3 ms (at most 0.09 %).
+  - Operon reports its own `fit_time`, the noise estimate and the fit; the runner timed the whole call before,
+    writing the answer and the front included: 1.0 ms, at most 1.7 ms (at most 0.5 %).
+  - PySR reports its own `fit_time`, PySR's `fit`; the runner timed the whole call before, the two predictions for
+    srbf and the copy of the hall of fame included: 8 ms, at most 21 ms (at most 0.4 %). PySR writes its hall of
+    fame inside its `fit` (4 to 20 ms), which stays timed.
+
+  A time from an earlier version includes these parts: compare times across this change with these sizes in mind.
+- **The oracle and the refining baselines (`lample_charton`, `brute_force`) fit with `srbf.fit`** and no longer need
+  flash-ansr. `tests/test_fit_fixtures.py` runs `srbf.oracle.refit_formula` on the 300 recorded oracle fits and gets
+  every candidate flash-ansr 0.20.1 gave (expression, constants, FVU, price, score, order, spelling). The oracle orders
+  its candidates by the two-part code only: its `ranking` block says `{mode: mdl}`; any other mode, or a fixed
+  `mdl_strength`, now raises where flash-ansr would have ranked by it (every shipped oracle config says `mode: mdl`).
+  The run records the same ranking as before, `{mode: mdl, mdl_strength: null}`.
+- **Flash-ANSR runs only as a worker**, in an environment of its own with the flash-ansr and SimpliPy its checkpoint
+  was trained with. The four T8 configs (`flash-ansr-v25.0-T8-{3M,20M,120M,prior}_srbf.yaml`) are
+  `type: flash_ansr_worker` with `python: {{ROOT}}/envs/flash-ansr-0.19.1/bin/python`;
+  `flash-ansr-v25.0-T8-3M-worker_srbf.yaml`, the same block with another environment path, is folded into
+  `flash-ansr-v25.0-T8-3M_srbf.yaml`. srbf's tests run without flash-ansr only, and the CI matrix has no flash-ansr leg.
+- A worker that names its answer (`expression`) fills, through its `extra`, the fields that report on that answer
+  (`ranking`, `predicted_score`, `predicted_mdl`, `predicted_n_nodes`, `predicted_pareto_rank`, `predicted_log_prob`)
+  while they are empty, as the in-process Flash-ANSR adapter did. They went to `worker_extra` before, so a Flash-ANSR
+  worker's ranking, score, log-probability and two-part code were missing from the row and from the raw columns of
+  `srbf table`. When srbf's selection picks the answer among the candidates, they stay in `worker_extra`; every other
+  field a row already has stays srbf's.
+- The Lample-Charton baseline samples from its skeleton pool in sorted order. The order followed the interpreter's hash
+  seed, so a seeded run drew different skeletons in different processes.
+- `__meta__['env']` and the `git_*` keys record srbf's own process (srbf, SimpliPy, symbolic-data, torch, numpy,
+  scipy, CUDA); a worker reports its method's packages under `__meta__['worker']`.
+- `srbf analyze` names a `flash_ansr_worker` run after its checkpoint directory, as it names the in-process Flash-ANSR
+  runs of older result files. `srbf check` fails a block without `type` (it assumed `flash_ansr`).
+- **A four-type average is refused on runs that lack a type.** srbf counts the problem types present the same, so an
+  average over runs without measured problems (a run on the formula render of Release 2026-12 alone) counted three
+  types and read as the four-type average. `srbf.analysis.leaderboard`, `scaling_table` and `build_report` refuse runs
+  whose problems are typed and lack one of the four types (`IncompleteTypes`) unless `partial=True`
+  (`srbf analyze --partial-types`); the leaderboard names the problems of each type behind it (`problem_types`), and
+  the results page says which types its averages cover. A view of one benchmark or one run averages the types it
+  holds, as before.
 - **DSO and uDSR hand in their hall of fame and their front.** The candidates srbf judges for DSO's arms were the
   Pareto front of complexity and reward over every expression the run evaluated. They are DSO's two curated sets:
   its hall of fame, the 100 expressions of highest reward over the run, best first, selected as DSO's logger selects
@@ -34,7 +161,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `extra["candidate_sets"]`, aligned with the candidates, says which set each came from (`hof`, `front`, `both`).
   `extra` keeps the hall of fame with its rewards (`hall_of_fame`) and the front (`front`). A hall of fame or front
   that cannot be built is recorded in `extra` (`hall_of_fame_error`, `front_error`) where it was dropped without a
-  word, and the other set is the candidates.
+  word, and the other set is the candidates. A member that cannot be written out stays in its set with `expression` None and its reason
+  (`error`), is not a candidate, and is counted (`hall_of_fame_unwritten`, `front_unwritten`); the rest of its set
+  stands, as for Bingo's hall of fame and front.
 - **The worker protocol states which candidates a method returns.** A method that keeps a hall of fame returns its
   hall of fame (both, if it keeps two such sets, as DSO keeps its front); one without returns the final pool it picks its answer from (its front, its final population, the
   samples or beams it fitted); a method that ends with one model returns none (`srbf/worker/runner.py`,
@@ -42,6 +171,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **E2E loads its checkpoint on a current torch, and only the published file.** E2E's `model1.pt` is a pickled model,
+  which torch 2.6 and later refuse under their default `weights_only=True`; the adapter retried with
+  `weights_only=False` only when the error text matched, after an allowlist step whose `except Exception: pass` hid
+  any import error of E2E's package (the requirements its own install brings: `numexpr`, a `sympytorch` fork). The
+  adapter checks the file's SHA-256 against the published checkpoint's (`srbf.model_adapters.E2E_MODEL_SHA256`; a
+  config may name another file's hash as `model_sha256`), refuses a file that differs before torch reads it, and
+  loads the file it accepts with `weights_only=False`.
+- The four in-process T8 configs could not load their checkpoints. Each names SimpliPy 0.14's engine (`acj-5-4-llm`),
+  which SimpliPy 0.15, srbf's, refuses (`IncompatibleArtifactError`); the in-process adapter ran them with srbf's
+  flash-ansr 0.20.1 and SimpliPy 0.15. They run in the 0.19.1 environment now (smoke: T8-3M end to end).
 - **A run that continues a result file is checked against the run that wrote it, and the file keeps both.**
   Resuming compared only the frozen draws, and the continued file recorded only the last run's `__meta__`, so rows
   written under one commit, config or worker were continued under another without a trace. A continuing run now
@@ -61,6 +200,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   from the checkout's files (HEAD, a branch's ref file or `packed-refs`, a worktree's git directory), the dirty
   state and the diff are None (unknown, not clean), and `git_error` records why git could not answer; it is None
   when git answered. Results written before this change on such a machine record the commit `''`.
+- **A store that its run is appending to can be read.** `iter_candidates` and `load_candidates` list each problem's
+  newest record in a first pass and read the records in a second; a record appended in between (a run still going)
+  raised `KeyError`. A read now returns the store as it was when it began and leaves later records out.
 - **`srbf merge` and the analysis of sharded runs join the shards' columns.** A result file holds a column once a row
   carries it (`error_detail` appears once a fit fails with a message), so a shard without such a row lacks the column,
   and the merge refused shards whose columns differed although they were one run. The merge takes the union and stores
@@ -95,6 +237,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   interrupt) left the start of a record in the store, and a reader stops at the first broken record, so the
   problems appended after it were lost. `CandidateLog.append` now cuts the file back to where the record began
   and raises; a store it cannot cut back refuses every later record with an `OSError` naming the first failure.
+
+### Removed
+
+- **`env.flash_ansr` is not part of a run's identity.** srbf's environment holds no flash-ansr, so the entry is
+  None in every run of this version, and `srbf merge` and a resumed run do not compare it. A Flash-ANSR worker's
+  version stays in the identity as `worker.flash_ansr`.
+- **The in-process adapter types `flash_ansr` and `flash_ansr_hybrid`, and the `flash-ansr` and `hybrid` extras.**
+  srbf and flash-ansr do not depend on each other. A config with a removed type raises and says what to write instead:
+  a `flash_ansr` block is a `flash_ansr_worker` block with `python:` (the worker environment's interpreter) and
+  `simplipy_engine:` (the judge's) added. A worker block refuses `candidate_store_dir`, the in-process adapter's own
+  store (the run judges and stores the worker's candidates, `runner.candidates`), and `complexity: ground_truth` (a
+  worker never sees the ground truth). The hybrid has no worker; run it with flash-ansr's `flash_ansr.hybrid`.
+  `srbf.candidate_store.CandidateStoreReader` still reads the stores the in-process adapter wrote.
+- `LampleChartonModel.save_results` and `load_results`, which wrote and read flash-ansr's results file. Nothing in
+  srbf called them.
+
+### Security
+
+- **The Flash-ANSR worker environment pins SimpliPy 0.14.8**, the security release of the 0.14 line
+  ([GHSA-9wrh-8xx4-gmh5](https://github.com/psaegert/simplipy/security/advisories/GHSA-9wrh-8xx4-gmh5)), in place of
+  the 0.14.7 the T8 checkpoints were trained with; flash-ansr 0.19.1 accepts it (`simplipy>=0.14.6,<0.15`). Checked
+  on a fresh build: the manual smoke passes (`scripts/smoke_worker_env.sh`), and seeded fits of T8-3M through srbf's
+  subprocess adapter on six problems return the same answers and the same candidates, string for string and in
+  order (1,927 candidates), under 0.14.8 and 0.14.7. The generated T8 scaling configs say so in their header comment;
+  their settings do not change, their file hash (`config_sha`) does.
 
 ## [0.22.0] - 2026-12-05
 

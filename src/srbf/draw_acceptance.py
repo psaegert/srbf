@@ -403,7 +403,7 @@ def _init_worker(check_factory: Callable[[], Callable[[Any], str]], settings: An
         try:
             import torch
             torch.set_num_threads(1)
-        except ImportError:  # pragma: no cover - flash-ansr's refiner imports torch; a fake check does not
+        except ImportError:  # pragma: no cover - torch is optional: srbf's fitter does not need it
             pass
     _WORKER.clear()
     _WORKER.update(check=check_factory(), settings=settings, draws={})

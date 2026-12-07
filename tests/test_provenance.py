@@ -163,7 +163,7 @@ def test_every_experiment_records_the_hash_of_its_own_inputs(tmp_path, monkeypat
     monkeypatch.setattr(run_config, "build_model_adapter", lambda cfg: _Fake())
     catalogs = {name: _saved_catalog(tmp_path / f"{name}.npz", name) for name in ("first", "second")}
     cfg = {"experiments": {name: {"data_source": {"catalog": str(path)},
-                                  "model_adapter": {"type": "flash_ansr", "simplipy_engine": "acj-4-llm_0.15"},
+                                  "model_adapter": {"type": "flash_ansr_worker", "simplipy_engine": "acj-4-llm_0.15"},
                                   "runner": {"output": str(tmp_path / "out" / name / "run.pkl"), "candidates": False}}
                            for name, path in catalogs.items()}}
     path = tmp_path / "runs.yaml"

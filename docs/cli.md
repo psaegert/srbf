@@ -94,6 +94,7 @@ files of one or several configs.
 | `--title` | the title of the report |
 | `--allow-differing KEY` | for a run read from shards that were not merged: an identity entry they may differ in, as in `srbf merge` |
 | `--weighting-sensitivity` | append the separate weighting analysis: the averages with a split benchmark's parts counted on their own, without types, and within each type with every benchmark equal and every problem equal, and the pairs whose order or significance changes ([How results are averaged](averaging.md#weighting-sensitivity-separate-analysis)) |
+| `--partial-types` | average runs that hold fewer than the four problem types over the types they hold; without it such runs are refused, since their averages would read as four-type averages. The report names the types it covers ([How results are averaged](averaging.md#why-problem-types)) |
 
 Instead of `-c`, a manifest file can list the runs by hand:
 

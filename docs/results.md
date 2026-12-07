@@ -41,14 +41,17 @@ frame = pd.DataFrame({key: snapshot[key] for key in ("benchmark_eq_id", "predict
 | `predicted_expression_prefix`, `predicted_skeleton_prefix` | the prediction in prefix notation, with its constants and with constants masked |
 | `y_pred`, `y_pred_val` | the prediction's values on the support and validation points |
 | `prediction_success`, `error` | whether a prediction could be parsed and evaluated, and why not |
+| `error_detail` | the whole message of a failure: the traceback of an exception, the method's or srbf's, or the worker's message in full; `error` is its last line |
+| `error_class` | why a problem has no answer: `method` (the method failed it: its own error, a crash or out-of-memory of its worker, an answer srbf could not read or evaluate), `timeout` (it ran out of time or hung twice, also the method's failure, kept apart), `infra` (the method never got to answer: a worker that could not be started again, a run whose config cannot pick an answer from candidates, an exception that escaped one of srbf's own adapters, a worker's `candidate_extras` that cannot be matched to its candidates); empty with an answer and for a placeholder. `infra` rows are not the method's misses: a run with any is rerun whole, its old result file moved aside first |
 | `fit_time` | seconds for the problem |
+| `n_inputs`, `inputs_used`, `n_inputs_used`, `inputs_cut_by` | how many input columns the problem hands the method, the indices of those the method read and how many, and who left the others out: `method` (the method's own rule, such as E2E's selection of the ten columns most correlated with the target or the first columns a Flash-ANSR encoder reads), `srbf` (for a method that has no rule and would fail on more columns, such as NeSymReS, which is handed its checkpoint's first three, and TiSR, which is handed the first 127), empty when it read every column. A method that chooses its columns without saying which has a count and an empty `inputs_used` (RILS-ROLS above 200 columns). A method answers in the problem's names whichever columns it read, and its answer is judged against the whole problem. A problem the method answered without saying which columns it read had every one read; on a problem without an answer the fields the adapter did not report are empty ([Wide problems](adapters.md#wide-problems)) |
 | `predicted_constants`, `predicted_score`, `predicted_log_prob` | what the method reports about its prediction, where it does |
 | `predicted_mdl` | the prediction's description length in bits, as the method priced it (Flash-ANSR); `derive_metrics` and `srbf table` price it again with the judge's engine, in bits |
 | `placeholder`, `placeholder_reason` | see below |
 | `n_candidates`, `candidates_judge_time`, `candidates_dropped`, `candidates_error` | how many [candidates](adapters.md#candidates) of the problem were stored, the seconds srbf took to judge them (not part of `fit_time`), how many entries the method returned without a string, and why they were not stored if judging or storing them failed (the row then keeps them as the method returned them, in `candidate_expressions` and the other candidate fields) |
 
-An adapter may add columns of its own; the Flash-ANSR adapter records `generation_time` and
-`refinement_time`, and a worker's `extra` dict is merged into the row.
+An adapter may add columns of its own; the Flash-ANSR worker records `generation_time` and
+`refinement_time`, and a worker's `extra` dict is merged into the row ([What `fit` returns](adapters.md#what-fit-returns)).
 
 Every expression a method ends with, its answer among them, is stored next to the result file in
 `<name>.candidates/`, one record per problem, with srbf's judgement of each: its price in bits and its
@@ -77,8 +80,8 @@ are left out of every summary, for every method alike.
 | `config`, `config_sha`, `config_text` | the config's path, SHA-256 and text; keep tokens out of a config, they reach a worker through the environment ([Adapters](adapters.md)) |
 | `experiment`, and one key per sweep axis | which run of the config this is, for example `ladder: 32` |
 | `config_provenance` | who chose the configuration ([Fairness](fairness.md#configuration-provenance-labels)) |
-| `env` | versions of Python, torch, numpy, scipy, srbf, flash-ansr, simplipy and symbolic-data |
-| `git`, `git_flash_ansr` | commit, branch and dirty state, when installed from a checkout. Where git cannot run (a compute node without git), the commit and branch are read from the checkout's files, the dirty state is None and `git_error` says why |
+| `env` | versions of Python, CUDA, torch, numpy, scipy, srbf, simplipy and symbolic-data in srbf's own process; a worker reports its method's packages under `worker` |
+| `git`, `git_simplipy`, `git_symbolic_data` | commit, branch and dirty state of srbf, SimpliPy and symbolic-data, when installed from a checkout. Where git cannot run (a compute node without git), the commit and branch are read from the checkout's files, the dirty state is None and `git_error` says why |
 | `inputs` | size and SHA-256 of the model weights, the tokenizer, a local catalog file and the frozen draws file (`catalog_draws`) |
 | `draws` | with frozen draws: the catalog, its file's SHA-256, the repeat, the draws file's path and SHA-256, the manifest's SHA-256, the render's settings, the noise level and the acceptance the attempts were chosen by |
 | `system` | hostname, platform, CPU count and GPU |

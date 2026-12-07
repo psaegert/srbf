@@ -1,6 +1,8 @@
 """The Operon worker (srbf/worker/models/operon_worker.py) without pyoperon: a stand-in regressor with the
 attributes pyoperon 0.6.1's SymbolicRegressor has after fit (model_, pareto_front_ entries, stats_,
 get_model_string(model, precision, names))."""
+import time
+
 import numpy as np
 import pytest
 
@@ -147,3 +149,20 @@ def test_the_generation_limit_never_ends_a_search_before_the_evaluation_budget(f
     out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=w.load({"max_evaluations": 2 ** 23}))
     assert fake_operon.instances[-1].params["generations"] == 8390
     assert out["extra"]["generation_limit"] == 8390 and not out["extra"]["hit_generation_cap"]
+
+
+def test_the_worker_times_the_search_and_not_the_writing_of_its_models(fake_operon, monkeypatch):
+    """``fit_time`` is the noise estimate and Operon's fit; writing the answer and the front member as text comes
+    after the clock."""
+    delay, write = 0.2, _Regressor.get_model_string
+
+    def slow(self, *args, **kwargs):
+        time.sleep(delay)
+        return write(self, *args, **kwargs)
+
+    monkeypatch.setattr(_Regressor, "get_model_string", slow)
+    X, y = _data()
+    started = time.perf_counter()
+    out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=w.load({}))
+    elapsed = time.perf_counter() - started
+    assert 0 < out["fit_time"] and elapsed - out["fit_time"] >= 2 * delay

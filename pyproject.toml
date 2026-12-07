@@ -1,8 +1,8 @@
 # srbf: Symbolic Regression Benchmark Framework.
-# The dependency on flash-ansr is one-way: flash-ansr never imports srbf.
+# srbf and flash-ansr do not depend on each other: a Flash-ANSR checkpoint runs as a worker in an environment of its own.
 [project]
 name = "srbf"
-description = "srbf: Symbolic Regression Benchmark Framework (Benchmark driver, model adapters, metrics) over symbolic-data catalogs and flash-ansr."
+description = "srbf: Symbolic Regression Benchmark Framework (Benchmark driver, model adapters, metrics) over symbolic-data catalogs."
 authors = [{ name = "Paul Saegert" }]
 readme = "README.md"
 requires-python = ">=3.12"
@@ -11,7 +11,7 @@ license = "MIT"
 license-files = ["LICEN[CS]E*", "THIRD_PARTY_LICENSES*"]
 
 dependencies = [
-    "scipy>=1.9",        # paired statistics: Wilcoxon signed-rank (zero_method pinned in reporting)
+    "scipy>=1.9",        # paired statistics (Wilcoxon signed-rank, zero_method pinned in reporting); srbf.fit's optimizers
     "simplipy>=0.15.1,<0.16", # direct: baselines and the mu dialect; the line the reference checkpoint is qualified against
     "symbolic-data>=0.19,<0.20", # direct: catalog / ProblemSource data layer (CatalogSource wraps it), normalize_* (token_ops), the holdout family key the decontamination probes use
     "numpy>=1.24",
@@ -33,12 +33,7 @@ baselines = [
 ]
 # srbf.analysis figures (leaderboard/scaling/per-benchmark/distribution -> the results page).
 analysis = ["matplotlib>=3.5"]
-# srbf does not need flash-ansr. The adapters built on it (flash_ansr) and the two baselines that fit their constants
-# with its refiner (lample_charton, brute_force) do; they import it when they are built.
-flash-ansr = ["flash-ansr>=0.20.1,<0.21"]
-# the flash_ansr_hybrid adapter: flash-ansr's hybrid with its PySR stage
-hybrid = ["flash-ansr[pysr]>=0.20.1,<0.21"]
-dev = ["pre-commit", "pytest", "pytest-cov", "mypy", "flake8", "srbf[baselines]", "srbf[analysis]", "srbf[flash-ansr]"]
+dev = ["pre-commit", "pytest", "pytest-cov", "mypy", "flake8", "srbf[baselines]", "srbf[analysis]"]
 
 [project.scripts]
 srbf = "srbf.__main__:main"
@@ -61,12 +56,12 @@ where = ["src"]   # src/srbf/ ; the out-of-band nesymres clone tree is not under
 srbf = ["py.typed"]
 
 [tool.mypy]
-# The same mypy settings as flash-ansr.
+# mypy: strict on definitions, lenient on third-party imports.
 no_implicit_optional = false
 disallow_untyped_defs = true
 disallow_incomplete_defs = true
 explicit_package_bases = true
-exclude = "(.venv|tests/|(src/)?srbf/compat/nesymres.py|(src/)?srbf/worker/)"  # worker/: standard-library code run by foreign interpreters, untyped by design   # vendored nesymres types unavailable (carried over from flash-ansr)
+exclude = "(.venv|tests/|scripts/smoke/|(src/)?srbf/compat/nesymres.py|(src/)?srbf/worker/)"  # worker/: standard-library code run by foreign interpreters, untyped by design; scripts/smoke/: tests, run in a worker environment   # vendored nesymres types unavailable (carried over from flash-ansr)
 ignore_missing_imports = true
 
 [tool.flake8]

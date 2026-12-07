@@ -280,6 +280,40 @@ class TestStore:
         assert c.meta["benchmark_eq_id"] == "toy-7" and c.variables == ["v1", "v2"] and c.notation == "infix"
         assert not c.current                       # judged by a judge named "abc", not this one
 
+    def test_what_the_method_knows_about_each_candidate_is_stored_as_it_gave_it(self, engine, tmp_path):
+        expressions = ["2.0*v1", EXACT, "v1"]
+        extras = {"log_prob": [-0.5, -1.25, float("nan")], "multiplicity": [np.int64(3), 1, None],
+                  "origin": ["beam", np.array([1.5, 2.0]), {"refit": True}]}
+        log = CandidateLog(tmp_path / "s.candidates", "c")
+        log.append(0, expressions=expressions, judgement=_judge(engine, expressions), notation="infix",
+                   variables=["v1", "v2"], extras=extras)
+        log.append(1, expressions=expressions, judgement=_judge(engine, expressions), notation="infix",
+                   variables=["v1", "v2"])
+        with pytest.raises(ValueError, match=r"candidate_extras\['log_prob'\] has 2 values for 3 candidates"):
+            log.append(2, expressions=expressions, judgement=_judge(engine, expressions), notation="infix",
+                       variables=["v1", "v2"], extras={"log_prob": [0.0, 1.0]})
+        log.close()
+        stored = load_candidates(tmp_path / "s.candidates")
+        assert list(stored) == [0, 1]
+        got = stored[0].extras
+        assert list(got) == ["log_prob", "multiplicity", "origin"]
+        assert got["log_prob"][:2] == [-0.5, -1.25] and np.isnan(got["log_prob"][2])
+        assert got["multiplicity"] == [3, 1, None] and got["origin"] == ["beam", [1.5, 2.0], {"refit": True}]
+        assert stored[1].extras == {}
+
+    def test_judging_a_problem_again_keeps_what_the_method_knew_about_its_candidates(self, engine, tmp_path):
+        sample, expressions = _toy(0), ["2.0*v1", EXACT]
+        log = CandidateLog(tmp_path / "r.candidates", "r", judge={"fingerprint": "old"})
+        log.append(4, expressions=expressions, judgement=_judge(engine, expressions), notation="infix",
+                   variables=["v1", "v2"], prediction=1, extras={"score": [0.25, 0.75]})
+        log.close()
+        with open(tmp_path / "r.pkl", "wb") as fh:
+            pickle.dump({"eval_row_index": [4], "x": [sample.x_support], "y": [sample.y_support],
+                         "x_val": [sample.x_validation], "y_val": [sample.y_validation]}, fh)
+        assert cand.rejudge_candidates(tmp_path / "r.pkl", engine=engine) == 1
+        (c,) = load_candidates(tmp_path / "r.pkl").values()
+        assert c.current and c.extras == {"score": [0.25, 0.75]} and c.predicted == 1
+
     def test_the_newest_record_of_a_problem_counts_and_rows_select_problems(self, engine, tmp_path):
         log = CandidateLog(tmp_path / "s.candidates", "run")
         for row, exprs in ((3, ["v1"]), (1, ["v2", "v1"]), (3, ["v1 + v2"])):
@@ -290,6 +324,21 @@ class TestStore:
         assert everything[1].predicted is None and not everything[1].prediction.any()
         assert list(load_candidates(tmp_path / "s.candidates", rows=[3])) == [3]
         assert [c.row for c in iter_candidates(tmp_path / "s.candidates")] == [1, 3]   # superseded records are skipped
+
+    def test_a_store_its_run_appends_to_is_read_as_it_was_when_reading_began(self, engine, tmp_path):
+        store = tmp_path / "s.candidates"
+        log = CandidateLog(store, "run")
+        for row in (0, 1):
+            log.append(row, expressions=["v1"], judgement=_judge(engine, ["v1"]), notation="infix", variables=["v1", "v2"])
+        reading = iter_candidates(store)
+        assert next(reading).row == 0
+        # the running job stores a new problem and fits problem 0 again while the reader is between records
+        log.append(5, expressions=["v2"], judgement=_judge(engine, ["v2"]), notation="infix", variables=["v1", "v2"])
+        log.append(0, expressions=["v1 + v2"], judgement=_judge(engine, ["v1 + v2"]), notation="infix",
+                   variables=["v1", "v2"])
+        log.close()
+        assert [c.row for c in reading] == [1]
+        assert {c.row: c.expressions for c in iter_candidates(store)} == {1: ["v1"], 5: ["v2"], 0: ["v1 + v2"]}
 
     def test_a_record_a_killed_run_left_unfinished_ends_the_log_and_the_next_writer_cuts_it(self, engine, tmp_path):
         store = tmp_path / "s.candidates"
@@ -331,6 +380,17 @@ class TestProtocol:
         sample = ["v1", None, long, 3.5]
         assert runner._texts(sample) == cand.candidate_texts(sample) == (["v1", long, "3.5"], 1)
         assert not hasattr(runner, "MAX_CANDIDATES") and not hasattr(cand, "MAX_CANDIDATES")
+
+    def test_the_runner_and_srbf_align_the_extras_with_the_candidates_they_keep(self):
+        candidates = ["v1", None, "v2"]
+        extras = {"log_prob": [-1.0, -2.0, np.float32(-3.0)], "kind": ["a", "b", "c"]}
+        assert runner._extras(extras, candidates) == cand.aligned_extras(extras, candidates) == {
+            "log_prob": [-1.0, -3.0], "kind": ["a", "c"]}
+        for module, call in ((runner, runner._extras), (cand, cand.aligned_extras)):
+            with pytest.raises(ValueError, match="has 2 values for 3 candidates"):
+                call({"log_prob": [0.0, 1.0]}, candidates)
+            with pytest.raises(TypeError, match="one value per candidate"):
+                call([[0.0, 1.0, 2.0]], candidates)
 
     def test_any_number_of_candidates_is_kept_in_order(self):
         many = [f"v1 + {k}" for k in range(250_000)]
@@ -381,6 +441,53 @@ class TestProtocol:
         ''')
         record = self._record(adapter)
         assert record["candidate_expressions"] == ["v1", "v2", "2.0*v1"] and record["candidate_prediction"] == 2
+
+    def test_what_the_worker_knows_about_each_candidate_arrives_with_it(self, tmp_path, engine):
+        adapter = self._adapter(tmp_path, engine, '''
+            def fit(x, y, *, x_val, variables, meta, options, state):
+                return {"expression": "2.0*v1", "candidates": ["v1", None, "v2"],
+                        "candidate_extras": {"log_prob": [-1.0, -2.0, -3.0], "beam": [0, 1, 2]}}
+        ''')
+        record = self._record(adapter)
+        assert record["candidate_expressions"] == ["v1", "v2", "2.0*v1"] and record["candidate_prediction"] == 2
+        # the missing entry's values leave with it; the answer srbf added has none of its own
+        assert record["candidate_extras"] == {"log_prob": [-1.0, -3.0, None], "beam": [0, 2, None]}
+
+    def test_extras_that_cannot_be_matched_to_their_candidates_fail_the_problem(self, tmp_path, engine):
+        adapter = self._adapter(tmp_path, engine, '''
+            def fit(x, y, *, x_val, variables, meta, options, state):
+                return {"expression": "2.0*v1", "candidates": ["v1", "v2"], "candidate_extras": {"log_prob": [-1.0]}}
+        ''')
+        record = self._record(adapter)
+        assert not record["prediction_success"] and "candidate_extras['log_prob'] has 1 values for 2" in record["error"]
+        # the worker's code failed around the method, which never got to answer for itself: infra, not the method's miss
+        assert record["error_class"] == "infra"
+
+    def test_a_reply_whose_extras_srbf_cannot_match_is_infra_too(self, tmp_path, engine, monkeypatch):
+        # srbf matches a reply's extras again on its side (a runner of another version may hand over a reply the
+        # runner here would refuse); a mismatch found there is srbf's to rerun, like the runner's
+        import srbf.subprocess_adapter as sa
+
+        def refuse(extras, candidates):
+            raise ValueError("candidate_extras['log_prob'] has 1 values for 2 candidates")
+
+        monkeypatch.setattr(sa, "aligned_extras", refuse)
+        adapter = self._adapter(tmp_path, engine, '''
+            def fit(x, y, *, x_val, variables, meta, options, state):
+                return {"expression": "2.0*v1", "candidates": ["v1", "v2"], "candidate_extras": {"log_prob": [-1.0, -2.0]}}
+        ''')
+        record = self._record(adapter)
+        assert not record["prediction_success"] and record["error_class"] == "infra"
+        assert "has 1 values for 2" in record["error"] and "Traceback" in record["error_detail"]
+
+    def test_a_worker_cannot_call_its_own_error_infra(self, tmp_path, engine):
+        # only the runner marks a reply infra; a method's error that names a class is still the method's
+        adapter = self._adapter(tmp_path, engine, '''
+            def fit(x, y, *, x_val, variables, meta, options, state):
+                return {"error": "no beam converged", "error_class": "infra"}
+        ''')
+        record = self._record(adapter)
+        assert not record["prediction_success"] and record["error_class"] == "method"
 
     def test_a_single_model_is_its_only_candidate(self, tmp_path, engine):
         adapter = SubprocessAdapter(worker="example", simplipy_engine=engine)
@@ -494,6 +601,21 @@ class TestRun:
         manifest = read_manifests(out)["choices_000004"]
         assert manifest["judge"]["engine"] == "acj-4-llm_0.15" and manifest["judge"]["fingerprint"] == cand.candidate_judge_fingerprint()
         assert manifest["run_meta"]["ladder"] == 4 and manifest["problems"] == 2
+
+    def test_the_run_stores_what_the_method_knows_about_each_candidate(self, engine, tmp_path):
+        class Adapter(_HandingAdapter):
+            def evaluate_sample(self, sample):
+                result = super().evaluate_sample(sample)
+                result.values["candidate_extras"] = {"log_prob": [-0.5, -0.25]}
+                return result
+
+        out = tmp_path / "choices_000002.pkl"
+        Benchmark(_ListSource([_toy(0)]), Adapter(engine)).run(
+            output_path=str(out), progress=False, verbose=False, summary_interval=None)
+        with open(out, "rb") as fh:
+            assert "candidate_extras" not in pickle.load(fh)
+        (c,) = load_candidates(out).values()
+        assert c.extras == {"log_prob": [-0.5, -0.25]}
 
     def test_an_adapter_that_hands_nothing_over_has_its_prediction_as_its_only_candidate(self, engine, tmp_path):
         out = tmp_path / "choices_000001.pkl"
@@ -755,42 +877,25 @@ class TestRejudgeCommand:
             main(["rejudge", str(tmp_path / "nothing.pkl")])
 
 
-# ---- the Flash-ANSR adapter ----------------------------------------------------------------------------------------
-def test_flash_ansr_hands_over_every_fitted_candidate(engine, monkeypatch):
-    pytest.importorskip("flash_ansr", reason="the Flash-ANSR adapter needs flash-ansr")
-    from flash_ansr.inference import Candidate, FitResult
-    from flash_ansr.scoring import resolve_ranking
-    from flash_ansr.utils.generation import SoftmaxSamplingConfig
-    from srbf.model_adapters import FlashANSRAdapter
-
-    def candidate(prefix, rank):
-        return Candidate(raw_beam=[rank], expression=list(prefix), slots=[], expression_prefix=list(prefix),
-                         expression_infix=" ".join(prefix), skeleton_prefix=list(prefix), constants=[],
-                         constants_emitted=None, log_prob=-1.0, score=float(rank), fvu=0.0, n_nodes=len(prefix), mu=None,
-                         mdl=None, constant_count=0, pruned_variant=False, pareto_rank=-1, rank=rank)
-
-    fitted = [candidate(["+", "-", "*", "2.0", "x1", "*", "0.5", "x2", "1.0"], 0), candidate(["*", "2.0", "x1"], 1)]
-
-    class FakeModel:
-        numpy_errors = "ignore"
-        generation_config = SoftmaxSamplingConfig()
-        simplipy_engine = engine
-
-        def fit(self, X, y, **kwargs):
-            return FitResult(candidates=list(fitted), ledger=None, generation_time=0.1, refinement_time=0.2,
-                             ranking=resolve_ranking("mdl"), n_variables=2)
-
-    monkeypatch.setattr(FitResult, "predict", lambda self, X, rank=0: np.zeros((np.asarray(X).shape[0], 1)))
-    adapter = FlashANSRAdapter(FakeModel(), device="cpu", complexity="none")
-    monkeypatch.setattr(adapter, "ranking_config", lambda: {"mode": "mdl"})
-    sample = _toy()
-    record = dict(adapter.evaluate_sample(sample).to_mapping())
-    assert record["candidate_expressions"] == [" ".join(c.expression_prefix) for c in fitted]
-    assert record["candidate_notation"] == "prefix" and record["candidate_variables"] == ["x1", "x2"]
+# ---- a worker that returns its answer and every fitted candidate (the Flash-ANSR worker's reply) -----------------
+def test_a_worker_hands_over_every_fitted_candidate(engine, tmp_path):
+    worker = tmp_path / "w.py"
+    worker.write_text("def fit(x, y, *, x_val, variables, meta, options, state):\n"
+                      "    fitted = ['((2.0 * v1) - (0.5 * v2)) + 1.0', '2.0 * v1']\n"
+                      "    return {'expression': fitted[0], 'candidates': fitted}\n")
+    adapter = SubprocessAdapter(worker=str(worker), simplipy_engine=engine)
+    adapter.prepare()
+    try:
+        sample = _toy()
+        record = dict(adapter.evaluate_sample(sample).to_mapping())
+    finally:
+        adapter.close()
+    assert record["candidate_expressions"] == ["((2.0 * v1) - (0.5 * v2)) + 1.0", "2.0 * v1"]
+    assert record["candidate_notation"] == "infix" and record["candidate_variables"] == ["v1", "v2"]
     assert record["candidate_prediction"] == 0
     j = judge_candidates(record["candidate_expressions"], engine=engine, variables=record["candidate_variables"],
                          x_fit=sample.x_support, y_fit=sample.y_support, x_val=sample.x_validation,
-                         y_val=sample.y_validation, notation="prefix")
+                         y_val=sample.y_validation, notation="infix")
     assert j.fvu_val[0] == 0.0 and j.fvu_val[1] > 0 and list(j.status) == [STATUS_JUDGED] * 2
 
 

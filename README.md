@@ -50,7 +50,6 @@ The published results are on the [results explorer](https://psaegert.github.io/s
 pip install srbf                 # the framework, the metrics and the adapters of the worker protocol
 pip install "srbf[baselines]"    # plus what the PySR, NeSymReS and E2E adapters import
 pip install "srbf[analysis]"     # plus matplotlib, for the figures of `srbf analyze`
-pip install "srbf[flash-ansr]"   # plus flash-ansr, for the Flash-ANSR adapter
 ```
 
 srbf needs Python 3.12 or newer and installs `symbolic-data` and `simplipy` with it.
@@ -68,11 +67,14 @@ srbf run     -c bench/adapters/mymethod/config.yaml --experiment nguyen -v
 srbf analyze -c bench/adapters/mymethod/config.yaml -o report        # report/results.md and figures/
 ```
 
-To evaluate a released Flash-ANSR model on one catalog at one budget:
+To evaluate a released Flash-ANSR model on one catalog at one budget (the model runs in an environment of its own,
+with the flash-ansr it was trained with; see [Models](docs/models.md#flash-ansr)):
 
 ```bash
-git clone https://github.com/psaegert/srbf && cd srbf && pip install ".[flash-ansr]" && export SRBF_ROOT=$PWD
-hf download psaegert/flash-ansr-v25.0-T8-3M --local-dir models/psaegert/flash-ansr-v25.0-T8-3M
+git clone https://github.com/psaegert/srbf && cd srbf && pip install . && export SRBF_ROOT=$PWD
+scripts/envs/build_flash_ansr_env.sh envs/flash-ansr-0.19.1
+envs/flash-ansr-0.19.1/bin/hf download psaegert/flash-ansr-v25.0-T8-3M --revision d1324395d53191833e4b5927d3e5322aea902ade \
+    --local-dir models/psaegert/flash-ansr-v25.0-T8-3M
 srbf run -c configs/evaluation/scaling/flash-ansr-v25.0-T8-3M_srbf.yaml --experiment nguyen --sweep-filter ladder=32 -v
 ```
 

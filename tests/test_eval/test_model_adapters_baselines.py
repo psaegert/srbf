@@ -1,4 +1,4 @@
-import importlib.util
+import hashlib
 import time
 
 import numpy as np
@@ -7,23 +7,32 @@ from simplipy import SimpliPyEngine
 
 from symbolic_data import LampleChartonCatalog
 from srbf.core import EvaluationSample
-from srbf.model_adapters import (BruteForceAdapter, E2EAdapter, FlashANSRAdapter, LampleChartonAdapter,
+from srbf import config as run_config
+import srbf.model_adapters as model_adapters
+from srbf.model_adapters import (E2E_MODEL_SHA256, BruteForceAdapter, E2EAdapter, LampleChartonAdapter,
                                  NeSymReSAdapter, _evaluate_refiner_baseline)
 
-needs_flash_ansr = pytest.mark.skipif(importlib.util.find_spec("flash_ansr") is None,
-                                      reason="flash-ansr is not installed (pip install 'srbf[flash-ansr]')")
+
+def _flash_ansr_worker(monkeypatch, complexity):
+    monkeypatch.setattr(run_config, "resolve_simplipy_engine", lambda cfg, adapter_name: object())
+    return run_config.build_model_adapter({
+        "type": "flash_ansr_worker", "python": "/env/bin/python", "model_path": "./m", "complexity": complexity,
+        "evaluation_config": {"n_restarts": 1, "refiner_p0_noise": "normal", "ranking": {"mode": "mdl"},
+                              "generation_config": {"method": "softmax_sampling", "kwargs": {"draws": 4}}}})
 
 
-def test_flash_ansr_adapter_rejects_unknown_complexity_string() -> None:
-    # An invalid complexity mode must fail at construction, not lazily on the first problem.
+@pytest.mark.parametrize("complexity", ["not-a-mode", "ground_truth"])
+def test_flash_ansr_worker_rejects_a_complexity_it_cannot_serve(monkeypatch, complexity) -> None:
+    # An invalid complexity mode must fail when the config is built, not lazily on the first problem; the ground
+    # truth never reaches a worker.
     with pytest.raises(ValueError, match="complexity"):
-        FlashANSRAdapter(model=object(), complexity="not-a-mode")
+        _flash_ansr_worker(monkeypatch, complexity)
 
 
-@pytest.mark.parametrize("complexity", ["none", "ground_truth", 3, 4.0, [7]])
-def test_flash_ansr_adapter_accepts_valid_complexity(complexity) -> None:
-    # The documented modes / numeric / list forms construct without error.
-    FlashANSRAdapter(model=object(), complexity=complexity)
+@pytest.mark.parametrize("complexity", ["none", 3, 4.0, [7]])
+def test_flash_ansr_worker_accepts_valid_complexity(monkeypatch, complexity) -> None:
+    # The documented mode / numeric / list forms build and reach the worker as given.
+    assert _flash_ansr_worker(monkeypatch, complexity).options["complexity"] == complexity
 
 
 @pytest.fixture(scope="module")
@@ -88,7 +97,6 @@ def _build_sample() -> EvaluationSample:
     )
 
 
-@needs_flash_ansr
 def test_lample_charton_adapter_identity(simplipy_engine: SimpliPyEngine) -> None:
     pool = _build_toy_pool(simplipy_engine)
     from srbf.baselines import LampleChartonModel
@@ -118,7 +126,6 @@ def test_lample_charton_adapter_identity(simplipy_engine: SimpliPyEngine) -> Non
     assert values["predicted_skeleton_prefix"] is not None
 
 
-@needs_flash_ansr
 def test_brute_force_adapter_identity(simplipy_engine: SimpliPyEngine) -> None:
     pool = _build_toy_pool(simplipy_engine)
     from srbf.baselines import BruteForceModel
@@ -152,7 +159,6 @@ def test_brute_force_adapter_identity(simplipy_engine: SimpliPyEngine) -> None:
     assert values["candidate_expressions"][0].split() == list(model.get_expression(nth_best=0, return_prefix=True, precision=None))
 
 
-@needs_flash_ansr
 @pytest.mark.parametrize("which", ["brute_force", "lample_charton"])
 def test_the_recorded_answer_carries_its_constants_at_full_precision(simplipy_engine: SimpliPyEngine, which) -> None:
     """The answer the table prices and judges is the formula behind y_pred: its constants are written at full float64
@@ -204,8 +210,6 @@ def _toy_sample() -> EvaluationSample:
 class _RaisingModel:
     """A model whose fit burns a measurable slice of time and then raises, like NeSymReS on a wide support box."""
 
-    generation_config = None   # the Flash-ANSR test gives it a real one; the other adapters never read it
-
     def fit(self, *args, **kwargs):
         time.sleep(0.01)
         raise ValueError("upstream blew up")
@@ -217,14 +221,9 @@ class _RaisingModel:
 def _failed(values) -> None:
     assert values["prediction_success"] is False and "upstream blew up" in values["error"]
     assert values.get("fit_time") is None, "a failed fit must carry no time"
-
-
-@needs_flash_ansr
-def test_flash_ansr_adapter_does_not_time_a_failed_fit() -> None:
-    from flash_ansr.utils.generation import SoftmaxSamplingConfig
-    model = _RaisingModel()
-    model.generation_config = SoftmaxSamplingConfig()   # as FlashANSR carries one
-    _failed(FlashANSRAdapter(model=model).evaluate_sample(_toy_sample()).values)
+    # the whole traceback, down to the line in the method that raised
+    assert values["error_detail"].startswith("Traceback") and "in fit" in values["error_detail"]
+    assert values["error_detail"].rstrip().endswith("ValueError: upstream blew up")
 
 
 def test_refiner_baseline_does_not_time_a_failed_fit() -> None:
@@ -239,6 +238,60 @@ def test_e2e_adapter_does_not_time_a_failed_fit() -> None:
     _failed(adapter.evaluate_sample(_toy_sample()).values)
 
 
+class _E2EStub:
+    """E2E's regressor without its package (no CI leg installs it): keeps the model it is handed."""
+
+    def __init__(self, model, **kwargs) -> None:
+        self.model = model
+        self.kwargs = kwargs
+
+
+def test_e2e_loads_a_pickled_checkpoint_whose_hash_it_was_given(monkeypatch, tmp_path) -> None:
+    # E2E's checkpoint is a pickled module, which torch >= 2.6 refuses under its default weights_only=True; the adapter
+    # loads it with weights_only=False once the file's SHA-256 is the one it was given.
+    torch = pytest.importorskip("torch")
+    monkeypatch.setattr(model_adapters, "_require_e2e_regressor", lambda: _E2EStub)
+    path = tmp_path / "model1.pt"
+    torch.save(torch.nn.Linear(2, 1), path)
+    sha = hashlib.sha256(path.read_bytes()).hexdigest()
+    adapter = E2EAdapter(model_path=str(path), simplipy_engine=object(), model_sha256=sha)
+    adapter.prepare()
+    assert isinstance(adapter._estimator.model, torch.nn.Linear)
+
+
+def test_e2e_refuses_a_checkpoint_that_is_not_the_pinned_file(monkeypatch, tmp_path) -> None:
+    # Loading runs code from the file: a file whose hash differs is refused before torch reads it.
+    loads = []
+
+    class _Torch:
+        def load(self, *args, **kwargs):
+            loads.append(args)
+            raise AssertionError("the checkpoint was loaded")
+
+        def device(self, name):
+            return name
+
+    monkeypatch.setattr(model_adapters, "_require_torch", lambda: _Torch())
+    monkeypatch.setattr(model_adapters, "_require_e2e_regressor", lambda: _E2EStub)
+    path = tmp_path / "model1.pt"
+    path.write_bytes(b"not E2E's checkpoint")
+    adapter = E2EAdapter(model_path=str(path), simplipy_engine=object())
+    with pytest.raises(ValueError, match="SHA-256 [0-9a-f]{64}, expected " + E2E_MODEL_SHA256):
+        adapter.prepare()
+    assert not loads
+
+
+def test_e2e_config_pins_the_published_checkpoint(monkeypatch) -> None:
+    # The default is the SHA-256 of model1.pt as facebookresearch/symbolicregression publishes it; a config may name
+    # another file's hash explicitly.
+    monkeypatch.setattr(run_config, "resolve_simplipy_engine", lambda cfg, adapter_name: object())
+    default = run_config.build_model_adapter({"type": "e2e", "model_path": "m.pt"})
+    given = run_config.build_model_adapter({"type": "e2e", "model_path": "m.pt", "model_sha256": "ab" * 32})
+    assert default.model_sha256 == E2E_MODEL_SHA256 == (
+        "169569a0648ae1a4f1ac2bbb376fa5ebb70ebce4bfcf23d6666323596990ff91")
+    assert given.model_sha256 == "ab" * 32
+
+
 def test_nesymres_adapter_does_not_time_a_failed_fit() -> None:
     adapter = NeSymReSAdapter.__new__(NeSymReSAdapter)
     adapter.model = _RaisingModel()
@@ -248,6 +301,17 @@ def test_nesymres_adapter_does_not_time_a_failed_fit() -> None:
     adapter._max_variables = None
     adapter._warned_feature_mismatch = False
     _failed(adapter.evaluate_sample(_toy_sample()).values)
+
+
+def test_a_baseline_reads_as_many_columns_as_its_pool_has_variables() -> None:
+    """srbf's own baselines read the first ``n_variables`` columns (their pool's width); the row says which."""
+    model = _RaisingModel()
+    model.n_variables = 2
+    x = np.ones((8, 3))
+    wide = EvaluationSample(x_support=x, y_support=np.ones((8, 1)), x_validation=np.empty((0, 3)),
+                            y_validation=np.empty((0, 1)), metadata={"benchmark_eq_id": "wide"})
+    assert _evaluate_refiner_baseline(model, wide).values["inputs_used"] == [0, 1]
+    assert "inputs_used" not in _evaluate_refiner_baseline(model, _toy_sample()).values   # one column: all read
 
 
 class _SteppedWallClock:

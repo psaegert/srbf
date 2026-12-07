@@ -9,6 +9,10 @@ The price is SimpliPy's written price, ``engine.written_complexity``: the engine
 as written, nothing simplified. Its callers hand it the written form: a method's answer as the engine's reader reads
 the string the method returned, and a ground truth as its catalog writes it. Symbolic recovery is the part of the
 judge that reads canonical forms (:mod:`srbf.result_processing`).
+
+One other price is computed here and is not the judge's: :func:`fitter_ranking_price`, the price by which srbf's fitter
+(:mod:`srbf.fit`) ranks the spellings of one fit among themselves, as flash-ansr 0.20.1's candidate path does. It is
+never a reported number: the fitter's answer is priced by :func:`price_bits` like any other.
 """
 from __future__ import annotations
 
@@ -34,9 +38,19 @@ def price_bits(engine: Any, prefix: Sequence[str], *, refusals: list[str] | None
         return float("nan")
 
 
+def fitter_ranking_price(engine: Any, prefix: Sequence[str]) -> float:
+    """The fitter's ranking price of a fitted expression, in milli-bits: SimpliPy's certified price of its canonical
+    form (``engine.complexity(prefix, certified=True, mode=Mode.strict)``), the price flash-ansr 0.20.1 ranks a fit's
+    spellings by. Used by :mod:`srbf.fit` only, to order the spellings of one fit; not the judge's price
+    (:func:`price_bits`). An expression the engine cannot price raises; the fitter decides what that means."""
+    from simplipy.engine import Mode
+
+    return float(engine.complexity(list(prefix), certified=True, mode=Mode.strict))
+
+
 def pricer(engine: Any) -> Callable[..., float]:
     """:func:`price_bits` with the engine bound: a function from a prefix to its price in bits."""
     return functools.partial(price_bits, engine)
 
 
-__all__ = ["price_bits", "pricer"]
+__all__ = ["fitter_ranking_price", "price_bits", "pricer"]

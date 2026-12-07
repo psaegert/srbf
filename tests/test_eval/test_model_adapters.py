@@ -1,4 +1,3 @@
-import importlib.util
 
 import numpy as np
 import pytest
@@ -6,9 +5,6 @@ import pytest
 from srbf.core import EvaluationResult, EvaluationSample
 from srbf import model_adapters
 from srbf import variable_renaming
-
-needs_flash_ansr = pytest.mark.skipif(importlib.util.find_spec("flash_ansr") is None,
-                                      reason="flash-ansr is not installed (pip install 'srbf[flash-ansr]')")
 
 
 class _DummyModel:
@@ -103,6 +99,8 @@ def test_nesymres_is_handed_every_column_whatever_the_law_uses(monkeypatch):
 
     np.testing.assert_array_equal(captured["support"], sample.x_support[:, :3])
     assert "variable_names" not in result.values or result.values["variable_names"] != ["x3", "x4"]
+    # srbf cut the fourth column, and the failed fit keeps the record of it
+    assert result.values["inputs_used"] == [0, 1, 2] and result.values["inputs_cut_by"] == "srbf"
 
 
 class _FakePySRModel:
@@ -212,34 +210,19 @@ def test_pysr_config_builds_a_worker_backed_adapter(monkeypatch):
     assert adapter.options["maxsize"] is None and adapter.options["warmup"] is True
 
 
-@needs_flash_ansr
 class TestEmissionConfig:
     """The promptable emission format is a sampling POLICY (flash-ansr 0.17): the builder puts the
-    adapter config's `emission` into the softmax generation config, 'fittable' by default."""
+    adapter config's `emission` into the softmax generation config the worker hands flash-ansr, 'fittable' by default."""
 
     @staticmethod
     def _generation_kwargs(monkeypatch, config_extra: dict) -> dict:
         import srbf.config as cfg_mod
-        captured: dict = {}
-
-        class FakeModel:
-            simplipy_engine = object()
-
-        import flash_ansr.flash_ansr
-        import flash_ansr.utils.generation
-        monkeypatch.setattr(flash_ansr.flash_ansr.FlashANSR, "load", staticmethod(lambda **kwargs: FakeModel()))
-
-        def fake_create(method, **kwargs):
-            captured.update(method=method, **kwargs)
-            return object()
-
-        monkeypatch.setattr(flash_ansr.utils.generation, "create_generation_config", fake_create)
-        config = {"model_path": "/nowhere", "evaluation_config": {
+        monkeypatch.setattr(cfg_mod, "resolve_simplipy_engine", lambda cfg, adapter_name: object())
+        config = {"type": "flash_ansr_worker", "python": "/env/bin/python", "model_path": "/nowhere", "evaluation_config": {
             "n_restarts": 2, "refiner_p0_noise": "normal", "ranking": {"mode": "mdl"},
             "generation_config": {"method": "softmax_sampling", "kwargs": {"draws": 4}}}}
         config.update(config_extra)
-        cfg_mod._build_flash_ansr_adapter(config)
-        return captured
+        return cfg_mod.build_model_adapter(config).options["generation"]["kwargs"]
 
     def test_emission_default_is_the_application_mode(self, monkeypatch) -> None:
         # The default: the model predicts the typed literals, the refiner fits
@@ -252,99 +235,31 @@ class TestEmissionConfig:
     def test_emission_skeleton_is_stored(self, monkeypatch) -> None:
         assert self._generation_kwargs(monkeypatch, {"emission": "skeleton"})["emission"] == "skeleton"
 
-    def test_emission_rejects_unknown_values_before_model_load(self) -> None:
-        import pytest
-        from flash_ansr import SoftmaxSamplingConfig
-        with pytest.raises(ValueError, match="emission"):
-            SoftmaxSamplingConfig(emission="masked")
 
-
-@needs_flash_ansr
 class TestRefineScopeConfig:
-    """`refine_scope` is a MODEL knob (which literals the refiner may move) and rides on
-    FlashANSR.load; the default is the predict-vs-refine doctrine ('fittable')."""
+    """`refine_scope` is a MODEL knob (which literals the refiner may move) and reaches the worker in its `refine`
+    options; the default is the predict-vs-refine doctrine ('fittable')."""
 
     @staticmethod
-    def _build(monkeypatch, config_extra: dict, eval_extra: dict | None = None) -> dict:
+    def _refine(monkeypatch, config_extra: dict, eval_extra: dict | None = None) -> dict:
         import srbf.config as cfg_mod
-        captured: dict = {}
-
-        class FakeModel:
-            simplipy_engine = object()
-
-        def fake_load(**kwargs):
-            captured.update(kwargs)
-            return FakeModel()
-
-        import flash_ansr.flash_ansr
-        import flash_ansr.utils.generation
-        monkeypatch.setattr(flash_ansr.flash_ansr.FlashANSR, "load", staticmethod(fake_load))
-        monkeypatch.setattr(flash_ansr.utils.generation, "create_generation_config", lambda method, **kw: object())
+        monkeypatch.setattr(cfg_mod, "resolve_simplipy_engine", lambda cfg, adapter_name: object())
         eval_cfg = {"n_restarts": 2, "refiner_p0_noise": "normal", "ranking": {"mode": "mdl"},
                     "generation_config": {"method": "softmax", "kwargs": {}}}
         eval_cfg.update(eval_extra or {})
-        config = {"model_path": "/nowhere", "evaluation_config": eval_cfg}
+        config = {"type": "flash_ansr_worker", "python": "/env/bin/python", "model_path": "/nowhere",
+                  "evaluation_config": eval_cfg}
         config.update(config_extra)
-        cfg_mod._build_flash_ansr_adapter(config)
-        return captured
+        return cfg_mod.build_model_adapter(config).options["refine"]
 
     def test_default_scope_is_fittable(self, monkeypatch) -> None:
-        assert self._build(monkeypatch, {})["refine"]["scope"] == "fittable"
+        assert self._refine(monkeypatch, {})["scope"] == "fittable"
 
     def test_adapter_config_overrides_evaluation_config(self, monkeypatch) -> None:
-        captured = self._build(monkeypatch, {"refine_scope": "placeholders"}, {"refine_scope": "all"})
-        assert captured["refine"]["scope"] == "placeholders"
+        assert self._refine(monkeypatch, {"refine_scope": "placeholders"}, {"refine_scope": "all"})["scope"] == "placeholders"
 
     def test_evaluation_config_sets_the_scope(self, monkeypatch) -> None:
-        assert self._build(monkeypatch, {}, {"refine_scope": "all"})["refine"]["scope"] == "all"
-
-
-@needs_flash_ansr
-class TestAnswerProvenanceColumns:
-    """The flash_ansr adapter records where its rank-0 answer came from: how many predicted typed
-    literals it kept frozen, whether it is a thawed duplicate (which typed token indices it re-fitted)
-    and the constant ladder's re-spelling record. Without them a run cannot attribute its own answers."""
-
-    def test_rank0_provenance_lands_in_the_row(self, monkeypatch) -> None:
-        import numpy as np
-        from flash_ansr.inference import Candidate, FitResult
-        from flash_ansr.scoring import resolve_ranking
-        from flash_ansr.utils.generation import SoftmaxSamplingConfig
-        from srbf.core import EvaluationSample
-        from srbf.model_adapters import FlashANSRAdapter
-
-        best = Candidate(raw_beam=[7, 8, 9], expression=["pow", "x1", "<constant>"], slots=[2], expression_prefix=["pow", "x1", "2.31"],
-                         expression_infix="pow(x1, 2.31)", skeleton_prefix=["pow", "x1", "<constant>"], constants=[2.31],
-                         constants_emitted=[2.0], log_prob=-1.0, score=-15.0, fvu=0.0, n_nodes=3, mu=None, mdl=19443.0,
-                         constant_count=1, pruned_variant=False, pareto_rank=-1, rank=0,
-                         spelling="c0=/ 231 100", typed_frozen=0, typed_thaw="2")
-
-        class FakeModel:
-            numpy_errors = "ignore"
-            generation_config = SoftmaxSamplingConfig()   # FlashANSR always carries one (the real class)
-
-            def fit(self, X, y, **kwargs):
-                return FitResult(candidates=[best], ledger=None, generation_time=0.1, refinement_time=0.2,
-                                 ranking=resolve_ranking("mdl"), n_variables=1)
-
-        monkeypatch.setattr(FitResult, "predict", lambda self, X, rank=0: np.zeros((np.asarray(X).shape[0], 1)))
-        adapter = FlashANSRAdapter(FakeModel(), device="cpu", complexity="none")
-        monkeypatch.setattr(adapter, "ranking_config", lambda: {"mode": "mdl"})
-        x = np.linspace(1.0, 5.0, 16).reshape(-1, 1)
-        sample = EvaluationSample(x_support=x, y_support=x[:, 0] ** 2.31, x_validation=np.empty((0, 1)), y_validation=np.empty((0,)),
-                                  metadata={"variable_names": ["x1"]})
-        record = adapter.evaluate_sample(sample).to_mapping() if hasattr(adapter.evaluate_sample(sample), "to_mapping") else adapter.evaluate_sample(sample).record
-        assert record["predicted_expression_prefix"] == ["pow", "x1", "2.31"]
-        assert record["predicted_typed_frozen"] == 0
-        assert record["predicted_typed_thaw"] == "2"
-        assert record["predicted_spelling"] == "c0=/ 231 100"
-        assert record["predicted_mdl"] == 19.443          # flash-ansr's thousandths of a bit, stated in bits
-        assert record["n_inputs_used"] is None             # the fake model does not say how many columns it reads
-        FakeModel.n_variables = 1                          # flash-ansr reads the first n_variables columns
-        wide = EvaluationSample(x_support=np.hstack([x, x, x]), y_support=x[:, 0] ** 2.31, x_validation=np.empty((0, 3)),
-                                y_validation=np.empty((0,)), metadata={"variable_names": ["x1", "x2", "x3"]})
-        assert adapter.evaluate_sample(wide).to_mapping()["n_inputs_used"] == 1
-        assert adapter.evaluate_sample(sample).to_mapping()["n_inputs_used"] == 1
+        assert self._refine(monkeypatch, {}, {"refine_scope": "all"})["scope"] == "all"
 
 
 class _SplitEngine:
@@ -410,6 +325,64 @@ class TestBaselineVariableDialect:
         assert mapping["predicted_skeleton_prefix"] == ["+", "x1", "x2"]
         assert mapping["predicted_expression"] == "+ x1 x2"
 
+    def test_an_answer_complex_at_some_points_is_answered_and_nan_exactly_there(self, monkeypatch) -> None:
+        """The judge evaluates the answer: a NeSymReS answer complex at some points is the method's answer, NaN where it
+        has no real value and its real part where the imaginary part is exactly 0, and the row is answered (a rerun of
+        the deterministic method would give the same answer, so it is no infrastructure failure)."""
+        import sympy
+
+        x = sympy.Symbol("x_1")
+        real = model_adapters._real
+        np.testing.assert_array_equal(real([1.0, 2 + 1j, 3 + 0j]), [1.0, np.nan, 3.0])
+        np.testing.assert_array_equal(real(np.array([1 + 0j, 2 - 1j])), [1.0, np.nan])   # a complex numpy array too
+        np.testing.assert_array_equal(real(np.array([sympy.Float(2.5), sympy.I], dtype=object)), [2.5, np.nan])
+        assert real([1, 2]).dtype == np.float64
+        with pytest.raises((TypeError, ValueError)):
+            real([1.0, object()])                                                  # what is no number still raises
+        y, y_val = model_adapters._evaluate_symbolic_expression(sympy.I * (x - 1) + x, np.array([[1.0], [2.0]]),
+                                                                np.zeros((0, 1)))
+        np.testing.assert_array_equal(y.ravel(), [1.0, np.nan])
+        assert y.shape == (2, 1) and y_val.shape == (0, 1)
+
+        monkeypatch.setattr(model_adapters, "_HAVE_NESYMRES", True)
+        sample = EvaluationSample(
+            x_support=np.array([[1.0, 0.0], [2.0, 0.0]]), y_support=np.array([[1.0], [2.0]]),
+            x_validation=np.zeros((0, 2), dtype=float), y_validation=np.zeros((0, 1), dtype=float),
+            metadata={"variables": ["v1", "v2"], "skeleton": ["+", "x1", "x2"]})
+        monkeypatch.setattr(sympy, "lambdify", lambda symbols, expr, module: lambda *cols: cols[0] + 1j * (cols[0] - 1))
+        adapter = model_adapters.NeSymReSAdapter(
+            model=_DummyModel(), simplipy_engine=_SplitEngine(), remove_padding=False,
+            fitfunc=lambda X, y: {"best_bfgs_preds": ["+ x_1 x_2"], "best_bfgs_consts": [[]]})
+        row = adapter.evaluate_sample(sample).to_mapping()
+        assert row["prediction_success"] and "error" not in row and not row.get("error_class")
+        np.testing.assert_array_equal(np.asarray(row["y_pred"]).ravel(), [1.0, np.nan])
+        from srbf.benchmark import record_error_class
+        record_error_class(row)
+        assert row["error_class"] is None
+
+    def test_an_answer_that_cannot_be_evaluated_is_the_methods_failure(self, monkeypatch) -> None:
+        """An answer whose values are no numbers at all fails the row as the method's failure, never as infrastructure:
+        a rerun of the deterministic method would give the same answer and fail the same way."""
+        import sympy
+
+        monkeypatch.setattr(model_adapters, "_HAVE_NESYMRES", True)
+        sample = EvaluationSample(
+            x_support=np.array([[1.0, 0.0], [2.0, 0.0]]), y_support=np.array([[1.0], [2.0]]),
+            x_validation=np.zeros((0, 2), dtype=float), y_validation=np.zeros((0, 1), dtype=float),
+            metadata={"variables": ["v1", "v2"], "skeleton": ["+", "x1", "x2"]})
+        monkeypatch.setattr(sympy, "lambdify",
+                            lambda symbols, expr, module: lambda *cols: np.array([object()] * len(cols[0]), dtype=object))
+        adapter = model_adapters.NeSymReSAdapter(
+            model=_DummyModel(), simplipy_engine=_SplitEngine(), remove_padding=False,
+            fitfunc=lambda X, y: {"best_bfgs_preds": ["+ x_1 x_2"], "best_bfgs_consts": [[]]})
+        row = adapter.evaluate_sample(sample).to_mapping()
+        assert not row["prediction_success"]
+        assert row["error"].startswith("Failed to evaluate NeSymReS expression")
+        assert not row.get("error_class")
+        from srbf.benchmark import record_error_class
+        record_error_class(row)
+        assert row["error_class"] == "method"
+
     def test_e2e_adapter_maps_its_prediction_onto_the_ground_truth_names(self) -> None:
         class _Tree:
             def infix(self):  # noqa: D401 - simple stub
@@ -474,6 +447,35 @@ class TestBaselineVariableDialect:
 
         assert mapping["predicted_expression"] == "( ( x1 + x1 ) * 1.0 )"
         assert mapping["predicted_expression_prefix"] == ["*", "+", "x1", "x1", "1.0"]
+        assert "inputs_used" not in mapping          # an estimator that names no selection read every column
+
+    def test_e2e_adapter_records_the_columns_e2e_selected(self) -> None:
+        from simplipy import SimpliPyEngine
+
+        class _Tree:
+            def infix(self):  # noqa: D401 - simple stub
+                return "x_0"
+
+        class _Estimator:
+            def fit(self, X, y, verbose=False):  # noqa: D401 - E2E's fit keeps the columns it selected, per dataset
+                self.top_k_features = [[4, 0]]
+
+            def predict(self, X):  # noqa: D401 - simple stub
+                return np.zeros(X.shape[0])
+
+            def retrieve_tree(self, with_infos=True):  # noqa: D401 - simple stub
+                return {"predicted_tree": _Tree()}
+
+        engine = SimpliPyEngine.load("acj-4-llm_0.15", install=True)
+        adapter = model_adapters.E2EAdapter(model_path="unused", simplipy_engine=engine)
+        adapter._estimator = _Estimator()
+        sample = EvaluationSample(
+            x_support=np.ones((2, 5), dtype=float), y_support=np.zeros((2, 1)),
+            x_validation=np.zeros((0, 5), dtype=float), y_validation=np.zeros((0, 1)),
+            metadata={"variables": ["v1", "v2", "v3", "v4", "v5"], "skeleton": ["x1"]},
+        )
+
+        assert adapter.evaluate_sample(sample).to_mapping()["inputs_used"] == [0, 4]
 
 
 class TestWorkerVariableDialect:
@@ -540,3 +542,32 @@ def test_the_root_token_is_replaced_in_worker_options_and_in_the_data_source(tmp
     monkeypatch.setenv("HOME", str(tmp_path))
     run_config.build_catalog_source({"catalog": "~/catalogs/mine.yaml"}, target_size=None, skip=0)
     assert seen["catalog"] == f"{tmp_path}/catalogs/mine.yaml"          # and a home-relative path is expanded
+
+
+class _SlowPredictPySRModel(_FakePySRModel):
+    """A fitted PySR model whose predictions take ``delay`` seconds each."""
+    delay = 0.2
+
+    def predict(self, X):
+        import time
+        time.sleep(self.delay)
+        return np.zeros(len(X))
+
+    def get_best(self):
+        return {"equation": "x1"}
+
+
+def test_pysr_worker_times_the_search_and_not_the_predictions(monkeypatch):
+    """``fit_time`` is PySR's fit; srbf's two predictions (support and validation) come after the clock."""
+    import time
+
+    from srbf.worker.models import pysr_worker
+    monkeypatch.setattr(pysr_worker, "create_model", lambda **kwargs: _SlowPredictPySRModel(1, 10))
+    options = {"niterations": 1}
+    state = pysr_worker.load(options)
+    X = np.random.default_rng(0).uniform(size=(16, 2))
+    started = time.perf_counter()
+    out = pysr_worker.fit(X, X[:, 0], x_val=X.tolist(), variables=["x1", "x2"], meta={}, options=options, state=state)
+    elapsed = time.perf_counter() - started
+    assert out["expression"] == "x1" and len(out["y_pred_val"]) == 16
+    assert elapsed - out["fit_time"] >= 2 * _SlowPredictPySRModel.delay

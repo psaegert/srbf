@@ -89,7 +89,8 @@ def main() -> int:
         text = Path(a.config).read_text()
         text = re.sub(r"^(\s*)refiner_workers: \d+", rf"\g<1>refiner_workers: {a.refiner_workers}", text, flags=re.M)
         if "refiner_workers:" not in text:
-            text = re.sub(r"^(\s*)type: flash_ansr\n", rf"\g<1>type: flash_ansr\n\g<1>refiner_workers: {a.refiner_workers}\n", text, flags=re.M)
+            text = re.sub(r"^(\s*)type: flash_ansr_worker\n",
+                          rf"\g<1>type: flash_ansr_worker\n\g<1>refiner_workers: {a.refiner_workers}\n", text, flags=re.M)
         config_path = str(mark_dir / Path(a.config).name)
         Path(config_path).write_text(text)
     sizes = {e: catalog_size(select_experiment(cfg, e)) for e in experiments}
