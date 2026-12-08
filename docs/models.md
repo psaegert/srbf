@@ -709,10 +709,13 @@ method; its docstring gives the details.
 - The option `blas_threads` sets the threads of BLAS and OpenMP (numpy's and scipy's OpenBLAS, and through
   `OMP_NUM_THREADS` every OpenMP library DSO loads). uDSR\* fits the polynomial token's coefficients by least squares,
   and BLAS splits its sums by thread, so the thread count changes uDSR\*'s answers; DSR's do not change. uDSR\*'s
-  config sets 1: the same answers on every machine, and faster fits on the reference machine. Without the option,
-  BLAS and OpenMP take their thread count from `OMP_NUM_THREADS` when they load, or one thread per CPU. Every row
-  records the setting and the threads each OpenBLAS had when the fit started (`blas_threads`, `blas_threads_in_use`
-  in `extra`).
+  config sets 1, and fits faster for it on the reference machine. With one thread, uDSR\* gives the same answers
+  on machines with the same processor: two cluster nodes with the same processor gave identical answers on all 120
+  problems of a check. On another processor OpenBLAS can choose other kernels, which may round differently, so a
+  run records its processor (`cpu_model` in the run's `system`) and every row the kernels OpenBLAS chose
+  (`blas_architecture` in `extra`). Without the option, BLAS and OpenMP take their thread count from
+  `OMP_NUM_THREADS` when they load, or one thread per CPU. Every row records the setting and the threads each
+  OpenBLAS had when the fit started (`blas_threads`, `blas_threads_in_use` in `extra`).
 - Every fit runs in a child process of its own, and its answer comes back through a pipe. DSO builds its reward pool
   with `fork` inside every fit, and a process that has already run a fit carries TensorFlow's and numba's thread
   pools, so forking from it can deadlock: DSR hung this way on the reference machine. The worker never runs a fit
