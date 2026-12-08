@@ -92,13 +92,15 @@ def test_every_path_is_under_the_root(configs):
     assert all(r.startswith(f"{{{{ROOT}}}}/results/evaluation/release-{TAG}/") for r in results)
 
 
-#: The methods that run on several threads: each one's config says ``threads: all``.
-MULTI_THREADED = {"dso_dsr.yaml", "gpgomea.yaml", "operon.yaml", "pysr.yaml", "qlattice.yaml", "rilsrols.yaml", "tisr.yaml"}
+#: The methods that run on several threads or processes: each one's config says ``all`` (``threads``; v23's constant
+#: fits run in ``refiner_workers`` processes).
+MULTI_THREADED = {"dso_dsr.yaml", "gpgomea.yaml", "operon.yaml", "pysr.yaml", "qlattice.yaml", "rilsrols.yaml", "tisr.yaml",
+                  "flash-ansr-v23.0-120M.yaml", "flash-ansr-v7.0.yaml"}
 
 
 def _threads(config: dict[str, Any]) -> set[Any]:
-    return {json.dumps(experiment["model_adapter"].get("options", {}).get("threads"))
-            for experiment in config["experiments"].values()}
+    options = [experiment["model_adapter"].get("options", {}) for experiment in config["experiments"].values()]
+    return {json.dumps(o.get("threads", o.get("refiner_workers"))) for o in options}
 
 
 def test_the_board_keys_and_one_config_per_method(configs):

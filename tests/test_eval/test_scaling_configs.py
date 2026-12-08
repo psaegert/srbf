@@ -31,6 +31,10 @@ VALID_CATALOGS = {
 EXPECTED_PROVENANCE = {
     # a Flash-ANSR checkpoint run by the flash-ansr and SimpliPy it was trained with, in an environment of its own
     "flash_ansr_worker": "author_blessed",
+    # the same for the paper's (v23, flash-ansr 0.4.5) and the thesis's (v7) checkpoints, each on its own stack with
+    # the settings its evaluation used
+    "subprocess:flash_ansr_v23": "author_blessed",
+    "subprocess:flash_ansr_v7": "author_blessed",
     # the oracle: the ground truth fitted by srbf's fitter (Flash-ANSR's candidate path), a ceiling of that fitting
     # (docs/fairness.md)
     "oracle": "author_blessed",

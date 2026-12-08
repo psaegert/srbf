@@ -6,6 +6,8 @@ block. To enter a method of your own, see [Adding your method](adapters.md).
 | `type` | method | installation |
 |---|---|---|
 | `flash_ansr_worker` | [Flash-ANSR](#flash-ansr) and its prior reference, in an environment of their own | `scripts/envs/build_flash_ansr_env.sh`, then download a checkpoint |
+| `subprocess`, `worker: flash_ansr_v23` | [Flash-ANSR v23](#flash-ansr-v23), the model of the ICML 2026 paper, on the paper's stack | `scripts/envs/build_flash_ansr_v23_env.sh PREFIX`, then download the checkpoint |
+| `subprocess`, `worker: flash_ansr_v7` | [Flash-ANSR v7](#flash-ansr-v7), the model of the master's thesis, on the thesis's code | `scripts/envs/build_flash_ansr_v7_env.sh PREFIX`, then download the checkpoint |
 | `pysr` | [PySR](#pysr) | `pip install pysr`, in an environment of its own if you like |
 | `subprocess`, `worker: operon` | [Operon](#operon) | `pip install pyoperon==0.6.1 scikit-learn`, in an environment of its own |
 | `subprocess`, `worker: rilsrols` | [RILS-ROLS](#rils-rols) | `scripts/envs/build_rilsrols_env.sh`, an environment of its own |
@@ -49,6 +51,8 @@ protocol's frozen set holds the table, so changing a pin after a release fails t
 | `model` | checkpoint | files |
 |---|---|---|
 | `psaegert/flash-ansr-v25.0-T8-3M`, `-20M`, `-120M` | the T8 checkpoints (below) | weights, model and tokenizer configs, training configs |
+| `psaegert/flash-ansr-v23.0-120M` | the ICML 2026 paper's model ([Flash-ANSR v23](#flash-ansr-v23)) | weights, model and tokenizer configs, training configs |
+| `psaegert/flash-ansr-v7.0` | the master's thesis's model ([Flash-ANSR v7](#flash-ansr-v7)) | weights, model and expression-space configs, training configs |
 | `nesymres/100M` | NeSymReS's 100M model ([NeSymReS](#nesymres)) | `100M.ckpt`, `config.yaml`, `eq_setting.json` |
 | `e2e/model1` | E2E's published model ([E2E](#e2e)) | `model1.pt` |
 
@@ -67,6 +71,8 @@ in a protocol's frozen set (`srbf.answer_replay.method_key`); methods that share
 |---|---|---|---|---|
 | Flash-ANSR T8-3M, T8-20M, T8-120M | `flash_ansr_worker` | flash-ansr draws from torch's and numpy's generators, which the process seeds from fresh entropy | no | unseeded (srbf seeds no method). Two unseeded runs of the same 8 problems shared 0 to 1 of their 8 answers |
 | Flash-ANSR prior reference | `flash_ansr_worker` | as T8 | no | unseeded (srbf seeds no method) |
+| Flash-ANSR v23 | `subprocess:flash_ansr_v23` | its decoding samples from torch's generator, seeded from fresh entropy; flash-ansr 0.4.5 seeds each refiner process from fresh entropy and collects the constant fits in the order they finish | no | unseeded (srbf seeds no method). Two runs of the same 4 FastSRB problems at 8 draws, one machine, shared 0 of their 4 answers. With a seed the draws repeat but the constant fits do not, with more than one refiner process ([Flash-ANSR v23](#flash-ansr-v23)) |
+| Flash-ANSR v7 | `subprocess:flash_ansr_v7` | its beam search is deterministic; the starting values of its constant fits come from numpy's generator, which the process seeds from fresh entropy | no | unseeded (srbf seeds no method). Two runs of the same 4 FastSRB problems at 8 beams, one machine, shared 0 of their 4 answers. Seeded once before loading, two runs of the thesis's code on the same 200 problems agreed on 199 to 200 ([Flash-ANSR v7](#flash-ansr-v7)) |
 | PySR | `pysr` | PySR draws its search's seed from numpy's generator (`random_state=None`), seeded from fresh entropy | no | unseeded (srbf seeds no method). PySR repeats a search only with `deterministic=True`, which requires a serial search: another method than the multithreaded search srbf runs. Two runs of the same problems gave different answers |
 | Operon | `subprocess:operon` | pyoperon draws its seed from Python's generator (`random_state=None`); the noise estimate's random forest is unseeded, as in the first author's wrapper | no | unseeded (srbf seeds no method) |
 | RILS-ROLS | `subprocess:rilsrols` | the package's default seed, `random_state=0`, in every fit | not measured | the tag-day replay measures it |
@@ -205,6 +211,110 @@ would there.
 candidates are drawn from the training prior that ships beside the checkpoint
 (`catalog_train.yaml`) and then fitted and ranked like any other. It measures what the prior alone
 is worth (`configs/evaluation/scaling/flash-ansr-v25.0-T8-prior_srbf.yaml`).
+
+## Flash-ANSR v23
+
+The model of the ICML 2026 paper, `psaegert/flash-ansr-v23.0-120M`, run on the stack it was released with:
+flash-ansr 0.4.5, SimpliPy 0.2.12 and the checkpoint's own engine, `dev_7-3`. Current flash-ansr releases do not
+load the checkpoint and current SimpliPy releases refuse its engine, so its worker (`worker: flash_ansr_v23`,
+`src/srbf/worker/models/flash_ansr_v23_worker.py`) runs in an environment of its own and never imports srbf; srbf
+judges its answers with the block's engine.
+
+```bash
+scripts/envs/build_flash_ansr_v23_env.sh "$SRBF_ROOT/envs/flash-ansr-0.4.5"      # Python 3.13; torch 2.13.0 for CUDA 13.0
+"$SRBF_ROOT/envs/flash-ansr-0.4.5/bin/hf" download psaegert/flash-ansr-v23.0-120M \
+    --revision b14a0798ef6e113e8166abb9b65d8c37e42daf9a --local-dir "$SRBF_ROOT/models/psaegert/flash-ansr-v23.0-120M"
+```
+
+The build installs `scripts/envs/flash-ansr-0.4.5-requirements.txt` (every package at its exact version, nothing
+resolved, torch from PyTorch's CUDA 13.0 index), checks the environment against it, and installs `dev_7-3` into the
+environment's `cache/`. SimpliPy 0.2.12 reads an engine's manifest from Hugging Face on every load; the config points
+the worker at that cache and keeps it offline (`XDG_CACHE_HOME`, `HF_HOME`, `HF_HUB_OFFLINE`), so a node without a
+network loads the engine from there.
+
+```yaml
+model_adapter:
+  type: subprocess
+  worker: flash_ansr_v23
+  config_provenance: author_blessed
+  python: "{{ROOT}}/envs/flash-ansr-0.4.5/bin/python"
+  simplipy_engine: acj-4-llm_0.15
+  model: psaegert/flash-ansr-v23.0-120M
+  env: {PYTHONPATH: "", XDG_CACHE_HOME: "{{ROOT}}/envs/flash-ansr-0.4.5/cache",
+        HF_HOME: "{{ROOT}}/envs/flash-ansr-0.4.5/cache/huggingface", HF_HUB_OFFLINE: "1", OMP_NUM_THREADS: "1"}
+  options:
+    model_path: "{{ROOT}}/models/psaegert/flash-ansr-v23.0-120M"
+    choices: 4096
+    device: cuda
+    refiner_workers: all
+```
+
+| option | default | meaning |
+|---|---|---|
+| `model_path` | required | the checkpoint directory |
+| `choices` | required | the budget: draws per problem |
+| `generation` | the paper's | overrides of the sampling settings: `top_k` 0, `top_p` 1, `max_len` 64, `batch_size` 128, `temperature` 1, `valid_only`, `simplify` and `unique` on |
+| `n_restarts`, `refiner_method`, `refiner_p0_noise`, `refiner_p0_noise_kwargs`, `parsimony` | `8`, `curve_fit_lm`, `normal`, `{loc: 0, scale: 5}`, `0.05` | the constant fits and the ranking, log10 FVU + parsimony × length |
+| `device` | `cpu` | |
+| `refiner_workers` | `all` | processes for the constant fits: an int, or `all`, the CPUs the worker may run on (its affinity mask). srbf's configs give each one thread (`OMP_NUM_THREADS` 1); every row records the count and the threads |
+
+Inference is fp32, the only mode of flash-ansr 0.4.5. The model reads the first columns its encoder was trained on
+(`extra.n_inputs_used`) and sees a narrower problem zero-padded. It writes v23's operators (`pow2`, `pow1_3`, `mult4`,
+`div2`, ...), which the worker writes in the current vocabulary (`x**2`, `rootn(x, 3)`, `4*x`, `x/2`) with the same
+values. srbf passes no seed ([Repeatability](#repeatability)): the draws come from torch's generator, seeded from fresh
+entropy, and flash-ansr 0.4.5 seeds each refiner process from fresh entropy and collects the constant fits in the
+order they finish, as the paper ran it.
+
+## Flash-ANSR v7
+
+The model of the master's thesis, `psaegert/flash-ansr-v7.0`, run on the code it was published with: flash-ansr at
+commit `6453f75` (2025-02-15) and the thesis's operators package, nsrops (flash-ansr's `nsrops/` at commit `166d028`),
+with every other package at the version PyPI served on 2025-01-24. Its worker (`worker: flash_ansr_v7`,
+`src/srbf/worker/models/flash_ansr_v7_worker.py`) runs in an environment of its own and never imports srbf.
+
+```bash
+scripts/envs/build_flash_ansr_v7_env.sh "$SRBF_ROOT/envs/flash-ansr-v7"      # Python 3.12.8; torch 2.5.1 for CUDA 12.4
+"$SRBF_ROOT/envs/flash-ansr-v7/bin/huggingface-cli" download psaegert/flash-ansr-v7.0 \
+    --revision 51c5a98c3f045de76607d782b39465f4dd65d5bf --local-dir "$SRBF_ROOT/models/psaegert/flash-ansr-v7.0"
+```
+
+The build installs `scripts/envs/flash-ansr-v7-requirements.txt` without resolving anything; installs nsrops and puts
+flash-ansr's `src/` under the environment (`code/flash-ansr-6453f75/src`), both from GitHub's archives of their commits
+and checked against the digests of their files; and downloads NLTK's wordnet, which the code imports, into
+`nltk_data/`. The config hands the worker both (`PYTHONPATH`, `NLTK_DATA`).
+
+```yaml
+model_adapter:
+  type: subprocess
+  worker: flash_ansr_v7
+  config_provenance: author_blessed
+  python: "{{ROOT}}/envs/flash-ansr-v7/bin/python"
+  simplipy_engine: acj-4-llm_0.15
+  model: psaegert/flash-ansr-v7.0
+  env: {PYTHONPATH: "{{ROOT}}/envs/flash-ansr-v7/code/flash-ansr-6453f75/src",
+        NLTK_DATA: "{{ROOT}}/envs/flash-ansr-v7/nltk_data", HF_HUB_OFFLINE: "1", OMP_NUM_THREADS: "1"}
+  options:
+    model_path: "{{ROOT}}/models/psaegert/flash-ansr-v7.0"
+    beam_width: 32
+    device: cuda
+    threads: all
+```
+
+| option | default | meaning |
+|---|---|---|
+| `model_path` | required | the checkpoint directory |
+| `beam_width` | `32` | the budget: beams per problem |
+| `max_len`, `equivalence_pruning`, `n_restarts`, `refiner_method`, `p0_noise`, `p0_noise_kwargs`, `numeric_head`, `parsimony` | `32`, on, `8`, `curve_fit_lm`, `uniform`, `{low: -5, high: 5}`, off, `0` | the thesis's settings for the beam search, the constant fits and the ranking, FVU + parsimony × length; the class's own defaults differ, so the worker passes these |
+| `device` | `cpu` | |
+| `threads` | `all` | torch's threads: an int, or `all`, the CPUs the worker may run on. srbf's configs run BLAS on one thread (`OMP_NUM_THREADS` 1); every row records both |
+
+Inference is fp32, as in the thesis. The encoder takes 3 input columns: the class keeps the first 3 of a wider problem
+(`extra.inputs_used`, recorded as `inputs_cut_by: method`) and sees a narrower one zero-padded. v7's operators are
+written with the semantics they have in v7: `pow1_2` to `pow1_5` as real powers `x**(1/2)` to `x**(1/5)`, which are
+NaN for x < 0, `inv` as `1/x` and `neg` as `-x`. Two runs of the class on the same 200 problems, each seeded once
+before loading, agreed on 199 or 200 answers: the others differ inside the class's fit, on problems where two answers
+fit to machine precision. srbf's worker passes no seed ([Repeatability](#repeatability)): the starting values of the
+constant fits come from numpy's generator, seeded from fresh entropy.
 
 ## The oracle
 

@@ -8,6 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Flash-ANSR v23 and v7 ship as workers.** `worker: flash_ansr_v23` runs the ICML 2026 paper's model
+  (`psaegert/flash-ansr-v23.0-120M`) on the paper's stack, flash-ansr 0.4.5 with SimpliPy 0.2.12 and the
+  checkpoint's engine; `worker: flash_ansr_v7` runs the master's thesis's model (`psaegert/flash-ansr-v7.0`) on
+  the thesis's code. Each comes with an environment recipe and build script under `scripts/envs/`, a pinned
+  checkpoint in `src/srbf/models.json`, a FastSRB scaling config and a release config. v23's constant fits run in
+  one process per CPU the worker may run on (`refiner_workers: all`), v7's torch on every such CPU
+  (`threads: all`), each with BLAS on one thread; every row records the processes and threads
+  ([Flash-ANSR v23](docs/models.md#flash-ansr-v23), [Flash-ANSR v7](docs/models.md#flash-ansr-v7)). Neither
+  worker sets a seed (docs/models.md, Repeatability: neither repeats unseeded). The kit worker of v7's run on the
+  Release 2026-12 board (2026-12-07) seeded Python's, numpy's and torch's generators once before loading the model;
+  the shipped worker seeds nothing, so its fits start from fresh entropy where that run started from a fixed seed.
 - **A release's board runs from configs in the repository.** `scripts/make_scaling_configs.py --draws DIR` writes
   `configs/evaluation/release-2026-12/<method>.yaml` for every shipped method: one experiment per catalog of both renders
   of Release 2026-12 (13,196 formula problems in 88 catalogs, 1,065 data problems in 91), each reading its render's
