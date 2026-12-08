@@ -254,7 +254,8 @@ replays the same 30 experiments; the frozen set holds the list's bytes. `srbf ru
 replay keeps each row's answer: as the method wrote it, as srbf read it, whether there is one, and its error class. On
 the tag day two runs of the same code on the release's reference partition give the set's `answers` group: per method
 the digest of its answers, or `unrepeatable` when the two runs disagree. A method frozen as unrepeatable is held by its
-fingerprint and its request replay. A later candidate replays the same configs on the same partition, and
+fingerprint and its request replay only. The frozen set names these methods (`srbf.frozen_paths.UNREPEATABLE`), and
+`scripts/freeze_paths.py` and `answer_replay.py probe` print them. A later candidate replays the same configs on the same partition, and
 `answer_replay.py check` fails when a repeatable method's answers moved or a frozen method is missing; given the
 answers of the run that froze them, it names the rows that moved. Every result file names the processor and GPU it ran
 on (`system`), and the replay reports them per method: a numerical library can pick its kernels by processor, so a

@@ -211,6 +211,12 @@ def probe(first: Mapping[str, Mapping[str, Any]], second: Mapping[str, Mapping[s
             for name, result in compare(first, second).items()}
 
 
+def unrepeatable(frozen: Mapping[str, str]) -> list[str]:
+    """The methods an ``answers`` group froze as :data:`UNREPEATABLE`, sorted: only their fingerprint and request
+    replay hold them."""
+    return sorted(name for name, value in frozen.items() if value == UNREPEATABLE)
+
+
 def check(frozen: Mapping[str, str], current: Mapping[str, Mapping[str, Any]]) -> dict[str, list[str]]:
     """A run's answers against the frozen ``answers`` group: ``moved`` (a repeatable method whose digest changed),
     ``missing`` (a frozen method the run lacks), ``unrepeatable`` (frozen as such, so not compared) and ``new`` (a

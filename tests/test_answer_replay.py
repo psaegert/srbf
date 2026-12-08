@@ -13,7 +13,7 @@ import yaml
 
 from srbf import Benchmark
 from srbf.answer_replay import (UNREPEATABLE, answers, check, compare, digest, pick, probe, read_experiments,
-                                replay_config)
+                                replay_config, unrepeatable)
 
 SETTINGS = {"n_support": 8, "n_validation": 4, "layout": "random", "max_trials": 100, "seed_root": "test",
             "simplipy_engine": "acj-4-llm_0.15"}
@@ -154,6 +154,7 @@ def test_an_unrepeatable_method_is_named_not_compared_and_a_missing_one_fails():
     frozen = {"a": "1" * 16, "b": UNREPEATABLE, "c": "3" * 16}
     now = {"a": {"digest": "1" * 16}, "b": {"digest": "9" * 16}, "d": {"digest": "4" * 16}}
     assert check(frozen, now) == {"moved": [], "missing": ["c"], "unrepeatable": ["b"], "new": ["d"]}
+    assert unrepeatable(frozen) == ["b"] and unrepeatable({"a": "1" * 16}) == []
 
 
 def _script():

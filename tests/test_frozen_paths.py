@@ -11,7 +11,7 @@ import pytest
 
 import srbf
 from srbf.answer_path import check_frozen, freeze, frozen_set_missing
-from srbf.frozen_paths import FROZEN
+from srbf.frozen_paths import FROZEN, UNREPEATABLE
 from srbf.releases import PROTOCOL_DEV, PROTOCOLS
 
 SOURCE = Path(srbf.__file__).resolve().parent
@@ -214,4 +214,27 @@ def test_render_round_trips(tmp_path: Path) -> None:
     namespace: dict = {}
     exec(compile(text, "frozen_paths.py", "exec"), namespace)
     assert namespace["FROZEN"] == {"2026-12.dev_9": {"methods": {"pysr": "0123456789abcdef"}}}
+    assert namespace["UNREPEATABLE"] == {}                            # no answers frozen, nothing to name
     assert text.startswith('"""What each protocol froze')
+    assert script.render(FROZEN) == (REPO / "src" / "srbf" / "frozen_paths.py").read_text()   # the file is as written
+
+
+def test_the_frozen_set_names_its_unrepeatable_methods() -> None:
+    # Only the fingerprint and the request replay hold a method frozen as unrepeatable: the set names them per dev id,
+    # and the freeze script prints them when it writes the set, so the owner sees which methods parts 1-2 alone cover.
+    script = _script()
+    frozen = {"methods": {"pysr": "a"}, "answers": {"pysr": "0123456789abcdef", "subprocess:dso": "unrepeatable",
+                                                    "e2e": "unrepeatable"}}
+    namespace: dict = {}
+    exec(compile(script.render({"2026-12.dev_9": frozen, "2026-12.dev_8": {"methods": {}}}), "frozen_paths.py",
+                 "exec"), namespace)
+    assert namespace["UNREPEATABLE"] == {"2026-12.dev_9": ["e2e", "subprocess:dso"]}
+    assert script.answers_summary("2026-12.dev_9", frozen) == (
+        "2026-12.dev_9: answers of 1 of 3 methods frozen; unrepeatable, held by their fingerprint and request replay "
+        "only: e2e, subprocess:dso")
+    assert script.answers_summary("2026-12.dev_9", {**frozen, "answers": {"pysr": "0123456789abcdef"}}).endswith(
+        "only: none")
+    assert "no answers frozen" in script.answers_summary("2026-12.dev_8", {"methods": {}})
+    # the module as checked in: its names are those of its answers groups
+    assert UNREPEATABLE == {dev: sorted(k for k, v in entry["answers"].items() if v == "unrepeatable")
+                            for dev, entry in FROZEN.items() if "answers" in entry}

@@ -41,8 +41,28 @@ def preflight(repo: Path, root: Path) -> list[str]:
 
 
 def render(frozen: dict) -> str:
+    """The module: its docstring as it stands, the frozen sets, and per dev id that froze answers the methods frozen as
+    unrepeatable (:data:`srbf.frozen_paths.UNREPEATABLE`)."""
+    from srbf.answer_replay import unrepeatable
+
     head, _, _ = OUT.read_text().partition("FROZEN:")
-    return head + "FROZEN: dict[str, dict[str, dict[str, str]]] = " + pprint.pformat(frozen, width=120, sort_dicts=True) + "\n"
+    names = {dev: unrepeatable(entry["answers"]) for dev, entry in sorted(frozen.items()) if "answers" in entry}
+    return (head + "FROZEN: dict[str, dict[str, dict[str, str]]] = " + pprint.pformat(frozen, width=120, sort_dicts=True)
+            + "\n\n#: Per dev id that froze answers, the methods frozen as ``unrepeatable`` (written with the set, from its "
+            "answers group).\nUNREPEATABLE: dict[str, list[str]] = " + pprint.pformat(names, width=120) + "\n")
+
+
+def answers_summary(dev: str, frozen: dict) -> str:
+    """What the set holds of the methods' answers, for the owner to read when it is written: the unrepeatable methods
+    by name, since only parts 1 and 2 (fingerprint, request replay) hold them."""
+    from srbf.answer_replay import unrepeatable
+
+    group = frozen.get("answers")
+    if group is None:
+        return f"{dev}: no answers frozen (scripts/answer_replay.py probe, then --answers)"
+    names = unrepeatable(group)
+    return (f"{dev}: answers of {len(group) - len(names)} of {len(group)} methods frozen; unrepeatable, held by their "
+            f"fingerprint and request replay only: {', '.join(names) if names else 'none'}")
 
 
 def merge(old: dict, now: dict, *, add: bool = False, update: list[str] | tuple[str, ...] = ()) -> tuple[dict, list[str]]:
@@ -107,6 +127,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     OUT.write_text(render({**FROZEN, args.dev: frozen}))
     print(f"{OUT.relative_to(REPO)}: {args.dev}, " + ", ".join(f"{len(v)} {k}" for k, v in frozen.items()))
+    print(answers_summary(args.dev, frozen))
     return 0
 
 

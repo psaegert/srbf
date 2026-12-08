@@ -104,6 +104,9 @@ def main(argv: list[str] | None = None) -> int:
         frozen = ar.probe(first, second)
         for name, value in frozen.items():
             print(f"{name}\t{value}", file=sys.stderr)
+        held_by_parts_1_2 = ar.unrepeatable(frozen)
+        print(f"unrepeatable ({len(held_by_parts_1_2)} of {len(frozen)}): "
+              f"{', '.join(held_by_parts_1_2) if held_by_parts_1_2 else 'none'}", file=sys.stderr)
         _write(frozen, args.write)
         return 0
     from srbf.frozen_paths import FROZEN

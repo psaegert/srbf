@@ -33,7 +33,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   rung on its first four problems, with the release's draws, environments and options; results and logs redirected); `collect` reads each row's answer (as written, as
   read, whether there is one, its error class) with the processors and GPUs it ran on; `probe` turns two runs of the
   same code into the frozen set's `answers` group (a digest per method, or `unrepeatable`), which
-  `scripts/freeze_paths.py --answers` writes; `check` fails when a later candidate's answers moved or a frozen method
+  `scripts/freeze_paths.py --answers` writes, naming the unrepeatable methods in the set
+  (`srbf.frozen_paths.UNREPEATABLE`) and on its output, since only the fingerprint and the request replay hold them; `check` fails when a later candidate's answers moved or a frozen method
   is missing, and names the rows that moved (`srbf.answer_replay`, [Benchmarks](docs/benchmarks.md)).
 
 - **Every checkpoint a shipped config loads is pinned, file by file.** `src/srbf/models.json` gives each checkpoint's
