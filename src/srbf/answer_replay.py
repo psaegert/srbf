@@ -64,6 +64,20 @@ def load_experiments(config: str | Mapping[str, Any]) -> list[str]:
     return list(load_run_config(config).get("experiments") or [])
 
 
+def pick(names: Iterable[str], n: int) -> list[str]:
+    """The fixed subset rule: of the names sorted, ``n`` spread evenly (the first, then every ``len/n``-th). A rule, so
+    the next release picks the same way; the list a release replays is committed, not picked again per run."""
+    ordered = sorted(names)
+    step = max(len(ordered) / n, 1.0)
+    return [ordered[int(i * step)] for i in range(min(n, len(ordered)))]
+
+
+def read_experiments(path: str | Path) -> list[str]:
+    """An experiments file: one name per line; blank lines and ``#`` comments are skipped."""
+    lines = (line.split("#", 1)[0].strip() for line in Path(path).read_text().splitlines())
+    return [line for line in lines if line]
+
+
 def replay_config(config: str | Mapping[str, Any], *, problems: int, out_dir: str | Path, tag: str | None = None,
                   experiments: Iterable[str] | None = None) -> tuple[str, dict[str, Any]]:
     """The method of ``config`` and a run config that replays it: every experiment at its first rung, on its first

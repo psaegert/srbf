@@ -1,7 +1,10 @@
 """Replay a release's answers on the first problems of every experiment and check them against its frozen set.
 
-    # 1. replay configs from the release's run configs (one per config; first rung, first 2 problems per experiment)
-    python scripts/answer_replay.py config board/pysr.yaml board/pysr_data.yaml --problems 2 --out RESULTS --configs CONFIGS
+    # 0. the fixed subset (once per release; the list is committed under configs/answer_replay/)
+    python scripts/answer_replay.py pick 15 board/pysr.yaml board/pysr_data.yaml > configs/answer_replay/2026-12.txt
+    # 1. replay configs from the release's run configs (one per config; first rung, first 4 problems per experiment)
+    python scripts/answer_replay.py config board/pysr.yaml board/pysr_data.yaml --problems 4 --out RESULTS \
+        --configs CONFIGS --experiments configs/answer_replay/2026-12.txt
     # 2. run each written config with srbf run (on the release's reference partition), then collect the answers
     python scripts/answer_replay.py collect RESULTS --write answers.json
     # the tag day: two runs of the same code give the frozen set's answers group (scripts/freeze_paths.py --answers)
@@ -39,11 +42,14 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("config", help="write a replay config per run config")
     p.add_argument("config", nargs="+")
-    p.add_argument("--problems", type=int, default=2, help="problems per experiment (default 2)")
+    p.add_argument("--problems", type=int, default=4, help="problems per experiment (default 4)")
     p.add_argument("--out", required=True, help="where the replay writes its result files")
     p.add_argument("--configs", required=True, help="where the replay configs are written")
     p.add_argument("--experiments", metavar="FILE",
                    help="replay only the experiments named in FILE (one per line; a name no config has is an error)")
+    p = sub.add_parser("pick", help="the fixed subset: N experiments of each config, spread evenly by name")
+    p.add_argument("n", type=int)
+    p.add_argument("config", nargs="+")
     p = sub.add_parser("collect", help="the answers of a replay's result files")
     p.add_argument("results")
     p.add_argument("--write")
@@ -63,7 +69,7 @@ def main(argv: list[str] | None = None) -> int:
         Path(args.configs).mkdir(parents=True, exist_ok=True)
         wanted = None
         if args.experiments:
-            wanted = {line.strip() for line in Path(args.experiments).read_text().splitlines() if line.strip()}
+            wanted = set(ar.read_experiments(args.experiments))
             known = set()
             for config in args.config:
                 known |= set(ar.load_experiments(config))
@@ -78,6 +84,11 @@ def main(argv: list[str] | None = None) -> int:
             path = Path(args.configs) / f"{ar.method_file(method)}__{Path(config).stem}.yaml"
             path.write_text(yaml.safe_dump(replay, sort_keys=False))
             print(f"{method}\t{len(replay['experiments'])} experiments\t{path}")
+        return 0
+    if args.command == "pick":
+        for config in args.config:
+            print(f"# {args.n} of {Path(config).name}")
+            print("\n".join(ar.pick(ar.load_experiments(config), args.n)))
         return 0
     if args.command == "collect":
         found = ar.answers(args.results)

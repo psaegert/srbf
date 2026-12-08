@@ -12,7 +12,8 @@ import pytest
 import yaml
 
 from srbf import Benchmark
-from srbf.answer_replay import UNREPEATABLE, answers, check, compare, digest, probe, replay_config
+from srbf.answer_replay import (UNREPEATABLE, answers, check, compare, digest, pick, probe, read_experiments,
+                                replay_config)
 
 SETTINGS = {"n_support": 8, "n_validation": 4, "layout": "random", "max_trials": 100, "seed_root": "test",
             "simplipy_engine": "acj-4-llm_0.15"}
@@ -194,3 +195,24 @@ def test_the_frozen_set_holds_the_answers_and_the_offline_check_leaves_them_alon
     entry = freeze(answers=group)
     assert entry["answers"] == group and "answers" not in freeze()
     assert check_frozen(entry).ok and not check_frozen(entry).new
+
+
+def test_the_subset_rule_spreads_evenly_and_the_list_reads_back(tmp_path):
+    names = [f"c{i:02d}" for i in range(88)]
+    picked = pick(reversed(names), 15)                  # the order given does not matter
+    assert len(picked) == 15 == len(set(picked)) and picked[0] == "c00" and picked == sorted(picked)
+    assert pick(names[:3], 15) == names[:3]             # fewer than n: all of them
+    path = tmp_path / "subset.txt"
+    path.write_text("# 15 of the formula part\nc00\n\nc05  # a comment\n")
+    assert read_experiments(path) == ["c00", "c05"]
+
+
+def test_the_release_subset_is_committed_and_frozen():
+    """Every candidate replays the same 30 experiments: the list is in the checkout, and the frozen set holds its bytes."""
+    from srbf.answer_path import FROZEN_FILES
+
+    repo = Path(__file__).parents[1]
+    path = repo / "configs" / "answer_replay" / "2026-12.txt"
+    names = read_experiments(path)
+    assert len(names) == 30 == len(set(names))
+    assert any(path in set(repo.glob(pattern)) for pattern in FROZEN_FILES)

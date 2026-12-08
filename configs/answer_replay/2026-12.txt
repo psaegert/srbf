@@ -1,0 +1,35 @@
+# The answer replay's experiments for Release 2026-12: 15 formula + 15 data catalogs, 4 problems each, picked once by
+# scripts/answer_replay.py pick 15 <formula config> <data config> (sorted names, spread evenly) from the catalogs of the
+# release's draws (formula manifest 9f144ad7668aa7cf..., data manifest 14548e11f508e8e1...). Every candidate replays this list.
+# formula part (88 catalogs)
+ai-feynman-2-0-modular-equations
+constant
+dgsr-synthetic-d-12
+eql-robotic-arm-forward-kinematics
+erbench-syneq
+feynman-bonus
+gplearn-documentation-examples
+hierbosss-single-atom-catalysis-and-synthetic-polynomial
+kim-et-al-eql-benchmark-functions
+livermore
+nsrwh-only-five-variables-nc
+physo-astrophysical-case-studies
+rsrm-constant-optimization-benchmark
+soose-wc
+symbolicgpt-test-sets
+# data part (91 catalogs)
+ai-descartes-real-data
+coevolved-fitness-predictors-test-problems-points
+dow-emulator
+falling-balls
+gecco-2022-covid-ny
+gecco-2023-performance
+gsgp-real-world
+langlaw-perovskites
+llm-sr-oscillators
+neat-points
+oxygen-ion-conductors
+rsrm-gaussian-cdf-extrapolation-test-points
+shape-constrained-real-world-restricted
+srbench-2.0-blackbox-restricted
+superconductor-tc

@@ -246,8 +246,11 @@ problem or reads and judges its answer moves that method's replay digest, whethe
 library's. The replay takes about 4 s per method and runs wherever the test runs.
 
 The answer replay (`srbf.answer_replay`, `scripts/answer_replay.py`) runs the methods themselves. From a release's run
-configs it writes replay configs: every experiment at its first rung, on its first two problems, with the release's
-draws, environments and options, and the results and logs in a directory of their own. `srbf run` runs them, and the
+configs it writes replay configs for a fixed subset of experiments, each at its first rung on its first four problems,
+with the release's draws, environments and options, and the results and logs in a directory of their own. The subset
+is picked once per release by a rule (`answer_replay.py pick`: of the catalog names sorted, 15 spread evenly from the
+formula part and 15 from the data part) and committed (`configs/answer_replay/2026-12.txt`), so every candidate
+replays the same 30 experiments; the frozen set holds the list's bytes. `srbf run` runs them, and the
 replay keeps each row's answer: as the method wrote it, as srbf read it, whether there is one, and its error class. On
 the tag day two runs of the same code on the release's reference partition give the set's `answers` group: per method
 the digest of its answers, or `unrepeatable` when the two runs disagree. A method frozen as unrepeatable is held by its
