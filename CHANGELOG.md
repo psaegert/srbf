@@ -14,9 +14,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   method's fingerprint (tests/test_answer_path.py shows it on a dummy adapter), and editing a method's adapter, builder
   or worker moves that method alone. The run's labels (provenance, the judge's identity record) are left out, so a
   version bump moves nothing. `scripts/freeze_paths.py` writes a dev id's frozen set into `srbf.frozen_paths`: every
-  method's fingerprint, both judges' sources, and the locks, configs and timing-ladder scripts of the checkout.
-  tests/test_frozen_paths.py fails when any of them moves under the current dev id; a new method or lock is new, not
-  moved. Nothing is frozen yet: the first set is written when 0.23.0 is tagged.
+  method's fingerprint, both judges' sources, the draw pins of every release, and the locks, configs and
+  timing-ladder scripts of the checkout. A config is frozen by its rungs (each fully resolved run): an added rung passes,
+  a changed or dropped rung or any other changed key does not. tests/test_frozen_paths.py fails when anything moves under
+  the current dev id, and when a release from 0.23.0 on or a published protocol has no frozen set; a new method, lock or
+  rung is new, not moved. The script refuses to write a set without the runner's and the in-process methods' locks, or
+  while a shipped config names a method no fingerprint covers. Nothing is frozen yet: the first set is written when
+  0.23.0 is tagged.
 
 - **Every method environment is built from a lock, and the build checks that it got the lock.** Each build script
   installs an exact package list without resolving anything and then compares the environment with it

@@ -34,6 +34,8 @@ from __future__ import annotations
 
 import ast
 import hashlib
+import json
+import re
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -415,8 +417,110 @@ def method_of(block: Mapping[str, Any]) -> tuple[str, str | None]:
 # ---- the frozen set ------------------------------------------------------------------------------------------------
 #: The repository files a protocol freezes beside the code (relative to the checkout): the environment locks and build
 #: scripts, the shipped configs, the scripts that run and pick the timing ladder, the patches applied to methods' code.
+#: A YAML config is frozen by its rungs (:func:`config_rungs`), every other file by its bytes.
 FROZEN_FILES = ("configs/**/*", "scripts/envs/**/*", "scripts/run_timing_ladder.py", "scripts/run_calibrated_ladder.py",
                 "scripts/freeze_timing_subset.py", "scripts/patch_*.py")
+#: The first srbf release the gate holds: every release from it on ships the frozen set of its protocol.
+GATED_SINCE = (0, 23, 0)
+_CONFIG_SUFFIXES = (".yaml", ".yml")
+
+
+def _is_config(rel: str) -> bool:
+    return rel.startswith("configs/") and rel.endswith(_CONFIG_SUFFIXES)
+
+
+def _load_yaml(path: Path) -> Any:
+    import yaml
+
+    from srbf.sweep import register_sweep_yaml
+
+    register_sweep_yaml()
+    return yaml.safe_load(path.read_text())
+
+
+def config_rungs(path: Path) -> list[str]:
+    """The rungs of a config, each as the sha256 (16 hex digits) of one fully resolved run (:func:`srbf.sweep.
+    resolve_sweeps`, the expansion ``srbf run`` makes). A rung added to a sweep adds a digest; a changed rung, or a
+    changed key outside the sweeps (which every rung carries), replaces digests."""
+    from srbf.sweep import resolve_sweeps
+
+    digests = set()
+    for run, _ in resolve_sweeps(_load_yaml(path)):
+        digests.add(hashlib.sha256(json.dumps(run, sort_keys=True, default=str).encode()).hexdigest()[:16])
+    return sorted(digests)
+
+
+def _adapter_blocks(node: Any, out: list[Mapping[str, Any]]) -> list[Mapping[str, Any]]:
+    if isinstance(node, Mapping):
+        for key, value in node.items():
+            if key == "model_adapter" and isinstance(value, Mapping):
+                out.append(value)
+            _adapter_blocks(value, out)
+    elif isinstance(node, list):
+        for value in node:
+            _adapter_blocks(value, out)
+    return out
+
+
+def unfingerprinted_configs(repo: Path, root: Path | None = None) -> list[str]:
+    """Every shipped config (``configs/**``) naming a method no fingerprint covers: a ``package.module:function``
+    type, a type srbf does not ship, a worker given by path. ``path: type[/worker]`` per offender."""
+    from srbf.sweep import resolve_sweeps
+
+    methods = shipped_methods(root)
+    offenders = []
+    for path in sorted((repo / "configs").rglob("*")):
+        if not path.is_file() or path.suffix not in _CONFIG_SUFFIXES:
+            continue
+        for run, _ in resolve_sweeps(_load_yaml(path)):
+            for block in _adapter_blocks(run, []):
+                declared = str(block.get("type", ""))
+                worker = block.get("worker")
+                key = declared.lower() if declared.lower() != "subprocess" else f"subprocess:{worker}"
+                if key not in methods:
+                    offenders.append(f"{path.relative_to(repo)}: {declared}{'/' + str(worker) if worker else ''}")
+    return sorted(set(offenders))
+
+
+def release_pins(root: Path | None = None) -> dict[str, str]:
+    """The draws every release of :data:`srbf.releases.RELEASES` pins, read from ``root``'s ``releases.py``:
+    ``<folder>/manifest`` and ``<folder>/attempts`` (the sha256 of each render's manifest and acceptance document; a
+    part's folder is ``<tag>-<part>``)."""
+    import importlib.util
+
+    path = _root(root) / "releases.py"
+    name = f"_srbf_releases_{hashlib.sha256(str(path).encode()).hexdigest()[:8]}"
+    spec = importlib.util.spec_from_file_location(name, path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module  # dataclasses look their module up while the file runs
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        sys.modules.pop(name, None)
+    pins = {}
+    for tag, release in module.RELEASES.items():
+        pins[f"{tag}/manifest"] = release.manifest_sha256
+        pins[f"{tag}/attempts"] = release.attempts_sha256
+        for part in release.parts:
+            pins[f"{tag}-{part.name}/manifest"] = part.manifest_sha256
+            pins[f"{tag}-{part.name}/attempts"] = part.attempts_sha256 or "none"
+    return pins
+
+
+def frozen_set_missing(version: str, dev: str, protocols: Mapping[str, str],
+                       frozen: Mapping[str, Any]) -> str | None:
+    """Why this srbf must carry a frozen set for its protocol ``dev`` and does not (None when it need not, or does):
+    a release version (``X.Y.Z``, no ``.dev``) from :data:`GATED_SINCE` on, or a dev id published as a protocol."""
+    if dev in frozen:
+        return None
+    match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", version)
+    if match and tuple(int(g) for g in match.groups()) >= GATED_SINCE:
+        return f"srbf {version} is a release and {dev} has no frozen set (scripts/freeze_paths.py {dev})"
+    published = [public for public, named in protocols.items() if named == dev]
+    if published:
+        return f"{dev} is published as Protocol {published[0]} and has no frozen set (scripts/freeze_paths.py {dev})"
+    return None
 
 
 def judge_digests(root: Path | None = None) -> dict[str, str]:
@@ -437,30 +541,37 @@ def judge_digests(root: Path | None = None) -> dict[str, str]:
     return digests
 
 
-def repo_files(repo: Path) -> dict[str, str]:
-    """sha256 (16 hex digits) of every file :data:`FROZEN_FILES` names in the checkout ``repo``."""
-    files = {}
+def repo_files(repo: Path) -> tuple[dict[str, str], dict[str, str]]:
+    """The files :data:`FROZEN_FILES` names in the checkout ``repo``: ``(files, configs)``, the sha256 (16 hex digits)
+    of every file but the YAML configs, and each YAML config's rung digests (:func:`config_rungs`, comma-joined)."""
+    files, configs = {}, {}
     for pattern in FROZEN_FILES:
         for path in sorted(repo.glob(pattern)):
-            if path.is_file() and "__pycache__" not in path.parts:
-                files[str(path.relative_to(repo))] = hashlib.sha256(path.read_bytes()).hexdigest()[:16]
-    return files
+            if not path.is_file() or "__pycache__" in path.parts:
+                continue
+            rel = str(path.relative_to(repo))
+            if _is_config(rel):
+                configs[rel] = ",".join(config_rungs(path))
+            else:
+                files[rel] = hashlib.sha256(path.read_bytes()).hexdigest()[:16]
+    return files, configs
 
 
 def freeze(root: Path | None = None, repo: Path | None = None) -> dict[str, dict[str, str]]:
-    """What a protocol freezes: every shipped method's answer path, the judges' sources and, from a checkout, the
-    repository files (:data:`FROZEN_FILES`)."""
+    """What a protocol freezes: every shipped method's answer path, the judges' sources, the draws every release pins
+    (:func:`release_pins`) and, from a checkout, the repository files and the configs' rungs (:data:`FROZEN_FILES`)."""
     entry = {"methods": {key: path.digest for key, path in sorted(answer_paths(root).items())},
-             "judges": judge_digests(root)}
+             "judges": judge_digests(root),
+             "draws": release_pins(root)}
     if repo is not None:
-        entry["files"] = repo_files(repo)
+        entry["files"], entry["configs"] = repo_files(repo)
     return entry
 
 
 @dataclass
 class FrozenCheck:
-    """How the code differs from a frozen set: ``moved`` and ``removed`` break it, ``new`` (a method or a file added
-    since) does not."""
+    """How the code differs from a frozen set: ``moved`` and ``removed`` break it, ``new`` (a method, a file or a
+    config added since, a rung added to a config) does not."""
     moved: list[str] = field(default_factory=list)
     removed: list[str] = field(default_factory=list)
     new: list[str] = field(default_factory=list)
@@ -478,16 +589,25 @@ class FrozenCheck:
 def check_frozen(frozen: Mapping[str, Mapping[str, str]], root: Path | None = None,
                  repo: Path | None = None) -> FrozenCheck:
     """Compare the code under ``root`` (and the checkout ``repo``, when given and the set froze files) with a frozen
-    set (:func:`freeze`). Entries read ``methods/<key>``, ``judges/<name>`` and ``files/<path>``."""
+    set (:func:`freeze`). Entries read ``<group>/<key>``: ``methods/pysr``, ``judges/table``, ``draws/2026-12/manifest``,
+    ``files/scripts/envs/pysr-requirements.txt``, ``configs/configs/evaluation/scaling/pysr_fastsrb.yaml``. A config
+    passes as long as every frozen rung is still one of its rungs: a rung added is new, a rung changed or dropped (or a
+    key changed outside the sweeps, which changes every rung) is moved."""
     now = freeze(root, repo if (repo is not None and "files" in frozen) else None)
     result = FrozenCheck()
     for group, then in frozen.items():
         current = now.get(group)
-        if current is None:  # files, without a checkout to read them from
+        if current is None:  # files and configs, without a checkout to read them from
             continue
         for key, digest in then.items():
             if key not in current:
                 result.removed.append(f"{group}/{key}")
+            elif group == "configs":
+                old, new = set(digest.split(",")), set(current[key].split(","))
+                if not old <= new:
+                    result.moved.append(f"{group}/{key}: {len(old - new)} of {len(old)} rungs changed or dropped")
+                elif new - old:
+                    result.new.append(f"{group}/{key}: {len(new - old)} rungs added")
             elif current[key] != digest:
                 result.moved.append(f"{group}/{key}")
         result.new += [f"{group}/{key}" for key in current if key not in then]

@@ -5,7 +5,12 @@
     python scripts/freeze_paths.py 2026-12.dev_2 --update methods/pysr [--update ...]   # rewrite named entries
 
 Run it from the checkout, with srbf installed from it (``pip install -e .``). It refuses to change an existing entry
-that is not named with --update, so a frozen set changes only where a pull request says it does.
+that is not named with --update, so a frozen set changes only where a pull request says it does; a rung added to a
+config is not a change (its frozen rungs are all still there) and joins with --add.
+
+It writes nothing while a lock the frozen set relies on is missing (:data:`REQUIRED_LOCKS`: the fingerprints leave
+library versions to the locks, so the environments srbf itself runs in need theirs), or while a shipped config names a
+method no fingerprint covers (a ``package.module:function`` type, a worker given by path).
 """
 from __future__ import annotations
 
@@ -16,6 +21,19 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 OUT = REPO / "src" / "srbf" / "frozen_paths.py"
+#: The locks of the environments srbf runs methods in itself: the runner's (every worker method's answer passes
+#: through it) and those of the two in-process methods.
+REQUIRED_LOCKS = ("scripts/envs/srbf-runner-requirements.txt", "scripts/envs/e2e-requirements.txt",
+                  "scripts/envs/nesymres-requirements.txt")
+
+
+def preflight(repo: Path, root: Path) -> list[str]:
+    """Why no frozen set may be written from this checkout (empty when one may)."""
+    from srbf.answer_path import unfingerprinted_configs
+
+    problems = [f"missing lock: {lock}" for lock in REQUIRED_LOCKS if not (repo / lock).is_file()]
+    problems += [f"no fingerprint for the method of {offender}" for offender in unfingerprinted_configs(repo, root)]
+    return problems
 
 
 def render(frozen: dict) -> str:
@@ -39,6 +57,9 @@ def merge(old: dict, now: dict, *, add: bool = False, update: list[str] | tuple[
             before = frozen.setdefault(group, {}).get(key)
             if before is None:
                 if add:
+                    frozen[group][key] = digest
+            elif group == "configs" and before != digest and set(before.split(",")) <= set(digest.split(",")):
+                if add:  # rungs added, none changed
                     frozen[group][key] = digest
             elif before != digest:
                 if f"{group}/{key}" in update:
@@ -68,6 +89,10 @@ def main(argv: list[str] | None = None) -> int:
     root = Path(srbf.__file__).resolve().parent
     if root != REPO / "src" / "srbf":
         print(f"srbf is imported from {root}, not from this checkout; install it with pip install -e .", file=sys.stderr)
+        return 1
+    problems = preflight(REPO, root)
+    if problems:
+        print(f"{args.dev}: nothing written:", *problems, sep="\n  ", file=sys.stderr)
         return 1
     frozen, refused = merge(FROZEN.get(args.dev, {}), freeze(root, REPO), add=args.add, update=args.update)
     if refused:
