@@ -27,6 +27,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   judges an answer moves the methods it touches. Every version from 0.23.0 on that is not a `.devN` (a post release, a release candidate) needs its frozen
   set. Nothing is frozen yet: the first set is written when 0.23.0 is tagged.
 
+- **The answer replay runs the methods themselves on a fixed few problems.** `scripts/answer_replay.py config` turns a
+  release's run configs into replay configs (every experiment at its first rung, its first two problems, the release's
+  draws, environments and options; results and logs redirected); `collect` reads each row's answer (as written, as
+  read, whether there is one, its error class) with the processors and GPUs it ran on; `probe` turns two runs of the
+  same code into the frozen set's `answers` group (a digest per method, or `unrepeatable`), which
+  `scripts/freeze_paths.py --answers` writes; `check` fails when a later candidate's answers moved or a frozen method
+  is missing, and names the rows that moved (`srbf.answer_replay`, [Benchmarks](docs/benchmarks.md)).
+
 - **Every method environment is built from a lock, and the build checks that it got the lock.** Each build script
   installs an exact package list without resolving anything and then compares the environment with it
   (`scripts/envs/check_lock.py`: a package missing, one extra, or one at another version fails the build).

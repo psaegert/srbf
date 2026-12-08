@@ -558,10 +558,12 @@ def repo_files(repo: Path) -> tuple[dict[str, str], dict[str, str]]:
     return files, configs
 
 
-def freeze(root: Path | None = None, repo: Path | None = None, *, replay: bool = False) -> dict[str, dict[str, str]]:
+def freeze(root: Path | None = None, repo: Path | None = None, *, replay: bool = False,
+           answers: Mapping[str, str] | None = None) -> dict[str, dict[str, str]]:
     """What a protocol freezes: every shipped method's answer path, the judges' sources, the draws every release pins
     (:func:`release_pins`) and, from a checkout, the repository files and the configs' rungs (:data:`FROZEN_FILES`)
-    and, with ``replay``, each worker method's request replay (:mod:`srbf.request_replay`, run by the srbf installed)."""
+    and, with ``replay``, each worker method's request replay (:mod:`srbf.request_replay`, run by the srbf installed).
+    ``answers`` is the answer replay's group (:func:`srbf.answer_replay.probe`, from two runs on the cluster)."""
     entry = {"methods": {key: path.digest for key, path in sorted(answer_paths(root).items())},
              "judges": judge_digests(root),
              "draws": release_pins(root)}
@@ -571,6 +573,8 @@ def freeze(root: Path | None = None, repo: Path | None = None, *, replay: bool =
             from srbf.request_replay import replay_digests
 
             entry["replay"] = replay_digests(repo, root)
+    if answers:
+        entry["answers"] = dict(sorted(answers.items()))
     return entry
 
 
@@ -599,7 +603,8 @@ def check_frozen(frozen: Mapping[str, Mapping[str, str]], root: Path | None = No
     ``<group>/<key>``: ``methods/pysr``, ``judges/table``, ``draws/2026-12/manifest``, ``replay/pysr``,
     ``files/scripts/envs/pysr-requirements.txt``, ``configs/configs/evaluation/scaling/pysr_fastsrb.yaml``. A config
     passes as long as every frozen rung is still one of its rungs: a rung added is new, a rung changed or dropped (or a
-    key changed outside the sweeps, which changes every rung) is moved."""
+    key changed outside the sweeps, which changes every rung) is moved. The ``answers`` group takes the cluster to
+    replay, so it is left to ``scripts/answer_replay.py check`` (:func:`srbf.answer_replay.check`)."""
     now = freeze(root, repo if (repo is not None and "files" in frozen) else None)
     if repo is not None and "replay" in frozen:  # replay only the frozen methods; a new one is new without a run
         from srbf.request_replay import replay, worker_blocks

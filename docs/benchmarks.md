@@ -245,6 +245,19 @@ unary, a division and a negative constant, so it reaches the reading and pricing
 problem or reads and judges its answer moves that method's replay digest, whether the change is in srbf's code or in a
 library's. The replay takes about 4 s per method and runs wherever the test runs.
 
+The answer replay (`srbf.answer_replay`, `scripts/answer_replay.py`) runs the methods themselves. From a release's run
+configs it writes replay configs: every experiment at its first rung, on its first two problems, with the release's
+draws, environments and options, and the results and logs in a directory of their own. `srbf run` runs them, and the
+replay keeps each row's answer: as the method wrote it, as srbf read it, whether there is one, and its error class. On
+the tag day two runs of the same code on the release's reference partition give the set's `answers` group: per method
+the digest of its answers, or `unrepeatable` when the two runs disagree. A method frozen as unrepeatable is held by its
+fingerprint and its request replay. A later candidate replays the same configs on the same partition, and
+`answer_replay.py check` fails when a repeatable method's answers moved or a frozen method is missing; given the
+answers of the run that froze them, it names the rows that moved. Every result file names the processor and GPU it ran
+on (`system`), and the replay reports them per method: a numerical library can pick its kernels by processor, so a
+method's answers can depend on the machine. The test that checks the frozen set leaves this group alone, since a replay
+takes the methods' environments and a cluster.
+
 
 ```bash
 # the formula render

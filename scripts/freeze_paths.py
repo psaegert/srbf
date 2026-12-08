@@ -3,10 +3,12 @@
     python scripts/freeze_paths.py 2026-12.dev_2                  # the tag day: freeze everything
     python scripts/freeze_paths.py 2026-12.dev_2 --add            # add what is new (a method, a lock), move nothing
     python scripts/freeze_paths.py 2026-12.dev_2 --update methods/pysr [--update ...]   # rewrite named entries
+    python scripts/freeze_paths.py 2026-12.dev_2 --answers probe.json   # with the answer replay's group
 
 Run it from the checkout, with srbf installed from it (``pip install -e .``). It refuses to change an existing entry
 that is not named with --update, so a frozen set changes only where a pull request says it does; a rung added to a
-config is not a change (its frozen rungs are all still there) and joins with --add.
+config is not a change (its frozen rungs are all still there) and joins with --add. ``--answers`` takes the output of
+``scripts/answer_replay.py probe`` (two replays of the same code on the release's reference partition).
 
 It writes nothing while a lock the frozen set relies on is missing (:data:`REQUIRED_LOCKS`: the fingerprints leave
 library versions to the locks, so the environments srbf itself runs in need theirs), or while a shipped config names a
@@ -15,6 +17,7 @@ method no fingerprint covers (a ``package.module:function`` type, a worker given
 from __future__ import annotations
 
 import argparse
+import json
 import pprint
 import sys
 from pathlib import Path
@@ -78,6 +81,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("dev")
     parser.add_argument("--add", action="store_true", help="add new entries to an existing frozen set")
     parser.add_argument("--update", action="append", default=[], metavar="GROUP/KEY")
+    parser.add_argument("--answers", metavar="PROBE.json", help="the answers group (scripts/answer_replay.py probe)")
     args = parser.parse_args(argv)
 
     import srbf
@@ -94,7 +98,9 @@ def main(argv: list[str] | None = None) -> int:
     if problems:
         print(f"{args.dev}: nothing written:", *problems, sep="\n  ", file=sys.stderr)
         return 1
-    frozen, refused = merge(FROZEN.get(args.dev, {}), freeze(root, REPO, replay=True), add=args.add, update=args.update)
+    answers = json.loads(Path(args.answers).read_text()) if args.answers else None
+    frozen, refused = merge(FROZEN.get(args.dev, {}), freeze(root, REPO, replay=True, answers=answers), add=args.add,
+                            update=args.update)
     if refused:
         print(f"{args.dev}: nothing written:", *refused, sep="\n  ", file=sys.stderr)
         return 1
