@@ -11,7 +11,14 @@ it, and hashes two things per problem:
 - the ``fit`` request the worker received: the points, the targets, the validation points, the column names, the
   problem's metadata and the method's options;
 - the record srbf stores from the recorder's fixed answer: the answer's reading and spelling, the predictions srbf
-  computes, the FVUs, the candidates as judged (floats to 12 significant digits, the fit time left out).
+  computes, the FVUs (floats to 12 significant digits, the fit time left out);
+- the candidates as the run judges and stores them (:meth:`srbf.benchmark.Benchmark._record_candidates` with the
+  run's :class:`~srbf.candidates.CandidateRecorder`, into a store of its own): each one as written and as read, its
+  price in bits, its FVUs, its status and the judge's reason (the judge's identity and time left out).
+
+The fixed answer is written to reach the reading and pricing rules a SimpliPy release can change: a fraction constant,
+powers, a unary inside a unary, a division and a negative constant (:data:`ANSWER`); the second candidate is the plain
+``1.5*x1 + 0.25``.
 
 So a change in how srbf builds a request, reads an answer or judges it, whether in srbf's code or in a library it
 calls, moves the method's replay digest. The in-process methods (E2E, NeSymReS, the oracle, the baselines) have no
@@ -30,22 +37,27 @@ from typing import Any, Mapping
 
 import numpy as np
 
-#: The recording worker: it answers every problem with ``1.5*<first column> + 0.25`` and two candidates, and returns
-#: the sha256 of the request it received (canonical JSON) in ``extra``.
+#: The recorder's answer, in the first two column names ``a`` and ``b``.
+ANSWER = "-0.75*sin(log({a}**2 + 1))/({b}**2 + 3) + 1/3*{b}**3"
+#: The recording worker: it answers every problem with :data:`ANSWER`, hands over the answer and ``1.5*a + 0.25`` as
+#: its candidates, and returns the sha256 of the request it received (canonical JSON) in ``extra``.
 RECORDER = '''\
 import hashlib
 import json
+
+ANSWER = %r
 
 
 def fit(x, y, *, x_val, variables, meta, options, state):
     request = {"x": x, "y": y, "x_val": x_val, "variables": variables, "meta": meta, "options": options}
     digest = hashlib.sha256(json.dumps(request, sort_keys=True).encode()).hexdigest()
-    answer = "1.5*%s + 0.25" % variables[0]
-    return {"expression": answer, "candidates": [answer, variables[0]], "extra": {"request_sha256": digest}}
-'''
+    answer = ANSWER.format(a=variables[0], b=variables[1])
+    plain = "1.5*%%s + 0.25" %% variables[0]
+    return {"expression": answer, "candidates": [answer, plain], "extra": {"request_sha256": digest}}
+''' % ANSWER
 
 #: Record fields that differ between two runs of the same request.
-VOLATILE = frozenset({"fit_time"})
+VOLATILE = frozenset({"fit_time", "candidates_judge_time", "judge_time"})
 #: The keys of a shipped config's ``model_adapter`` block that place the worker on a machine (its working directory,
 #: its log); the replay runs the recorder in srbf's own interpreter, without them.
 PLACEMENT = ("cwd", "worker_log")
@@ -54,14 +66,14 @@ REPLAY_ROOT = "/srbf-root"
 
 
 def replay_samples() -> list[Any]:
-    """The fixed problems: two seeded laws (two columns, and three columns of which the law uses two) and srbf's
-    warm-up problem."""
+    """The fixed problems: two seeded laws (two columns, and three columns of which the law uses two), rows 0 and 1 of
+    the replay, and srbf's warm-up problem, which is no row (a run neither records nor judges it)."""
     from srbf.core import EvaluationSample
     from srbf.warmup import warmup_sample
 
     rng = np.random.default_rng(20261208)
     samples = []
-    for name, columns in (("replay-two-columns", 2), ("replay-three-columns", 3)):
+    for row, (name, columns) in enumerate((("replay-two-columns", 2), ("replay-three-columns", 3))):
         x = rng.uniform(-2.0, 2.0, size=(48, columns))
         x_val = rng.uniform(-2.0, 2.0, size=(12, columns))
 
@@ -71,7 +83,7 @@ def replay_samples() -> list[Any]:
         variables = [f"x{i + 1}" for i in range(columns)]
         samples.append(EvaluationSample(
             x_support=x, y_support=law(x), x_validation=x_val, y_validation=law(x_val),
-            metadata={"eq_id": name, "benchmark_eq_id": name, "variables": variables,
+            metadata={"eq_id": name, "benchmark_eq_id": name, "variables": variables, "eval_row_index": row,
                       "skeleton": ["+", "-", "*", "2", "x1", "*", "0.5", "x2", "1"]}))
     samples.append(warmup_sample())
     return samples
@@ -120,11 +132,25 @@ def worker_blocks(repo: Path, root: Path | None = None) -> dict[str, dict[str, A
     return dict(sorted(blocks.items()))
 
 
+def _judged(store: Path) -> list[dict[str, Any]]:
+    """The candidate store's sets, row by row, as the run stored them (without the judge's identity and time)."""
+    from srbf.candidates import load_candidates
+
+    return [_canonical({"row": row, "expressions": judged.expressions, "prefixes": judged.prefixes,
+                        "reasons": judged.reasons, "bits": judged.bits, "fvu_fit": judged.fvu_fit,
+                        "fvu_val": judged.fvu_val, "status": judged.status, "prediction": judged.prediction,
+                        "notation": judged.notation, "variables": judged.variables, "meta": judged.meta,
+                        "extras": judged.extras})
+            for row, judged in sorted(load_candidates(store).items())]
+
+
 def replay(block: Mapping[str, Any], samples: list[Any] | None = None) -> tuple[str, list[dict[str, Any]]]:
     """Run ``samples`` (default :func:`replay_samples`) through the adapter ``block`` builds, with the recorder as its
-    worker; return the digest (16 hex digits) and the canonical records it hashes."""
+    worker, and judge and store the candidates of every row as a run does; return the digest (16 hex digits) and the
+    canonical records and candidate sets it hashes."""
+    from srbf.benchmark import Benchmark
+    from srbf.candidates import CandidateRecorder
     from srbf.config import build_model_adapter
-
     from srbf.paths import ROOT_ENV_VAR
 
     samples = replay_samples() if samples is None else samples
@@ -136,11 +162,20 @@ def replay(block: Mapping[str, Any], samples: list[Any] | None = None) -> tuple[
             recorder.write_text(RECORDER)
             adapter = build_model_adapter({**block, "python": sys.executable, **{key: None for key in PLACEMENT}})
             adapter.worker = recorder
+            store = Path(tmp) / "candidates"
+            judge = CandidateRecorder(store, engine=adapter.get_simplipy_engine(), tag="replay")
             adapter.prepare()
+            records = []
             try:
-                records = [_canonical(adapter.evaluate_sample(sample).to_mapping()) for sample in samples]
+                for sample in samples:
+                    record = dict(adapter.evaluate_sample(sample).to_mapping())
+                    if sample.metadata.get("eval_row_index") is not None:
+                        Benchmark._record_candidates(judge, sample, record)
+                    records.append(_canonical(record))
             finally:
                 adapter.close()
+                judge.close()
+            records.append({"candidates": _judged(store)})
     finally:
         if root_before is None:
             os.environ.pop(ROOT_ENV_VAR, None)

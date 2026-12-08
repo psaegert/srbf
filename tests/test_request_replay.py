@@ -23,11 +23,16 @@ def test_every_worker_method_is_replayed() -> None:
     assert blocks["subprocess:tisr"]["worker"] == "tisr"
 
 
-def test_the_recorder_answers_through_the_real_runner() -> None:
+def test_the_recorder_answers_through_the_real_runner_and_the_run_judges_its_candidates() -> None:
     digest, records = replay(EXAMPLE)
-    assert len(records) == 3 and all(record["prediction_success"] for record in records)
-    assert all(len(record["request_sha256"]) == 64 for record in records)
-    assert "fit_time" not in records[0]
+    rows, judged = records[:3], records[3]["candidates"]
+    assert all(record["prediction_success"] for record in rows)
+    assert all(len(record["request_sha256"]) == 64 for record in rows)
+    assert "fit_time" not in rows[0] and "candidates_judge_time" not in rows[0]
+    answer = rows[0]["predicted_expression_prefix"]          # the rules the answer reaches
+    assert {"/", "sin", "log", "pow"} <= set(answer) and any(token.startswith("-") for token in answer)
+    assert [entry["row"] for entry in judged] == [0, 1]      # the warm-up problem is no row
+    assert all(len(entry["expressions"]) == 2 and all(entry["prefixes"]) for entry in judged)
     assert replay(EXAMPLE)[0] == digest
 
 
@@ -45,6 +50,15 @@ def test_a_library_change_moves_the_digest_and_no_fingerprint(monkeypatch: pytes
     monkeypatch.setattr(subprocess_adapter, "normalize_expression", lambda prefix: list(real(prefix))[::-1])
     assert replay(EXAMPLE)[0] != before
     assert {key: path.digest for key, path in answer_paths().items()} == fingerprints
+
+
+def test_a_changed_price_moves_the_digest(monkeypatch: pytest.MonkeyPatch) -> None:
+    from srbf import candidates
+
+    before = replay(EXAMPLE)[0]
+    real = candidates.pricer
+    monkeypatch.setattr(candidates, "pricer", lambda engine: lambda *a, **k: real(engine)(*a, **k) + 1.0)
+    assert replay(EXAMPLE)[0] != before
 
 
 def test_an_option_moves_the_digest() -> None:
