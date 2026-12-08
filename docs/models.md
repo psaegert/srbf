@@ -539,7 +539,8 @@ cp nesymres/NeuralSymbolicRegressionThatScales/jupyter/100M/config.yaml \
 
 Loading the weights unpickles them, so the adapter checks all three files against their pin, `nesymres/100M`, before
 it loads them ([Pinned checkpoints](#pinned-checkpoints)); the weights' SHA-256 is
-`62aedc41fdb67ecbe3679f5ef030e7ef2bf0f4471c461b68d8814358968b324f` (317,003,151 bytes). A copy of `eq_setting.json`
+`62aedc41fdb67ecbe3679f5ef030e7ef2bf0f4471c461b68d8814358968b324f` (317,003,151 bytes). The authors' download link
+was unavailable as of 2026-12; srbf pins the file by SHA-256. A copy of `eq_setting.json`
 saved again with other formatting holds the same settings and is refused all the same: take the clone's file.
 
 ```yaml
