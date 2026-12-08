@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import importlib.util
+import re
 from pathlib import Path
 
 import pytest
@@ -43,3 +44,9 @@ def test_changed_layout_is_refused(tmp_path):
 
 def test_step_is_in_the_patch_list():
     assert "_bool_eos_mask)" in SCRIPT.read_text()
+
+
+def test_sympytorch_is_installed_at_a_commit():
+    patch = _load()
+    assert re.fullmatch(r"[0-9a-f]{40}", patch.SYMPYTORCH_COMMIT)
+    assert "sympytorch.git@{SYMPYTORCH_COMMIT}" in SCRIPT.read_text()

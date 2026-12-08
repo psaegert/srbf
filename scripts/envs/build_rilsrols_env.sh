@@ -58,6 +58,7 @@ echo ">>> patching (full-precision constants in the printed model)"
 
 echo ">>> compiling and installing"
 "$PY" -m pip install --no-input --no-deps --no-build-isolation --no-cache-dir "$SOURCE"   # no wheel cache: the build is CPU-specific
+"$PY" "$HERE/check_lock.py" "$HERE/rilsrols-requirements.txt" --source rils-rols
 
 echo ">>> smoke fit"
 cd "$PREFIX"

@@ -8,6 +8,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Every method environment is built from a lock, and the build checks that it got the lock.** Each build script
+  installs an exact package list without resolving anything and then compares the environment with it
+  (`scripts/envs/check_lock.py`: a package missing, one extra, or one at another version fails the build).
+  - New locks: Operon (`operon-requirements.txt`, Python 3.12, pyoperon 0.6.1; `build_operon_env.sh`) and PySR
+    (`pysr-requirements.txt`, Python 3.13, pysr 2.3.0, with the Julia project `scripts/envs/pysr/`: Julia 1.12.7,
+    SymbolicRegression.jl 2.4.0 and every Julia package at the version its Manifest records; `build_pysr_env.sh`,
+    which also checks that the Manifest is unchanged after juliacall's first import). docs/models.md installs both
+    with their build scripts; a PySR config names `envs/pysr/python`.
+  - GP-GOMEA's conda packages come from an explicit list (`gpgomea-conda-linux-64.txt`, the 77 packages of the
+    2026-12 board's environment, each with its md5). The build resolved them from top-level pins, so two builds
+    could differ in every package the pins leave open.
+  - The conda builds (Bingo, DSO, GP-GOMEA) compare the environment's conda packages with their explicit list; the
+    pip builds (Flash-ANSR, QLattice, RILS-ROLS, TiSR, and the pip part of Bingo and DSO) run the lock check. TiSR
+    installs its seven pins with `--no-deps`.
+  - E2E and NeSymReS are cloned at a commit (E2E `c4144c9`, 2022-11-13; NeSymReS `92d7c46`, 2021-08-08), and
+    `patch_symbolicregression.py` installs the authors' `sympytorch` fork at commit `cb4cd0f` instead of its newest
+    commit. A test checks that every clone in docs/models.md and in the build scripts names a full commit.
+
 - **Why a problem has no answer, and the whole message.** Every row carries `error_class`: `method` (the method
   failed the problem: its own error, its worker's crash or out-of-memory, an answer srbf could not read), `timeout`
   (out of time, or hung twice), `infra` (the method never got to answer: a worker that could not be started again, a

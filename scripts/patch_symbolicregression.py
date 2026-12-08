@@ -18,6 +18,11 @@ from pathlib import Path
 from typing import Callable
 
 
+# The authors' sympytorch fork, which E2E's weights import; its HEAD since 2022 (cb4cd0f, the commit the 2026-12
+# board's E2E environment installed).
+SYMPYTORCH_COMMIT = "cb4cd0f516c2f1495ebbddd78fa93279e5f24c56"
+
+
 class PatchError(RuntimeError):
     """Raised when a patch cannot be applied."""
 
@@ -196,7 +201,8 @@ def _drop_functorch_dependency(repo_root: Path) -> bool:
 def _rewrite_requirements_from_env(repo_root: Path) -> bool:
     """Regenerate requirements.txt from environment.yml pip section, dropping functorch and pins.
 
-    Also appends sympytorch from its git source so installs are self-contained.
+    Also appends sympytorch from its git source, at SYMPYTORCH_COMMIT, so installs are self-contained and every
+    install gets the same code.
     """
 
     env_path = repo_root / "environment.yml"
@@ -244,7 +250,7 @@ def _rewrite_requirements_from_env(repo_root: Path) -> bool:
         raise PatchError("No pip dependencies found in environment.yml")
 
     if "sympytorch" not in seen:
-        pip_packages.append("sympytorch @ git+https://github.com/pakamienny/sympytorch.git")
+        pip_packages.append(f"sympytorch @ git+https://github.com/pakamienny/sympytorch.git@{SYMPYTORCH_COMMIT}")
 
     rebuilt = "\n".join(pip_packages) + "\n"
 
