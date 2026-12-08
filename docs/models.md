@@ -532,6 +532,13 @@ padded with zero columns. NeSymReS has no rule of its own for more columns and f
 hands it the first ones, with a warning, and records the cut in the row (`inputs_used`,
 `inputs_cut_by: srbf`). The prediction is still judged against the full problem.
 
+Many NeSymReS rows are method errors (`error_class: method`), and the cause is the authors' constant fit. The
+checkpoint's config sets `bfgs.idx_remove: true`, and with it the BFGS step (`nesymres/architectures/bfgs.py`) drops
+every point with an input of 200 or more from the inputs, but not from the targets. On a problem with such a point the
+two arrays differ in length and the fit fails. srbf runs NeSymReS as its authors released it, so these problems count
+as the method's failures: on the draws of Release 2026-12, 1,557 of the 13,196 formula problems (11.8 %) and 183 of the
+1,065 data problems (17.2 %).
+
 ## E2E
 
 The end-to-end transformer of Kamienny et al. (`facebookresearch/symbolicregression`), in an
