@@ -10,8 +10,8 @@ block. To enter a method of your own, see [Adding your method](adapters.md).
 | `subprocess`, `worker: operon` | [Operon](#operon) | `pip install pyoperon==0.6.1 scikit-learn`, in an environment of its own |
 | `subprocess`, `worker: rilsrols` | [RILS-ROLS](#rils-rols) | `scripts/envs/build_rilsrols_env.sh`, an environment of its own |
 | `subprocess`, `worker: tisr` | [TiSR](#tisr) | `scripts/envs/build_tisr_env.sh envs/tisr`: Julia and TiSR in an environment of their own |
-| `nesymres` | [NeSymReS](#nesymres) | clone, patch, download weights |
-| `e2e` | [E2E](#e2e) | clone, patch, download weights |
+| `nesymres` | [NeSymReS](#nesymres) | `scripts/envs/build_runner_env.sh PREFIX nesymres`, download weights |
+| `e2e` | [E2E](#e2e) | `scripts/envs/build_runner_env.sh PREFIX e2e`, download weights |
 | `subprocess`, `worker: dso` | [DSR and uDSR\*](#dso) | `scripts/envs/build_dso_env.sh`: a conda environment with Python 3.7 |
 | `subprocess`, `worker: gpgomea` | [GP-GOMEA](#gp-gomea) | `scripts/envs/build_gpgomea_env.sh envs/gpgomea`: a conda environment of its own, compiled from source |
 | `subprocess`, `worker: qlattice` | [QLattice](#qlattice) | `scripts/envs/build_qlattice_env.sh envs/qlattice`: a virtual environment with Python 3.12 |
@@ -512,29 +512,26 @@ numbers.
 
 ## NeSymReS
 
-In an environment of its own:
+In an environment of its own, built from its lock:
 
 ```bash
-pip install -e ".[baselines]"
-git clone https://github.com/SymposiumOrganization/NeuralSymbolicRegressionThatScales nesymres/NeuralSymbolicRegressionThatScales
-git -C nesymres/NeuralSymbolicRegressionThatScales checkout 92d7c46c0417aeb76ecebcac982b8ccf1a3f8860   # 2021-08-08
-python scripts/patch_nesymres.py nesymres/NeuralSymbolicRegressionThatScales
-pip install -e nesymres/NeuralSymbolicRegressionThatScales/src
-pip install pytorch-lightning==2.5.6
-python scripts/patch_typing_io.py
+scripts/envs/build_runner_env.sh "$SRBF_ROOT/envs/nesymres" nesymres
 ```
 
-The order matters. `patch_nesymres.py` patches the clone before it is installed: a dataclass default, and the
-version pins of its `setup.py`, which name `hydra-core==1.0.0`; the patched pins (Hydra 1.3, OmegaConf 2.3) are the
-ones the install then resolves. Installed first, the clone brings Hydra 1.0.0, and patching afterwards changes no
-installed package. `patch_typing_io.py` lets the installed Hydra, OmegaConf and ANTLR packages import on current
-Python, so it comes after their last install; run it again after reinstalling any of them. The model itself is
-untouched. Then put the checkpoint into `models/nesymres/`: the weights, `100M.ckpt`, from the 100M link of the
-upstream repository's README, and `config.yaml` and `eq_setting.json` from the clone, at the commit above:
+The build installs `scripts/envs/nesymres-requirements.txt` (every package at its exact version, nothing resolved), srbf
+from the checkout, and NeSymReS's code from its repository at commit `92d7c46` (2021-08-08), cloned into
+`$SRBF_ROOT/envs/nesymres/src/nesymres`. `patch_nesymres.py` patches the clone before it is installed: a dataclass
+default, and the version pins of its `setup.py`, which name `hydra-core==1.0.0`. `patch_typing_io.py` then lets the
+installed Hydra, OmegaConf and ANTLR packages import on current Python; run it again after reinstalling any of them. The
+model itself is untouched. The build checks the environment against the lock (`scripts/envs/check_lock.py`) and imports
+NeSymReS, and stops at any step that fails. Then put the checkpoint into `$SRBF_ROOT/models/nesymres/`: the weights,
+`100M.ckpt`, from the 100M link of the upstream repository's README, and `config.yaml` and `eq_setting.json` from the
+clone:
 
 ```bash
-cp nesymres/NeuralSymbolicRegressionThatScales/jupyter/100M/config.yaml \
-   nesymres/NeuralSymbolicRegressionThatScales/jupyter/100M/eq_setting.json models/nesymres/
+mkdir -p "$SRBF_ROOT/models/nesymres"
+cp "$SRBF_ROOT/envs/nesymres/src/nesymres/jupyter/100M/config.yaml" \
+   "$SRBF_ROOT/envs/nesymres/src/nesymres/jupyter/100M/eq_setting.json" "$SRBF_ROOT/models/nesymres/"
 ```
 
 Loading the weights unpickles them, so the adapter checks all three files against their pin, `nesymres/100M`, before
@@ -575,21 +572,18 @@ as the method's failures: on the draws of Release 2026-12, 1,557 of the 13,196 f
 ## E2E
 
 The end-to-end transformer of Kamienny et al. (`facebookresearch/symbolicregression`), in an
-environment of its own:
+environment of its own, built from its lock:
 
 ```bash
-pip install -e ".[baselines]"
-git clone https://github.com/facebookresearch/symbolicregression e2e/symbolicregression
-git -C e2e/symbolicregression checkout c4144c99d078dd611795338e24fb3da49a32b9d8   # 2022-11-13
-python scripts/patch_symbolicregression.py e2e/symbolicregression
-pip install -e e2e/symbolicregression
+scripts/envs/build_runner_env.sh "$SRBF_ROOT/envs/e2e" e2e
 ```
 
-The patch lets the code run on current NumPy and PyTorch; the model itself is untouched, and the
-last step installs E2E's own requirements (among them `numexpr` and the authors' `sympytorch` fork, which
-loading the weights imports; `srbf[baselines]` does not provide them). Then
-download the weights (`model1.pt`)
-into `models/e2e/`, as the upstream repository describes.
+The build installs `scripts/envs/e2e-requirements.txt` (every package at its exact version, nothing resolved), srbf from
+the checkout, E2E's code from its repository at commit `c4144c9` (2022-11-13), cloned into
+`$SRBF_ROOT/envs/e2e/src/symbolicregression`, and the authors' `sympytorch` fork, which loading the weights imports, at
+commit `cb4cd0f`. `patch_symbolicregression.py` lets the code run on current NumPy and PyTorch; the model itself is
+untouched. The build checks the environment against the lock and imports E2E, and stops at any step that fails. Then
+download the weights (`model1.pt`) into `$SRBF_ROOT/models/e2e/`, as the upstream repository describes.
 
 The weights are E2E's pickled model, and loading them runs code from the file, so the adapter loads `model1.pt`
 only as srbf pins it (`e2e/model1`: SHA-256 `169569a0648ae1a4f1ac2bbb376fa5ebb70ebce4bfcf23d6666323596990ff91`,

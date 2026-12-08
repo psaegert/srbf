@@ -48,6 +48,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   after a release fails the gate and a checkpoint added is new. The table is data, so pinning another checkpoint moves
   no method's fingerprint ([Pinned checkpoints](docs/models.md#pinned-checkpoints)).
 
+- **srbf's own environments are built from locks too: the runner, and the runner with E2E or with NeSymReS.**
+  `scripts/envs/build_runner_env.sh PREFIX [runner|e2e|nesymres]` installs `srbf-runner-requirements.txt`,
+  `e2e-requirements.txt` or `nesymres-requirements.txt` without resolving anything, srbf from the checkout, and E2E's or
+  NeSymReS's code from its repository at its commit, patched and installed without its dependencies (E2E also the
+  authors' `sympytorch` fork at `cb4cd0f`). It then runs pip check, `check_lock.py` and an import of the method, and
+  stops at any step that fails. The three locks share the Flash-ANSR lock's torch build (torch 2.14.1, its CUDA 13.0
+  wheel from PyPI), so every GPU environment runs one torch. docs/models.md installs E2E and NeSymReS with the script;
+  `scripts/freeze_paths.py` requires the three locks.
+
 - **Every method environment is built from a lock, and the build checks that it got the lock.** Each build script
   installs an exact package list without resolving anything and then compares the environment with it
   (`scripts/envs/check_lock.py`: a package missing, one extra, or one at another version fails the build).

@@ -123,6 +123,16 @@ def test_freeze_refuses_without_the_locks_or_with_an_unknown_method(tree: tuple[
         "no fingerprint for the method of configs/evaluation/path.yaml: subprocess/./my_worker.py"]
 
 
+def test_the_locks_the_frozen_set_requires_are_in_the_repository() -> None:
+    """freeze_paths.py writes nothing while a required lock is missing; each one is in the repository, and a build
+    script installs it."""
+    script = _script()
+    builds = "\n".join(path.read_text() for path in (REPO / "scripts" / "envs").glob("build_*_env.sh"))
+    for lock in script.REQUIRED_LOCKS:
+        assert (REPO / lock).is_file(), f"missing lock: {lock}"
+        assert Path(lock).name in builds, f"no build script installs {lock}"
+
+
 def test_the_gate_fails_on_a_moved_method(tree: tuple[Path, Path]) -> None:
     root, repo = tree
     frozen = freeze(root, repo)
