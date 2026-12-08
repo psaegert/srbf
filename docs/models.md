@@ -239,6 +239,8 @@ model_adapter:
   python: "{{ROOT}}/envs/pysr/python"          # the build script's interpreter; default: srbf's
   niterations: 100
   timeout_in_seconds: 3600
+  options:
+    threads: all                               # Julia's threads: the CPUs the worker may run on
 ```
 
 | key | default | meaning |
@@ -247,6 +249,7 @@ model_adapter:
 | `timeout_in_seconds` | `60` | PySR's own limit on one search; a guard, not the budget |
 | `maxsize`, `parsimony` | PySR's defaults | passed on only when set; published results leave them unset ([Fairness](fairness.md#baselines-run-at-their-upstream-defaults)) |
 | `model_selection` | `best` | which equation of PySR's hall of fame is the prediction |
+| `options.threads` | `all` | the threads Julia starts with: an int, or `all`, the CPUs the worker may run on (its affinity mask, which a job's allocation or a lane's `taskset` sets), not the machine's. PySR searches its populations on them (its default parallelism, multithreading). The worker sets them before PySR loads Julia, checks the count Julia started with, and records it in every row (`julia_threads` in `extra`); a `PYTHON_JULIACALL_THREADS` or `JULIA_NUM_THREADS` in its environment that disagrees is refused |
 | `warmup` | `true` | run a throwaway fit in the worker's `setup`, before the clock, so that Julia's one-time compilation is not part of the first problem's time. Skipped when srbf's warm-up problem follows (`runner.warmup: true`), a fit at the run's own options that compiles the same code |
 | `python`, `env`, `timeout`, `max_restarts`, `worker_log` | | as for every worker ([the config keys](adapters.md#the-config-keys)) |
 

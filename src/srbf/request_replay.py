@@ -110,8 +110,8 @@ def worker_blocks(repo: Path, root: Path | None = None) -> dict[str, dict[str, A
     """For every worker method this srbf ships, the ``model_adapter`` block it is replayed with: the block of its first
     shipped config rung, or, for a worker no config names, ``{type: subprocess, worker: W}`` with the SimpliPy engine
     the shipped configs name first. The configs are read in the order a release runs them: the newest release's board
-    configs (``configs/evaluation/release-<tag>/``) first, its packed placements next, then every other config by path,
-    so a method is replayed with the block its board runs."""
+    configs (``configs/evaluation/release-<tag>/``) first, then every other config by path, so a method is replayed with
+    the block its board runs."""
     from srbf.answer_path import _adapter_blocks, _load_yaml, shipped_methods
     from srbf.sweep import resolve_sweeps
 
@@ -124,11 +124,11 @@ def worker_blocks(repo: Path, root: Path | None = None) -> dict[str, dict[str, A
                        if len(parts) > 2 and parts[0] == "evaluation" and parts[1].startswith("release-")},
                       reverse=True)
 
-    def order(path: Path) -> tuple[int, int, int, Path]:
+    def order(path: Path) -> tuple[int, int, Path]:
         parts = path.relative_to(configs).parts
         if parts[0] == "evaluation" and len(parts) > 2 and parts[1] in releases:
-            return 0, releases.index(parts[1]), len(parts) - 3, path      # board configs, then placements below them
-        return 1, 0, 0, path
+            return 0, releases.index(parts[1]), path
+        return 1, 0, path
 
     for path in sorted(paths, key=order):
         for run, _ in resolve_sweeps(_load_yaml(path)):

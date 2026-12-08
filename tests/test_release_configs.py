@@ -92,21 +92,29 @@ def test_every_path_is_under_the_root(configs):
     assert all(r.startswith(f"{{{{ROOT}}}}/results/evaluation/release-{TAG}/") for r in results)
 
 
-def test_the_board_keys_and_placements(configs):
+#: The methods that run on several threads: each one's config says ``threads: all``.
+MULTI_THREADED = {"dso_dsr.yaml", "gpgomea.yaml", "operon.yaml", "pysr.yaml", "qlattice.yaml", "rilsrols.yaml", "tisr.yaml"}
+
+
+def _threads(config: dict[str, Any]) -> set[Any]:
+    return {json.dumps(experiment["model_adapter"].get("options", {}).get("threads"))
+            for experiment in config["experiments"].values()}
+
+
+def test_the_board_keys_and_one_config_per_method(configs):
+    """A method has one config for every placement. Its threads are "all", the CPUs a fit may run on, which every row
+    records: the timing machine gives a fit all its cores and a packed lane its own CPUs, from the same bytes. A count
+    fits one machine only."""
+    generator = _module("make_scaling_configs")
+    assert set(configs) == {f"{method}.yaml" for method in generator.BOARD}
     first = {name: next(iter(config["experiments"].values()))["model_adapter"] for name, config in configs.items()}
     assert first["pysr.yaml"]["python"] == "{{ROOT}}/envs/pysr/python"
+    assert first["pysr.yaml"].get("options") == {"threads": "all"}
     assert first["tisr.yaml"]["env"] == {"LD_LIBRARY_PATH": "{{ROOT}}/envs/tisr/julia-1.12.7/lib/julia"}
     assert first["tisr.yaml"]["startup_timeout"] == 3600
-    assert first["dso_dsr.yaml"]["options"]["threads"] == "all"
-    assert first["packed/dso_dsr.threads-4.yaml"]["options"]["threads"] == 4
-    assert first["packed/qlattice.threads-16.yaml"]["options"]["threads"] == 16
-    # a packed config is the board's config with the threads alone changed
-    for packed, board in (("packed/dso_dsr.threads-4.yaml", "dso_dsr.yaml"), ("packed/qlattice.threads-16.yaml", "qlattice.yaml")):
-        a, b = configs[packed]["experiments"], configs[board]["experiments"]
-        for catalog in a:
-            x, y = (json.loads(json.dumps(c[catalog], default=lambda s: {"name": s.name, "values": s.values})) for c in (a, b))
-            x["model_adapter"]["options"].pop("threads"), y["model_adapter"]["options"].pop("threads")
-            assert x == y, f"{packed}: {catalog} differs from {board} beyond the threads"
+    threads = {name: _threads(config) for name, config in configs.items()}
+    assert {name for name, values in threads.items() if values != {"null"}} == MULTI_THREADED
+    assert all(threads[name] == {'"all"'} for name in MULTI_THREADED), {n: threads[n] for n in MULTI_THREADED}
 
 
 def test_a_manifest_the_release_does_not_pin_is_refused(tmp_path):
@@ -155,7 +163,7 @@ def test_the_timing_ladder_writes_results_and_worker_logs_under_its_own_director
 
 def test_answer_replay_takes_each_methods_block_from_its_board_config(configs):
     """The frozen set, the answer replay and the timing machine read the same bytes: a method that has a board config is
-    replayed with that config's block (its first rung), not with a packed placement or an older config's."""
+    replayed with that config's block (its first rung), not with an older config's."""
     from srbf.request_replay import worker_blocks
     from srbf.sweep import resolve_sweeps
 

@@ -144,8 +144,10 @@ catalog. A config carries either `suite:` or `experiments:`, not both. This is t
 The board of a release runs from `configs/evaluation/release-<tag>/`: one config per method, one experiment per
 catalog of every render of the release, each reading the frozen draws of its render (`data_source.draws`, pinned by the
 SHA-256 of the manifest the release records). `scripts/make_scaling_configs.py` writes them from each method's scaling
-config, so the ladder and the options are the same in both; a packed placement (the same config with fewer threads per
-fit, so that several fits share a node) is a config of its own under `packed/`. Every path in them is under `{{ROOT}}`:
+config, so the ladder and the options are the same in both. A method has one config for every placement: a
+multi-threaded method runs with `threads: all`, the CPUs its fit may run on (its affinity mask), and every row records
+the count, so a timing machine gives a fit all its cores and a cluster job that packs several fits on a node gives each
+the CPUs of its lane (`--cpus-per-task`, `taskset`). Every path in them is under `{{ROOT}}`:
 
 ```text
 {{ROOT}}/data/catalogs/<source>              each catalog's source file, as the release's manifests name it

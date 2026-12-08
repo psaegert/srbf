@@ -124,6 +124,7 @@ def _patch_pysr_factory(monkeypatch):
         return model
 
     monkeypatch.setattr(pysr_worker, "create_model", fake_create)
+    monkeypatch.setattr(pysr_worker, "start_julia", lambda threads: threads)   # no Julia here
     return created
 
 
@@ -158,6 +159,64 @@ def test_pysr_worker_warmup_can_be_disabled_and_leaves_it_to_srbfs_warmup_proble
     assert len(created) == 2 and all(model.n_fits == 0 for model in created)   # two timed models, no warmup fit
 
 
+def test_pysr_workers_julia_threads_are_the_cpus_it_may_run_on(monkeypatch):
+    """``threads: "all"`` (the default) is the affinity mask's CPUs, not the machine's: a job's allocation or a lane's
+    taskset, so one config gives a whole machine its cores and a packed lane its own. Every row records the count."""
+    import numpy as np
+    from srbf.worker.models import pysr_worker
+    started = []
+    monkeypatch.setattr(pysr_worker, "create_model", lambda **kwargs: _FittedPySRModel())
+    monkeypatch.setattr(pysr_worker, "start_julia", lambda threads: started.append(threads) or threads)
+    monkeypatch.setattr(pysr_worker.os, "sched_getaffinity", lambda pid: {3, 4, 5}, raising=False)
+    state = pysr_worker.load({"niterations": 1})
+    assert started == [3] and state["julia_threads"] == 3
+    X = np.arange(12.0).reshape(-1, 2)
+    out = pysr_worker.fit(X.tolist(), list(X[:, 0]), x_val=[], variables=["v1", "v2"], meta={}, options={}, state=state)
+    assert out["extra"]["julia_threads"] == 3
+    assert pysr_worker.load({"threads": 2})["julia_threads"] == 2 and started[-1] == 2
+    for bad in (0, -1, True, "auto", 2.0):
+        with pytest.raises(ValueError, match="threads must be"):
+            pysr_worker.resolve_threads(bad)
+
+
+def _fake_pysr(monkeypatch, julia_threads):
+    """``pysr`` as the worker imports it: ``PySRRegressor`` and ``pysr.julia_import.jl``, whose ``seval`` answers Julia's
+    ``Threads.nthreads()`` with an int."""
+    import sys
+    import types
+    package, julia_import = types.ModuleType("pysr"), types.ModuleType("pysr.julia_import")
+    package.PySRRegressor = object
+    package.julia_import = julia_import
+    julia_import.jl = types.SimpleNamespace(seval=lambda code: julia_threads if code == "Threads.nthreads()" else None)
+    monkeypatch.setitem(sys.modules, "pysr", package)
+    monkeypatch.setitem(sys.modules, "pysr.julia_import", julia_import)
+    monkeypatch.delitem(sys.modules, "juliacall", raising=False)
+    for key in ("PYTHON_JULIACALL_THREADS", "JULIA_NUM_THREADS"):
+        monkeypatch.delenv(key, raising=False)
+
+
+def test_pysr_worker_sets_julias_threads_before_juliacall_and_checks_them(monkeypatch):
+    import os
+    import sys
+    from srbf.worker.models import pysr_worker
+    _fake_pysr(monkeypatch, 6)
+    assert pysr_worker.start_julia(6) == 6
+    assert os.environ["PYTHON_JULIACALL_THREADS"] == "6" and os.environ["JULIA_NUM_THREADS"] == "6"
+    _fake_pysr(monkeypatch, 64)                       # Julia took the machine's count, not the worker's
+    with pytest.raises(RuntimeError, match="Julia started with 64 threads, not 6"):
+        pysr_worker.start_julia(6)
+    _fake_pysr(monkeypatch, 6)
+    monkeypatch.setenv("PYTHON_JULIACALL_THREADS", "6")        # a preset that agrees is kept
+    assert pysr_worker.start_julia(6) == 6
+    monkeypatch.setenv("JULIA_NUM_THREADS", "16")             # one that does not is refused, never overridden
+    with pytest.raises(ValueError, match="JULIA_NUM_THREADS=16 in the worker's environment, but its threads option gives 6"):
+        pysr_worker.start_julia(6)
+    _fake_pysr(monkeypatch, 6)
+    monkeypatch.setitem(sys.modules, "juliacall", object())   # too late to set the threads
+    with pytest.raises(RuntimeError, match="juliacall was imported before"):
+        pysr_worker.start_julia(6)
+
+
 class _FittedPySRModel:
     """PySRRegressor after fit, as far as the worker reads it: ``equations_`` (a DataFrame with the columns
     ``complexity``, ``loss``, ``score``, ``equation``, ...), ``get_best()`` (one of its rows) and ``predict``."""
@@ -187,7 +246,8 @@ def test_pysr_worker_returns_the_hall_of_fame_as_candidates():
     model = _FittedPySRModel()
     X = np.arange(12.0).reshape(-1, 2)
     out = pysr_worker.fit(X.tolist(), list(2.0 * X[:, 0] - 0.5 * X[:, 1] + 1.0), x_val=[[1.0, 2.0]], variables=["v1", "v2"],
-                          meta={}, options={}, state={"model": model})
+                          meta={}, options={}, state={"model": model, "julia_threads": 4})
+    assert out["extra"]["julia_threads"] == 4
     assert out["expression"] == "((v1 * 2.0) - (v2 * 0.5)) + 1.0" and model.variable_names == ["v1", "v2"]
     assert out["candidates"] == list(model.equations_["equation"]) and out["expression"] in out["candidates"]
     assert [e["equation"] for e in out["extra"]["equations"]] == out["candidates"]
@@ -563,6 +623,7 @@ def test_pysr_worker_times_the_search_and_not_the_predictions(monkeypatch):
 
     from srbf.worker.models import pysr_worker
     monkeypatch.setattr(pysr_worker, "create_model", lambda **kwargs: _SlowPredictPySRModel(1, 10))
+    monkeypatch.setattr(pysr_worker, "start_julia", lambda threads: threads)
     options = {"niterations": 1}
     state = pysr_worker.load(options)
     X = np.random.default_rng(0).uniform(size=(16, 2))
