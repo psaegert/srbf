@@ -19,8 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a changed or dropped rung or any other changed key does not. tests/test_frozen_paths.py fails when anything moves under
   the current dev id, and when a release from 0.23.0 on or a published protocol has no frozen set; a new method, lock or
   rung is new, not moved. The script refuses to write a set without the runner's and the in-process methods' locks, or
-  while a shipped config names a method no fingerprint covers. Nothing is frozen yet: the first set is written when
-  0.23.0 is tagged.
+  while a shipped config names a method no fingerprint covers. The set also holds each worker method's request replay
+  (`srbf.request_replay`): the method's adapter, built from its first shipped rung, runs three fixed problems against a
+  recording worker, and the digest covers the requests the worker received and the records srbf stored from its fixed
+  answer, so a library that changes how srbf hands over a problem or reads and judges an answer moves the methods it
+  touches. Every version from 0.23.0 on that is not a `.devN` (a post release, a release candidate) needs its frozen
+  set. Nothing is frozen yet: the first set is written when 0.23.0 is tagged.
 
 - **Every method environment is built from a lock, and the build checks that it got the lock.** Each build script
   installs an exact package list without resolving anything and then compares the environment with it

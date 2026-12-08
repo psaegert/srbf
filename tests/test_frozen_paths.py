@@ -30,6 +30,7 @@ TOY_CONFIG = """\
 run:
   model_adapter:
     type: pysr
+    simplipy_engine: acj-4-llm_0.15
     niterations: !sweep
       name: ladder
       values: [1, 2]
@@ -70,6 +71,8 @@ def test_a_release_or_a_published_protocol_needs_its_frozen_set() -> None:
     frozen = {"2026-12.dev_2": {"methods": {}}}
     assert frozen_set_missing("0.23.0", "2026-12.dev_3", {}, frozen)            # the tag it guards: fails
     assert frozen_set_missing("1.0.0", "2026-12.dev_3", {}, frozen)
+    assert frozen_set_missing("0.23.0.post1", "2026-12.dev_3", {}, frozen)      # a post release
+    assert frozen_set_missing("0.23.1rc1", "2026-12.dev_3", {}, frozen)         # a release candidate
     assert frozen_set_missing("0.23.1.dev0", "2026-12.dev_3", {"2026-12.1": "2026-12.dev_3"}, frozen)
     assert frozen_set_missing("0.23.0", "2026-12.dev_2", {}, frozen) is None    # frozen
     assert frozen_set_missing("0.23.1.dev0", "2026-12.dev_3", {}, frozen) is None   # between releases
@@ -159,6 +162,22 @@ def test_a_new_method_and_a_new_lock_are_new_not_moved(tree: tuple[Path, Path]) 
     result = check_frozen(frozen, root, repo)
     assert result.ok
     assert result.new == ["methods/subprocess:dummy", "files/scripts/envs/dummy-requirements.txt"]
+
+
+def test_a_moved_replay_fails(tree: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch) -> None:
+    from srbf import subprocess_adapter
+    from srbf.request_replay import replay, worker_blocks
+
+    root, repo = tree
+    frozen = freeze(root, repo)
+    blocks = worker_blocks(repo, root)
+    frozen["replay"] = {"subprocess:example": replay(blocks["subprocess:example"])[0]}
+    result = check_frozen(frozen, root, repo)
+    assert result.ok and "replay/pysr" in result.new
+    real = subprocess_adapter.normalize_expression
+    monkeypatch.setattr(subprocess_adapter, "normalize_expression", lambda prefix: list(real(prefix))[::-1])
+    result = check_frozen(frozen, root, repo)
+    assert result.moved == ["replay/subprocess:example"]
 
 
 def test_without_a_checkout_the_files_are_not_checked(tree: tuple[Path, Path]) -> None:

@@ -233,7 +233,15 @@ fails. Under a frozen dev id, a test fails when anything else in the set moves, 
 without its frozen set fails as well. A method, a lock or a rung added later joins the set (`--add`). A change to a frozen
 entry is written with `--update` in the pull request that makes it, so the diff names the methods whose results it touches.
 The script writes no set while the runner's or the in-process methods' lock is missing, or while a shipped config names a
-method no fingerprint covers (a `package.module:function` type, a worker given by path).
+method no fingerprint covers (a `package.module:function` type, a worker given by path). A fingerprint covers srbf's code; the libraries srbf calls
+(numpy, SimpliPy, symbolic-data) are held by version in the locks, and by behaviour in the request replay
+(`srbf.request_replay`). For each method srbf runs in a worker, the replay builds the adapter from the method's first
+shipped rung, as `srbf run` builds it, with a recording worker in place of the method. It runs three fixed problems
+through it and hashes what the worker received (points, targets, column names, the problem's metadata, the method's
+options) and what srbf stored from the recorder's fixed answer (the answer as read and spelled, predictions, FVUs,
+candidates as judged; floats to 12 significant digits, the fit time left out). A change in how srbf hands a method its
+problem or reads and judges its answer moves that method's replay digest, whether the change is in srbf's code or in a
+library's. The replay takes about 4 s per method and runs wherever the test runs.
 
 
 ```bash
