@@ -19,7 +19,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.15     # the judge's engine; the checkpoint keeps its own in its environment
-      precision: auto
+      precision: bf16
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-20M/worker_logs/fastsrb.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       emission: fittable
@@ -77,7 +77,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.15     # the judge's engine; the checkpoint keeps its own in its environment
-      precision: auto
+      precision: bf16
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-20M/worker_logs/feynman.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       emission: fittable
@@ -135,7 +135,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.15     # the judge's engine; the checkpoint keeps its own in its environment
-      precision: auto
+      precision: bf16
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-20M/worker_logs/feynman-bonus.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       emission: fittable
@@ -193,7 +193,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.15     # the judge's engine; the checkpoint keeps its own in its environment
-      precision: auto
+      precision: bf16
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-20M/worker_logs/srsd-dummy.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       emission: fittable
@@ -251,7 +251,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.15     # the judge's engine; the checkpoint keeps its own in its environment
-      precision: auto
+      precision: bf16
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-20M/worker_logs/erbench-syneq.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       emission: fittable
@@ -309,7 +309,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.15     # the judge's engine; the checkpoint keeps its own in its environment
-      precision: auto
+      precision: bf16
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-20M/worker_logs/erbench-densities.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       emission: fittable
@@ -367,7 +367,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.15     # the judge's engine; the checkpoint keeps its own in its environment
-      precision: auto
+      precision: bf16
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-20M/worker_logs/erbench-phybench.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       emission: fittable
@@ -425,7 +425,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.15     # the judge's engine; the checkpoint keeps its own in its environment
-      precision: auto
+      precision: bf16
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-20M/worker_logs/soose-fc.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       emission: fittable
@@ -483,7 +483,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.15     # the judge's engine; the checkpoint keeps its own in its environment
-      precision: auto
+      precision: bf16
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-20M/worker_logs/soose-nc.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       emission: fittable
@@ -541,7 +541,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.15     # the judge's engine; the checkpoint keeps its own in its environment
-      precision: auto
+      precision: bf16
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-20M/worker_logs/soose-wc.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       emission: fittable
@@ -599,7 +599,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.15     # the judge's engine; the checkpoint keeps its own in its environment
-      precision: auto
+      precision: bf16
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-20M/worker_logs/physo-astro.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       emission: fittable
@@ -657,7 +657,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.15     # the judge's engine; the checkpoint keeps its own in its environment
-      precision: auto
+      precision: bf16
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-20M/worker_logs/physo-class.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       emission: fittable
@@ -715,7 +715,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.15     # the judge's engine; the checkpoint keeps its own in its environment
-      precision: auto
+      precision: bf16
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-20M/worker_logs/nguyen.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       emission: fittable
@@ -773,7 +773,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.15     # the judge's engine; the checkpoint keeps its own in its environment
-      precision: auto
+      precision: bf16
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-20M/worker_logs/keijzer.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       emission: fittable
@@ -831,7 +831,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.15     # the judge's engine; the checkpoint keeps its own in its environment
-      precision: auto
+      precision: bf16
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-20M/worker_logs/korns.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       emission: fittable
@@ -889,7 +889,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.15     # the judge's engine; the checkpoint keeps its own in its environment
-      precision: auto
+      precision: bf16
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-20M/worker_logs/koza.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       emission: fittable
@@ -947,7 +947,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.15     # the judge's engine; the checkpoint keeps its own in its environment
-      precision: auto
+      precision: bf16
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-20M/worker_logs/livermore.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       emission: fittable
@@ -1005,7 +1005,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.15     # the judge's engine; the checkpoint keeps its own in its environment
-      precision: auto
+      precision: bf16
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-20M/worker_logs/livermore2.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       emission: fittable
@@ -1063,7 +1063,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.15     # the judge's engine; the checkpoint keeps its own in its environment
-      precision: auto
+      precision: bf16
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-20M/worker_logs/vladislavleva.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       emission: fittable
@@ -1121,7 +1121,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.15     # the judge's engine; the checkpoint keeps its own in its environment
-      precision: auto
+      precision: bf16
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-20M/worker_logs/jin.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       emission: fittable
@@ -1179,7 +1179,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.15     # the judge's engine; the checkpoint keeps its own in its environment
-      precision: auto
+      precision: bf16
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-20M/worker_logs/neat.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       emission: fittable
@@ -1237,7 +1237,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.15     # the judge's engine; the checkpoint keeps its own in its environment
-      precision: auto
+      precision: bf16
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-20M/worker_logs/pagie.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       emission: fittable
@@ -1295,7 +1295,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.15     # the judge's engine; the checkpoint keeps its own in its environment
-      precision: auto
+      precision: bf16
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-20M/worker_logs/poly.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       emission: fittable
@@ -1353,7 +1353,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.15     # the judge's engine; the checkpoint keeps its own in its environment
-      precision: auto
+      precision: bf16
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-20M/worker_logs/nonic.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       emission: fittable
@@ -1411,7 +1411,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.15     # the judge's engine; the checkpoint keeps its own in its environment
-      precision: auto
+      precision: bf16
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-20M/worker_logs/sine.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       emission: fittable
@@ -1469,7 +1469,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.15     # the judge's engine; the checkpoint keeps its own in its environment
-      precision: auto
+      precision: bf16
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-20M/worker_logs/meier.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       emission: fittable
@@ -1527,7 +1527,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.15     # the judge's engine; the checkpoint keeps its own in its environment
-      precision: auto
+      precision: bf16
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-20M/worker_logs/r-rationals.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       emission: fittable
@@ -1585,7 +1585,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.15     # the judge's engine; the checkpoint keeps its own in its environment
-      precision: auto
+      precision: bf16
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-20M/worker_logs/constant.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       emission: fittable
@@ -1643,7 +1643,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.15     # the judge's engine; the checkpoint keeps its own in its environment
-      precision: auto
+      precision: bf16
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-20M/worker_logs/grammarvae.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       emission: fittable

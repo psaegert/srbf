@@ -41,7 +41,8 @@ PRIOR_ARMS = {
 ORACLE = 'oracle'
 ORACLE_ENGINE = 'acj-4-llm_0.15'
 # The engine srbf judges every arm's answers with; each checkpoint keeps its own in its environment. On a GPU the
-# precision is `auto`, flash-ansr's default from 0.20 on: bf16 where the GPU has it natively.
+# precision is `bf16`, set explicitly: every Flash-ANSR model runs in bf16, and a GPU without native bf16 is refused
+# rather than run in fp32, which `auto` would do there.
 WORKER_ENGINE = 'acj-4-llm_0.15'
 RESTART_LADDER = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024]
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -117,7 +118,7 @@ def experiment(model: str, repo: str, catalog: str, *, kind: str = 'softmax', py
         f"'{{{{ROOT}}}}/results/evaluation/scaling/{model}/{catalog}/choices_{c:06d}.pkl'" for c in LADDER)
     device = 'cuda' if kind == 'softmax' else 'cpu'
     generation = {'softmax': SOFTMAX_GENERATION, 'prior': PRIOR_GENERATION}[kind]
-    precision = "\n      precision: auto" if device == 'cuda' else ''
+    precision = "\n      precision: bf16" if device == 'cuda' else ''
     worker_keys = f"""
       python: '{python}'
       simplipy_engine: {WORKER_ENGINE}     # the judge's engine; the checkpoint keeps its own in its environment{precision}
