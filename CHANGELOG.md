@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A protocol freezes what its results depend on, and a test holds it.** `srbf.answer_path` fingerprints each shipped
+  method's answer path: the runner, the adapter of its `model_adapter.type` with that type's registry entry, and the
+  worker with its runner, followed definition by definition through srbf's modules. Adding a method moves no other
+  method's fingerprint (tests/test_answer_path.py shows it on a dummy adapter), and editing a method's adapter, builder
+  or worker moves that method alone. The run's labels (provenance, the judge's identity record) are left out, so a
+  version bump moves nothing. `scripts/freeze_paths.py` writes a dev id's frozen set into `srbf.frozen_paths`: every
+  method's fingerprint, both judges' sources, and the locks, configs and timing-ladder scripts of the checkout.
+  tests/test_frozen_paths.py fails when any of them moves under the current dev id; a new method or lock is new, not
+  moved. Nothing is frozen yet: the first set is written when 0.23.0 is tagged.
+
 - **Every method environment is built from a lock, and the build checks that it got the lock.** Each build script
   installs an exact package list without resolving anything and then compares the environment with it
   (`scripts/envs/check_lock.py`: a package missing, one extra, or one at another version fails the build).
