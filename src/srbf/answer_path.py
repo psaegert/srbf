@@ -511,11 +511,12 @@ def release_pins(root: Path | None = None) -> dict[str, str]:
 def frozen_set_missing(version: str, dev: str, protocols: Mapping[str, str],
                        frozen: Mapping[str, Any]) -> str | None:
     """Why this srbf must carry a frozen set for its protocol ``dev`` and does not (None when it need not, or does):
-    a release version (``X.Y.Z``, no ``.dev``) from :data:`GATED_SINCE` on, or a dev id published as a protocol."""
+    any version from :data:`GATED_SINCE` on that is not a development version (``X.Y.Z``, ``X.Y.ZrcN``,
+    ``X.Y.Z.postN``; not ``X.Y.Z.devN``), or a dev id published as a protocol."""
     if dev in frozen:
         return None
-    match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", version)
-    if match and tuple(int(g) for g in match.groups()) >= GATED_SINCE:
+    match = re.match(r"(\d+)\.(\d+)\.(\d+)", version)
+    if match and tuple(int(g) for g in match.groups()) >= GATED_SINCE and not re.search(r"\.?dev\d*", version):
         return f"srbf {version} is a release and {dev} has no frozen set (scripts/freeze_paths.py {dev})"
     published = [public for public, named in protocols.items() if named == dev]
     if published:
@@ -557,14 +558,19 @@ def repo_files(repo: Path) -> tuple[dict[str, str], dict[str, str]]:
     return files, configs
 
 
-def freeze(root: Path | None = None, repo: Path | None = None) -> dict[str, dict[str, str]]:
+def freeze(root: Path | None = None, repo: Path | None = None, *, replay: bool = False) -> dict[str, dict[str, str]]:
     """What a protocol freezes: every shipped method's answer path, the judges' sources, the draws every release pins
-    (:func:`release_pins`) and, from a checkout, the repository files and the configs' rungs (:data:`FROZEN_FILES`)."""
+    (:func:`release_pins`) and, from a checkout, the repository files and the configs' rungs (:data:`FROZEN_FILES`)
+    and, with ``replay``, each worker method's request replay (:mod:`srbf.request_replay`, run by the srbf installed)."""
     entry = {"methods": {key: path.digest for key, path in sorted(answer_paths(root).items())},
              "judges": judge_digests(root),
              "draws": release_pins(root)}
     if repo is not None:
         entry["files"], entry["configs"] = repo_files(repo)
+        if replay:
+            from srbf.request_replay import replay_digests
+
+            entry["replay"] = replay_digests(repo, root)
     return entry
 
 
@@ -589,11 +595,18 @@ class FrozenCheck:
 def check_frozen(frozen: Mapping[str, Mapping[str, str]], root: Path | None = None,
                  repo: Path | None = None) -> FrozenCheck:
     """Compare the code under ``root`` (and the checkout ``repo``, when given and the set froze files) with a frozen
-    set (:func:`freeze`). Entries read ``<group>/<key>``: ``methods/pysr``, ``judges/table``, ``draws/2026-12/manifest``,
+    set (:func:`freeze`); a set that froze replays is replayed (about 4 s per worker method). Entries read
+    ``<group>/<key>``: ``methods/pysr``, ``judges/table``, ``draws/2026-12/manifest``, ``replay/pysr``,
     ``files/scripts/envs/pysr-requirements.txt``, ``configs/configs/evaluation/scaling/pysr_fastsrb.yaml``. A config
     passes as long as every frozen rung is still one of its rungs: a rung added is new, a rung changed or dropped (or a
     key changed outside the sweeps, which changes every rung) is moved."""
     now = freeze(root, repo if (repo is not None and "files" in frozen) else None)
+    if repo is not None and "replay" in frozen:  # replay only the frozen methods; a new one is new without a run
+        from srbf.request_replay import replay, worker_blocks
+
+        blocks = worker_blocks(repo, root)
+        now["replay"] = {key: replay(blocks[key])[0] for key in frozen["replay"] if key in blocks}
+        now["replay"].update({key: "" for key in blocks if key not in frozen["replay"]})
     result = FrozenCheck()
     for group, then in frozen.items():
         current = now.get(group)
