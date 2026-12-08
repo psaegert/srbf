@@ -222,9 +222,12 @@ def main() -> int:
             if marker.exists():
                 skipped += 1
                 continue
-            cmd = ["srbf", "run", "-c", str(config_path), "--experiment", e, "--sweep-filter", f"ladder={c}", "-v"]
+            # srbf as this interpreter's module: the runner's env need not be activated, and PATH may name another
+            # srbf or none (the 2026-12-08 solomon smoke: FileNotFoundError: 'srbf')
+            cmd = [sys.executable, "-m", "srbf", "run", "-c", str(config_path), "--experiment", e, "--sweep-filter",
+                   f"ladder={c}", "-v"]
             if a.dry_run:
-                print("  ", " ".join(cmd[1:]))
+                print("  ", " ".join(cmd[3:]))
                 continue
             t0 = time.time()
             with open(marks / f"{tag}.log", "a") as log:

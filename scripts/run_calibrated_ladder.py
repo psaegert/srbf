@@ -114,11 +114,12 @@ def main() -> int:
         if marker.exists():
             skipped += 1
             continue
-        cmd = ["srbf", "run", "-c", config_path, "--experiment", e, "--sweep-filter", f"ladder={c}", "-v"]
+        # srbf as this interpreter's module: the env need not be activated, and PATH may name another srbf or none
+        cmd = [sys.executable, "-m", "srbf", "run", "-c", config_path, "--experiment", e, "--sweep-filter", f"ladder={c}", "-v"]
         if n > 1:
             cmd += ["--shard", f"0/{n}"]
         if a.dry_run:
-            print("  ", " ".join(cmd[1:]), f"({sizes[e]} problems{', 1 in ' + str(n) if n > 1 else ''})")
+            print("  ", " ".join(cmd[3:]), f"({sizes[e]} problems{', 1 in ' + str(n) if n > 1 else ''})")
             continue
         t0 = time.time()
         with open(mark_dir / f"{tag}.log", "a") as log:

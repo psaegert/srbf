@@ -261,6 +261,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The ladder runners start srbf with their own interpreter.** `scripts/run_timing_ladder.py` and
+  `scripts/run_calibrated_ladder.py` ran each unit as `srbf run` found on PATH. Called as `<env>/bin/python
+  scripts/run_timing_ladder.py` without the env activated, PATH names no srbf and every unit failed with
+  `FileNotFoundError: 'srbf'`; with another env's bin first on PATH, the units would run another srbf. Each unit now
+  runs as `sys.executable -m srbf run`. tests/test_ladder_interpreter.py runs a timing ladder end to end with PATH
+  reduced to `/usr/bin:/bin`.
+
 - **A merged or continued result file says where each of its parts ran.** Shards of one run may run on different
   machines, and the merge kept the system of the first shard only; `__meta__.shards.systems` now lists every shard's
   `system` in shard order. A continued file lists each earlier run's `system` under `__meta__.runs`.
