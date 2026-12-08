@@ -606,6 +606,11 @@ class Benchmark:
         worker_info = getattr(self.model_adapter, "worker_info", None)
         if callable(worker_info):
             meta["worker"] = worker_info() or None
+        # The checkpoint's pin and the SHA-256 of each file as the adapter checked it before the model was loaded
+        # (srbf.model_pins); absent when the method loaded no pinned checkpoint.
+        checkpoint = getattr(self.model_adapter, "checkpoint", None)
+        if checkpoint is not None:
+            meta["checkpoint"] = checkpoint
         meta["setup"] = self._setup_meta()
 
         prepare_source = getattr(self.source, "prepare", None)

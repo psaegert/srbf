@@ -41,6 +41,7 @@ import numpy as np
 from symbolic_data.token_ops import normalize_expression, normalize_skeleton
 
 from srbf.candidates import aligned_extras, candidate_texts, evaluate_prefix, read_spelled, spell_expression
+from srbf.model_pins import ModelPin, check_model
 from srbf.core import EvaluationModelAdapter, EvaluationResult, EvaluationSample
 from srbf.model_adapters import _compute_fvu_from_predictions
 from srbf.pricing import pricer
@@ -563,8 +564,17 @@ class SubprocessAdapter(EvaluationModelAdapter):
         hang_overdue_min_history: int = 10,
         hang_log: str | None = None,
         selection: Mapping[str, Any] | None = None,
+        model_pin: ModelPin | None = None,
+        model_location: str | None = None,
     ) -> None:
         self.worker = resolve_worker(worker)
+        # The checkpoint the worker loads, checked against its pin before the first worker starts (srbf.model_pins):
+        # a file missing or different stops the run. ``checkpoint`` records the pin and the hashes read.
+        if model_pin is not None and model_location is None:
+            raise ValueError("model_pin needs model_location: where the worker reads the checkpoint")
+        self.model_pin = model_pin
+        self.model_location = model_location
+        self.checkpoint: dict[str, Any] | None = None
         self.selection = check_selection(selection)
         # The hang policy (off unless hang_after_idle_s is set): a worker that goes idle for that long while a
         # problem is in flight, or misses the hard timeout, is killed and the problem retried ONCE in a fresh
@@ -623,6 +633,9 @@ class SubprocessAdapter(EvaluationModelAdapter):
 
     # -- lifecycle ---------------------------------------------------------------------------
     def prepare(self, *, data_source: Any | None = None) -> None:  # type: ignore[override]
+        if self.model_pin is not None and self.checkpoint is None:
+            assert self.model_location is not None
+            self.checkpoint = self.model_pin.record(check_model(self.model_pin, self.model_location))
         self._spawn("start")
 
     def close(self) -> None:

@@ -27,8 +27,10 @@ It does not see code reached only through a string at run time (``importlib.impo
 ``getattr`` with a computed name): a ``model_adapter.type`` of the form ``package.module:function`` names code outside
 srbf, which no fingerprint here covers.
 
-:func:`freeze` collects what a protocol freezes (every shipped method's path, the judges' sources, the repository files
-of :data:`FROZEN_FILES`) and :func:`check_frozen` compares the code with a frozen set (:mod:`srbf.frozen_paths`).
+:func:`freeze` collects what a protocol freezes (every shipped method's path, the judges' sources, the checkpoints srbf
+pins, the repository files of :data:`FROZEN_FILES`) and :func:`check_frozen` compares the code with a frozen set
+(:mod:`srbf.frozen_paths`). The checkpoints' hashes are data (``models.json``, :mod:`srbf.model_pins`), so they are
+frozen entry by entry and stay out of the answer paths.
 """
 from __future__ import annotations
 
@@ -482,6 +484,29 @@ def unfingerprinted_configs(repo: Path, root: Path | None = None) -> list[str]:
     return sorted(set(offenders))
 
 
+def unpinned_configs(repo: Path) -> list[str]:
+    """Every shipped config (``configs/**``) whose method loads a checkpoint srbf's table does not pin
+    (:func:`srbf.model_pins.unpinned_blocks`): ``path: type: why`` per offender."""
+    from srbf.model_pins import unpinned_blocks
+    from srbf.sweep import resolve_sweeps
+
+    offenders = []
+    for path in sorted((repo / "configs").rglob("*")):
+        if not path.is_file() or path.suffix not in _CONFIG_SUFFIXES:
+            continue
+        for run, _ in resolve_sweeps(_load_yaml(path)):
+            offenders += [f"{path.relative_to(repo)}: {why}" for why in unpinned_blocks(_adapter_blocks(run, []))]
+    return sorted(set(offenders))
+
+
+def model_pins(root: Path | None = None) -> dict[str, str]:
+    """The checkpoints srbf pins, read from ``root``'s ``models.json`` (:func:`srbf.model_pins.pin_digests`):
+    ``<checkpoint>/<file>`` to the file's SHA-256."""
+    from srbf.model_pins import pin_digests
+
+    return pin_digests(_root(root) / "models.json")
+
+
 def release_pins(root: Path | None = None) -> dict[str, str]:
     """The draws every release of :data:`srbf.releases.RELEASES` pins, read from ``root``'s ``releases.py``:
     ``<folder>/manifest`` and ``<folder>/attempts`` (the sha256 of each render's manifest and acceptance document; a
@@ -561,12 +586,14 @@ def repo_files(repo: Path) -> tuple[dict[str, str], dict[str, str]]:
 def freeze(root: Path | None = None, repo: Path | None = None, *, replay: bool = False,
            answers: Mapping[str, str] | None = None) -> dict[str, dict[str, str]]:
     """What a protocol freezes: every shipped method's answer path, the judges' sources, the draws every release pins
-    (:func:`release_pins`) and, from a checkout, the repository files and the configs' rungs (:data:`FROZEN_FILES`)
-    and, with ``replay``, each worker method's request replay (:mod:`srbf.request_replay`, run by the srbf installed).
-    ``answers`` is the answer replay's group (:func:`srbf.answer_replay.probe`, from two runs on the cluster)."""
+    (:func:`release_pins`), the checkpoints srbf pins (:func:`model_pins`) and, from a checkout, the repository files
+    and the configs' rungs (:data:`FROZEN_FILES`) and, with ``replay``, each worker method's request replay
+    (:mod:`srbf.request_replay`, run by the srbf installed). ``answers`` is the answer replay's group
+    (:func:`srbf.answer_replay.probe`, from two runs on the cluster)."""
     entry = {"methods": {key: path.digest for key, path in sorted(answer_paths(root).items())},
              "judges": judge_digests(root),
-             "draws": release_pins(root)}
+             "draws": release_pins(root),
+             "models": model_pins(root)}
     if repo is not None:
         entry["files"], entry["configs"] = repo_files(repo)
         if replay:
@@ -600,7 +627,8 @@ def check_frozen(frozen: Mapping[str, Mapping[str, str]], root: Path | None = No
                  repo: Path | None = None) -> FrozenCheck:
     """Compare the code under ``root`` (and the checkout ``repo``, when given and the set froze files) with a frozen
     set (:func:`freeze`); a set that froze replays is replayed (about 4 s per worker method). Entries read
-    ``<group>/<key>``: ``methods/pysr``, ``judges/table``, ``draws/2026-12/manifest``, ``replay/pysr``,
+    ``<group>/<key>``: ``methods/pysr``, ``judges/table``, ``draws/2026-12/manifest``,
+    ``models/psaegert/flash-ansr-v25.0-T8-120M/model.safetensors``, ``replay/pysr``,
     ``files/scripts/envs/pysr-requirements.txt``, ``configs/configs/evaluation/scaling/pysr_fastsrb.yaml``. A config
     passes as long as every frozen rung is still one of its rungs: a rung added is new, a rung changed or dropped (or a
     key changed outside the sweeps, which changes every rung) is moved. The ``answers`` group takes the cluster to

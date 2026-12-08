@@ -36,6 +36,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `scripts/freeze_paths.py --answers` writes; `check` fails when a later candidate's answers moved or a frozen method
   is missing, and names the rows that moved (`srbf.answer_replay`, [Benchmarks](docs/benchmarks.md)).
 
+- **Every checkpoint a shipped config loads is pinned, file by file.** `src/srbf/models.json` gives each checkpoint's
+  source, the commit to download it at, and the SHA-256 of each of its files: the T8 checkpoints (3M, 20M, 120M), two
+  earlier Flash-ANSR checkpoints, NeSymReS's 100M and E2E's `model1.pt`. A `model_adapter` block names its checkpoint as `model` (a
+  pin of the table, or an inline `{files: {<file>: <sha256>}}`); the adapter checks every pinned file before the model
+  loads (before the worker starts, before NeSymReS is imported, before E2E's file is unpickled) and stops the run when
+  one is missing or differs (`srbf.model_pins`). NeSymReS and E2E default to their published checkpoint; every
+  shipped config names its pin, `scripts/freeze_paths.py` refuses one that does not, and a run records the pin and the
+  hashes it read in `__meta__["checkpoint"]`. The frozen set holds the table as its `models` group, so a pin changed
+  after a release fails the gate and a checkpoint added is new. The table is data, so pinning another checkpoint moves
+  no method's fingerprint ([Pinned checkpoints](docs/models.md#pinned-checkpoints)).
+
 - **Every method environment is built from a lock, and the build checks that it got the lock.** Each build script
   installs an exact package list without resolving anything and then compares the environment with it
   (`scripts/envs/check_lock.py`: a package missing, one extra, or one at another version fails the build).
@@ -254,9 +265,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   which torch 2.6 and later refuse under their default `weights_only=True`; the adapter retried with
   `weights_only=False` only when the error text matched, after an allowlist step whose `except Exception: pass` hid
   any import error of E2E's package (the requirements its own install brings: `numexpr`, a `sympytorch` fork). The
-  adapter checks the file's SHA-256 against the published checkpoint's (`srbf.model_adapters.E2E_MODEL_SHA256`; a
-  config may name another file's hash as `model_sha256`), refuses a file that differs before torch reads it, and
-  loads the file it accepts with `weights_only=False`.
+  adapter checks the file against its pin (`e2e/model1`, the published checkpoint, unless the config names another
+  as `model`), refuses a file that differs before torch reads it, and loads the file it accepts with
+  `weights_only=False`.
 - The four in-process T8 configs could not load their checkpoints. Each names SimpliPy 0.14's engine (`acj-5-4-llm`),
   which SimpliPy 0.15, srbf's, refuses (`IncompatibleArtifactError`); the in-process adapter ran them with srbf's
   flash-ansr 0.20.1 and SimpliPy 0.15. They run in the 0.19.1 environment now (smoke: T8-3M end to end).

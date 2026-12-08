@@ -33,6 +33,25 @@ A method in an environment of its own runs as a worker, which does not take over
 (`PYTHONPATH`) or srbf's SimpliPy and Hugging Face caches; the config's `env` block hands it any
 variable it should share ([The worker's environment](adapters.md#the-workers-environment)).
 
+## Pinned checkpoints
+
+A method that loads a checkpoint (Flash-ANSR, NeSymReS, E2E, a worker of your own that reads one) names it as
+`model`: a checkpoint of srbf's table, `src/srbf/models.json`, or an inline pin `{files: {<file>: <sha256>}}` for a
+checkpoint srbf does not ship. The table gives each checkpoint's source, the commit to download it at, and the SHA-256
+of each of its files. Before the model loads, the adapter checks every pinned file and stops the run when one is
+missing or differs, so a checkpoint uploaded again under the same name cannot change a run's answers. A run records
+the pin and the hashes it read in its `__meta__["checkpoint"]`.
+
+NeSymReS and E2E load their published checkpoint when the block names none, since loading either runs code from the
+file. A Flash-ANSR block without `model` loads its checkpoint unchecked; every config srbf ships names one, and a
+protocol's frozen set holds the table, so changing a pin after a release fails the gate.
+
+| `model` | checkpoint | files |
+|---|---|---|
+| `psaegert/flash-ansr-v25.0-T8-3M`, `-20M`, `-120M` | the T8 checkpoints (below) | weights, model and tokenizer configs, training configs |
+| `nesymres/100M` | NeSymReS's 100M model ([NeSymReS](#nesymres)) | `100M.ckpt`, `config.yaml`, `eq_setting.json` |
+| `e2e/model1` | E2E's published model ([E2E](#e2e)) | `model1.pt` |
+
 ## Flash-ANSR
 
 A Flash-ANSR checkpoint is tied to the flash-ansr and SimpliPy it was trained with: their vocabulary, canonical
@@ -64,6 +83,8 @@ checkpoint where the configs look for it:
 | `psaegert/flash-ansr-v25.0-T8-20M` | `d4b45cf7190449a48b6e9b12ae0c4ee508903a07` |
 | `psaegert/flash-ansr-v25.0-T8-120M` | `4e181f36611dd58c484c13f13c0cd371e3c69c91` |
 
+These revisions are the commits whose files srbf pins, and each config names its checkpoint as `model`
+([Pinned checkpoints](#pinned-checkpoints)): a checkpoint downloaded at another commit is refused if its files differ.
 `scripts/smoke_worker_env.sh` checks an environment end to end
 ([The Flash-ANSR worker environment](adapters.md#the-flash-ansr-worker-environment)). The configs
 `configs/evaluation/scaling/flash-ansr-v25.0-T8-*_srbf.yaml` evaluate the three sizes and the prior reference on the
@@ -76,6 +97,7 @@ model_adapter:
   python: "{{ROOT}}/envs/flash-ansr-0.19.1/bin/python"
   simplipy_engine: acj-4-llm_0.15          # the judge's engine; the checkpoint keeps its own
   model_path: "{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-3M"
+  model: psaegert/flash-ansr-v25.0-T8-3M             # the pin its files are checked against
   device: cuda
   precision: bf16
   evaluation_config:
@@ -100,6 +122,7 @@ The block takes the keys below and the keys of every worker (`env`, `timeout`, `
 | `python` | required | the interpreter of the environment that has the checkpoint's flash-ansr and SimpliPy |
 | `simplipy_engine` | required | the engine srbf judges the answers with; the checkpoint keeps its own in its environment |
 | `model_path` | required | the checkpoint directory |
+| `model` | none | the checkpoint's pin ([Pinned checkpoints](#pinned-checkpoints)); without it the checkpoint loads unchecked |
 | `evaluation_config` | required | a mapping, or the path of a YAML file that holds it |
 | `evaluation_config.generation_config` | required | `method` (`softmax_sampling`, or `prior_sampling` for the prior reference) and its `kwargs`; `draws` is the budget |
 | `evaluation_config.n_restarts`, `refiner_p0_noise` | required | restarts of the constant fit and the distribution of its starting points |
@@ -506,9 +529,18 @@ version pins of its `setup.py`, which name `hydra-core==1.0.0`; the patched pins
 ones the install then resolves. Installed first, the clone brings Hydra 1.0.0, and patching afterwards changes no
 installed package. `patch_typing_io.py` lets the installed Hydra, OmegaConf and ANTLR packages import on current
 Python, so it comes after their last install; run it again after reinstalling any of them. The model itself is
-untouched. Then download the
-checkpoint (`100M.ckpt`,
-`config.yaml`, `eq_setting.json`) into `models/nesymres/`, as the upstream repository describes.
+untouched. Then put the checkpoint into `models/nesymres/`: the weights, `100M.ckpt`, from the 100M link of the
+upstream repository's README, and `config.yaml` and `eq_setting.json` from the clone, at the commit above:
+
+```bash
+cp nesymres/NeuralSymbolicRegressionThatScales/jupyter/100M/config.yaml \
+   nesymres/NeuralSymbolicRegressionThatScales/jupyter/100M/eq_setting.json models/nesymres/
+```
+
+Loading the weights unpickles them, so the adapter checks all three files against their pin, `nesymres/100M`, before
+it loads them ([Pinned checkpoints](#pinned-checkpoints)); the weights' SHA-256 is
+`62aedc41fdb67ecbe3679f5ef030e7ef2bf0f4471c461b68d8814358968b324f` (317,003,151 bytes). A copy of `eq_setting.json`
+saved again with other formatting holds the same settings and is refused all the same: take the clone's file.
 
 ```yaml
 model_adapter:
@@ -559,8 +591,9 @@ download the weights (`model1.pt`)
 into `models/e2e/`, as the upstream repository describes.
 
 The weights are E2E's pickled model, and loading them runs code from the file, so the adapter loads `model1.pt`
-only when its SHA-256 is the published file's (`169569a0648ae1a4f1ac2bbb376fa5ebb70ebce4bfcf23d6666323596990ff91`, 374,775,977 bytes) and refuses any other file. A
-config may name another checkpoint's hash as `model_sha256`.
+only as srbf pins it (`e2e/model1`: SHA-256 `169569a0648ae1a4f1ac2bbb376fa5ebb70ebce4bfcf23d6666323596990ff91`,
+374,775,977 bytes) and refuses any other file. A config may name another checkpoint as `model`
+([Pinned checkpoints](#pinned-checkpoints)).
 
 ```yaml
 model_adapter:
@@ -575,7 +608,7 @@ model_adapter:
 | key | default | meaning |
 |---|---|---|
 | `model_path` | required | the weights |
-| `model_sha256` | the published `model1.pt`'s | the SHA-256 the weights must have |
+| `model` | `e2e/model1`, the published `model1.pt` | the checkpoint's pin, checked before the weights load |
 | `candidates_per_bag` | `1` | candidates decoded per bag of points: the budget |
 | `max_input_points` | `200` | points per bag |
 | `max_number_bags` | `10` | bags per problem |

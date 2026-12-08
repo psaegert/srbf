@@ -32,10 +32,11 @@ REQUIRED_LOCKS = ("scripts/envs/srbf-runner-requirements.txt", "scripts/envs/e2e
 
 def preflight(repo: Path, root: Path) -> list[str]:
     """Why no frozen set may be written from this checkout (empty when one may)."""
-    from srbf.answer_path import unfingerprinted_configs
+    from srbf.answer_path import unfingerprinted_configs, unpinned_configs
 
     problems = [f"missing lock: {lock}" for lock in REQUIRED_LOCKS if not (repo / lock).is_file()]
     problems += [f"no fingerprint for the method of {offender}" for offender in unfingerprinted_configs(repo, root)]
+    problems += [f"no pinned checkpoint: {offender}" for offender in unpinned_configs(repo)]
     return problems
 
 
