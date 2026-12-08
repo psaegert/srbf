@@ -139,6 +139,33 @@ run:
 catalog. A config carries either `suite:` or `experiments:`, not both. This is the config that
 `srbf new` writes.
 
+## A release's configs
+
+The board of a release runs from `configs/evaluation/release-<tag>/`: one config per method, one experiment per
+catalog of every render of the release, each reading the frozen draws of its render (`data_source.draws`, pinned by the
+SHA-256 of the manifest the release records). `scripts/make_scaling_configs.py` writes them from each method's scaling
+config, so the ladder and the options are the same in both; a packed placement (the same config with fewer threads per
+fit, so that several fits share a node) is a config of its own under `packed/`. Every path in them is under `{{ROOT}}`:
+
+```text
+{{ROOT}}/data/catalogs/<source>              each catalog's source file, as the release's manifests name it
+{{ROOT}}/data/draws/2026-12                  the release's draws, one folder per render
+{{ROOT}}/data/draws/2026-12-data
+{{ROOT}}/envs/<env>, {{ROOT}}/models/<repo>  the methods' environments and checkpoints
+{{ROOT}}/results/evaluation/release-2026-12/<method>/<catalog>/   the results, with the workers' logs beside them
+```
+
+A cluster job and a timing machine therefore run the same file and differ only in what their root holds:
+
+```bash
+python scripts/make_scaling_configs.py --draws "$SRBF_ROOT/data/draws"   # refuses manifests the release does not pin
+srbf run -c configs/evaluation/release-2026-12/pysr.yaml --experiment feynman --sweep-filter ladder=64
+```
+
+`tests/test_release_configs.py` fails when a config is not what the script writes from the scaling configs, reads a
+render the release does not pin, or names a path outside `{{ROOT}}`. A new render of the release is a change of its pins
+in `srbf.releases` and a rerun of the script.
+
 ## Checking a config first
 
 ```bash

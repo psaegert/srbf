@@ -8,6 +8,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A release's board runs from configs in the repository.** `scripts/make_scaling_configs.py --draws DIR` writes
+  `configs/evaluation/release-2026-12/<method>.yaml` for every shipped method: one experiment per catalog of both renders
+  of Release 2026-12 (13,196 formula problems in 88 catalogs, 1,065 data problems in 91), each reading its render's
+  frozen draws, pinned by the manifest's SHA-256 (the script refuses a manifest the release does not pin), with the
+  method's scaling config as its ladder and options and the board's keys (PySR's launcher, TiSR's library path and
+  start-up timeout). Packed placements (DSR at 4 threads, QLattice at 16) are configs of their own under `packed/`.
+  Every path is under `{{ROOT}}`, so a cluster kit and the timing machine run the same bytes and lay out only their
+  root. tests/test_release_configs.py fails when a config differs from what the script writes, reads another render or
+  names a path outside the root; the schema gate of the shipped configs (tests/test_eval/test_scaling_configs.py) takes a
+  release config's catalogs as source files under the root, read with draws a release pins. A new render is a pin change in `srbf.releases` and a rerun of the script. The request
+  replay (`srbf.request_replay.worker_blocks`) reads the newest release's board configs first, then its packed
+  placements, then every other config by path, so each method is replayed with the block its board runs, not with an
+  older panel config's (Bingo, PySR, TiSR) or a packed placement's (QLattice).
+- **YAML configs load with libyaml where PyYAML has it.** `!sweep` is registered on `yaml.CSafeLoader` too, and the
+  frozen set reads configs with it: the same objects as `yaml.safe_load`, ten times faster on the release configs.
+
 - **A protocol freezes what its results depend on, and a test holds it.** `srbf.answer_path` fingerprints each shipped
   method's answer path: the runner, the adapter of its `model_adapter.type` with that type's registry entry, and the
   worker with its runner, followed definition by definition through srbf's modules. Adding a method moves no other
@@ -261,6 +277,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The timing ladder over a frozen subset reads the subset alone.** With `--data-dir`, `run_timing_ladder.py` drops
+  `data_source.draws` from the config it derives: the subset file holds the problems as the config drew them, and it is
+  no catalog of the release's manifest. The workers' logs (`worker_log`, `hang_log`) move with the results into the
+  timing directory, instead of being written beside the board's results the config names.
 - **The ladder runners start srbf with their own interpreter.** `scripts/run_timing_ladder.py` and
   `scripts/run_calibrated_ladder.py` ran each unit as `srbf run` found on PATH. Called as `<env>/bin/python
   scripts/run_timing_ladder.py` without the env activated, PATH names no srbf and every unit failed with

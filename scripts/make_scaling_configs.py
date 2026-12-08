@@ -1,18 +1,46 @@
-"""Generate the whole-suite inference-scaling configs for the flash-ansr reference checkpoints.
+"""Generate the whole-suite inference-scaling configs for the flash-ansr reference checkpoints, and the configs of a
+release's board.
 
-One config per checkpoint, one experiment per srbf catalog, the ladder of 1 to 65,536 draws in every
-experiment, one problem per law per pass: a pass under another SRBF_ROOT is a repeat, and the
-passes are joined by problem id afterwards. Every checkpoint runs as a worker (type: flash_ansr_worker) in an
-environment of its own, which scripts/envs/build_flash_ansr_env.sh builds; srbf itself never imports flash-ansr.
+**Scaling configs** (``configs/evaluation/scaling/*_srbf.yaml``): one config per checkpoint, one experiment per srbf
+catalog, the ladder of 1 to 65,536 draws in every experiment, one problem per law per pass: a pass under another
+SRBF_ROOT is a repeat, and the passes are joined by problem id afterwards. Every checkpoint runs as a worker
+(type: flash_ansr_worker) in an environment of its own, which scripts/envs/build_flash_ansr_env.sh builds; srbf itself
+never imports flash-ansr.
 
-    python scripts/make_scaling_configs.py        # rewrites configs/evaluation/scaling/*_srbf.yaml
+**Release configs** (``configs/evaluation/release-<tag>/<method>.yaml``): what the board of a release runs, one config
+per method, one experiment per catalog of every render of the release (its formula problems and its parts), each
+reading the release's frozen draws. A method's ladder and options are those of its scaling config (:data:`BOARD`),
+plus the keys the board runs with on every machine (:data:`BOARD_KEYS`); a packed placement is a config of its own
+beside it (:data:`PLACEMENTS`). Every path is under ``{{ROOT}}``, so a cluster kit and the timing machine run the same
+file and differ only in what their root holds::
+
+    {{ROOT}}/data/catalogs/<source>        each catalog's source file, as the release's manifests name it
+    {{ROOT}}/data/draws/<tag>[-<part>]     the release's draws, the folders of the Hugging Face dataset repositories
+    {{ROOT}}/envs/<env>, {{ROOT}}/models/<model>           the methods' environments and checkpoints (docs/models.md)
+    {{ROOT}}/results/evaluation/release-<tag>/<method>/<catalog>/<rung>.pkl   the results, and the workers' logs beside them
+
+The draws pins are the release's (:data:`srbf.releases.RELEASES`): the manifests are read from ``--draws`` and refused
+unless their SHA-256 is the pinned one, so a new render is a pin change and a rerun of this script.
+
+    python scripts/make_scaling_configs.py --draws "$SRBF_ROOT/data/draws"   # rewrites both kinds of config
 """
 from __future__ import annotations
 
+import argparse
+import copy
+import hashlib
+import json
+import os
 import pathlib
 import textwrap
+from typing import Any
 
+import yaml
+
+from srbf.paths import load_config
+from srbf.releases import RELEASES
 from srbf.suites import SRBF_CATALOGS
+from srbf.sweep import Sweep, register_sweep_yaml
 
 CATALOGS = list(SRBF_CATALOGS)
 LADDER = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 65536]
@@ -165,7 +193,165 @@ def experiment(model: str, repo: str, catalog: str, *, kind: str = 'softmax', py
 """
 
 
+# ---- the release configs ------------------------------------------------------------------------------------------
+RELEASE = '2026-12'
+SCALING = ROOT / 'configs' / 'evaluation' / 'scaling'
+#: The board's methods: the release config's name -> the scaling config whose method block (ladder, options, runner) it
+#: runs. The Flash-ANSR arms and the oracle take their block from the scaling configs this script writes above.
+BOARD = {
+    'bingo': 'bingo_fastsrb.yaml',
+    'dso_dsr': 'dso_dsr_fastsrb.yaml',
+    'dso_udsr': 'dso_udsr_fastsrb.yaml',
+    'e2e': 'e2e_fastsrb.yaml',
+    'gpgomea': 'gpgomea_fastsrb.yaml',
+    'nesymres': 'nesymres_fastsrb.yaml',
+    'operon': 'operon_fastsrb.yaml',
+    'pysr': 'pysr_fastsrb.yaml',
+    'qlattice': 'qlattice_fastsrb.yaml',
+    'rilsrols': 'rilsrols_fastsrb.yaml',
+    'tisr': 'tisr_fastsrb.yaml',
+    **{model: f'{model}_srbf.yaml' for model in [*MODELS, *PRIOR_ARMS]},
+    ORACLE: f'{ORACLE}_srbf.yaml',
+}
+#: What the board runs a method with besides its scaling config: the environment it needs on every machine.
+#: PySR runs through its environment's launcher (scripts/envs/build_pysr_env.sh), which points juliacall at that
+#: environment's Julia, project and depot; Julia's threads stay at PySR's default (auto: the CPUs the process may use).
+#: TiSR loads Julia's own libraries first (docs/models.md: a system libstdc++ older than Julia 1.12 needs) and gets an
+#: hour to start, since its first start compiles.
+BOARD_KEYS: dict[str, dict[str, Any]] = {
+    'pysr': {'python': '{{ROOT}}/envs/pysr/python'},
+    'tisr': {'env': {'LD_LIBRARY_PATH': '{{ROOT}}/envs/tisr/julia-1.12.7/lib/julia'}, 'startup_timeout': 3600},
+}
+#: Packed placements: fewer threads per fit, so that several fits share a node, each in a config of its own
+#: (``packed/<method>.threads-<n>.yaml``, after the board's own config in path order) whose rows record the count. Each one gave the board's answers in the packing check
+#: (DSR: 254 of 254 pairs; QLattice: no discordant pair of 253).
+PLACEMENTS = {'dso_dsr': (4,), 'qlattice': (16,)}
+#: The release's sampling: one problem per law, the frozen draws' support and validation sets.
+RELEASE_SAMPLING = {'n_support': 512, 'n_validation': 512, 'noise': 0.0, 'problems_per_expression': 1}
+#: Adapter keys that name a log file: written per catalog and rung, beside the rung's result.
+LOG_KEYS = {'worker_log': 'worker.log', 'hang_log': 'hangs.jsonl'}
+
+
+def _sweep_representer(dumper: Any, data: Sweep) -> Any:
+    body = {'values': list(data.values)} if data.name is None else {'name': data.name, 'values': list(data.values)}
+    return dumper.represent_mapping('!sweep', body, flow_style=True)
+
+
+class _Dumper(yaml.SafeDumper):
+    """Writes a ``!sweep`` back as it is read, and never an anchor (a config spells out every experiment)."""
+
+    def ignore_aliases(self, data: Any) -> bool:
+        return True
+
+
+_Dumper.add_representer(Sweep, _sweep_representer)
+
+
+def release_parts(tag: str, draws: pathlib.Path) -> list[dict[str, Any]]:
+    """Each render of the release ``tag``: its draws folder (``<tag>`` or ``<tag>-<part>``, as the Hugging Face
+    repositories name it), its manifest's SHA-256 and its catalogs (name -> source file), read from
+    ``draws/<folder>/manifest.json`` and checked against the release's pins."""
+    release = RELEASES[tag]
+    renders = [(tag, release.manifest_sha256, release.catalogs, release.problems)]
+    renders += [(f'{tag}-{part.name}', part.manifest_sha256, part.catalogs, part.problems) for part in release.parts]
+    parts = []
+    for folder, pinned, n_catalogs, n_problems in renders:
+        path = draws / folder / 'manifest.json'
+        if not path.is_file():
+            raise SystemExit(f'{path}: no manifest; pass --draws, the directory that holds the release\'s draws folders')
+        sha = hashlib.sha256(path.read_bytes()).hexdigest()
+        if sha != pinned:
+            raise SystemExit(f'{path}: SHA-256 {sha}, but release {tag} pins {pinned}')
+        catalogs = json.loads(path.read_text())['catalogs']
+        problems = sum(int(e['problems']) for e in catalogs.values())
+        if (len(catalogs), problems) != (n_catalogs, n_problems):
+            raise SystemExit(f'{path}: {len(catalogs)} catalogs and {problems} problems, the release record says '
+                             f'{n_catalogs} and {n_problems}')
+        parts.append({'folder': folder, 'sha': sha, 'catalogs': {name: catalogs[name]['source'] for name in sorted(catalogs)}})
+    return parts
+
+
+def _method_block(scaling: pathlib.Path) -> tuple[dict[str, Any], dict[str, Any]]:
+    """The ``model_adapter`` and ``runner`` of a scaling config: its ``run:`` template or its first experiment."""
+    register_sweep_yaml()
+    cfg = load_config(str(scaling))
+    entry = cfg['run'] if 'run' in cfg else next(iter(cfg['experiments'].values()))
+    return copy.deepcopy(entry['model_adapter']), copy.deepcopy(entry['runner'])
+
+
+def _output_names(runner: dict[str, Any]) -> list[str]:
+    output = runner['output']
+    values = output.values if isinstance(output, Sweep) else [output]
+    return [pathlib.PurePosixPath(str(v)).name for v in values]
+
+
+def release_experiment(method: str, adapter: dict[str, Any], runner: dict[str, Any], catalog: str, source: str,
+                       part: dict[str, Any], tag: str = RELEASE) -> dict[str, Any]:
+    """One catalog's experiment of a release config: the release's data source, the method's block, and every file
+    the run writes (results, logs) under ``{{ROOT}}/results/evaluation/release-<tag>/<method>/<catalog>/``."""
+    where = f'{{{{ROOT}}}}/results/evaluation/release-{tag}/{method}/{catalog}'
+    names = _output_names(runner)
+    per_rung = (lambda files: Sweep(files, name='ladder')) if isinstance(runner['output'], Sweep) else (lambda files: files[0])
+    adapter = copy.deepcopy(adapter)
+    for key, suffix in LOG_KEYS.items():
+        if key in adapter:
+            adapter[key] = per_rung([f'{where}/{pathlib.PurePosixPath(n).stem}.{suffix}' for n in names])
+    runner = {**copy.deepcopy(runner), 'output': per_rung([f'{where}/{n}' for n in names])}
+    return {
+        'data_source': {'catalog': f'{{{{ROOT}}}}/data/catalogs/{source}', 'sampling': dict(RELEASE_SAMPLING),
+                        'draws': {'root': f'{{{{ROOT}}}}/data/draws/{part["folder"]}', 'repeat': 1,
+                                  'manifest_sha256': part['sha']}},
+        'model_adapter': adapter,
+        'runner': runner,
+    }
+
+
+def release_configs(parts: list[dict[str, Any]], tag: str = RELEASE) -> dict[str, str]:
+    """Every release config's text, by file name."""
+    out = {}
+    renders = ', '.join(f"{p['folder']} ({len(p['catalogs'])} catalogs, manifest {p['sha'][:8]})" for p in parts)
+    for method, scaling in BOARD.items():
+        adapter, runner = _method_block(SCALING / scaling)
+        adapter.update(copy.deepcopy(BOARD_KEYS.get(method, {})))
+        variants = [(f'{method}.yaml', adapter, 'the board placement')]
+        for threads in PLACEMENTS.get(method, ()):
+            packed = copy.deepcopy(adapter)
+            packed['options'] = {**packed['options'], 'threads': threads}
+            variants.append((f'packed/{method}.threads-{threads}.yaml', packed, f'packed at {threads} threads per fit'))
+        for name, block, placement in variants:
+            experiments = {catalog: release_experiment(method, block, runner, catalog, source, part, tag)
+                           for part in parts for catalog, source in part['catalogs'].items()}
+            text = (f'{method} on the board of Release {tag}, {placement}: one experiment per catalog of its renders, '
+                    f'{renders}, each reading the frozen draws of its render. The ladder and options are '
+                    f'configs/evaluation/scaling/{scaling}' + (' with the board\'s environment keys' if method in BOARD_KEYS else '')
+                    + '. Every path is under {{ROOT}} (scripts/make_scaling_configs.py names what the root holds); a '
+                    'kit sets SRBF_ROOT and changes nothing else. Generated by scripts/make_scaling_configs.py; do not '
+                    'edit by hand.')
+            head = textwrap.fill(text, width=118, initial_indent='# ', subsequent_indent='# ',
+                                 break_long_words=False, break_on_hyphens=False)
+            body = yaml.dump({'experiments': experiments}, Dumper=_Dumper, sort_keys=False, width=118,
+                             default_flow_style=False)
+            out[name] = head + '\n' + body
+    return out
+
+
 def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--draws', default=os.path.join(os.environ.get('SRBF_ROOT', '.'), 'data', 'draws'),
+                    help="the directory holding the release's draws folders (<tag>/manifest.json, <tag>-<part>/...)")
+    a = ap.parse_args()
+    write_scaling()
+    folder = ROOT / 'configs' / 'evaluation' / f'release-{RELEASE}'
+    texts = release_configs(release_parts(RELEASE, pathlib.Path(a.draws)))
+    for stale in sorted(set(str(p.relative_to(folder)) for p in folder.rglob('*.yaml')) - set(texts)):
+        (folder / stale).unlink()
+    for name, text in texts.items():
+        (folder / name).parent.mkdir(parents=True, exist_ok=True)
+        (folder / name).write_text(text)
+    print(folder.relative_to(ROOT), len(texts), 'configs')
+
+
+def write_scaling() -> None:
     arms = ([(model, repo, 'softmax') for model, repo in MODELS.items()]
             + [(model, repo, 'prior') for model, repo in PRIOR_ARMS.items()])
     how = ("run by flash-ansr 0.19.1, which it was trained with, and SimpliPy 0.14.8, the security release of the "

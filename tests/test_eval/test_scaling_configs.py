@@ -4,11 +4,13 @@ Replaces the old key-presence check (which asserted the REMOVED `data_source.typ
 schema and so silently stayed green over un-migrated configs). This validates the 0.5.0 catalog schema
 and that every config's ``!sweep`` ladder resolves -- and that the banned term / removed schema is gone.
 """
+import re
 from pathlib import Path
 
 import pytest
 import yaml
 
+from srbf.releases import RELEASES
 from srbf.sweep import Sweep, register_sweep_yaml, resolve_sweeps
 from srbf.config import select_experiment
 
@@ -64,6 +66,12 @@ EXPECTED_PROVENANCE = {
     # QLattice: the configuration its authors submitted to SRBench (the 2022 competition, unchanged in srbench_2025)
     "subprocess:qlattice": "author_blessed",
 }
+# A release's configs (configs/evaluation/release-<tag>/, scripts/make_scaling_configs.py) name each catalog's source
+# file under the root and read the release's frozen draws, pinned by their manifest (tests/test_release_configs.py
+# checks them against the release's record).
+RELEASE_CATALOG = re.compile(r"\{\{ROOT\}\}/data/catalogs/[\w.-]+\.(?:yaml|npz)")
+PINNED_MANIFESTS = {sha for release in RELEASES.values()
+                    for sha in (release.manifest_sha256, *(part.manifest_sha256 for part in release.parts))}
 BANNED = ["skeleton_pool", "skeleton dataset", "skeleton_dataset", "type: fastsrb",
           "benchmark_path", "datasets_per_expression", "noise_level", "support_points"]
 
@@ -86,7 +94,7 @@ def test_eval_config_uses_catalog_schema_and_resolves(config_path):
     for token in BANNED:
         assert token not in text, f"{config_path}: removed schema / banned term {token!r} present"
 
-    config = yaml.safe_load(text) or {}
+    config = yaml.load(text, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader)) or {}
     # An `experiments:` map expands per experiment, exactly as Benchmark.runs_from_config does.
     if isinstance(config, dict) and config.get("experiments"):
         runs = [run for name in config["experiments"] for run in resolve_sweeps(select_experiment(config, name))]
@@ -97,12 +105,18 @@ def test_eval_config_uses_catalog_schema_and_resolves(config_path):
     # configs/evaluation/panels/ = pre-registered side-experiment arms where the maintainers set
     # knobs (docs/fairness.md): they must carry harness_tuned and NEVER pose as headline configs.
     in_panels = "panels" in config_path.parts
+    in_release = any(part.startswith("release-") for part in config_path.relative_to(EVAL_CONFIG_DIR).parts[:-1])
 
     for resolved, _labels in runs:
         run = resolved.get("run", resolved)
         ds = run["data_source"]
         ma = run["model_adapter"]
-        assert ds.get("catalog") in VALID_CATALOGS, f"{config_path}: bad catalog {ds.get('catalog')!r}"
+        if in_release:
+            assert RELEASE_CATALOG.fullmatch(str(ds.get("catalog"))), f"{config_path}: bad catalog {ds.get('catalog')!r}"
+            assert (ds.get("draws") or {}).get("manifest_sha256") in PINNED_MANIFESTS, \
+                f"{config_path}: a release config reads draws no release pins"
+        else:
+            assert ds.get("catalog") in VALID_CATALOGS, f"{config_path}: bad catalog {ds.get('catalog')!r}"
         assert ma.get("type") in VALID_ADAPTERS, f"{config_path}: bad adapter {ma.get('type')!r}"
         worker = f"{ma['type']}:{ma.get('worker')}"
         arm = (ma.get("options") or {}).get("arm")

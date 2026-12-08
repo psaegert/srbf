@@ -120,6 +120,9 @@ def timing_config(cfg: Any, experiments: list[str], data_dir: Path | None, model
             if not frozen.exists():
                 raise FileNotFoundError(f"{frozen}: freeze the subset first (scripts/freeze_timing_subset.py)")
             block["data_source"]["catalog"] = str(frozen)
+            # the subset file holds the problems as the config drew them (a release config: from its frozen draws), so
+            # the draws are not read a second time: the subset is no catalog of the release's manifest
+            block["data_source"].pop("draws", None)
         adapter = block["model_adapter"] = dict(block.get("model_adapter") or select_experiment(cfg, e)["model_adapter"])
         if model_path:
             adapter["model_path"] = model_path
@@ -127,13 +130,19 @@ def timing_config(cfg: Any, experiments: list[str], data_dir: Path | None, model
             adapter["refiner_workers"] = int(refiner_workers)
         runner = block["runner"] = dict(block.get("runner") or select_experiment(cfg, e)["runner"])
         runner.setdefault("warmup", True)       # setup before the clock: a timed fit never pays for a cold start
-        output = runner["output"]
         prefix = f"{{{{ROOT}}}}/results/evaluation/{'timing' if data_dir is not None else 'suite'}/{model_name}/{e}/"
-        if isinstance(output, Sweep):
-            runner["output"] = Sweep([prefix + Path(v).name for v in output.values], name=output.name)
-        else:
-            runner["output"] = prefix + Path(str(output)).name
+        runner["output"] = _moved(runner["output"], prefix)
+        for key in ("worker_log", "hang_log"):     # the workers' logs go beside the results, as in the config
+            if adapter.get(key):
+                adapter[key] = _moved(adapter[key], prefix)
     return out
+
+
+def _moved(path: Any, prefix: str) -> Any:
+    """``path`` (a string or a sweep of them) with each file name kept and its directory replaced by ``prefix``."""
+    if isinstance(path, Sweep):
+        return Sweep([prefix + Path(str(v)).name for v in path.values], name=path.name)
+    return prefix + Path(str(path)).name
 
 
 def main() -> int:

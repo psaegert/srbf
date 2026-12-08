@@ -437,7 +437,9 @@ def _load_yaml(path: Path) -> Any:
     from srbf.sweep import register_sweep_yaml
 
     register_sweep_yaml()
-    return yaml.safe_load(path.read_text())
+    # libyaml's safe loader where PyYAML has it: the same objects as yaml.safe_load, and a release's configs (one
+    # experiment per catalog of every render) load ten times faster
+    return yaml.load(path.read_text(), Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
 
 
 def config_rungs(path: Path) -> list[str]:

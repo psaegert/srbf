@@ -108,17 +108,29 @@ def _canonical(value: Any) -> Any:
 
 def worker_blocks(repo: Path, root: Path | None = None) -> dict[str, dict[str, Any]]:
     """For every worker method this srbf ships, the ``model_adapter`` block it is replayed with: the block of its first
-    shipped config rung (configs sorted by path), or, for a worker no config names, ``{type: subprocess, worker: W}``
-    with the SimpliPy engine the shipped configs name first."""
+    shipped config rung, or, for a worker no config names, ``{type: subprocess, worker: W}`` with the SimpliPy engine
+    the shipped configs name first. The configs are read in the order a release runs them: the newest release's board
+    configs (``configs/evaluation/release-<tag>/``) first, its packed placements next, then every other config by path,
+    so a method is replayed with the block its board runs."""
     from srbf.answer_path import _adapter_blocks, _load_yaml, shipped_methods
     from srbf.sweep import resolve_sweeps
 
     methods = {key: tw for key, tw in shipped_methods(root).items() if tw[1]}
     blocks: dict[str, dict[str, Any]] = {}
     engine = None
-    for path in sorted((repo / "configs").rglob("*")):
-        if not path.is_file() or path.suffix not in (".yaml", ".yml"):
-            continue
+    configs = repo / "configs"
+    paths = [path for path in configs.rglob("*") if path.is_file() and path.suffix in (".yaml", ".yml")]
+    releases = sorted({parts[1] for parts in (path.relative_to(configs).parts for path in paths)
+                       if len(parts) > 2 and parts[0] == "evaluation" and parts[1].startswith("release-")},
+                      reverse=True)
+
+    def order(path: Path) -> tuple[int, int, int, Path]:
+        parts = path.relative_to(configs).parts
+        if parts[0] == "evaluation" and len(parts) > 2 and parts[1] in releases:
+            return 0, releases.index(parts[1]), len(parts) - 3, path      # board configs, then placements below them
+        return 1, 0, 0, path
+
+    for path in sorted(paths, key=order):
         for run, _ in resolve_sweeps(_load_yaml(path)):
             for block in _adapter_blocks(run, []):
                 declared = str(block.get("type", "")).lower()
