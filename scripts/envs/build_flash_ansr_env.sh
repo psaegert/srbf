@@ -43,6 +43,7 @@ PY="$PREFIX/bin/python"
 "$PY" -m pip install --no-input --quiet --upgrade "pip==25.3"
 "$PY" -m pip install --no-input --quiet --no-deps -r "$RECIPE"
 "$PY" -m pip check
+"$PY" "$HERE/check_lock.py" "$RECIPE"
 "$PY" - "$RECIPE" <<'PYEOF'
 import importlib.metadata as metadata
 import sys

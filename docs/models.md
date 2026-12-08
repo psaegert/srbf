@@ -77,7 +77,7 @@ model_adapter:
   simplipy_engine: acj-4-llm_0.15          # the judge's engine; the checkpoint keeps its own
   model_path: "{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-3M"
   device: cuda
-  precision: auto
+  precision: bf16
   evaluation_config:
     n_restarts: 8
     refiner_method: curve_fit_lm
@@ -138,7 +138,9 @@ SimpliPy and torch versions, the checkpoint's SHA-256 and engine, and the resolv
 elsewhere; `bf16` is an error where it is not native; `fp32` is full precision. A flash-ansr that has this setting
 applies it; for one that does not, such as the T8 environment's, the worker runs the fit under bf16 autocast by the
 same rule. Without the key the environment's flash-ansr keeps its own default, fp32 for the T8 environment. Every row
-records the precision in force as `inference_precision`.
+records the precision in force as `inference_precision`. srbf's Flash-ANSR configs set `bf16`: every Flash-ANSR model
+runs in bf16, and on a GPU without native bf16 the run stops with an error instead of running in fp32, as `auto`
+would there.
 
 **The prior reference.** With `generation_config.method: prior_sampling` the model is not used: the
 candidates are drawn from the training prior that ships beside the checkpoint
@@ -196,19 +198,22 @@ refuses `generation_config.method: oracle`; the oracle is this type.
 ## PySR
 
 ```bash
-pip install pysr
-python -c "from pysr import PySRRegressor"     # the first import compiles the Julia backend; this takes minutes
+scripts/envs/build_pysr_env.sh envs/pysr     # needs uv and curl; downloads Julia and compiles SymbolicRegression.jl
 ```
 
 `type: pysr` runs PySR through the [worker protocol](adapters.md), so `pysr` and Julia only have to
-exist in the interpreter named by `python`, which may be srbf's own.
+exist in the interpreter named by `python`. The build script creates that environment: Python 3.13 with pysr 2.3.0
+and the exact package list of `scripts/envs/pysr-requirements.txt`, Julia 1.12.7, and the Julia project
+`scripts/envs/pysr/` (SymbolicRegression.jl 2.4.0, every Julia package at the version its `Manifest.toml` records).
+It checks that the Python environment holds exactly the listed packages and that the Manifest is unchanged after
+the first import. Name `envs/pysr/python` in the config: it points juliacall at that Julia, project and depot, offline.
 
 ```yaml
 model_adapter:
   type: pysr
   config_provenance: upstream_default
   simplipy_engine: acj-4-llm_0.15
-  python: "{{ROOT}}/envs/pysr/bin/python"      # default: srbf's interpreter
+  python: "{{ROOT}}/envs/pysr/python"          # the build script's interpreter; default: srbf's
   niterations: 100
   timeout_in_seconds: 3600
 ```
@@ -236,8 +241,11 @@ stays in `fit_time`: about 4 to 20 ms per problem on twelve FastSRB problems at 
 ## Operon
 
 ```bash
-python -m venv envs/operon && envs/operon/bin/pip install pyoperon==0.6.1 scikit-learn
+scripts/envs/build_operon_env.sh envs/operon     # needs uv; Python 3.12, pyoperon 0.6.1
 ```
+
+The build script installs the exact package list of `scripts/envs/operon-requirements.txt` and checks that the
+environment holds those packages and no others (`scripts/envs/check_lock.py`).
 
 Operon is a genetic-programming method with Levenberg–Marquardt constant fitting on every individual. It runs
 through the [worker protocol](adapters.md) as `worker: operon`, in an environment of its own. The configuration is
@@ -486,15 +494,19 @@ In an environment of its own:
 ```bash
 pip install -e ".[baselines]"
 git clone https://github.com/SymposiumOrganization/NeuralSymbolicRegressionThatScales nesymres/NeuralSymbolicRegressionThatScales
+git -C nesymres/NeuralSymbolicRegressionThatScales checkout 92d7c46c0417aeb76ecebcac982b8ccf1a3f8860   # 2021-08-08
+python scripts/patch_nesymres.py nesymres/NeuralSymbolicRegressionThatScales
 pip install -e nesymres/NeuralSymbolicRegressionThatScales/src
 pip install pytorch-lightning==2.5.6
 python scripts/patch_typing_io.py
-python scripts/patch_nesymres.py nesymres/NeuralSymbolicRegressionThatScales
 ```
 
-`patch_typing_io.py` lets the installed Hydra, OmegaConf and ANTLR packages import on current
-Python; run it again after reinstalling any of them. `patch_nesymres.py` does the same for the
-clone: a dataclass default and the version pins. The model itself is untouched. Then download the
+The order matters. `patch_nesymres.py` patches the clone before it is installed: a dataclass default, and the
+version pins of its `setup.py`, which name `hydra-core==1.0.0`; the patched pins (Hydra 1.3, OmegaConf 2.3) are the
+ones the install then resolves. Installed first, the clone brings Hydra 1.0.0, and patching afterwards changes no
+installed package. `patch_typing_io.py` lets the installed Hydra, OmegaConf and ANTLR packages import on current
+Python, so it comes after their last install; run it again after reinstalling any of them. The model itself is
+untouched. Then download the
 checkpoint (`100M.ckpt`,
 `config.yaml`, `eq_setting.json`) into `models/nesymres/`, as the upstream repository describes.
 
@@ -528,6 +540,7 @@ environment of its own:
 ```bash
 pip install -e ".[baselines]"
 git clone https://github.com/facebookresearch/symbolicregression e2e/symbolicregression
+git -C e2e/symbolicregression checkout c4144c99d078dd611795338e24fb3da49a32b9d8   # 2022-11-13
 python scripts/patch_symbolicregression.py e2e/symbolicregression
 pip install -e e2e/symbolicregression
 ```

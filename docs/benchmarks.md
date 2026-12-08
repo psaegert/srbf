@@ -220,6 +220,21 @@ it ran under (`protocol_dev` in its provenance). Once a dev id has proven stable
 so it is usually 1. Results are published only for runs under a published protocol. Release 2026-12 is
 2026-12.dev_1, its formula render and its data part alike; it has no public id yet.
 
+**What a protocol freezes.** On the day a dev id is tagged, `scripts/freeze_paths.py` writes its frozen set into
+`srbf.frozen_paths`. The set holds one fingerprint for each method srbf ships, one for each of the two judges, and one for
+each repository file the runs depend on. A method's fingerprint (`srbf.answer_path`) covers the code that turns a problem
+into its stored answer: the runner, the adapter srbf builds for the method's `model_adapter.type`, the registry entry of
+that type, and the worker script with the runner that loads it. It is hashed definition by definition, so a method added
+later leaves every other method's fingerprint as it was. The set also pins the draws of every release (the SHA-256 of
+each render's manifest and acceptance document). The repository files are the environment locks and build scripts, the
+shipped configs, the timing-ladder scripts and the patches srbf applies to methods' code. A config is frozen by its rungs:
+a rung added to a sweep keeps every frozen rung and passes, while a changed rung, a dropped one, or any other changed key
+fails. Under a frozen dev id, a test fails when anything else in the set moves, and a release (or a published protocol)
+without its frozen set fails as well. A method, a lock or a rung added later joins the set (`--add`). A change to a frozen
+entry is written with `--update` in the pull request that makes it, so the diff names the methods whose results it touches.
+The script writes no set while the runner's or the in-process methods' lock is missing, or while a shipped config names a
+method no fingerprint covers (a `package.module:function` type, a worker given by path).
+
 
 ```bash
 # the formula render

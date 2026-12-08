@@ -35,6 +35,7 @@ PY="$PREFIX/bin/python"
 "$PY" -m pip install --no-input --quiet --upgrade "pip==25.3"
 "$PY" -m pip install --no-input --quiet --no-deps -r "$HERE/qlattice-requirements.txt"
 "$PY" -m pip check
+"$PY" "$HERE/check_lock.py" "$HERE/qlattice-requirements.txt"
 "$PY" - <<'PYEOF'
 import numpy as np
 import pandas as pd

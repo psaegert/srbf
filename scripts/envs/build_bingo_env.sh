@@ -20,10 +20,13 @@ if [ -e "$PREFIX" ]; then
 fi
 
 "$CONDA" create --yes --prefix "$PREFIX" --file "$HERE/bingo-conda-linux-64.txt"
+diff <(grep '^http' "$HERE/bingo-conda-linux-64.txt" | sed 's/#.*//' | sort) \
+     <("$CONDA" list -p "$PREFIX" --explicit | grep '^http' | sed 's/#.*//' | sort)
 PY="$PREFIX/bin/python"
 "$PY" -m pip install --no-input --no-deps --only-binary=:all: -r "$HERE/bingo-requirements.txt"
 
 "$PY" -m pip check
+"$PY" "$HERE/check_lock.py" "$HERE/bingo-requirements.txt" --conda
 OPENBLAS_NUM_THREADS=1 "$PY" - <<'EOF'
 import numpy as np
 from importlib.metadata import version
