@@ -63,8 +63,9 @@ Three patches to DSO v3.0.0 are applied in :func:`load`, each the smallest chang
   BLAS), ``OPENBLAS_NUM_THREADS`` and ``MKL_NUM_THREADS`` before DSO loads, for the libraries it loads, and the
   OpenBLAS numpy loaded before the options arrive, at run time. null leaves BLAS and OpenMP as the worker's
   environment set them (they read ``OMP_NUM_THREADS`` when they load, and start a thread per CPU without it).
-  srbf's uDSR* configs set 1. Every row records the setting (``extra["blas_threads"]``) and the threads each loaded
-  OpenBLAS had when the fit started (``extra["blas_threads_in_use"]``).
+  srbf's uDSR* configs set 1. Every row records the setting (``extra["blas_threads"]``), the threads each loaded
+  OpenBLAS had when the fit started (``extra["blas_threads_in_use"]``) and the kernels each one picked for the
+  processor (``extra["blas_architecture"]``: OpenBLAS chooses them when it loads, and they can round differently).
 * ``max_seconds`` (float, 3600): a wall-clock guard checked after each iteration, set far above any budget of the
   ladders. When it passes, the best expression so far is returned and ``guard_hit`` is set.
 * ``warmup`` (bool, true): run a small throwaway fit in :func:`setup`, before the clock, so that the one-time
@@ -203,6 +204,7 @@ ARM_CONFIGS = {
 BLAS_VARIABLES = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")
 _OPENBLAS_NAMES = ("openblas_%s_num_threads", "openblas_%s_num_threads64_", "scipy_openblas_%s_num_threads64_",
                    "scipy_openblas_%s_num_threads")
+_OPENBLAS_CORENAMES = ("openblas_%s", "openblas_%s64_", "scipy_openblas_%s64_", "scipy_openblas_%s")
 
 
 def resolve_blas_threads(value):
@@ -228,13 +230,26 @@ def _openblas_libraries():
     return paths
 
 
-def _openblas_function(path, verb):
+def _openblas_function(path, verb, names=None):
     library = ctypes.CDLL(path)   # already loaded: the same handle
-    for name in _OPENBLAS_NAMES:
+    for name in names or _OPENBLAS_NAMES:
         function = getattr(library, name % verb, None)
         if function is not None:
             return function
     return None
+
+
+def blas_architecture():
+    """The kernel family every loaded OpenBLAS picked for this processor (``Haswell``, ``Zen``, ``SkylakeX``, ...), by
+    file name (None for a build without ``get_corename``)."""
+    out = {}
+    for path in _openblas_libraries():
+        corename = _openblas_function(path, "get_corename", _OPENBLAS_CORENAMES)
+        if corename is not None:
+            corename.restype = ctypes.c_char_p
+        value = None if corename is None else corename()
+        out[os.path.basename(path)] = value.decode() if isinstance(value, bytes) else value
+    return out
 
 
 def blas_threads_in_use():
@@ -737,7 +752,8 @@ def _source_commit(dso_module):
 
 def info(state):
     out = {"worker": "dso", "arm": state["arm"], "patches": list(state["patches"]),
-           "blas_threads": state.get("blas_threads"), "blas_threads_in_use": state.get("blas")}
+           "blas_threads": state.get("blas_threads"), "blas_threads_in_use": state.get("blas"),
+           "blas_architecture": blas_architecture()}
     try:
         import tensorflow as tf
         out["tensorflow"] = tf.__version__
@@ -759,6 +775,7 @@ def fit(x, y, *, x_val, variables, meta, options, state):
 def fit_here(x, y, *, x_val, variables, meta, options, state):
     """One fit in this process (the child's side of :func:`fit`)."""
     blas = blas_threads_in_use()   # what this fit's BLAS runs on, before it starts
+    blas_kernels = blas_architecture()
     X = np.asarray(x, dtype=np.float64)
     Y = np.asarray(y, dtype=np.float64).ravel()
     names = list(variables)
@@ -800,7 +817,8 @@ def fit_here(x, y, *, x_val, variables, meta, options, state):
         candidates, candidate_sets = (None, None) if hof is None and front is None else candidate_union(hof, front)
 
         extra = {"arm": state["arm"], "seed": seed, "n_samples": state["n_samples"], "threads": threads,
-                 "blas_threads": state.get("blas_threads"), "blas_threads_in_use": blas, "nevals": int(trainer.nevals),
+                 "blas_threads": state.get("blas_threads"), "blas_threads_in_use": blas,
+                 "blas_architecture": blas_kernels, "nevals": int(trainer.nevals),
                  "iterations": int(trainer.iteration), "reward": float(best.r), "traversal": token_sequence(best.traversal, names),
                  "model_complexity": float(best.complexity), "model_length": len(best.traversal),
                  "early_stop": bool((best.evaluate or {}).get("success")), "guard_hit": guard_hit,

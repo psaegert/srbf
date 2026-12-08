@@ -569,7 +569,8 @@ class Benchmark:
                              f"to another output, run from scratch (--no-resume), or pass --allow-differing KEY for "
                              f"each entry that may differ")
         meta["runs"] = [*(earlier.get("runs") or []),
-                        {"rows": self.existing_results, "identity": before, "timestamp": earlier.get("timestamp")}]
+                        {"rows": self.existing_results, "identity": before, "timestamp": earlier.get("timestamp"),
+                         "system": earlier.get("system")}]
 
     def _set_up(self, meta: dict[str, Any]) -> None:
         """Everything before the first timed problem, recorded in ``meta``: the adapter's ``prepare``, the warm-up, what

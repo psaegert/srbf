@@ -553,6 +553,10 @@ def test_blas_threads_set_blas_before_dso_loads_and_every_row_records_them(fake_
         out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=state)
     assert out["extra"]["blas_threads"] == 1
     assert out["extra"]["blas_threads_in_use"] and set(out["extra"]["blas_threads_in_use"].values()) == {1}
+    # and the kernels each OpenBLAS picked for this processor
+    assert set(out["extra"]["blas_architecture"]) == set(out["extra"]["blas_threads_in_use"])
+    assert all(isinstance(name, str) and name for name in out["extra"]["blas_architecture"].values())
+    assert w.info(state)["blas_architecture"] == out["extra"]["blas_architecture"]
     assert w.info(state)["blas_threads"] == 1 and set(w.info(state)["blas_threads_in_use"].values()) == {1}
 
 

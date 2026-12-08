@@ -54,6 +54,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   records the setting and the threads each OpenBLAS had when the fit started (`blas_threads`, `blas_threads_in_use`
   in `extra`).
 
+- **A result file names the processor it ran on.** The libraries a method calls can pick their kernels by processor
+  (OpenBLAS does), so a method's answers can depend on it. `__meta__.system.cpu_model` is the processor's model name
+  (Linux's `/proc/cpuinfo`, else `platform.processor()`, else null). The DSO worker also records, per row and in its
+  info, the kernel family each OpenBLAS it loaded picked for the processor (`blas_architecture` in `extra`, from
+  OpenBLAS's `get_corename`, such as `Haswell` or `Zen`). Both are labels: a run's identity leaves them out, so a file
+  continues on another processor.
+
 - **Why a problem has no answer, and the whole message.** Every row carries `error_class`: `method` (the method
   failed the problem: its own error, its worker's crash or out-of-memory, an answer srbf could not read), `timeout`
   (out of time, or hung twice), `infra` (the method never got to answer: a worker that could not be started again, a
@@ -221,6 +228,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   [Adapters](docs/adapters.md#candidates)).
 
 ### Fixed
+
+- **A merged or continued result file says where each of its parts ran.** Shards of one run may run on different
+  machines, and the merge kept the system of the first shard only; `__meta__.shards.systems` now lists every shard's
+  `system` in shard order. A continued file lists each earlier run's `system` under `__meta__.runs`.
 
 - **E2E answers with more than one candidate per bag on a current torch.** E2E's sampling decoder marks finished
   sequences with a uint8 mask, which `masked_fill_` refuses on current torch ("masked_fill only supports boolean
