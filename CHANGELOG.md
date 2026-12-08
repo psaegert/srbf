@@ -55,7 +55,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   authors' `sympytorch` fork at `cb4cd0f`). It then runs pip check, `check_lock.py` and an import of the method, and
   stops at any step that fails. The three locks share the Flash-ANSR lock's torch build (torch 2.14.1, its CUDA 13.0
   wheel from PyPI), so every GPU environment runs one torch. docs/models.md installs E2E and NeSymReS with the script;
-  `scripts/freeze_paths.py` requires the three locks.
+  `scripts/freeze_paths.py` requires the three locks. `scripts/envs/freeze_lock.py` pins setuptools and wheel like any
+  package when they are installed and leaves out pip alone: torch requires setuptools, which a virtual environment of
+  Python 3.12 or newer lacks, so a lock without it fails the build's pip check.
 
 - **Every method environment is built from a lock, and the build checks that it got the lock.** Each build script
   installs an exact package list without resolving anything and then compares the environment with it

@@ -141,6 +141,18 @@ def test_freeze_refuses_a_source_install_it_was_not_told_about(monkeypatch):
     assert freeze.freeze({"symbolicregression"}) == ([], [])
 
 
+def test_freeze_pins_setuptools_and_leaves_out_pip(monkeypatch):
+    """torch requires setuptools, which a Python 3.13 venv lacks: a lock without it fails the build's pip check."""
+    freeze = _freeze_lock()
+
+    def dist(name, version):
+        return type("Dist", (), {"metadata": {"Name": name}, "version": version, "read_text": staticmethod(lambda _: None)})
+
+    monkeypatch.setattr(freeze.metadata, "distributions",
+                        lambda: [dist("pip", "25.3"), dist("setuptools", "84.2.1"), dist("torch", "2.14.1")])
+    assert freeze.freeze(set()) == (["setuptools==84.2.1", "torch==2.14.1"], [])
+
+
 def test_conda_packages_are_read_from_condas_records(tmp_path):
     meta = tmp_path / "conda-meta"
     meta.mkdir()

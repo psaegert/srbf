@@ -7,7 +7,9 @@ is what the environment's build script installs from then on (with --no-deps) an
 
 A distribution installed from a checkout, a URL or in editable mode is not a PyPI pin: name it with `--source` (srbf
 itself, E2E's or NeSymReS's clone, which their build installs at a pinned commit), or the script stops and names it.
-The installers themselves (pip, setuptools, wheel) are left out, as check_lock.py leaves them out.
+pip is left out: every build installs its own pinned pip first. setuptools and wheel are pinned like any package when
+they are installed: a virtual environment of Python 3.12 or newer comes without them, so an installed one was asked
+for by a package (torch requires setuptools) and the environment needs it.
 """
 from __future__ import annotations
 
@@ -22,7 +24,10 @@ except ImportError:  # Python 3.7: the backport
     import importlib_metadata as metadata  # type: ignore[no-redef]
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from check_lock import INSTALLERS, normalize  # noqa: E402
+from check_lock import normalize  # noqa: E402
+
+#: Left out of every lock: the build installs its own pinned pip.
+LEFT_OUT = {"pip"}
 
 
 def not_from_pypi(dist: metadata.Distribution) -> str | None:
@@ -45,7 +50,7 @@ def freeze(sources: set[str]) -> tuple[list[str], list[str]]:
         if not name:
             continue
         key = normalize(name)
-        if key in INSTALLERS or key in sources:
+        if key in LEFT_OUT or key in sources:
             continue
         why = not_from_pypi(dist)
         if why:

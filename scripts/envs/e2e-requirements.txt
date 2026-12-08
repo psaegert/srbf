@@ -1,10 +1,9 @@
-# The runner with E2E (scripts/envs/build_runner_env.sh PREFIX e2e): srbf's dependencies with the [baselines]
-# extra and those of E2E (facebookresearch/symbolicregression at c4144c9, patched). E2E itself and the sympytorch
-# fork install from their commits, not from this file. The set is
-# resolved on Python 3.13.1 with torch 2.14.1 (its CUDA 13.0 wheel), triton and the CUDA libraries at
-# flash-ansr-0.19.1-requirements.txt's pins, so every GPU environment runs one torch. Every package with its exact
-# version, installed with --no-deps; written by scripts/envs/freeze_lock.py. A draft: it carries SimpliPy 0.15.1,
-# and is written again from srbf's SimpliPy 0.16 pin.
+# The runner with E2E (scripts/envs/build_runner_env.sh PREFIX e2e): srbf's dependencies with the [baselines] extra and
+# those of E2E (facebookresearch/symbolicregression at c4144c9, patched). E2E itself and the sympytorch fork install
+# from their commits, not from this file. The set is resolved with torch 2.14.1 (its CUDA 13.0 wheel), triton and the
+# CUDA libraries at flash-ansr-0.19.1-requirements.txt's pins, so every GPU environment runs one torch. Every package
+# with its exact version. A draft: it carries SimpliPy 0.15.1, and is written again from srbf's SimpliPy 0.16 pin.
+# Python 3.13.1; written by scripts/envs/freeze_lock.py; installed with --no-deps
 anyio==4.16.0
 args==0.1.0
 attrs==26.1.0
@@ -79,6 +78,7 @@ scikit-learn==1.9.1
 scipy==1.18.1
 seaborn==0.13.2
 semver==3.2.1
+setuptools==84.2.1
 simplipy==0.15.1
 six==1.17.0
 symbolic-data==0.19.0
