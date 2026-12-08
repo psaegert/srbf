@@ -9,7 +9,8 @@ srbench_2025 branch, experiment/methods/qlattice/regressor.py): their own epoch 
 ``auto_run`` with a wall-clock stop and without the stype inference that later feyn versions added to ``auto_run``),
 200 epochs, at most 10 edges per model, models ranked by feyn's ``wide_parsimony`` criterion, squared error, every
 input numerical. srbf sets only what it sets for every method: the operators (the benchmark's operators as far as
-QLattice has them), the budget (a count of epochs), the seed and the threads. See docs/models.md.
+QLattice has them), the budget (a count of epochs) and the threads. srbf passes no seed: ``feyn.QLattice()`` then
+seeds none of Python's, numpy's or its core's generators, so every fit draws from fresh ones. See docs/models.md.
 
 One change to the authors' loop, a crash fix: feyn 3.5.0's ``validate_data`` indexes ``stypes`` and fails on the
 ``None`` the loop passes, which feyn 3.0.1 (the version the authors submitted with) accepted. The worker passes an
@@ -21,9 +22,6 @@ empty dict there, which states the same thing (no semantic types: every column n
 * ``n_epochs`` (int, 200, the authors' value): the budget, the compute axis of the scaling sweeps. One epoch samples
   new models from the QLattice (about a thousand), fits every model in the pool on 20,000 resampled rows with
   feyn's own optimiser, prunes the pool and updates the QLattice with it.
-* ``seed`` (int, 0): mixed with a hash of the problem's data into the run's seed (``feyn.QLattice(random_seed=...)``
-  seeds Python's, numpy's and the core's generators), so a problem's fit is reproducible and two draws of a law
-  (fresh data) get different seeds.
 * ``threads`` (int or ``"all"``, 1): the threads feyn fits its models on (``fit_models(threads=...)``, the core's
   own thread pool). A resource, not a search setting. The authors' "auto" is the machine's cores minus one; ``"all"``
   is every CPU this process may run on (the benchmark's runs, owner 2026-09-30: every method gets the whole
@@ -51,14 +49,13 @@ precision (``repr``) in the variable names srbf hands over:
   An ``inverse`` whose argument takes both signs on those points is written ``abs(u)/(u*max(abs(u), 0.05))``,
   the model's function wherever ``u`` is not exactly 0.
 
-``extra`` records the seed, the epochs run, the models tried, the answer's loss, criterion and edge count, the largest
+``extra`` records the epochs run, the models tried, the answer's loss, criterion and edge count, the largest
 deviation of the string from the model's own predictions on the support and validation points
 (``string_deviation``, ``string_deviation_val``; relative to ``max(1, max |prediction|)``) and the other models the
 method returned (``diverse``). The model's own predictions are not returned: srbf evaluates the string. Every model
 the method returns (``get_diverse_models``, the answer first) is returned as ``candidates``, written like the answer,
 for srbf to judge and store.
 """
-import hashlib
 import logging
 import math
 import os
@@ -79,7 +76,7 @@ TIME_GUARD = 3600
 
 # The authors' benchmark configuration (their SRBench submission: QLatticeRegressor's defaults and the settings of
 # its ``est``; SRBench sets random_state and max_time), written out in full so that no default can change the
-# method silently. n_epochs is the budget; the seed and max_time are set per fit.
+# method silently. n_epochs is the budget and max_time is set per fit; no seed is.
 AUTHOR_CONFIG = {
     "kind": "regression",
     "stypes": None,              # every input numerical
@@ -116,15 +113,6 @@ def _require_feyn():
         raise ImportError("feyn is required in the worker's environment: build it with "
                           "scripts/envs/build_qlattice_env.sh") from exc
     return feyn
-
-
-def run_seed(x, y, seed=0):
-    """A problem's seed: its data's hash mixed with the configured seed, in [0, 2**31)."""
-    h = hashlib.sha256()
-    h.update(np.ascontiguousarray(x, dtype=np.float64).tobytes())
-    h.update(np.ascontiguousarray(y, dtype=np.float64).tobytes())
-    h.update(str(int(seed)).encode())
-    return int.from_bytes(h.digest()[:4], "little") & 0x7FFFFFFF
 
 
 def resolve_threads(value):
@@ -378,7 +366,7 @@ def core_limits():
 
 
 def load(options):
-    state = {"n_epochs": int(options.get("n_epochs", DEFAULT_EPOCHS)), "seed": int(options.get("seed", 0)),
+    state = {"n_epochs": int(options.get("n_epochs", DEFAULT_EPOCHS)),
              "max_time": int(options.get("max_time", TIME_GUARD)), "config": dict(options.get("config") or {}),
              "threads": resolve_threads(options.get("threads", 1))}
     build_params(state["n_epochs"], state["config"], state["threads"])   # a bad option fails at start
@@ -404,12 +392,11 @@ def fit(x, y, *, x_val, variables, meta, options, state):
     XV = np.asarray(x_val, dtype=np.float64).reshape(-1, X.shape[1]) if len(x_val) else np.empty((0, X.shape[1]))
     names = list(variables)
     columns = ["x%d" % j for j in range(X.shape[1])]   # feyn's column names: no ':' and never the output's name
-    seed = run_seed(X, Y, state["seed"])
     params = build_params(state["n_epochs"], state.get("config"), state.get("threads", 1))
-    extra = {"seed": seed, "n_epochs": params["n_epochs"], "threads": params["threads"]}
+    extra = {"n_epochs": params["n_epochs"], "threads": params["threads"]}
 
     data = pd.DataFrame({**{column: X[:, j] for j, column in enumerate(columns)}, OUTPUT: Y})
-    ql = feyn.QLattice(random_seed=seed)
+    ql = feyn.QLattice()
     started = time.perf_counter()
     best, run = authors_loop(feyn, ql, data, OUTPUT, max_time=state["max_time"], **params)
     seconds = time.perf_counter() - started

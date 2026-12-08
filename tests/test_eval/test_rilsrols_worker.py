@@ -88,13 +88,13 @@ def _fit(X, y, state):
     return w.fit(X.tolist(), y.tolist(), x_val=[], variables=["v1", "v2"], meta={}, options={}, state=state)
 
 
-def test_the_author_configuration_the_budget_and_the_seed_reach_the_regressor(fake_rilsrols):
+def test_the_author_configuration_and_the_budget_reach_the_regressor(fake_rilsrols):
     X, y = _data()
     out = _fit(X, y, w.load({"max_fit_calls": 65536}))
     params = _params()
     assert params["max_complexity"] == 50 and params["sample_size"] == 0 and params["complexity_penalty"] == 0.001
     assert params["verbose"] is False and params["max_time"] == w.TIME_GUARD == 3600
-    assert params["max_fit_calls"] == 65536 and params["random_state"] == w.run_seed(X, y, 0) == out["extra"]["seed"]
+    assert params["max_fit_calls"] == 65536 and params["random_state"] == 0 and "seed" not in out["extra"]
     extra = out["extra"]
     assert extra["fit_calls"] == 65537 and extra["max_fit_calls"] == 65536 and extra["hit_time_guard"] is False
     assert extra["total_time"] == 1.5 and extra["best_time"] == 0.5 and out["fit_time"] >= 0
@@ -182,13 +182,14 @@ def test_a_string_the_method_did_not_compute_shows_in_the_deviation():
     assert w.string_deviation("2e-30*v1", ["v1"], X, tiny) == pytest.approx(1.0)
 
 
-def test_a_problem_gets_one_seed_from_its_data_and_the_configured_seed(fake_rilsrols):
+def test_srbf_passes_no_seed_and_the_package_default_is_zero(fake_rilsrols):
+    """srbf seeds no method: RILS-ROLS runs on its own default, ``random_state=0``, the same in every fit."""
     X, y = _data()
-    assert w.run_seed(X, y, 0) == w.run_seed(X.copy(), y.copy(), 0)
-    assert w.run_seed(X, y, 0) != w.run_seed(X, y + 1e-9, 0)       # a fresh draw of the law: a different run
-    assert w.run_seed(X, y, 0) != w.run_seed(X, y, 1)
-    _fit(X, y, w.load({"seed": 1}))
-    assert _params()["random_state"] == w.run_seed(X, y, 1)
+    _fit(X, y, w.load({}))
+    assert _params()["random_state"] == 0 and "random_state" not in w.build_params(1000)
+    rils_rols = pytest.importorskip("rils_rols.rils_rols")
+    import inspect
+    assert inspect.signature(rils_rols.RILSROLSRegressor).parameters["random_state"].default == 0
 
 
 def test_a_side_experiment_replaces_settings_and_the_default_leaves_them(fake_rilsrols):

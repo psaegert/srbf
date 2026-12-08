@@ -1,7 +1,7 @@
 """The Flash-ANSR worker (src/srbf/worker/models/flash_ansr_worker.py) inside its own environment, against that
 environment's flash-ansr: its own FitResult and Candidate objects, its ComputeConfig and ranking. The worker returns
-the answer and every fitted candidate in a spelling the judge reads, reports failures, the inputs the model read,
-the seed and the precision in force. Part of the manual smoke (scripts/smoke_worker_env.sh), which runs this file with
+the answer and every fitted candidate in a spelling the judge reads, reports failures, the inputs the model read
+and the precision in force; it passes the fit no seed. Part of the manual smoke (scripts/smoke_worker_env.sh), which runs this file with
 the worker environment's interpreter; srbf's own suite never imports flash-ansr."""
 import dataclasses
 import json
@@ -138,12 +138,6 @@ def test_the_worker_records_how_many_inputs_the_model_reads(worker_env):
     state["model"].outcome = "raise"
     assert w.fit(x, [1.0], x_val=[], variables=["x1", "x2", "x3"], meta={}, options={}, state=state)["extra"] == {"n_inputs_used": 2}
     assert w.inputs_used(object(), 5) is None
-
-
-def test_the_seed_reaches_the_fit(worker_env):
-    state = w.load({**worker_env["options"], "seed": 11})
-    w.fit([[1.0, 2.0]], [1.0], x_val=[], variables=["x1", "x2"], meta={}, options={}, state=state)
-    assert worker_env["model"].calls[-1]["seed"] == 11
 
 
 def _flash_ansr_generation(monkeypatch, model, precision_key: bool) -> None:

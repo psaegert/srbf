@@ -19,8 +19,6 @@ Options:
 * ``ranking``: the ``ranking:`` block (``mode`` and its knobs), resolved by this flash-ansr.
 * ``complexity``: ``none``, a number, or a list (its first entry is used), as in the in-process adapter.
 * ``device``: where the model runs.
-* ``seed`` (optional, int): seeds each fit's draws and constant refinement (flash-ansr's ``fit(seed=)``). Unseeded by
-  default, as in the in-process adapter.
 
 The answer is the model's best candidate. ``candidates`` are every candidate it fitted, best first, each an infix
 string in the problem's column names with its fitted constants at full precision, in the spelling SimpliPy 0.14 and
@@ -120,7 +118,6 @@ def load(options):
         in_force = resolve_precision(None if precision is None else str(precision), device)
         autocast = in_force == "bf16"
     weights = os.path.join(model_path, "model.safetensors")
-    seed = options.get("seed")
     with open(os.path.join(model_path, "model.yaml"), encoding="utf-8") as fh:
         engine_name = (yaml.safe_load(fh) or {}).get("simplipy_engine")
     return {
@@ -129,7 +126,6 @@ def load(options):
         "precision": in_force,
         "autocast": autocast,
         "complexity": _complexity(options.get("complexity", "none")),
-        "seed": None if seed is None else int(seed),
         "model_path": model_path,
         "model_sha256": _sha256(weights) if os.path.isfile(weights) else None,
         "simplipy_engine": None if engine_name is None else str(engine_name),
@@ -199,13 +195,12 @@ def fit(x, y, *, x_val, variables, meta, options, state):
     used = inputs_used(model, X.shape[1] if X.ndim == 2 else 1)
     names = {"x%d" % (i + 1): str(name) for i, name in enumerate(variables)}
     numpy_errors = getattr(model, "numpy_errors", None)
-    kwargs = {} if state["seed"] is None else {"seed": state["seed"]}
     precision = torch.autocast(device_type="cuda", dtype=torch.bfloat16) if state["autocast"] else nullcontext()
     started = time.perf_counter()
     try:
         with np.errstate(all=numpy_errors) if numpy_errors is not None else nullcontext(), precision:
             result = model.fit(X, Y, variable_names=list(variables) if variables else "auto",
-                               complexity=state["complexity"], **kwargs)
+                               complexity=state["complexity"])
     except (ConvergenceError, OverflowError, TypeError, ValueError) as exc:
         return {"error": str(exc), "extra": used}
     fit_time = time.perf_counter() - started

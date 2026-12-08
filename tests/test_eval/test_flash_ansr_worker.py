@@ -43,7 +43,7 @@ def no_engine_download(monkeypatch):
 
 # -- the adapter type -----------------------------------------------------------------------------------------------
 def test_the_block_resolves_into_the_workers_options(no_engine_download):
-    adapter = run_config.build_model_adapter(_block(precision="bf16", refiner_workers=16, options={"seed": 3}))
+    adapter = run_config.build_model_adapter(_block(precision="bf16", refiner_workers=16))
     assert adapter.worker.name == "flash_ansr_worker.py" and adapter.python == "/bench/envs/flash-ansr-0.19/bin/python"
     options = adapter.options
     assert options["model_path"] == "/bench/models/psaegert/flash-ansr-v25.0-T8-3M"
@@ -54,7 +54,7 @@ def test_the_block_resolves_into_the_workers_options(no_engine_download):
                                  "prune_constant_budget": 0, "constant_ladder": True}
     assert options["compute"] == {"device": "cuda", "workers": 16, "persistent_pool": True, "precision": "bf16"}
     assert options["ranking"] == {"mode": "mdl"} and options["complexity"] == "none" and options["device"] == "cuda"
-    assert options["seed"] == 3                                   # the block's own `options` ride along
+    assert "seed" not in options
     json.dumps(options)                                           # the protocol carries JSON
 
 

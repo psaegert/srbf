@@ -161,8 +161,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   its environment: it builds the environment, fetches T8-3M at a pinned revision and checks its weights' SHA-256, runs
   the worker's tests inside the environment and the checkpoint through srbf's subprocess adapter. No CI job builds a
   worker environment (docs/adapters.md). docs/models.md lists the T8 checkpoints with their pinned revisions.
-- `model_adapter.seed` on a `flash_ansr_worker` block seeds every fit of the worker, as `options: {seed: N}` does;
-  given in both places, the two must agree. It was dropped before; no shipped config sets it.
 - **Release 2026-12 holds its data problems: the data part** (`srbf.releases.Part`, under the release's protocol 2026-12.dev_1). The
   release was published with the draws of its 88 formula catalogs alone (13,196 problems): its 1,065 data, stored and
   pinned-point problems in 91 catalogs had no frozen draws, all 314 of its measured problems among them, so a run on
@@ -201,6 +199,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   under a public id; its `release.json` keeps its bytes (a test pins its SHA-256).
 
 ### Changed
+
+- **srbf seeds no method.** Every method runs on its library's own default, as a user of the library gets it.
+  Bingo, DSO (DSR and uDSR\*), GP-GOMEA, Operon, QLattice, RILS-ROLS and TiSR each took a seed that the worker derived
+  from a hash of the problem's data and `options.seed`; the workers pass none and their rows record none. The GP-GOMEA
+  worker no longer resets the C library's `rand()` in each fit, and Operon's noise estimate is an unseeded random forest,
+  as in its first author's wrapper. `options.seed` goes from every worker and from the `flash_ansr_worker` block. A
+  `model_adapter` block that holds `seed`, `random_state` or `random_seed` anywhere is refused
+  (`srbf.config.refuse_seed_keys`); the oracle's block may hold one, because the acceptance of the frozen draws fits the
+  ground truth from seeded starting values to check the data, and no protocol config gives it one. Without a seed, DSO
+  runs on its default (`experiment.seed` 0) and RILS-ROLS on its own (`random_state=0`) in every fit; GP-GOMEA seeds
+  itself from the clock; the others seed from fresh entropy. docs/models.md, Repeatability, gives per method what its
+  library does without a seed, whether two runs on the same hardware give the same answers, and the evidence or the
+  cause. tests/test_eval/test_repeatability.py fails when a worker or an adapter seeds its method (a call that seeds a
+  generator, a seed passed or taken by name, a seed key, code in a string that seeds), when a protocol config holds a
+  seed key in any rung, when the table lacks a method a protocol runs, and when the frozen set's unrepeatable methods
+  are not the table's. Every row a method wrote before carries a `seed` that a rerun on this version does not
+  reproduce.
 
 - **PySR's Julia threads are the CPUs its worker may run on, set by the worker.** The PySR worker takes
   `options.threads` (an int, or `all`, the default: the worker's affinity mask, which a job's allocation or a lane's

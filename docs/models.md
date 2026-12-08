@@ -52,6 +52,43 @@ protocol's frozen set holds the table, so changing a pin after a release fails t
 | `nesymres/100M` | NeSymReS's 100M model ([NeSymReS](#nesymres)) | `100M.ckpt`, `config.yaml`, `eq_setting.json` |
 | `e2e/model1` | E2E's published model ([E2E](#e2e)) | `model1.pt` |
 
+## Repeatability
+
+srbf seeds no method. Each runs on its library's own default, as a user of the library gets it: srbf passes no seed,
+and it refuses a config that would set one (`seed`, `random_state` or `random_seed` anywhere in a `model_adapter`
+block). The oracle's block is the exception: the [acceptance of the frozen draws](benchmarks.md#draws-the-same-data-for-every-method)
+fits the ground truth from seeded starting values to check the data, and no protocol config gives the oracle a seed.
+
+The table gives, per method, what its library does when it gets no seed, whether two runs of the same code on the
+same problems and the same hardware give the same answers, and the evidence or the cause. The key is the method's name
+in a protocol's frozen set (`srbf.answer_replay.method_key`); methods that share a key are replayed together.
+
+| method | key | without a seed | repeatable on the same hardware | evidence or cause |
+|---|---|---|---|---|
+| Flash-ANSR T8-3M, T8-20M, T8-120M | `flash_ansr_worker` | flash-ansr draws from torch's and numpy's generators, which the process seeds from fresh entropy | no | unseeded (srbf seeds no method). Two unseeded runs of the same 8 problems shared 0 to 1 of their 8 answers |
+| Flash-ANSR prior reference | `flash_ansr_worker` | as T8 | no | unseeded (srbf seeds no method) |
+| PySR | `pysr` | PySR draws its search's seed from numpy's generator (`random_state=None`), seeded from fresh entropy | no | unseeded (srbf seeds no method). PySR repeats a search only with `deterministic=True`, which requires a serial search: another method than the multithreaded search srbf runs. Two runs of the same problems gave different answers |
+| Operon | `subprocess:operon` | pyoperon draws its seed from Python's generator (`random_state=None`); the noise estimate's random forest is unseeded, as in the first author's wrapper | no | unseeded (srbf seeds no method) |
+| RILS-ROLS | `subprocess:rilsrols` | the package's default seed, `random_state=0`, in every fit | not measured | the tag-day replay measures it |
+| TiSR | `subprocess:tisr` | Julia's generator, which the process seeds from fresh entropy | no | unseeded (srbf seeds no method). A seed would not make TiSR repeat either ([TiSR](#tisr)): two runs of the same problems from the same seeds gave different answers |
+| NeSymReS | `nesymres` | its beam search is deterministic; the starting values of its constant fit come from numpy's generator, which the process seeds from fresh entropy | no | unseeded (srbf seeds no method) |
+| E2E | `e2e` | its decoding samples from torch's generator and its constant fit starts from numpy's, both seeded from fresh entropy | no | unseeded (srbf seeds no method) |
+| DSR, uDSR\* | `subprocess:dso` | DSO's default seed, `experiment.seed` 0 shifted by a hash of the task's name, in every fit | not measured | the tag-day replay measures it. With a seed fixed by srbf, two runs of 254 problems, one fit per core and four fits sharing a node, gave the same answers on all 254 (DSR), and on 120 of 120 (uDSR\*) |
+| GP-GOMEA | `subprocess:gpgomea` | GP-GOMEA seeds itself from the clock in seconds (`srand(time(NULL))`) | no | unseeded (srbf seeds no method) |
+| QLattice | `subprocess:qlattice` | `feyn.QLattice()` seeds none of Python's, numpy's or its core's generators | no | unseeded (srbf seeds no method) |
+| Bingo | `subprocess:bingo` | Bingo seeds no generator without a `random_state`, and draws from numpy's and Python's as the process seeded them, from fresh entropy | no | unseeded (srbf seeds no method) |
+| the oracle | `oracle` | srbf's fitter draws its starting values from numpy's generator, which the process seeds from fresh entropy | no | unseeded (srbf seeds no method) |
+
+Packing evidence holds for the unseeded runs too. Where fits sharing a node or a GPU gave the same answers as fits
+alone from the same seed (DSR and QLattice on 254 of 254 problems, uDSR\* on 120 of 120, T8-120M at K=4 on 8 of 8),
+packing changes no answer, so the answers of unseeded packed fits follow the same distribution as unseeded fits alone.
+
+On a protocol's tag day the answer replay ([`draws`](benchmarks.md#draws-the-same-data-for-every-method)) runs
+the same code twice on the release's reference partition and fills in the cells that say not measured. A method
+whose two runs agree is held by its answers; every other method is on the frozen set's list of unrepeatable
+methods (`srbf.frozen_paths.UNREPEATABLE`) and is held by its fingerprint and its request replay.
+`tests/test_eval/test_repeatability.py` fails when that list and this table disagree.
+
 ## Flash-ANSR
 
 A Flash-ANSR checkpoint is tied to the flash-ansr and SimpliPy it was trained with: their vocabulary, canonical
@@ -134,7 +171,6 @@ The block takes the keys below and the keys of every worker (`env`, `timeout`, `
 | `refiner_workers` | flash-ansr's default | processes that fit constants in parallel |
 | `emission`, `refine_scope` | `fittable` | which constants the model spells itself and which the refiner fits |
 | `constant_ladder` | on | re-spell fitted constants as integers, fractions and multiples of \(\pi\) and \(e\), and let the ranking choose |
-| `seed` | none | seeds every fit (the draws and each candidate's restarts), so that the same problem gives the same answer; without it every fit draws fresh entropy. `options: {seed: N}` says the same; the two may not disagree |
 | `complexity` | `none` | condition the model on a target complexity: `none` or a number. `ground_truth` is refused: a worker never sees the ground truth |
 
 **Ranking.** `mode` is required and takes one of three values.
@@ -209,7 +245,7 @@ without a ground truth (a data catalog) gets no answer.
 | `refine_typed_spans` | `freeze_then_free` | `freeze_then_free` fits a duplicate with the exponents free beside the formula as written; `freeze` does not |
 | `constant_ladder` | on | re-spell fitted constants as integers, fractions and multiples of \(\pi\) and \(e\), and let the ranking choose |
 | `numpy_errors` | `ignore` | the floating-point error policy during the fit |
-| `seed` | none | fixes every starting value, so that the same problem gives the same answer; without it every fit draws fresh entropy |
+| `seed` | none | fixes every starting value. The [acceptance of the frozen draws](benchmarks.md#draws-the-same-data-for-every-method) sets it to check the data; no protocol config sets it, so the oracle draws fresh entropy ([Repeatability](#repeatability)) |
 
 `configs/evaluation/scaling/oracle_srbf.yaml` evaluates it on the whole suite along 1 to 1,024 restarts. The judge is
 strict for the oracle as for every method: where the refitted law comes back in another form, a constant factor or a
@@ -296,7 +332,6 @@ model_adapter:
 | key | default | meaning |
 |---|---|---|
 | `options.max_evaluations` | `1000000` | evaluations of the model or its derivatives, the local search's included: the budget |
-| `options.seed` | `0` | mixed with a hash of the problem's data into the run's seed |
 | `python`, `env`, `timeout`, `max_restarts`, `worker_log` | | as for every worker ([the config keys](adapters.md#the-config-keys)) |
 
 **Operators.** Operon searches over the operators it has among those the expressions are written in:
@@ -315,7 +350,7 @@ and division.
   that shape rarely matches the ground truth symbol for symbol, so its numeric recovery is the comparable rate.
 - The option `threads` sets how many threads a search runs on (default 1, the author's and pyoperon's own). The
   benchmark's configs set `threads: all`, so Operon gets the whole machine, as every method does. With more than one
-  thread the evaluation budget is counted in parallel and a run is not reproducible exactly.
+  thread the evaluation budget is counted in parallel.
 
 The worker returns the whole Pareto front as the problem's candidates ([Candidates](adapters.md#candidates)) and keeps
 Operon's measures of each member in the `front` column. `configs/evaluation/scaling/operon_fastsrb.yaml`
@@ -364,7 +399,6 @@ model_adapter:
 | key | default | meaning |
 |---|---|---|
 | `options.max_fit_calls` | `1000000` | fitness evaluations of whole expressions, the local search's included: the budget |
-| `options.seed` | `0` | mixed with a hash of the problem's data into the run's seed |
 | `options.config` | none | settings that replace the configuration's; for side experiments only, which are then `harness_tuned` |
 | `python`, `env`, `timeout`, `max_restarts`, `worker_log` | | as for every worker ([the config keys](adapters.md#the-config-keys)) |
 
@@ -399,8 +433,7 @@ same data and seed, the changed and the unchanged build take the same steps and 
 - It does not stop early: a fit spends its whole budget, also after it has fit the data exactly. The `fit_calls`
   column records what a fit spent, a few calls more than the budget.
 - Every fit runs in a process forked for it. RILS-ROLS has no parallelism, so a fit runs on one thread; the
-  benchmark's configs set `threads: all` as for every method, and the worker caps no library's thread pool. The same
-  data and seed give the same answer on the same machine.
+  benchmark's configs set `threads: all` as for every method, and the worker caps no library's thread pool.
 
 RILS-ROLS ends with one model, so its answer is the problem's only candidate ([Candidates](adapters.md#candidates)).
 
@@ -443,7 +476,7 @@ On a system whose `libstdc++` is older than Julia 1.12 needs (`GLIBCXX_3.4.26`, 
 relatives), put Julia's own first for the worker: `env: {LD_LIBRARY_PATH: <prefix>/julia-1.12.7/lib/julia}` in the
 config. Without it juliacall loads the system's and stops with "version `GLIBCXX_3.4.26' not found".
 
-srbf sets the operators, the budget (a number of generations), the seed and the threads. TiSR runs on one thread
+srbf sets the operators, the budget (a number of generations) and the threads. TiSR runs on one thread
 unless it is told otherwise; given more, it breeds and fits the islands of a generation in parallel, as its
 documentation describes, and the benchmark gives it the whole machine (`threads: all`). BLAS stays at one thread so
 that the islands do not each start a BLAS pool on the same cores.
@@ -472,7 +505,6 @@ model_adapter:
 |---|---|---|
 | `options.generations` | `512` | TiSR's number of generations: the budget |
 | `options.threads` | `1` | the threads Julia starts with, or `all`; with more than one, TiSR breeds and fits its islands in parallel |
-| `options.seed` | `0` | mixed with a hash of the problem's data into the run's seed |
 | `options.time_guard` | `3600` | TiSR's wall-clock limit in seconds, a guard; the `hit_time_guard` column marks a run it stopped |
 | `options.warmup` | `true` | run a throwaway fit in the worker's `setup`, before the clock, so that compiling TiSR is not part of the first problem's time. Skipped when srbf's warm-up problem follows (`runner.warmup: true`), a fit with the run's own settings that compiles the same code |
 | `options.config`, `options.config_by_problem` | none | TiSR settings that replace its defaults, for every problem or per problem; for side experiments only, which are then `harness_tuned`; they cannot set a stop |
@@ -499,8 +531,8 @@ as one of the problem's candidates ([Candidates](adapters.md#candidates)).
 **What to know when reading the results:**
 - The weights 1/|y| make the search fit relative errors. TiSR replaces the infinite weight of a zero target by
   1e100, and such a point dominates the fit.
-- TiSR's runs are not reproducible from the seed: two fits of the same data with the same seed can return different
-  halls of fame. TiSR picks parents by their rank and crowding, and an expression that has not been through a
+- TiSR's runs do not repeat, with a seed or without: two fits of the same data from the same seed can return
+  different halls of fame. TiSR picks parents by their rank and crowding, and an expression that has not been through a
   selection yet, as all of an island's first expressions, carries values that TiSR never set. srbf runs TiSR as it
   is.
 - TiSR indexes the input columns with an 8-bit integer (`node_n_eval_n_utilities.jl:8,13`): on a problem with 128
@@ -658,7 +690,6 @@ model_adapter:
 |---|---|---|
 | `options.arm` | required | `dsr` or `udsr` |
 | `options.n_samples` | `2000000` | expressions the RNN samples and GP-meld breeds, repeats included: the budget |
-| `options.seed` | `0` | mixed with a hash of the problem's data into the run's seed |
 | `options.blas_threads` | `null` | BLAS and OpenMP threads in the worker and every fit; `null` leaves both as the environment set them. uDSR\*'s config sets `1` (see below) |
 | `options.max_seconds` | `3600` | a wall-clock guard far above every budget of the ladders; when it passes, the best expression so far is returned and `guard_hit` is set |
 | `options.warmup` | `true` | run a small throwaway fit in the worker's `setup`, before the clock, so that compiling DSO's numba functions is not part of the first problem's time. Skipped when srbf's warm-up problem follows (`runner.warmup: true`), a fit of the run's own configuration that compiles and caches the same functions |
@@ -787,7 +818,6 @@ model_adapter:
 | key | default | meaning |
 |---|---|---|
 | `options.max_evaluations` | `500000` | fitness evaluations of whole trees, the initial population's included: the budget |
-| `options.seed` | `0` | mixed with a hash of the problem's data into the run's seed |
 | `options.config` | none | settings that replace the configuration's; for side experiments only, which are then `harness_tuned` |
 | `python`, `env`, `timeout`, `max_restarts`, `worker_log` | | as for every worker ([the config keys](adapters.md#the-config-keys)) |
 
@@ -821,9 +851,8 @@ powers and roots, `abs`, `tan`, or the inverse and hyperbolic functions. It expr
   symbol for symbol. Its numeric recovery is the comparable rate.
 - The budget is checked between generations, so a run overshoots it by up to one generation (about
   10,000 evaluations at the start of a run). The `evaluations` column records what a fit spent.
-- Every fit runs in a process forked for it and starts the random number generators as a fresh process would. On
-  one thread the same data and seed give the same answer; with more (`threads`, GP-GOMEA's `parallel`) the
-  evaluation count races and a run is not reproducible exactly.
+- Every fit runs in a process forked for it, and GP-GOMEA seeds itself from the clock. With more than one thread
+  (`threads`, GP-GOMEA's `parallel`) the evaluation count races.
 - GP-GOMEA evaluates a formula only when a change reaches a part of the tree that the formula uses. Once
   every member of the population expresses the same formula, nothing it changes is evaluated: generations go
   on, the evaluation count stands still, and the answer does not change. The run moves on only when the unused
@@ -876,7 +905,6 @@ model_adapter:
 | key | default | meaning |
 |---|---|---|
 | `options.n_epochs` | `200` | epochs of the loop: the budget |
-| `options.seed` | `0` | mixed with a hash of the problem's data into the run's seed |
 | `options.max_time` | `3600` | the authors' wall-clock stop in seconds, SRBench's limit for this method; when it passes, the best models so far are returned and `hit_time_guard` is set |
 | `python`, `env`, `timeout`, `max_restarts`, `worker_log` | | as for every worker ([the config keys](adapters.md#the-config-keys)) |
 
@@ -955,7 +983,6 @@ model_adapter:
 | key | default | meaning |
 |---|---|---|
 | `options.max_evals` | `1000000` | evaluations of an equation's residuals or of their Jacobian, those of the constant fitting included: the budget |
-| `options.seed` | `0` | mixed with a hash of the problem's data into the run's seed |
 | `options.config` | none | settings that replace the configuration's; for side experiments only, which are then `harness_tuned` |
 | `python`, `env`, `timeout`, `max_restarts`, `worker_log` | | as for every worker ([the config keys](adapters.md#the-config-keys)) |
 
@@ -990,7 +1017,7 @@ each is written as the function it computes, so that srbf evaluates what Bingo e
   constants of that size.
 - An equation is a graph that can reuse a subexpression. The written expression spells out every
   use.
-- Every fit runs in one process on one thread. The same data and seed give the same answer.
+- Every fit runs in one process on one thread.
 
 The worker returns the Pareto front of the equations Bingo refits at the end, on which the answer
 lies, as the problem's candidates ([Candidates](adapters.md#candidates)): Bingo's refit of the front is part of

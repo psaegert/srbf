@@ -38,7 +38,7 @@ import numpy as np
 spec = importlib.util.spec_from_file_location("operon_worker", sys.argv[1])
 worker = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(worker)
-options = {"max_evaluations": 20_000, "seed": 0}
+options = {"max_evaluations": 20_000}
 state = worker.load(options)
 rng = np.random.default_rng(0)
 X = rng.uniform(1.0, 5.0, size=(200, 2))

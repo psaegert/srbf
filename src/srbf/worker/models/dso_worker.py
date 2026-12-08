@@ -47,7 +47,6 @@ Three patches to DSO v3.0.0 are applied in :func:`load`, each the smallest chang
   It counts the expressions the RNN samples and GP-meld breeds, repeats included. DSO checks it after each
   iteration (1,000 expressions for DSR, 500 + 25 x 500 = 13,000 for uDSR*), so it is rounded up to whole
   iterations. A run stops early once an expression fits the training data to a normalized MSE below 1e-12.
-* ``seed`` (int, 0): mixed with a hash of the problem's data into the run's seed.
 * ``threads`` (int or ``"all"``, 1): DSO's reward pool (``training.n_cores_batch``: processes that compute the
   rewards of each batch's new expressions, their constant fits included), a resource, not a search setting. 1 is
   DSO's default, no pool; ``"all"`` is every CPU this process may run on (the benchmark's runs, owner 2026-09-30:
@@ -118,7 +117,6 @@ import atexit  # noqa: E402
 import copy  # noqa: E402
 import ctypes  # noqa: E402
 import gc  # noqa: E402
-import hashlib  # noqa: E402
 import pickle  # noqa: E402
 import select  # noqa: E402
 import shutil  # noqa: E402
@@ -352,28 +350,20 @@ def resolve_threads(value):
     return value
 
 
-def build_config(arm, X, y, *, n_samples, seed, overrides=None, threads=1):
+def build_config(arm, X, y, *, n_samples, overrides=None, threads=1):
     """The DeepSymbolicOptimizer config of one fit: the arm's configuration, the operators, the data (a tuple, so
-    DSO names the task ``regression`` and its seed shift is fixed), the budget, the seed and the reward pool (``threads``)."""
+    DSO names the task ``regression`` and its seed shift is fixed), the budget and the reward pool (``threads``). It
+    sets no seed: DSO's own default applies (``experiment.seed`` 0)."""
     if arm not in ARMS:
         raise ValueError("options.arm must be one of %s, got %r" % (", ".join(ARMS), arm))
     config = merge(ARM_CONFIGS[arm], {
-        "experiment": {"logdir": None, "seed": int(seed)},
+        "experiment": {"logdir": None},
         "task": {"function_set": OPERATORS + TERMINALS[arm]},
         "training": {"n_samples": int(n_samples), "n_cores_batch": int(threads)},
     })
     config = merge(config, overrides)
     config["task"]["dataset"] = (X, y)
     return config
-
-
-def run_seed(x, y, seed=0):
-    """A problem's seed: its data's hash mixed with the configured seed, in [0, 2**31)."""
-    h = hashlib.sha256()
-    h.update(np.ascontiguousarray(x, dtype=np.float64).tobytes())
-    h.update(np.ascontiguousarray(y, dtype=np.float64).tobytes())
-    h.update(str(int(seed)).encode())
-    return int.from_bytes(h.digest()[:4], "little") & 0x7FFFFFFF
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -710,7 +700,7 @@ def load(options):
     blas = set_blas_threads(blas_threads) if blas_threads is not None else blas_threads_in_use()
     patches = apply_patches(modules)
     numba_cache = _cache_numba()
-    state = {"arm": arm, "n_samples": int(options.get("n_samples", 2_000_000)), "seed": int(options.get("seed", 0)),
+    state = {"arm": arm, "n_samples": int(options.get("n_samples", 2_000_000)),
              "max_seconds": float(options.get("max_seconds", 3600.0)), "config": dict(options.get("config") or {}),
              "threads": resolve_threads(options.get("threads", 1)), "modules": modules, "patches": patches,
              "numba_cache": numba_cache, "blas_threads": blas_threads, "blas": blas}
@@ -779,9 +769,8 @@ def fit_here(x, y, *, x_val, variables, meta, options, state):
     X = np.asarray(x, dtype=np.float64)
     Y = np.asarray(y, dtype=np.float64).ravel()
     names = list(variables)
-    seed = run_seed(X, Y, state["seed"])
     threads = state.get("threads", 1)
-    config = build_config(state["arm"], X, Y, n_samples=state["n_samples"], seed=seed, overrides=state["config"],
+    config = build_config(state["arm"], X, Y, n_samples=state["n_samples"], overrides=state["config"],
                           threads=threads)
     modules = state["modules"]
     Program = modules["Program"]
@@ -816,7 +805,7 @@ def fit_here(x, y, *, x_val, variables, meta, options, state):
         hof, front = written.get("hall_of_fame"), written.get("front")
         candidates, candidate_sets = (None, None) if hof is None and front is None else candidate_union(hof, front)
 
-        extra = {"arm": state["arm"], "seed": seed, "n_samples": state["n_samples"], "threads": threads,
+        extra = {"arm": state["arm"], "n_samples": state["n_samples"], "threads": threads,
                  "blas_threads": state.get("blas_threads"), "blas_threads_in_use": blas,
                  "blas_architecture": blas_kernels, "nevals": int(trainer.nevals),
                  "iterations": int(trainer.iteration), "reward": float(best.r), "traversal": token_sequence(best.traversal, names),

@@ -157,7 +157,45 @@ def build_model_adapter(config: Mapping[str, Any]) -> Any:
     if builder is None:
         raise ValueError(f"Unsupported model adapter type: {declared.lower()}; the built-in types are "
                          f"{', '.join(sorted(_ADAPTER_REGISTRY))}, and 'package.module:function' names a builder of your own")
+    if declared.lower() not in SEEDED_ADAPTER_TYPES:
+        refuse_seed_keys(config, adapter_name=declared.lower())
     return builder(config)
+
+
+#: Keys that would seed a method. srbf seeds no method: each runs on its library's own default, as a user of the
+#: library gets it (docs/models.md, Repeatability).
+SEED_KEYS = frozenset({"seed", "random_state", "random_seed"})
+
+#: The adapter types whose block may carry a seed, and why.
+SEEDED_ADAPTER_TYPES = {
+    "oracle": "the ground truth with its constants refitted; the frozen draws' acceptance (srbf.draw_acceptance) "
+              "fits it from seeded starting values to check the data, and no protocol config gives it a seed",
+    "lample_charton": "a sampling reference that no protocol config runs",
+}
+
+
+def seed_key_paths(block: Any, where: str = "model_adapter") -> list[str]:
+    """Every place in a ``model_adapter`` block (its options, a side experiment's ``config``, anything nested) that
+    holds one of :data:`SEED_KEYS`, as a dotted path."""
+    if isinstance(block, Mapping):
+        found = []
+        for key, value in block.items():
+            path = f"{where}.{key}"
+            if str(key) in SEED_KEYS:
+                found.append(path)
+            found.extend(seed_key_paths(value, path))
+        return found
+    if isinstance(block, (list, tuple)):
+        return [path for index, item in enumerate(block) for path in seed_key_paths(item, f"{where}[{index}]")]
+    return []
+
+
+def refuse_seed_keys(block: Mapping[str, Any], *, adapter_name: str) -> None:
+    """Refuse a block that would seed its method: srbf seeds no method, and a config cannot make it."""
+    found = seed_key_paths(block)
+    if found:
+        raise ValueError(f"{adapter_name}: srbf seeds no method, each runs on its library's own default "
+                         f"(docs/models.md, Repeatability); remove {', '.join(found)}")
 
 
 def flash_ansr_settings(config: Mapping[str, Any]) -> dict[str, Any]:
@@ -306,15 +344,6 @@ def _build_flash_ansr_worker_adapter(config: Mapping[str, Any]) -> SubprocessAda
         "device": settings["device"],
         **common["options"],
     }
-    # `seed:` seeds every fit's draws and constant fits (flash-ansr's `fit(seed=)`); the worker reads it from its
-    # options, where `options: {seed: N}` also puts it. Taken from either place, refused when the two disagree.
-    if config.get("seed") is not None:
-        seed = coerce_int(config["seed"], "model_adapter.seed")
-        given = common["options"].get("seed")
-        if given is not None and coerce_int(given, "model_adapter.options.seed") != seed:
-            raise ValueError(f"flash_ansr_worker: model_adapter.seed ({seed}) and model_adapter.options.seed ({given}) "
-                             "disagree; give the seed once")
-        common["options"]["seed"] = seed
     return SubprocessAdapter(
         worker="flash_ansr",
         simplipy_engine=resolve_simplipy_engine(config, adapter_name="flash_ansr_worker"),
