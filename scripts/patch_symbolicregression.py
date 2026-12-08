@@ -7,7 +7,8 @@ infinite loop in ``rescale_function`` when scaler params are missing, drops the
 deprecated ``functorch`` dependency that conflicts with modern torch, rebuilds an
 unpinned ``requirements.txt`` from ``environment.yml`` (sans functorch), emits a
 ``pyproject.toml`` for editable installs, and adds a `tree_idx` alias expected by
-newer call sites.
+newer call sites, and gives the sampling decoder's end-of-sequence mask the bool dtype current
+torch requires.
 """
 from __future__ import annotations
 
@@ -89,6 +90,27 @@ def _add_tree_idx_alias(repo_root: Path) -> bool:
         return False
 
     path.write_text(updated)
+    return True
+
+
+def _bool_eos_mask(repo_root: Path) -> bool:
+    """Sampling marks finished sequences with a uint8 mask, which `masked_fill_` refuses on current torch.
+
+    `TransformerModel.generate` (the decoder's sampling path, which E2E takes for more than one candidate per bag)
+    calls `masked_fill_(unfinished_sents.byte(), ...)`; torch rejects a uint8 mask there ("masked_fill only supports
+    boolean masks"), so every fit with more than one candidate failed. A bool mask selects the same positions.
+    """
+    path = repo_root / "symbolicregression/model/transformer.py"
+    if not path.exists():
+        raise PatchError(f"Missing file: {path}")
+    text = path.read_text()
+    old = "generated[-1].masked_fill_(unfinished_sents.byte(), self.eos_index)"
+    new = "generated[-1].masked_fill_(unfinished_sents.bool(), self.eos_index)"
+    if new in text and old not in text:
+        return False
+    if text.count(old) != 1:
+        raise PatchError("Expected one uint8 end-of-sequence mask in generate(); file layout changed?")
+    path.write_text(text.replace(old, new))
     return True
 
 
@@ -308,6 +330,7 @@ def main() -> int:
         ("fix rescale_function guard", _fix_rescale_loop),
         ("add retrieve_tree tree_idx alias", _add_tree_idx_alias),
         ("replace np.infty with np.inf", _replace_np_infty),
+        ("bool end-of-sequence mask in generate()", _bool_eos_mask),
         ("switch to torch.func.grad where available", _switch_to_torch_func_grad),
         ("drop functorch dependency", _drop_functorch_dependency),
         ("rewrite requirements.txt from environment.yml", _rewrite_requirements_from_env),

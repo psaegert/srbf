@@ -171,6 +171,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **E2E answers with more than one candidate per bag on a current torch.** E2E's sampling decoder marks finished
+  sequences with a uint8 mask, which `masked_fill_` refuses on current torch ("masked_fill only supports boolean
+  masks"), so every E2E fit above one candidate per bag failed. `scripts/patch_symbolicregression.py` turns that mask
+  into a bool mask, which selects the same positions; it refuses a checkout whose `generate()` differs.
 - **E2E loads its checkpoint on a current torch, and only the published file.** E2E's `model1.pt` is a pickled model,
   which torch 2.6 and later refuse under their default `weights_only=True`; the adapter retried with
   `weights_only=False` only when the error text matched, after an allowlist step whose `except Exception: pass` hid
