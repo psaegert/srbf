@@ -208,7 +208,7 @@ def main() -> int:
         try:
             rung_seconds[int(m.stem.rsplit("_", 1)[1])] = rung_seconds.get(int(m.stem.rsplit("_", 1)[1]), 0.0) + float(parts[1])
         except (IndexError, ValueError):
-            pass                                  # a marker without seconds (older kit): unknown cost, counted as 0
+            pass                                  # a marker without seconds (an older version wrote it): unknown cost, counted as 0
     done = skipped = failed = 0
     done_rungs: list[int] = []
     stopped = False

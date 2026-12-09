@@ -12,9 +12,9 @@ per method, one experiment per catalog of every render of the release (its formu
 reading the release's frozen draws. A method's ladder and options are those of its scaling config (:data:`BOARD`),
 plus the keys the board runs with on every machine (:data:`BOARD_KEYS`). A method's config is the same file on every
 placement: a multi-threaded method runs with ``threads: all``, which its worker reads as the CPUs the process may run
-on (its affinity mask) and records in every row, so the timing machine gives a fit the whole machine and a cluster kit
+on (its affinity mask) and records in every row, so the timing machine gives a fit the whole machine and a cluster job
 gives it the CPUs of its lane (``--cpus-per-task``, ``taskset``) without another config. Every path is under
-``{{ROOT}}``, so a cluster kit and the timing machine run the same file and differ only in what their root holds::
+``{{ROOT}}``, so a cluster job and the timing machine run the same file and differ only in what their root holds::
 
     {{ROOT}}/data/catalogs/<source>        each catalog's source file, as the release's manifests name it
     {{ROOT}}/data/draws/<tag>[-<part>]     the release's draws, the folders of the Hugging Face dataset repositories
@@ -324,7 +324,7 @@ def release_configs(parts: list[dict[str, Any]], tag: str = RELEASE) -> dict[str
                 f'{renders}, each reading the frozen draws of its render. The ladder and options are '
                 f'configs/evaluation/scaling/{scaling}' + (' with the board\'s keys' if method in BOARD_KEYS else '')
                 + '. Every path is under {{ROOT}} (scripts/make_scaling_configs.py names what the root holds); a '
-                'kit sets SRBF_ROOT and changes nothing else. Threads "all" are the CPUs a fit may run on, so the '
+                'job script sets SRBF_ROOT and changes nothing else. Threads "all" are the CPUs a fit may run on, so the '
                 'same file serves the timing machine and a packed lane.'
                 + (' Several of its fits may share one GPU: a fit\'s budget is its draw count and it has no time limit, '
                    'so sharing a GPU moves its wall time and memory, not its search.' if method in SHARED_GPU else '')

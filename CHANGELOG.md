@@ -16,8 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   one process per CPU the worker may run on (`refiner_workers: all`), v7's torch on every such CPU
   (`threads: all`), each with BLAS on one thread; every row records the processes and threads
   ([Flash-ANSR v23](docs/models.md#flash-ansr-v23), [Flash-ANSR v7](docs/models.md#flash-ansr-v7)). Neither
-  worker sets a seed (docs/models.md, Repeatability: neither repeats unseeded). The kit worker of v7's run on the
-  Release 2026-12 board (2026-12-07) seeded Python's, numpy's and torch's generators once before loading the model;
+  worker sets a seed (docs/models.md, Repeatability: neither repeats unseeded). The worker used for v7's run on
+  2026-12-07 seeded Python's, numpy's and torch's generators once before loading the model;
   the shipped worker seeds nothing, so its fits start from fresh entropy where that run started from a fixed seed.
 - **A release's board runs from configs in the repository.** `scripts/make_scaling_configs.py --draws DIR` writes
   `configs/evaluation/release-2026-12/<method>.yaml` for every shipped method: one experiment per catalog of both renders
@@ -27,7 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   start-up timeout, PySR's `threads: all`). A method has one config for every placement: each multi-threaded method
   runs with `threads: all`, the CPUs its fit may run on, which every row records, so the timing machine gives a fit all
   32 and a packed lane on a cluster node its own CPUs from the same file. Every path is under `{{ROOT}}`, so a cluster
-  kit and the timing machine run the same bytes and lay out only their root. tests/test_release_configs.py fails when a config differs from what the script writes, reads another render or
+  job and the timing machine run the same bytes and lay out only their root. tests/test_release_configs.py fails when a config differs from what the script writes, reads another render or
   names a path outside the root; the schema gate of the shipped configs (tests/test_eval/test_scaling_configs.py) takes a
   release config's catalogs as source files under the root, read with draws a release pins. A new render is a pin change in `srbf.releases` and a rerun of the script. The request
   replay (`srbf.request_replay.worker_blocks`) reads the newest release's board configs first, then every other config

@@ -37,9 +37,11 @@ Columns: the encoder takes 3 input columns. The class's own ``fit`` keeps the fi
 records ``inputs_cut_by: method``). A narrower problem is zero-padded, so a variable the model writes beyond the
 problem's columns is written as 0.
 
-Identity with the class, measured 2026-12-07 on 200 replay instances (the first 50 of the Feynman, SOOSE-NC, Nguyen
-and Pool-15 replay sets, each on its 512 fit points; every run seeded once before loading, like arm B, each in its own
-process; srbf's worker seeds nothing). Two runs of the class itself (arm B's code path) agree on the answer, its score and the number of kept beams
+Identity with the class, measured 2026-12-07 on 200 problems from the four test sets the thesis code evaluates on (the
+first 50 of each of Feynman, SOOSE-NC, Nguyen and ``pool_15``, each on its 512 fit points; every run seeded Python's,
+numpy's and torch's generators once before loading, each in its own process; srbf's worker seeds nothing). Two runs
+of the class itself (its own ``fit``, called as the thesis code calls it) agree on the answer, its score and the
+number of kept beams
 on 199 to 200 of 200, and on every candidate string on 171 to 173 of 200; the rest differ in constants the data do not
 pin down (candidate skeletons agree on 187 to 191). The worker against the class: 197 to 199 of 200 on answers, 154 to
 158 on candidates; the worker against itself (a second run; its counting wrappers on vs off): 199 and 165. The worker
