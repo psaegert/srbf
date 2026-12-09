@@ -63,6 +63,10 @@ and it refuses a config that would set one (`seed`, `random_state` or `random_se
 block). The oracle's block is the exception: the [acceptance of the frozen draws](benchmarks.md#draws-the-same-data-for-every-method)
 fits the ground truth from seeded starting values to check the data, and no protocol config gives the oracle a seed.
 
+Two environment builds seed a check fit: `scripts/envs/build_bingo_env.sh` (`random_state=0`) and
+`scripts/envs/build_rilsrols_env.sh` (`random_state=1`) each fit one toy problem and assert its exact result, to show
+that the environment installs and computes correctly. They fit no benchmark problem and write no result row.
+
 The table gives, per method, what its library does when it gets no seed, whether two runs of the same code on the
 same problems and the same hardware give the same answers, and the evidence or the cause. The key is the method's name
 in a protocol's frozen set (`srbf.answer_replay.method_key`); methods that share a key are replayed together.
