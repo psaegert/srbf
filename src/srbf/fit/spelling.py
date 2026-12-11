@@ -123,10 +123,15 @@ def _int_token(value: int) -> str:
     return str(int(value))
 
 
+def _fraction_token(fraction: Fraction) -> str:
+    """A non-integer rational as SimpliPy (>= 0.16) writes it: one token, ``p/q`` (``-3/2``)."""
+    return f"{_int_token(fraction.numerator)}/{_int_token(fraction.denominator)}"
+
+
 def _rational_tokens(fraction: Fraction) -> tuple[str, ...]:
     if fraction.denominator == 1:
         return (_int_token(fraction.numerator),)
-    return ('/', _int_token(fraction.numerator), _int_token(fraction.denominator))
+    return (_fraction_token(fraction),)
 
 
 def _convergents(value: float, max_denominator: int) -> list[Fraction]:
@@ -234,7 +239,7 @@ def spelling_menu(value: float, config: ConstantLadderConfig, tolerance: float |
             elif fraction.numerator == 1:
                 tokens = ('/', name, _int_token(fraction.denominator))
             else:
-                tokens = ('*', '/', _int_token(fraction.numerator), _int_token(fraction.denominator), name)
+                tokens = ('*', _fraction_token(fraction), name)
             offer(tokens, float(fraction) * s, 'special')
         # value ~ p / (q * s)
         ratio = value * s
@@ -243,7 +248,7 @@ def spelling_menu(value: float, config: ConstantLadderConfig, tolerance: float |
             if fraction.denominator == 1:
                 tokens = ('/', _int_token(fraction.numerator), name)
             else:
-                tokens = ('/', _int_token(fraction.numerator), '*', _int_token(fraction.denominator), name)
+                tokens = ('/', _fraction_token(fraction), name)
             offer(tokens, float(fraction) / s, 'special')
     return menu
 
