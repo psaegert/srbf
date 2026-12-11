@@ -135,7 +135,8 @@ These revisions are the commits whose files srbf pins, and each config names its
 `scripts/smoke_worker_env.sh` checks an environment end to end
 ([The Flash-ANSR worker environment](adapters.md#the-flash-ansr-worker-environment)). The configs
 `configs/evaluation/scaling/flash-ansr-v25.0-T8-*_srbf.yaml` evaluate the three sizes and the prior reference on the
-whole suite along a ladder of 1 to 65,536 draws.
+whole suite along a ladder of 1 to 32,768 draws in steps of 8 (the prior reference to 4,096;
+[The board's ladders](running.md#the-boards-ladders)).
 
 ```yaml
 model_adapter:
@@ -468,7 +469,8 @@ and division.
 
 The worker returns the whole Pareto front as the problem's candidates ([Candidates](adapters.md#candidates)) and keeps
 Operon's measures of each member in the `front` column. `configs/evaluation/scaling/operon_fastsrb.yaml`
-sweeps the evaluations in doublings from 2^10 to 2^27, about 100 s per problem on the reference machine. The author's
+sweeps the evaluations in steps of 8 from 2^10 to 2^28, the first budget past 100 s per problem on the reference machine
+([The board's ladders](running.md#the-boards-ladders)). The author's
 configuration also limits a search to 1,000 generations, as a backstop rather than a budget: his SRBench 2021
 configuration sets it only high enough for the evaluation budget to end a search first, and at his 10^6 evaluations a
 search runs about 200 generations. Past about 5 x 10^6 evaluations those 1,000 generations would end every search first, so the worker raises
@@ -557,9 +559,10 @@ more, it keeps the 200 with the highest R^2 against the target, each column on i
 `n_inputs_used: 200` and `inputs_cut_by: method`, and leaves `inputs_used` empty, because RILS-ROLS does not report
 which 200 it kept.
 
-`configs/evaluation/scaling/rilsrols_fastsrb.yaml` sweeps the fitness evaluations in doublings from 2^6, the first
-power of two above the method's first step (scoring the perturbations of its starting model), up to 2^22, about
-100 s per problem on the reference machine.
+`configs/evaluation/scaling/rilsrols_fastsrb.yaml` sweeps the fitness evaluations in steps of 8 from 2^6, the first
+power of two above the method's first step (scoring the perturbations of its starting model), the last step of 16 to
+2^22, the first budget past 100 s per problem on the reference machine
+([The board's ladders](running.md#the-boards-ladders)).
 
 ## TiSR
 
@@ -654,8 +657,8 @@ as one of the problem's candidates ([Candidates](adapters.md#candidates)).
   wide data, so the worker hands it the first 127 columns and the row records the cut (`inputs_used`,
   `inputs_cut_by: srbf`). The answer is judged against the whole problem.
 
-`configs/evaluation/scaling/tisr_fastsrb.yaml` sweeps the generations in doublings from 1 to 2048, about 100 s per
-problem on the reference machine. `configs/evaluation/panels/tisr_fastsrb2025_fastsrb.yaml` runs the protocol of the
+`configs/evaluation/scaling/tisr_fastsrb.yaml` sweeps the generations in steps of 8 from 1 to 4096, the first budget
+past 100 s per problem on the reference machine ([The board's ladders](running.md#the-boards-ladders)). `configs/evaluation/panels/tisr_fastsrb2025_fastsrb.yaml` runs the protocol of the
 FastSRB paper, whose complexity cap per problem is taken from the ground truth, as a check against that paper's
 numbers.
 
@@ -810,8 +813,8 @@ model_adapter:
 | `python`, `env`, `timeout`, `max_restarts`, `worker_log` | | as for every worker ([the config keys](adapters.md#the-config-keys)) |
 
 **Budget.** DSO checks `n_samples` after each iteration: an iteration is 1,000 expressions for DSR and 500 + 25 ×
-500 = 13,000 for uDSR\*, so the ladders count whole iterations and double them: DSR's `n_samples` is 1,000 × 2^k,
-uDSR\*'s 13,000 × 2^k. A budget between two multiples of an iteration would run to the next one. A search stops
+500 = 13,000 for uDSR\*, so the ladders count whole iterations and step them by 8: DSR's `n_samples` is 1,000 × 8^k,
+uDSR\*'s 13,000 × 8^k. A budget between two multiples of an iteration would run to the next one. A search stops
 early once an expression fits the data to a normalized mean squared error below 1e-12, which happens only on
 noiseless data.
 
@@ -876,10 +879,12 @@ logger selects them, then the members of its Pareto front of complexity against 
 complexity. Each expression is a candidate once, and the `candidate_sets` column says which set each came from (`hof`,
 `front` or `both`). It keeps the hall of fame and the front with DSO's rewards in the `hall_of_fame` and `front`
 columns, and the expressions and iterations used in `nevals` and `iterations`.
-`configs/evaluation/scaling/dso_dsr_fastsrb.yaml` sweeps DSR's budget in doublings of an iteration, from 1,000 to
-16,000 expressions, up to about 100 s per problem on the reference machine.
-`configs/evaluation/scaling/dso_udsr_fastsrb.yaml` runs uDSR\* for one iteration, 13,000 expressions: a single
-iteration already takes about that long, because GP-meld fits the constants of thousands of new expressions in it.
+`configs/evaluation/scaling/dso_dsr_fastsrb.yaml` sweeps DSR's budget in steps of 8 iterations, 1,000, 8,000 and
+64,000 expressions, the last the first budget past 100 s per problem on the reference machine
+([The board's ladders](running.md#the-boards-ladders)).
+`configs/evaluation/scaling/dso_udsr_fastsrb.yaml` sweeps uDSR\*'s the same way, 13,000, 104,000 and 832,000
+expressions: an iteration of uDSR\* takes far longer than one of DSR, because GP-meld fits the constants of
+thousands of new expressions in it.
 
 ## GP-GOMEA
 
@@ -977,11 +982,10 @@ powers and roots, `abs`, `tan`, or the inverse and hyperbolic functions. It expr
 
 GP-GOMEA ends with one model, so its answer is the problem's only candidate ([Candidates](adapters.md#candidates)).
 The worker also stores GP-GOMEA's own printed model in the `model_string` column.
-`configs/evaluation/scaling/gpgomea_fastsrb.yaml` sweeps the evaluations in doublings, from 2^14,
-the first power of two above the cost of one generation, up to about 100 s per problem on the
-reference machine. Between 2^16 and 2^18 it takes quarter steps (2^16.25, 2^16.5, ...), and between
-2^16.75 and 2^17, where the time grows tenfold within one quarter step, sixteenth steps (2^16.8125, 2^16.875,
-2^16.9375), so that its points stay about evenly spaced in time where the stalls set in.
+`configs/evaluation/scaling/gpgomea_fastsrb.yaml` sweeps the evaluations from 2^14,
+the first power of two above the cost of one generation, in a step of 8 to 2^17 and one of 16 to 2^21, the first
+budget past 100 s per problem on the reference machine ([The board's ladders](running.md#the-boards-ladders)). The
+ladder has no rung between 2^17 and 2^21, where the stalls set in; the time axis interpolates there.
 `configs/evaluation/panels/gpgomea_srbench2021_feynman.yaml` runs the configuration that SRBench 2021
 published its GP-GOMEA results with, on the Feynman catalogs.
 
@@ -1058,8 +1062,8 @@ empty mapping there, which states the same thing, every input numerical.
 The worker returns every model the method returned, the answer first, as the problem's candidates
 ([Candidates](adapters.md#candidates)), stores the other models with QLattice's measures in the `diverse` column, and the largest deviation of the
 expression from the model's own predictions in `string_deviation` and `string_deviation_val`.
-`configs/evaluation/scaling/qlattice_fastsrb.yaml` sweeps the epochs in doublings from 1 to 256, about 100 s per
-problem on the reference machine.
+`configs/evaluation/scaling/qlattice_fastsrb.yaml` sweeps the epochs in steps of 8 from 1 to 512, the first budget past
+100 s per problem on the reference machine ([The board's ladders](running.md#the-boards-ladders)).
 
 ## Bingo
 
@@ -1142,7 +1146,8 @@ Pareto front of complexity against fitness, before the refit), written the same 
 does not judge it. A member that cannot be written keeps its reason in `error` and is not a candidate. A front or a
 hall of fame that cannot be read is named in `front_error` or `hall_of_fame_error`, and the answer stands.
 `configs/evaluation/scaling/bingo_fastsrb.yaml` sweeps the
-evaluations in doublings from 2^14 up to about 100 s per problem on the reference machine.
+evaluations from 2^14 in a step of 8 to 2^17 and one of 16 to 2^21
+([The board's ladders](running.md#the-boards-ladders)).
 
 ## Sampling and enumeration baselines
 

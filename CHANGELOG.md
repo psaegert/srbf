@@ -211,6 +211,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The board's ladders step by 8.** Every method's ladder multiplies its budget by 8 from one rung to the next and
+  ends at the first rung whose median fit time per problem on the reference machine passes 100 s; where a step of 8
+  would land short of 100 s and a step of 16 reaches it, the last step is 16 ([The board's
+  ladders](docs/running.md#the-boards-ladders)). Each step is decided on the time at the budget it would add, measured
+  or extrapolated in proportion to the budget from the nearest one below. The scaling configs, and with them the release
+  configs, carry the new ladders: PySR 1 to 4,096 iterations (was 1 to 16,384), TiSR 1 to 4,096 generations (to 2,048),
+  QLattice 1 to 512 epochs (to 256), DSR 1,000 to 64,000 expressions (to 32,000), uDSR\* 13,000 to 832,000 (to
+  208,000), RILS-ROLS 2^6 to 2^22 fitness evaluations, GP-GOMEA 2^14, 2^17 and 2^21 evaluations (was 2^14 to 2^22 with
+  quarter and sixteenth steps between 2^16 and 2^18), Operon 2^10 to 2^28 evaluations (to 2^27), Bingo 2^14, 2^17 and
+  2^21 evaluations (to 2^20), NeSymReS beam widths 1, 8 and 64 (was 1 to 512), the T8 models 1 to 32,768 draws and
+  their training prior 1 to 4,096 (both to 65,536). E2E stops at 512 candidates per bag (was 32,768): above 512 its
+  config holds the candidates times the longest formula it may write near 100,000 tokens, so a larger budget only
+  shortens the formulas (195 tokens at 512 against the default 200, 3 at 32,768). The oracle takes 1, 8, 64 and 512
+  restarts (was 1 to 1,024). Flash-ANSR v23 (1 to 32,768 choices) and v7 (beam widths 1 to 4,096) already stepped by
+  8. tests/test_release_configs.py fails when a board ladder takes another step, and when a rung's result file is
+  named so that `srbf table` would not read it. The quickstart runs T8-3M at 64 draws, a rung of its ladder.
 - **srbf seeds no method.** Every method runs on its library's own default, as a user of the library gets it.
   Bingo, DSO (DSR and uDSR\*), GP-GOMEA, Operon, QLattice, RILS-ROLS and TiSR each took a seed that the worker derived
   from a hash of the problem's data and `options.seed`; the workers pass none and their rows record none. The GP-GOMEA

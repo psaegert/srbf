@@ -21,7 +21,7 @@ and the key `__meta__` holds the provenance.
 ```python
 import pandas as pd
 
-snapshot = pd.read_pickle("results/evaluation/scaling/flash-ansr-v25.0-T8-3M/nguyen/choices_000032.pkl")
+snapshot = pd.read_pickle("results/evaluation/scaling/flash-ansr-v25.0-T8-3M/nguyen/choices_000064.pkl")
 meta = snapshot["__meta__"]                     # what ran; leave it in, comparisons check it
 frame = pd.DataFrame({key: snapshot[key] for key in ("benchmark_eq_id", "predicted_expression", "fit_time")})
 ```

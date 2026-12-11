@@ -2,7 +2,7 @@
 release's board.
 
 **Scaling configs** (``configs/evaluation/scaling/*_srbf.yaml``): one config per checkpoint, one experiment per srbf
-catalog, the ladder of 1 to 65,536 draws in every experiment, one problem per law per pass: a pass under another
+catalog, the arm's ladder of draws (:data:`LADDERS`) in every experiment, one problem per law per pass: a pass under another
 SRBF_ROOT is a repeat, and the passes are joined by problem id afterwards. Every checkpoint runs as a worker
 (type: flash_ansr_worker) in an environment of its own, which scripts/envs/build_flash_ansr_env.sh builds; srbf itself
 never imports flash-ansr.
@@ -45,7 +45,15 @@ from srbf.suites import SRBF_CATALOGS
 from srbf.sweep import Sweep, register_sweep_yaml
 
 CATALOGS = list(SRBF_CATALOGS)
-LADDER = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 65536]
+#: Each arm's budget ladder (docs/running.md, "The board's ladders"): steps of 8 from 1 draw up to the first budget whose
+#: median fit time on the reference machine passes 100 s per problem (in parentheses), the last step 16 where 8 would
+#: land short of it.
+LADDERS = {
+    'flash-ansr-v25.0-T8-120M': [1, 8, 64, 512, 4096, 32768],   # (211 s)
+    'flash-ansr-v25.0-T8-20M': [1, 8, 64, 512, 4096, 32768],    # (151 s)
+    'flash-ansr-v25.0-T8-3M': [1, 8, 64, 512, 4096, 32768],     # (107 s)
+    'flash-ansr-v25.0-T8-prior': [1, 8, 64, 512, 4096],         # (about 216 s, twice the 108 s of 2,048)
+}
 # The environment every Flash-ANSR arm runs in: flash-ansr 0.19.1, which the T8 checkpoints were trained with, and
 # SimpliPy 0.14.8, the security release of the 0.14.7 they were trained with (a checkpoint loads only with the SimpliPy
 # engine it names), pinned in
@@ -74,7 +82,9 @@ ORACLE_ENGINE = 'acj-4-llm_0.15'
 # precision is `bf16`, set explicitly: every Flash-ANSR model runs in bf16, and a GPU without native bf16 is refused
 # rather than run in fp32, which `auto` would do there.
 WORKER_ENGINE = 'acj-4-llm_0.15'
-RESTART_LADDER = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024]
+#: The oracle's restarts, in steps of 8: it has no time target (no method's answer, the fitting stage's ceiling), and its
+#: recovery levels off near 64 restarts.
+RESTART_LADDER = [1, 8, 64, 512]
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
@@ -98,7 +108,7 @@ PRIOR_GENERATION = """        generation_config:
             valid_only: true
             decontaminate: true
             match_variables: true
-            max_tries: 524288  # 8 x the 65,536 rung: a one-column problem that starves of unique draws stops here"""
+            max_tries: 524288  # a one-column problem that starves of unique draws stops here (8 x 65,536, the largest budget the arm has run)"""
 SAMPLING = """    data_source:
       catalog: {catalog}
       sampling:
@@ -143,9 +153,10 @@ def oracle_experiment(catalog: str) -> str:
 
 def experiment(model: str, repo: str, catalog: str, *, kind: str = 'softmax', python: str = FLASH_ANSR_PYTHON) -> str:
     """One catalog's experiment for a decoder (`softmax`) or a prior (`prior`) arm, run by the worker in the
-    environment whose interpreter is `python`."""
+    environment whose interpreter is `python`, along the arm's ladder (:data:`LADDERS`)."""
+    ladder = LADDERS[model]
     outs = ', '.join(
-        f"'{{{{ROOT}}}}/results/evaluation/scaling/{model}/{catalog}/choices_{c:06d}.pkl'" for c in LADDER)
+        f"'{{{{ROOT}}}}/results/evaluation/scaling/{model}/{catalog}/choices_{c:06d}.pkl'" for c in ladder)
     device = 'cuda' if kind == 'softmax' else 'cpu'
     generation = {'softmax': SOFTMAX_GENERATION, 'prior': PRIOR_GENERATION}[kind]
     precision = "\n      precision: bf16" if device == 'cuda' else ''
@@ -157,7 +168,7 @@ def experiment(model: str, repo: str, catalog: str, *, kind: str = 'softmax', py
         kwargs:
           draws: !sweep
             name: ladder
-            values: {LADDER}"""
+            values: {ladder}"""
     return f"""
   {catalog}:
 {SAMPLING.format(catalog=catalog)}
@@ -366,7 +377,7 @@ def write_scaling() -> None:
         what = (f"the training prior of {repo} (prior_sampling: catalog_train.yaml beside the checkpoint, no decoder)"
                 if kind == 'prior' else repo)
         text = (f"{what} on every srbf catalog, {how}, its answers judged by srbf's engine: recovery as a function of "
-                f"the sampling budget, 1 to 65,536 draws. One experiment per catalog (`--experiment <catalog>`), one rung "
+                f"the sampling budget, {LADDERS[model][0]:,} to {LADDERS[model][-1]:,} draws in steps of 8. One experiment per catalog (`--experiment <catalog>`), one rung "
                 f"per budget (`--sweep-filter ladder=<draws>`), one problem per law per pass; run the config again under "
                 f"another SRBF_ROOT for a repeat. The model directory is where `hf download <checkpoint> --revision "
                 f"<pinned commit> --local-dir` puts it (docs/models.md). Generated by scripts/make_scaling_configs.py; do not edit by hand.")
@@ -375,10 +386,10 @@ def write_scaling() -> None:
         body = ''.join(experiment(model, repo, c, kind=kind) for c in CATALOGS)
         path = ROOT / 'configs' / 'evaluation' / 'scaling' / f'{model}_srbf.yaml'
         path.write_text(head + body.lstrip('\n'))
-        print(path.relative_to(ROOT), len(CATALOGS), 'experiments x', len(LADDER), 'rungs')
+        print(path.relative_to(ROOT), len(CATALOGS), 'experiments x', len(LADDERS[model]), 'rungs')
     head = ("# the oracle (type: oracle, srbf.oracle) on every srbf catalog: each problem's ground truth with its\n"
             "# constants refitted by srbf's fitter (srbf.fit), without a checkpoint, a tokenizer or a vocabulary --\n"
-            "# recovery as a function of the refiner's restarts, 1 to 1,024. One experiment per catalog\n"
+            "# recovery as a function of the refiner's restarts, 1 to 512 in steps of 8. One experiment per catalog\n"
             "# (`--experiment <catalog>`), one rung per restart count (`--sweep-filter ladder=<restarts>`). Generated by\n"
             "# scripts/make_scaling_configs.py; do not edit by hand.\n"
             "experiments:\n")

@@ -1,5 +1,6 @@
-# Bingo on FastSRB along its evaluation budget, 2^14 up to about 100 s per problem on the reference machine (rung times
-# provisional): bingo-nasa 0.5.7 in its authors' benchmark configuration (see srbf/worker/models/bingo_worker.py and
+# Bingo on FastSRB along its evaluation budget, 2^14, 2^17 and 2^21: steps of 8, the last of 16, to the first budget past
+# 100 s per problem (docs/running.md, The board's ladders), placed by its times on a cluster core (2^20: 91 s), since
+# the reference machine has not timed it yet: bingo-nasa 0.5.7 in its authors' benchmark configuration (see srbf/worker/models/bingo_worker.py and
 # docs/models.md), run in an environment of its own:
 #   scripts/envs/build_bingo_env.sh {{ROOT}}/envs/bingo
 run:
@@ -20,11 +21,13 @@ run:
     options:
       max_evals: !sweep
         name: ladder
-        values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]
+        values: [16384, 131072, 2097152]
   runner:
     limit: null
     save_every: 8
     resume: true
     output: !sweep
       name: ladder
-      values: ['{{ROOT}}/results/evaluation/scaling/bingo/fastsrb/evals_0016384.pkl', '{{ROOT}}/results/evaluation/scaling/bingo/fastsrb/evals_0032768.pkl', '{{ROOT}}/results/evaluation/scaling/bingo/fastsrb/evals_0065536.pkl', '{{ROOT}}/results/evaluation/scaling/bingo/fastsrb/evals_0131072.pkl', '{{ROOT}}/results/evaluation/scaling/bingo/fastsrb/evals_0262144.pkl', '{{ROOT}}/results/evaluation/scaling/bingo/fastsrb/evals_0524288.pkl', '{{ROOT}}/results/evaluation/scaling/bingo/fastsrb/evals_1048576.pkl']
+      values: ['{{ROOT}}/results/evaluation/scaling/bingo/fastsrb/evals_0016384.pkl',
+        '{{ROOT}}/results/evaluation/scaling/bingo/fastsrb/evals_0131072.pkl',
+        '{{ROOT}}/results/evaluation/scaling/bingo/fastsrb/evals_2097152.pkl']

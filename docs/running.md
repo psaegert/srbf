@@ -168,6 +168,41 @@ srbf run -c configs/evaluation/release-2026-12/pysr.yaml --experiment feynman --
 render the release does not pin, or names a path outside `{{ROOT}}`. A new render of the release is a change of its pins
 in `srbf.releases` and a rerun of the script.
 
+### The board's ladders
+
+Each method's ladder multiplies its budget by 8 from one rung to the next and ends at the first rung whose median fit
+time per problem on the reference machine passes 100 s. Where a step of 8 would land short of 100 s and a step of 16
+reaches it, the last step is 16: one larger step instead of an 8 followed by a 2 or a 4. The top rung costs the most and
+the end of a recovery curve is flat, so the time axis, which interpolates between rungs in log time, loses little.
+Each step is decided on the time at the budget it would add: measured on the reference machine, or, where it has not
+run that budget, extrapolated in proportion to the budget from the nearest budget below it that it has run.
+
+| Method | Budget | Ladder |
+|---|---|---|
+| Bingo | evaluations | 16,384, 131,072, 2,097,152 |
+| DSR | expressions | 1,000, 8,000, 64,000 |
+| uDSR\* | expressions | 13,000, 104,000, 832,000 |
+| E2E | candidates per bag | 1, 8, 64, 512 |
+| GP-GOMEA | evaluations | 16,384, 131,072, 2,097,152 |
+| NeSymReS | beam width | 1, 8, 64 |
+| Operon | evaluations | 1,024, 8,192, 65,536, 524,288, 4,194,304, 33,554,432, 268,435,456 |
+| PySR | iterations | 1, 8, 64, 512, 4,096 |
+| QLattice | epochs | 1, 8, 64, 512 |
+| RILS-ROLS | fitness evaluations | 64, 512, 4,096, 32,768, 262,144, 4,194,304 |
+| TiSR | generations | 1, 8, 64, 512, 4,096 |
+| Flash-ANSR T8-3M, T8-20M, T8-120M | draws | 1, 8, 64, 512, 4,096, 32,768 |
+| T8's training prior | draws | 1, 8, 64, 512, 4,096 |
+| Flash-ANSR v23 | choices | 1, 8, 64, 512, 4,096, 32,768 |
+| Flash-ANSR v7 | beam width | 1, 8, 64, 512, 4,096 |
+| Oracle | refiner restarts | 1, 8, 64, 512 |
+
+Two ladders end below 100 s. Above 512 candidates per bag, E2E's budget buys no more computation: its config holds the
+candidates times the longest formula it may write near 100,000 tokens, so a larger budget only shortens the formulas
+(200 tokens, E2E's default, up to 256 candidates; 195 at 512, 97 at 1,024, 3 at 32,768). The oracle is no method's
+answer but the ceiling of the fitting stage, and its recovery levels off near 64 restarts. Bingo's last two rungs are
+placed by its times on a cluster core, which the reference machine has not measured yet. `tests/test_release_configs.py`
+fails when a board ladder takes another step.
+
 ## Checking a config first
 
 ```bash
