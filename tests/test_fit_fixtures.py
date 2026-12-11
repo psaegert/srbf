@@ -5,6 +5,11 @@ by ``scripts/make_fitter_fixtures.py``, on formula problems of Release 2026-12. 
 worker was handed, its result, every random draw, the pool and its order under the two-part code; each refiner case one
 ``Refiner.fit`` with a given optimizer and starting-value noise. The port is run on the same jobs.
 
+SimpliPy 0.16 writes a fraction as one token (``1/2``), where 0.15 wrote three (``/ 1 2``). The cases the document's
+``respelled`` key names were rewritten after recording in that one respect: each fraction the reference wrote as
+``/ p q`` with two integer leaves is the token ``p/q`` (a skeleton loses the same two positions, an infix writes
+``p/q``). Their numbers, counts, prices and draws are the reference's.
+
 Compared exactly: tokens, slots, counts, flags, which fits converged, the order of the pool, the spellings, and every
 random draw (bit for bit: a seeded fit must draw the same starting values). Compared to 1e-12 relative: constants,
 losses, FVUs, prices, scores, predictions and the numbers written into an expression (the fits are computed by the same
