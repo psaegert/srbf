@@ -6,13 +6,24 @@
   pure token rewrite with no simplification (the table of simplipy's
   ``benchmarks/corpus/convert_nv.py``).
 * :func:`prefix_to_infix` -- a prefix token list rendered as the plain infix srbf's engine reads
-  (SimpliPy 0.14 and 0.15 read it alike), its variables optionally renamed.
+  (SimpliPy 0.14, 0.15 and 0.16 read it alike), its variables optionally renamed. It writes every operator of
+  every SimpliPy engine (:data:`OPERATORS`; a test reads each engine srbf judges with against it) and refuses, with
+  the token named, what it does not know.
 * :func:`substitute_placeholders` -- ``<constant>`` placeholders replaced by fitted values.
 """
+import re
 
-BINARY = {"+", "-", "*", "/", "pow", "rootn"}
+# Every operator of the SimpliPy engines, written as SimpliPy writes it: the four arithmetic operators between their
+# arguments, ``pow`` as ``**``, every other operator as a function call (``max(a, b)``, ``besselj(n, x)``,
+# ``floor(x)``). ``sqrt`` and ``cbrt`` are older vocabularies' and still read.
+INFIX = {"+", "-", "*", "/"}
+BINARY_CALLS = {"rootn", "max", "min", "mod", "atan2", "besselj", "bessely", "besseli", "besselk"}
+BINARY = INFIX | {"pow"} | BINARY_CALLS
 UNARY = {"abs", "inv", "neg", "sqrt", "cbrt", "sin", "cos", "tan", "asin", "acos", "atan",
-         "sinh", "cosh", "tanh", "asinh", "acosh", "atanh", "exp", "log"}
+         "sinh", "cosh", "tanh", "asinh", "acosh", "atanh", "exp", "log",
+         "floor", "ceil", "erf", "erfc", "harmonic"}
+#: Every operator the renderer writes, with its arity.
+OPERATORS = dict([(op, 2) for op in BINARY] + [(op, 1) for op in UNARY])
 LEGACY_MULT = {"mult%d" % k: str(k) for k in (2, 3, 4, 5)}
 LEGACY_DIV = {"div%d" % k: str(k) for k in (2, 3, 4, 5)}
 LEGACY_POW = {"pow%d" % k: str(k) for k in (2, 3, 4, 5)}
@@ -20,6 +31,8 @@ LEGACY_ROOT = {"pow1_%d" % k: str(k) for k in (2, 3, 4, 5)}
 LEGACY_TOKENS = set(LEGACY_MULT) | set(LEGACY_DIV) | set(LEGACY_POW) | set(LEGACY_ROOT)
 # SimpliPy's prefix spells the two named constants as numpy does; the judge reads them as ``pi`` and ``e``.
 NAMED_CONSTANTS = {"np.pi": "pi", "np.e": "e"}
+_VARIABLE = re.compile(r"x[0-9]+")
+_FRACTION = re.compile(r"[+-]?[0-9]+/[0-9]+")
 
 
 def _arity(token):
@@ -30,46 +43,69 @@ def _arity(token):
     return 0
 
 
-def _respell(tokens, i):
+def _respell(tokens, i, names):
     if i >= len(tokens):
         raise ValueError("prefix expression ends inside an operator's arguments")
     t = tokens[i]
     if t in LEGACY_MULT:
-        sub, j = _respell(tokens, i + 1)
+        sub, j = _respell(tokens, i + 1, names)
         return ["*", LEGACY_MULT[t]] + sub, j
     if t in LEGACY_DIV:
-        sub, j = _respell(tokens, i + 1)
+        sub, j = _respell(tokens, i + 1, names)
         return ["/"] + sub + [LEGACY_DIV[t]], j
     if t in LEGACY_POW:
-        sub, j = _respell(tokens, i + 1)
+        sub, j = _respell(tokens, i + 1, names)
         return ["pow"] + sub + [LEGACY_POW[t]], j
     if t in LEGACY_ROOT:
-        sub, j = _respell(tokens, i + 1)
+        sub, j = _respell(tokens, i + 1, names)
         return ["rootn"] + sub + [LEGACY_ROOT[t]], j
     arity = _arity(t)
+    if arity == 0 and names is not None and t not in names and not t.startswith("<") and _unknown(t):
+        raise _unknown_token(t)
     out = [t]
     j = i + 1
     for _ in range(arity):
-        sub, j = _respell(tokens, j)
+        sub, j = _respell(tokens, j, names)
         out.extend(sub)
     return out, j
 
 
-def respell_legacy_prefix(tokens):
+def respell_legacy_prefix(tokens, names=None):
     """Rewrite a prefix token list from the retired hyper-operator vocabulary into the current one.
 
     ``mult_k t -> * k t``, ``div_k t -> / t k``, ``pow_k t -> pow t k``, ``pow1_k t -> rootn t k``.
-    Every other token passes through; unknown tokens are leaves (variables, numbers, ``<constant>``).
+    Every other token passes through. Without ``names`` a token that is no operator is a leaf; with ``names`` (as
+    :func:`prefix_to_infix` takes them) a leaf must be a variable, a number, a named constant or a ``<...>``
+    placeholder, and any other token raises, named, as there.
     """
-    out, j = _respell(list(tokens), 0)
+    out, j = _respell(list(tokens), 0, None if names is None else dict(names))
     if j != len(tokens):
         raise ValueError("trailing tokens after a complete prefix expression: %r" % (list(tokens)[j:],))
     return out
 
 
+def _is_number(token):
+    try:
+        float(token)
+    except ValueError:
+        return bool(_FRACTION.fullmatch(token))
+    return True
+
+
+def _unknown(token):
+    """A token no reader takes for a leaf: no variable (``x1``, ``x2``, ...), number or named constant."""
+    return not (_VARIABLE.fullmatch(token) or _is_number(token) or token in NAMED_CONSTANTS
+                or token in NAMED_CONSTANTS.values())
+
+
+def _unknown_token(token):
+    return ValueError("unknown token %r: no operator, variable, number or constant the renderer knows" % token)
+
+
 def _leaf(token, names):
-    """A leaf in infix: a variable (renamed by ``names``), a named constant, or a number (a negative one in
-    parentheses, so that no reader sees two signs in a row)."""
+    """A leaf in infix: a variable (renamed by ``names``), a named constant, or a number (a negative one or a fraction
+    in parentheses, so that no reader sees two signs in a row or reads ``x / 1/3`` as ``x / 1 / 3``). With ``names``,
+    a token that is none of these (an operator the renderer does not know, read as a leaf) raises, named."""
     t = str(token)
     if t.startswith("<"):
         raise ValueError("token %r is no number, variable or constant: substitute placeholders first" % t)
@@ -77,7 +113,11 @@ def _leaf(token, names):
         return NAMED_CONSTANTS[t]
     if names and t in names:
         return str(names[t])
-    return "(%s)" % t if t.startswith("-") else t
+    if _is_number(t):
+        return "(%s)" % t if t.startswith("-") or "/" in t else t
+    if names is not None and _unknown(t):
+        raise _unknown_token(t)
+    return t
 
 
 def _to_infix(tokens, i, names):
@@ -91,8 +131,8 @@ def _to_infix(tokens, i, names):
         b, j = _to_infix(tokens, j, names)
         if t == "pow":
             return "(%s)**(%s)" % (a, b), j
-        if t == "rootn":
-            return "rootn(%s, %s)" % (a, b), j
+        if t in BINARY_CALLS:
+            return "%s(%s, %s)" % (t, a, b), j
         return "(%s %s %s)" % (a, t, b), j
     if t in UNARY:
         a, j = _to_infix(tokens, i + 1, names)
@@ -103,9 +143,11 @@ def _to_infix(tokens, i, names):
 def prefix_to_infix(tokens, names=None):
     """Render a prefix token list (current vocabulary) as plain infix: ``+ * 2 x1 pow x2 3`` ->
     ``((2 * x1) + (x2)**(3))``. ``names`` renames variables (``{"x1": "v1"}``, leaves only), ``np.pi`` and
-    ``np.e`` are written ``pi`` and ``e``, and a negative number stands in parentheses. A ``<...>`` token
-    (an unfilled placeholder, a special token) raises."""
-    text, j = _to_infix(list(tokens), 0, dict(names or {}))
+    ``np.e`` are written ``pi`` and ``e``, and a negative number or a fraction stands in parentheses. A ``<...>``
+    token (an unfilled placeholder, a special token) raises; with ``names`` (the model's variables ``x1, x2, ...``
+    mapped to the problem's names), so does a token that is no operator, variable, number or constant: an operator
+    the renderer does not know is named, not read as a variable. Without ``names`` the leaves are the caller's."""
+    text, j = _to_infix(list(tokens), 0, None if names is None else dict(names))
     if j != len(tokens):
         raise ValueError("trailing tokens after a complete prefix expression: %r" % (list(tokens)[j:],))
     return text

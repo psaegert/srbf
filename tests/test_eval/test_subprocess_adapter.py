@@ -202,6 +202,24 @@ class TestAdapterEndToEnd:
 
 
 class TestFailureHandling:
+    def test_a_worker_names_its_own_failure_and_only_infra_is_taken(self, engine, tmp_path) -> None:
+        """A fit that returns an error with ``error_class: "infra"`` (an answer its worker cannot write down) is srbf's
+        failure; any other class a worker names is not taken: the method's error stays the method's."""
+        worker = _write_worker(tmp_path, '''
+            def fit(x, y, *, x_val, variables, meta, options, state):
+                return {"error": "cannot write it", "error_class": meta["eq_id"]}
+        ''')
+        adapter = SubprocessAdapter(worker=worker, simplipy_engine=engine, drop_unused_variables=False)
+        adapter.prepare()
+        try:
+            infra = adapter.evaluate_sample(_sample(eq_id="infra")).to_mapping()
+            assert infra["prediction_success"] is False and infra["error_class"] == "infra"
+            assert "cannot write it" in infra["error"]
+            other = adapter.evaluate_sample(_sample(eq_id="timeout")).to_mapping()
+            assert other["error_class"] == "method"
+        finally:
+            adapter.close()
+
     WORKER = '''
         import os, time
         def fit(x, y, *, x_val, variables, meta, options, state):

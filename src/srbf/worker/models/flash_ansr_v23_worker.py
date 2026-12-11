@@ -144,7 +144,7 @@ def _infix(prefix, names):
     (``srbf_worker_helpers`` sits next to the runner, which puts it on the path)."""
     from srbf_worker_helpers import prefix_to_infix, respell_legacy_prefix
 
-    return prefix_to_infix(respell_legacy_prefix(prefix), names)
+    return prefix_to_infix(respell_legacy_prefix(prefix, names), names)
 
 
 def fit(x, y, *, x_val, variables, meta, options, state):
@@ -173,20 +173,29 @@ def fit(x, y, *, x_val, variables, meta, options, state):
     results = list(model._results)
     if not results:
         return {"error": "Model produced no results.", "fit_time": fit_time, "extra": used}
-    candidates, best_constants = [], None
+    candidates, best_constants, unwritable, best_reason = [], None, {}, None
     for rank, entry in enumerate(results):
         try:
             prefix, constants = _with_constants(entry)
             candidates.append(_infix(prefix, names))
-        except (ValueError, IndexError, KeyError):
-            candidates.append(None)     # counted among the dropped candidates by the protocol
+        except (ValueError, IndexError, KeyError) as exc:
+            # counted among the dropped candidates by the protocol, with the reason it cannot be written
+            candidates.append(None)
             constants = None
+            reason = "%s: %s" % (type(exc).__name__, exc)
+            unwritable[reason] = unwritable.get(reason, 0) + 1
+            if rank == 0:
+                best_reason = reason
         if rank == 0:
             best_constants = constants
     best = results[0]
     if candidates[0] is None:
-        return {"error": "the best candidate could not be written in the current vocabulary: %r" % (best["expression"],),
-                "fit_time": fit_time, "extra": used}
+        # the model holds an answer that srbf cannot write down: srbf's failure, never the method's
+        return {"error": "the best candidate cannot be written as infix (%s): %r" % (best_reason, best["expression"]),
+                "error_class": "infra", "fit_time": fit_time,
+                "extra": {**used, "n_candidates_fitted": len(results),
+                          "n_candidates_unwritable": sum(unwritable.values()),
+                          "candidates_unwritable_reasons": unwritable}}
 
     def number(value):
         try:
@@ -202,6 +211,8 @@ def fit(x, y, *, x_val, variables, meta, options, state):
         "extra": {
             **used,
             "n_candidates_fitted": len(results),
+            "n_candidates_unwritable": sum(unwritable.values()),
+            "candidates_unwritable_reasons": unwritable,
             "predicted_score": number(best.get("score")),
             "predicted_fvu": number(best.get("fvu")),
             "predicted_log_prob": number(best.get("log_prob")),

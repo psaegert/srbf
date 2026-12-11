@@ -839,7 +839,7 @@ class SubprocessAdapter(EvaluationModelAdapter):
             record["error"] = detail.splitlines()[-1] if detail else "worker error"
             record["error_detail"] = detail
             # the method's own error, reported by its worker; "infra" when the runner says the worker's own code failed
-            # around the method (candidate_extras that cannot be matched to the candidates)
+            # around the method (candidate_extras that cannot be matched to the candidates, an answer it cannot write)
             record["error_class"] = "infra" if reply.get("error_class") == "infra" else "method"
             record["prediction_success"] = False
             return EvaluationResult(record)

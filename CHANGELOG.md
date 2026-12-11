@@ -228,6 +228,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   restarts (was 1 to 1,024). Flash-ANSR v23 (1 to 32,768 choices) and v7 (beam widths 1 to 4,096) already stepped by
   8. tests/test_release_configs.py fails when a board ladder takes another step, and when a rung's result file is
   named so that `srbf table` would not read it. The quickstart runs T8-3M at 64 draws, a rung of its ladder.
+- **The Flash-ANSR worker sizes the refiner pool itself.** `refiner_workers` (the constant fits' processes) is `all`
+  unless the config names a number: the CPUs the worker may run on, read from its affinity mask, which the worker
+  passes to flash-ansr as `compute.workers`. It was left to flash-ansr, whose 0.19 sizes the pool by every core of
+  the node (`os.cpu_count()`, not the cores a cluster job was given) and 0.20 by the process's, so T8 (0.19.1)
+  and newer checkpoints (0.20) ran different pools on the same cluster job; on the timing machine both come to
+  its 32 CPUs. Every row and the run's `info` record the count (`refiner_workers`). The other workers already set
+  every pool their library sizes by the machine (PySR's Julia threads, QLattice's threads, DSO's reward pool,
+  GP-GOMEA's OpenMP team, Operon's and TiSR's threads; DSO's GP-meld pool stays off).
 - **srbf seeds no method.** Every method runs on its library's own default, as a user of the library gets it.
   Bingo, DSO (DSR and uDSR\*), GP-GOMEA, Operon, QLattice, RILS-ROLS and TiSR each took a seed that the worker derived
   from a hash of the problem's data and `options.seed`; the workers pass none and their rows record none. The GP-GOMEA
@@ -333,6 +341,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`srbf table` reads E2E's, NeSymReS's and Flash-ANSR v7's results.** Their rung files are named after their budget
   units, `candidates_per_bag_` and `beam_width_`, which `srbf.rungs.RUNG_PREFIXES` did not list, so `srbf table --tree`
   skipped them without a word. The list is outside the judge fingerprint: no cached row is judged again.
+- **The workers write every SimpliPy operator, and say what they cannot write.** `srbf_worker_helpers.prefix_to_infix`
+  lacked 13 of the 36 operators of SimpliPy 0.15 and 0.16 (`floor`, `ceil`, `erf`, `erfc`, `harmonic`, `max`, `min`,
+  `mod`, `atan2`, `besselj`, `bessely`, `besseli`, `besselk`): it read such an operator as a leaf, so a Flash-ANSR
+  worker dropped every candidate that used one and failed the row as the method's error when its answer did. It now
+  writes all of them as SimpliPy does (`floor(x)`, `max(a, b)`, `besselj(n, x)`; `OPERATORS` lists each with its
+  arity), names a token it does not know instead of reading it as a variable when the caller maps the variables (so
+  does `respell_legacy_prefix`, which v23's answers pass first), and brackets a fraction leaf (`x / (1/3)`). tests/test_eval/test_flash_ansr_worker.py reads every operator of every
+  engine a config judges with against the renderer, so an operator an engine gains fails CI, not a run. The
+  Flash-ANSR workers (`flash_ansr_worker`, `flash_ansr_v23`, `flash_ansr_v7`) report each candidate they cannot write
+  in the row (`n_candidates_unwritable`, `candidates_unwritable_reasons`: the reason and how often), and an answer they
+  cannot write is an error with its reason in `error_class: infra` (srbf's failure, not the method's): a worker's fit
+  may return `error_class: "infra"` with its error, the only class a worker can name. The run's summary line counts the
+  dropped candidates (`candidates_dropped=N in M rows`). No stored v23, v7 or T8 row of Release 2026-12 was affected:
+  none of those models has one of the 13 operators in its vocabulary.
 - **The timing ladder over a frozen subset reads the subset alone.** With `--data-dir`, `run_timing_ladder.py` drops
   `data_source.draws` from the config it derives: the subset file holds the problems as the config drew them, and it is
   no catalog of the release's manifest. The workers' logs (`worker_log`, `hang_log`) move with the results into the

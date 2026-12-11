@@ -59,8 +59,9 @@ constants at full precision. ``extra`` counts every beam: decoded (``n_beams``),
 (``n_beams_invalid``: not a valid expression) or while fitting (``n_beams_not_converged``: its fit raised), and kept
 (``n_candidates_fitted``). A kept beam whose fit failed (every restart of its constant fit ended with loss inf or NaN;
 the class gives it score inf and ranks it last) has no constants and is sent as a missing candidate
-(``n_candidates_fit_failed``), as is one that cannot be written (``n_candidates_unwritable``); srbf counts both among
-the dropped candidates. When every kept beam failed, the class's answer is one of them and its ``predict`` raises; the
+(``n_candidates_fit_failed``), as is one that cannot be written (``n_candidates_unwritable``, each reason with its
+count in ``candidates_unwritable_reasons``); srbf counts both among the dropped candidates. An answer the worker
+cannot write is the row's error in ``error_class: infra``: the model answered, srbf could not write it down. When every kept beam failed, the class's answer is one of them and its ``predict`` raises; the
 worker reports that as the row's error, as a user gets it. v7's operators are written with the semantics they have in
 v7 (nsrops, numpy): ``pow1_2``..``pow1_5`` as ``x**(1/2)``..``x**(1/5)``, real powers that are NaN for x < 0 (never
 a real root such as rootn: srbf scores what the user's v7 expression computes); ``inv`` as ``1/x``; ``neg`` as
@@ -262,6 +263,7 @@ def fit(x, y, *, x_val, variables, meta, options, state):
                 "extra": {**used, "n_beams": counts["beams"], "n_beams_invalid": counts["invalid"],
                           "n_beams_not_converged": counts["beams"] - counts["invalid"], "n_candidates_fitted": 0,
                           "n_candidates_fit_failed": 0, "n_candidates_unwritable": 0,
+                          "candidates_unwritable_reasons": {},
                           "inference_precision": "fp32"}}
     except (OverflowError, TypeError, ValueError) as exc:
         # raised part way: the counts would be partial, so none is reported
@@ -271,6 +273,7 @@ def fit(x, y, *, x_val, variables, meta, options, state):
 
     results = list(model._results)
     candidates, best_constants, unwritable, fit_failed = [], None, 0, 0
+    reasons, best_unwritable = {}, None
     for rank, (refiner, beam) in enumerate(results):
         if refiner.constants_values is None:
             # the class keeps a beam whose constant fit failed, with score inf (last): it has no constants to write
@@ -279,9 +282,15 @@ def fit(x, y, *, x_val, variables, meta, options, state):
         else:
             try:
                 text, constants = _candidate(refiner, beam, names)
-            except ValueError:
-                text, constants = None, None
-            unwritable += text is None
+                reason = "its fitted constants do not fill its placeholders"
+            except ValueError as exc:
+                # the beam holds a token the worker cannot write: the worker's failure, not the model's
+                text, constants, reason = None, None, str(exc)
+                if rank == 0:
+                    best_unwritable = reason
+            if text is None:
+                unwritable += 1
+                reasons[reason] = reasons.get(reason, 0) + 1
         candidates.append(text)
         if rank == 0:
             best_constants = constants
@@ -300,6 +309,7 @@ def fit(x, y, *, x_val, variables, meta, options, state):
         "n_candidates_fitted": len(results),
         "n_candidates_fit_failed": fit_failed,
         "n_candidates_unwritable": unwritable,
+        "candidates_unwritable_reasons": reasons,
         "predicted_score": number(results[0][1].get("score")) if results else None,
         "predicted_log_prob": number(results[0][1].get("log_prob")) if results else None,
         "predicted_prefix_v7": [str(t) for t in results[0][1]["expression"]] if results else None,
@@ -309,6 +319,11 @@ def fit(x, y, *, x_val, variables, meta, options, state):
         return {"error": "the class's answer has no fitted constants: every restart of its constant fit ended with "
                          "loss inf or NaN (its predict raises): %r" % (extra["predicted_prefix_v7"],),
                 "fit_time": fit_time, "extra": extra}
+    if best_unwritable is not None:
+        # the model holds an answer that srbf cannot write down: srbf's failure, never the method's
+        return {"error": "the best candidate cannot be written as infix (%s): %r"
+                         % (best_unwritable, extra["predicted_prefix_v7"]),
+                "error_class": "infra", "fit_time": fit_time, "extra": extra}
     if not results or candidates[0] is None:
         return {"error": "the class's answer could not be written: %r" % (extra["predicted_prefix_v7"],),
                 "fit_time": fit_time, "extra": extra}

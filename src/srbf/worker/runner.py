@@ -34,7 +34,9 @@ Worker contract -- a Python file (or module) defining:
     predictions; srbf evaluates the expression itself when they are absent), ``constants``,
     ``fit_time`` (seconds, until the method holds its answer and candidates; writing them as text is not part
     of it; measured around the call when absent), ``extra`` (a JSON-serializable
-    dict merged into the result record), ``error`` (a message; the sample counts as failed).
+    dict merged into the result record), ``error`` (a message; the sample counts as failed), with
+    ``error_class: "infra"`` when the failure is the worker's own and not the method's (the method holds an answer the
+    worker cannot write down).
     ``"candidates"``: every expression the method ends with, a list of infix strings like
     ``expression`` (each with its fitted constants written in): a method that keeps a hall of fame
     returns its hall of fame (both, if it keeps two such sets, as DSO keeps its front); one without returns the final pool it picks its answer from (its
@@ -274,6 +276,9 @@ def serve(worker, target, rfile, wfile):
                 reply["extra"] = _jsonable(out.get("extra") or {})
                 if out.get("error") is not None:
                     reply["error"] = str(out["error"])
+                    if out.get("error_class") == "infra":
+                        # the worker's own code failed around the method (an answer it cannot write down)
+                        reply["error_class"] = "infra"
             except Exception:  # noqa: BLE001 - reported per sample, the worker stays up
                 reply["fit_time"] = time.perf_counter() - started
                 reply["error"] = traceback.format_exc(limit=12)

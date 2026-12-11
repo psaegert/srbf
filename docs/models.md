@@ -179,7 +179,7 @@ The block takes the keys below and the keys of every worker (`env`, `timeout`, `
 | `generation_overrides`, `evaluation_overrides` | none | mappings merged over `generation_config` and `evaluation_config`: the place for a `!sweep` |
 | `device` | `cpu` | the device of the model |
 | `precision` | the environment's flash-ansr's default | the transformer's arithmetic at inference: `auto`, `bf16` or `fp32` (below) |
-| `refiner_workers` | flash-ansr's default | processes that fit constants in parallel |
+| `refiner_workers` | `all` | processes that fit constants in parallel: an int (0: none), or `all`, the CPUs the worker may run on (its affinity mask). The worker always gives flash-ansr a number: flash-ansr 0.19's own default is every core of the machine, 0.20's the process's, so on a cluster node the two would differ. Every row records it (`refiner_workers`) |
 | `emission`, `refine_scope` | `fittable` | which constants the model spells itself and which the refiner fits |
 | `constant_ladder` | on | re-spell fitted constants as integers, fractions and multiples of \(\pi\) and \(e\), and let the ranking choose |
 | `complexity` | `none` | condition the model on a target complexity: `none` or a number. `ground_truth` is refused: a worker never sees the ground truth |

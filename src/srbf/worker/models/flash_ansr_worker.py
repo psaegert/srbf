@@ -11,7 +11,12 @@ Options:
 * ``model_path``: the checkpoint directory (``model.yaml``, ``tokenizer.yaml``, ``model.safetensors``).
 * ``generation``: ``{"method": ..., "kwargs": {...}}`` for flash-ansr's ``create_generation_config`` (the draw
   budget and the emission format among the kwargs).
-* ``refine``, ``compute``: flash-ansr's refiner and compute settings. ``compute.precision`` (``auto``, ``bf16``,
+* ``refine``, ``compute``: flash-ansr's refiner and compute settings. ``compute.workers`` (int >= 0, or ``"all"``;
+  ``None``, the default, is ``"all"``) is the processes of the constant fits, 0 none: ``"all"`` is the CPUs this
+  process may run on (its affinity mask: a cluster job's allocation, a packed lane's share). The worker always gives
+  flash-ansr a number, so the pool does not follow the library's default (0.19 sizes it by every core of the machine,
+  ``os.cpu_count()``; 0.20 by the process's), and records it in every row (``extra.refiner_workers``).
+  ``compute.precision`` (``auto``, ``bf16``,
   ``fp32``) is the transformer's arithmetic at inference. A flash-ansr that knows the key (0.20) applies it itself;
   for an older one the worker runs the fit under bf16 autocast as 0.20 runs its inference: ``auto`` is bf16 on a CUDA
   device with native bf16 (compute capability 8.0 or newer) and fp32 elsewhere, ``bf16`` demands it. Without the
@@ -31,6 +36,19 @@ import time
 from contextlib import nullcontext
 
 PRECISIONS = ("auto", "bf16", "fp32")
+
+
+def refiner_workers(value):
+    """``compute.workers`` as flash-ansr takes it: an int >= 0 as given, ``None`` or ``"all"`` = the CPUs this process
+    may run on."""
+    if value is None or value == "all":
+        try:
+            return len(os.sched_getaffinity(0))
+        except AttributeError:  # pragma: no cover - no affinity mask on this platform
+            return os.cpu_count() or 1
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise ValueError("compute.workers must be an int >= 0 or 'all', got %r" % (value,))
+    return value
 
 
 def native_bf16(device):
@@ -103,6 +121,7 @@ def load(options):
     model_path = os.path.expanduser(str(options["model_path"]))
     device = str(options.get("device", "cpu"))
     compute = dict(options.get("compute") or {})
+    compute["workers"] = refiner_workers(compute.get("workers"))
     precision = compute.pop("precision", None)
     native = "precision" in {f.name for f in fields(ComputeConfig)}
     if precision is not None and native:
@@ -125,6 +144,7 @@ def load(options):
         "device": device,
         "precision": in_force,
         "autocast": autocast,
+        "refiner_workers": int(compute["workers"]),
         "complexity": _complexity(options.get("complexity", "none")),
         "model_path": model_path,
         "model_sha256": _sha256(weights) if os.path.isfile(weights) else None,
@@ -150,6 +170,7 @@ def info(state):
         "simplipy_engine": state["simplipy_engine"],      # the checkpoint's engine (its model.yaml)
         "torch": torch.__version__,
         "torch_threads": torch.get_num_threads(),
+        "refiner_workers": state["refiner_workers"],
         "device": state["device"],
         "model_path": state["model_path"],
         "model_sha256": state["model_sha256"],
@@ -166,11 +187,14 @@ def _infix(prefix, names):
     return prefix_to_infix([str(t) for t in prefix], names)
 
 
-def _candidate_infix(prefix, names):
+def _candidate_infix(prefix, names, unwritable):
+    """A candidate as infix, or None (counted among the dropped candidates by the protocol) with the reason it cannot
+    be written counted in ``unwritable``."""
     try:
         return _infix(prefix, names)
-    except ValueError:
-        return None     # counted among the dropped candidates by the protocol
+    except ValueError as exc:
+        unwritable[str(exc)] = unwritable.get(str(exc), 0) + 1
+        return None
 
 
 def inputs_used(model, n_columns):
@@ -192,7 +216,7 @@ def fit(x, y, *, x_val, variables, meta, options, state):
     model = state["model"]
     X = np.asarray(x, dtype=float)
     Y = np.asarray(y, dtype=float).reshape(-1, 1)
-    used = inputs_used(model, X.shape[1] if X.ndim == 2 else 1)
+    used = {**inputs_used(model, X.shape[1] if X.ndim == 2 else 1), "refiner_workers": state["refiner_workers"]}
     names = {"x%d" % (i + 1): str(name) for i, name in enumerate(variables)}
     numpy_errors = getattr(model, "numpy_errors", None)
     precision = torch.autocast(device_type="cuda", dtype=torch.bfloat16) if state["autocast"] else nullcontext()
@@ -208,8 +232,15 @@ def fit(x, y, *, x_val, variables, meta, options, state):
     best = result.best
     if best is None:
         return {"error": "Model produced no results.", "fit_time": fit_time, "extra": used}
-    expression = _infix(best.expression_prefix, names)
-    candidates = [expression] + [_candidate_infix(c.expression_prefix, names) for c in result.candidates[1:]]
+    try:
+        expression = _infix(best.expression_prefix, names)
+    except ValueError as exc:
+        # the model holds an answer that srbf cannot write down: srbf's failure, never the method's
+        return {"error": "the best candidate cannot be written as infix: %s" % exc, "error_class": "infra",
+                "fit_time": fit_time, "extra": used}
+    unwritable = {}
+    candidates = [expression] + [_candidate_infix(c.expression_prefix, names, unwritable)
+                                 for c in result.candidates[1:]]
     mdl = getattr(best, "mdl", None)
     return {
         "expression": expression,
@@ -218,6 +249,8 @@ def fit(x, y, *, x_val, variables, meta, options, state):
         "fit_time": fit_time,
         "extra": {
             **used,
+            "n_candidates_unwritable": sum(unwritable.values()),
+            "candidates_unwritable_reasons": unwritable,
             "ranking": _ranking_dict(model),
             "inference_precision": state["precision"],
             "generation_time": result.generation_time,

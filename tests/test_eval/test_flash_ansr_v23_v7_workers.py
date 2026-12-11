@@ -108,3 +108,48 @@ def test_v7_runs_torch_on_every_cpu_it_may_run_on_and_records_it(flash_ansr, che
     assert torch.get_num_threads() == 2
     with pytest.raises(ValueError, match="threads must be an int >= 1 or 'all'"):
         v7.load({"model_path": checkpoint, "threads": "some"})
+
+
+# -- what the workers cannot write ------------------------------------------------------------------------------------
+def test_v23_writes_every_operator_and_counts_what_it_cannot_write(flash_ansr, checkpoint, monkeypatch):
+    from srbf.worker import RUNNER_PATH
+
+    monkeypatch.syspath_prepend(str(RUNNER_PATH.parent))       # where the runner puts srbf_worker_helpers
+    state = v23.load({"model_path": checkpoint, "choices": 8})
+    refiner = SimpleNamespace(_all_constants_values=[[[2.0]]], constants_symbols=None)
+
+    def entry(expression):
+        return {"refiner": refiner, "expression": expression, "score": 0.1, "fvu": 0.01, "log_prob": -1.0}
+
+    flash_ansr[-1]._results = [entry(["*", "<constant>", "floor", "x1"]), entry(["gamma", "x1"]),
+                               entry(["max", "x1", "mult2", "x2"])]
+    out = _fit(v23, state)
+    assert out["candidates"] == ["(2.0 * floor(a))", None, "max(a, (2 * b))"]
+    assert out["extra"]["n_candidates_unwritable"] == 1
+    assert list(out["extra"]["candidates_unwritable_reasons"]) == [
+        "ValueError: unknown token 'gamma': no operator, variable, number or constant the renderer knows"]
+    flash_ansr[-1]._results = [entry(["gamma", "x1"]), entry(["sin", "x1"])]
+    out = _fit(v23, state)
+    assert "expression" not in out and out["error_class"] == "infra"
+    assert out["error"].startswith("the best candidate cannot be written as infix (ValueError: unknown token 'gamma'")
+    assert out["extra"]["n_candidates_unwritable"] == 1
+
+
+def test_v7_counts_what_it_cannot_write_and_never_drops_its_answer(flash_ansr, checkpoint):
+    state = v7.load({"model_path": checkpoint})
+
+    def beam(expression):
+        values = [2.0] * expression.count("<num>")
+        refiner = SimpleNamespace(constants_values=values, _all_constants_values=[[values]])
+        return refiner, {"expression": expression, "score": 0.1, "log_prob": -1.0}
+
+    flash_ansr[-1]._results = [beam(["*", "<num>", "x1"]), beam(["floor", "x1"]), beam(["sin", "x2"])]
+    out = _fit(v7, state)
+    assert out["candidates"] == ["((2.0) * a)", None, "sin(b)"]
+    assert out["extra"]["n_candidates_unwritable"] == 1
+    assert out["extra"]["candidates_unwritable_reasons"] == {
+        "token 'floor' is not one of v7's operators, variables or numbers": 1}
+    flash_ansr[-1]._results = [beam(["floor", "x1"]), beam(["sin", "x2"])]
+    out = _fit(v7, state)
+    assert "expression" not in out and out["error_class"] == "infra"
+    assert out["error"].startswith("the best candidate cannot be written as infix (token 'floor' is not one of v7's")
