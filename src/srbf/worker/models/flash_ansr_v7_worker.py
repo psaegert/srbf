@@ -61,7 +61,8 @@ constants at full precision. ``extra`` counts every beam: decoded (``n_beams``),
 the class gives it score inf and ranks it last) has no constants and is sent as a missing candidate
 (``n_candidates_fit_failed``), as is one that cannot be written (``n_candidates_unwritable``, each reason with its
 count in ``candidates_unwritable_reasons``); srbf counts both among the dropped candidates. An answer the worker
-cannot write is the row's error in ``error_class: infra``: the model answered, srbf could not write it down. When every kept beam failed, the class's answer is one of them and its ``predict`` raises; the
+cannot write is the row's error, srbf's and not the method's (the worker raises ``Unwritable``, which the
+runner records in ``error_class: infra``): the model answered, srbf could not write it down. When every kept beam failed, the class's answer is one of them and its ``predict`` raises; the
 worker reports that as the row's error, as a user gets it. v7's operators are written with the semantics they have in
 v7 (nsrops, numpy): ``pow1_2``..``pow1_5`` as ``x**(1/2)``..``x**(1/5)``, real powers that are NaN for x < 0 (never
 a real root such as rootn: srbf scores what the user's v7 expression computes); ``inv`` as ``1/x``; ``neg`` as
@@ -321,9 +322,10 @@ def fit(x, y, *, x_val, variables, meta, options, state):
                 "fit_time": fit_time, "extra": extra}
     if best_unwritable is not None:
         # the model holds an answer that srbf cannot write down: srbf's failure, never the method's
-        return {"error": "the best candidate cannot be written as infix (%s): %r"
-                         % (best_unwritable, extra["predicted_prefix_v7"]),
-                "error_class": "infra", "fit_time": fit_time, "extra": extra}
+        from srbf_worker_helpers import Unwritable
+
+        raise Unwritable("the best candidate cannot be written as infix (%s): %r"
+                         % (best_unwritable, extra["predicted_prefix_v7"]), fit_time=fit_time, extra=extra)
     if not results or candidates[0] is None:
         return {"error": "the class's answer could not be written: %r" % (extra["predicted_prefix_v7"],),
                 "fit_time": fit_time, "extra": extra}

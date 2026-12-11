@@ -202,21 +202,27 @@ class TestAdapterEndToEnd:
 
 
 class TestFailureHandling:
-    def test_a_worker_names_its_own_failure_and_only_infra_is_taken(self, engine, tmp_path) -> None:
-        """A fit that returns an error with ``error_class: "infra"`` (an answer its worker cannot write down) is srbf's
-        failure; any other class a worker names is not taken: the method's error stays the method's."""
+    def test_only_the_runner_says_a_failure_is_srbfs(self, engine, tmp_path) -> None:
+        """A worker whose method answered but whose answer it cannot write down raises ``Unwritable``: the runner
+        records srbf's failure (``error_class: infra``) with the time and ``extra`` the exception carries. A class a
+        worker writes into the dict it returns is not read, whatever it says: the method's error stays the method's."""
         worker = _write_worker(tmp_path, '''
+            from srbf_worker_helpers import Unwritable
             def fit(x, y, *, x_val, variables, meta, options, state):
-                return {"error": "cannot write it", "error_class": meta["eq_id"]}
+                if meta["eq_id"] == "unwritable":
+                    raise Unwritable("cannot write it", fit_time=1.5, extra={"n_candidates_unwritable": 1})
+                return {"error": "no beam converged", "error_class": meta["eq_id"]}
         ''')
         adapter = SubprocessAdapter(worker=worker, simplipy_engine=engine, drop_unused_variables=False)
         adapter.prepare()
         try:
-            infra = adapter.evaluate_sample(_sample(eq_id="infra")).to_mapping()
+            infra = adapter.evaluate_sample(_sample(eq_id="unwritable")).to_mapping()
             assert infra["prediction_success"] is False and infra["error_class"] == "infra"
-            assert "cannot write it" in infra["error"]
-            other = adapter.evaluate_sample(_sample(eq_id="timeout")).to_mapping()
-            assert other["error_class"] == "method"
+            assert infra["error"] == "srbf_worker_helpers.Unwritable: cannot write it"
+            assert infra["fit_time"] == 1.5 and infra["n_candidates_unwritable"] == 1
+            for named in ("infra", "timeout"):
+                other = adapter.evaluate_sample(_sample(eq_id=named)).to_mapping()
+                assert other["error"] == "no beam converged" and other["error_class"] == "method"
         finally:
             adapter.close()
 

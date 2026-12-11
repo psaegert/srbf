@@ -10,6 +10,7 @@
   every SimpliPy engine (:data:`OPERATORS`; a test reads each engine srbf judges with against it) and refuses, with
   the token named, what it does not know.
 * :func:`substitute_placeholders` -- ``<constant>`` placeholders replaced by fitted values.
+* :class:`Unwritable` -- what a worker raises from ``fit`` when the method's answer cannot be written down.
 """
 import re
 
@@ -82,6 +83,21 @@ def respell_legacy_prefix(tokens, names=None):
     if j != len(tokens):
         raise ValueError("trailing tokens after a complete prefix expression: %r" % (list(tokens)[j:],))
     return out
+
+
+class Unwritable(ValueError):
+    """The method answered and srbf cannot write the answer down: srbf's failure, never the method's.
+
+    A worker raises it from ``fit`` when its renderer fails on the answer itself (a candidate it cannot write is
+    counted and dropped instead), with the time the fit took and the ``extra`` it would have returned. The runner
+    records the problem as failed in ``error_class: infra`` with that time and ``extra``. It is the one way a
+    failure becomes srbf's from inside a worker: an ``error_class`` a worker writes into the dict it returns is not
+    read, so a method's own error stays the method's."""
+
+    def __init__(self, message, *, fit_time=None, extra=None):
+        super().__init__(message)
+        self.fit_time = fit_time
+        self.extra = dict(extra or {})
 
 
 def _is_number(token):

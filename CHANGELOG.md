@@ -351,10 +351,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   engine a config judges with against the renderer, so an operator an engine gains fails CI, not a run. The
   Flash-ANSR workers (`flash_ansr_worker`, `flash_ansr_v23`, `flash_ansr_v7`) report each candidate they cannot write
   in the row (`n_candidates_unwritable`, `candidates_unwritable_reasons`: the reason and how often), and an answer they
-  cannot write is an error with its reason in `error_class: infra` (srbf's failure, not the method's): a worker's fit
-  may return `error_class: "infra"` with its error, the only class a worker can name. The run's summary line counts the
-  dropped candidates (`candidates_dropped=N in M rows`). No stored v23, v7 or T8 row of Release 2026-12 was affected:
-  none of those models has one of the 13 operators in its vocabulary.
+  cannot write is an error with its reason in `error_class: infra` (srbf's failure, not the method's): the worker
+  raises `srbf_worker_helpers.Unwritable` with the fit's time and `extra`, and the runner records it as srbf's. A
+  worker still cannot name a class in the dict it returns; only the runner classes a failure. The run's summary
+  line counts the dropped candidates (`candidates_dropped=N in M rows`). No stored v23, v7 or T8 row of Release
+  2026-12 was affected: none of those models has one of the 13 operators in its vocabulary.
 - **The timing ladder over a frozen subset reads the subset alone.** With `--data-dir`, `run_timing_ladder.py` drops
   `data_source.draws` from the config it derives: the subset file holds the problems as the config drew them, and it is
   no catalog of the release's manifest. The workers' logs (`worker_log`, `hang_log`) move with the results into the

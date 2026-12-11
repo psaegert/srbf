@@ -210,9 +210,16 @@ def test_the_refiner_pool_is_the_processs_cpus_never_the_librarys_default(monkey
 
 
 def test_an_answer_the_worker_cannot_write_is_srbfs_error_never_a_dropped_row(monkeypatch):
-    out = _t8_fit(monkeypatch, ["gamma", "x1"], [["sin", "x1"]])
-    assert "expression" not in out and out["error_class"] == "infra"
-    assert out["error"].startswith("the best candidate cannot be written as infix: unknown token 'gamma'")
+    """The worker raises Unwritable (the runner records srbf's failure, error_class infra) with the fit's time and
+    extra; it never returns the answer's row without it, nor names a class itself."""
+    from srbf.worker import RUNNER_PATH
+
+    monkeypatch.syspath_prepend(str(RUNNER_PATH.parent))       # where the runner puts srbf_worker_helpers
+    from srbf_worker_helpers import Unwritable
+
+    with pytest.raises(Unwritable, match="^the best candidate cannot be written as infix: unknown token 'gamma'") as got:
+        _t8_fit(monkeypatch, ["gamma", "x1"], [["sin", "x1"]])
+    assert got.value.fit_time >= 0.0 and got.value.extra == {"inputs_used": [0, 1], "refiner_workers": 3}
 
 
 def test_the_worker_names_the_first_columns_the_encoder_reads():

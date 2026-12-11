@@ -191,11 +191,13 @@ def fit(x, y, *, x_val, variables, meta, options, state):
     best = results[0]
     if candidates[0] is None:
         # the model holds an answer that srbf cannot write down: srbf's failure, never the method's
-        return {"error": "the best candidate cannot be written as infix (%s): %r" % (best_reason, best["expression"]),
-                "error_class": "infra", "fit_time": fit_time,
-                "extra": {**used, "n_candidates_fitted": len(results),
-                          "n_candidates_unwritable": sum(unwritable.values()),
-                          "candidates_unwritable_reasons": unwritable}}
+        from srbf_worker_helpers import Unwritable
+
+        raise Unwritable("the best candidate cannot be written as infix (%s): %r" % (best_reason, best["expression"]),
+                         fit_time=fit_time,
+                         extra={**used, "n_candidates_fitted": len(results),
+                                "n_candidates_unwritable": sum(unwritable.values()),
+                                "candidates_unwritable_reasons": unwritable})
 
     def number(value):
         try:

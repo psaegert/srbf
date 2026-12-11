@@ -236,8 +236,10 @@ def fit(x, y, *, x_val, variables, meta, options, state):
         expression = _infix(best.expression_prefix, names)
     except ValueError as exc:
         # the model holds an answer that srbf cannot write down: srbf's failure, never the method's
-        return {"error": "the best candidate cannot be written as infix: %s" % exc, "error_class": "infra",
-                "fit_time": fit_time, "extra": used}
+        from srbf_worker_helpers import Unwritable
+
+        raise Unwritable("the best candidate cannot be written as infix: %s" % exc, fit_time=fit_time,
+                         extra=used) from exc
     unwritable = {}
     candidates = [expression] + [_candidate_infix(c.expression_prefix, names, unwritable)
                                  for c in result.candidates[1:]]

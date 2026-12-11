@@ -129,13 +129,20 @@ def test_v23_writes_every_operator_and_counts_what_it_cannot_write(flash_ansr, c
     assert list(out["extra"]["candidates_unwritable_reasons"]) == [
         "ValueError: unknown token 'gamma': no operator, variable, number or constant the renderer knows"]
     flash_ansr[-1]._results = [entry(["gamma", "x1"]), entry(["sin", "x1"])]
-    out = _fit(v23, state)
-    assert "expression" not in out and out["error_class"] == "infra"
-    assert out["error"].startswith("the best candidate cannot be written as infix (ValueError: unknown token 'gamma'")
-    assert out["extra"]["n_candidates_unwritable"] == 1
+    from srbf_worker_helpers import Unwritable
+
+    with pytest.raises(Unwritable, match=r"^the best candidate cannot be written as infix \(ValueError: unknown token 'gamma'"
+                       ) as got:
+        _fit(v23, state)
+    assert got.value.fit_time >= 0.0 and got.value.extra["n_candidates_unwritable"] == 1
 
 
-def test_v7_counts_what_it_cannot_write_and_never_drops_its_answer(flash_ansr, checkpoint):
+def test_v7_counts_what_it_cannot_write_and_never_drops_its_answer(flash_ansr, checkpoint, monkeypatch):
+    from srbf.worker import RUNNER_PATH
+
+    monkeypatch.syspath_prepend(str(RUNNER_PATH.parent))       # where the runner puts srbf_worker_helpers
+    from srbf_worker_helpers import Unwritable
+
     state = v7.load({"model_path": checkpoint})
 
     def beam(expression):
@@ -150,6 +157,7 @@ def test_v7_counts_what_it_cannot_write_and_never_drops_its_answer(flash_ansr, c
     assert out["extra"]["candidates_unwritable_reasons"] == {
         "token 'floor' is not one of v7's operators, variables or numbers": 1}
     flash_ansr[-1]._results = [beam(["floor", "x1"]), beam(["sin", "x2"])]
-    out = _fit(v7, state)
-    assert "expression" not in out and out["error_class"] == "infra"
-    assert out["error"].startswith("the best candidate cannot be written as infix (token 'floor' is not one of v7's")
+    with pytest.raises(Unwritable, match=r"^the best candidate cannot be written as infix \(token 'floor' is not one of v7's"
+                       ) as got:
+        _fit(v7, state)
+    assert got.value.fit_time >= 0.0 and got.value.extra["n_candidates_unwritable"] == 1
