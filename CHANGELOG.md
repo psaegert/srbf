@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Flash-ANSR runs record whether the QK-norms ran fused.** The Flash-ANSR worker records
+  `inference_fused_qk_norm` in its `info` and in every row, next to `inference_precision`: flash-ansr's
+  `fused_qk_norm` as the model ran (`True`, `False`; `None` for a model without QK-norm or a flash-ansr without the
+  switch, such as the T8 environment's 0.19.1). bf16 draws differ across the switch, as across the precision, so
+  rows with different values are never compared as one run. srbf has no check that keeps precisions apart in a
+  table or an aggregate; a merge requires the shards' flash-ansr version, weights and config to agree.
 - **Flash-ANSR v23 and v7 ship as workers.** `worker: flash_ansr_v23` runs the ICML 2026 paper's model
   (`psaegert/flash-ansr-v23.0-120M`) on the paper's stack, flash-ansr 0.4.5 with SimpliPy 0.2.12 and the
   checkpoint's engine; `worker: flash_ansr_v7` runs the master's thesis's model (`psaegert/flash-ansr-v7.0`) on

@@ -97,6 +97,8 @@ def test_the_worker_returns_the_answer_and_every_candidate(worker_env):
     assert extra["generation_time"] == 0.25 and extra["refinement_time"] == 0.5 and extra["predicted_n_nodes"] == 8
     info = w.info(state)
     assert info["simplipy_engine"] == "acj-4-llm_0.15" and info["model_sha256"] and info["inference_precision"] is None
+    # the stand-in model has no fused_qk_norm, as a flash-ansr without the switch: recorded as None, in both places
+    assert info["inference_fused_qk_norm"] is None and extra["inference_fused_qk_norm"] is None
     json.dumps({**out, "info": info})
 
 

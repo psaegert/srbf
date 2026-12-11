@@ -176,6 +176,9 @@ def info(state):
         "model_sha256": state["model_sha256"],
         "ranking": _ranking_dict(state["model"]),
         "inference_precision": state["precision"],
+        # whether the QK-norms ran fused (flash-ansr reads it from the modules; None for a model without QK-norm
+        # or a flash-ansr without the switch): bf16 draws differ across it, as across the precision
+        "inference_fused_qk_norm": getattr(state["model"], "fused_qk_norm", None),
     }
 
 
@@ -255,6 +258,7 @@ def fit(x, y, *, x_val, variables, meta, options, state):
             "candidates_unwritable_reasons": unwritable,
             "ranking": _ranking_dict(model),
             "inference_precision": state["precision"],
+            "inference_fused_qk_norm": getattr(model, "fused_qk_norm", None),
             "generation_time": result.generation_time,
             "refinement_time": result.refinement_time,
             "predicted_score": best.score,

@@ -165,7 +165,7 @@ class _Candidate:
         self.score, self.log_prob, self.mdl, self.n_nodes, self.pareto_rank = 0.1, -1.0, 12000, 3, 0
 
 
-def _t8_fit(monkeypatch, best, others):
+def _t8_fit(monkeypatch, best, others, **model_attrs):
     import types
     from types import SimpleNamespace
 
@@ -179,7 +179,7 @@ def _t8_fit(monkeypatch, best, others):
     monkeypatch.syspath_prepend(str(RUNNER_PATH.parent))       # where the runner puts srbf_worker_helpers
     result = SimpleNamespace(best=_Candidate(best), candidates=[_Candidate(best)] + [_Candidate(p) for p in others],
                              generation_time=0.1, refinement_time=0.2)
-    model = SimpleNamespace(fit=lambda *args, **kwargs: result, n_variables=4)
+    model = SimpleNamespace(fit=lambda *args, **kwargs: result, n_variables=4, **model_attrs)
     state = {"model": model, "autocast": False, "complexity": None, "precision": "fp32", "refiner_workers": 3}
     return worker.fit([[1.0, 2.0], [3.0, 4.0]], [1.0, 2.0], x_val=[], variables=["a", "b"], meta={}, options={},
                       state=state)
@@ -207,6 +207,29 @@ def test_the_refiner_pool_is_the_processs_cpus_never_the_librarys_default(monkey
     for bad in (-1, 2.5, True, "some"):
         with pytest.raises(ValueError, match="compute.workers"):
             worker.refiner_workers(bad)
+
+
+@pytest.mark.parametrize("fused", [True, False, None, "absent"])
+def test_every_row_and_the_info_record_whether_the_qk_norms_ran_fused(monkeypatch, fused):
+    """``inference_fused_qk_norm`` is flash-ansr's ``fused_qk_norm`` as the model ran: in the row's extra and in the
+    worker's info, None where the model has no such attribute (a flash-ansr without the switch)."""
+    import types
+
+    from srbf.worker.models import flash_ansr_worker as worker
+
+    attrs = {} if fused == "absent" else {"fused_qk_norm": fused}
+    expected = None if fused == "absent" else fused
+    out = _t8_fit(monkeypatch, ["sin", "x1"], [], **attrs)
+    assert out["extra"]["inference_fused_qk_norm"] is expected
+    for name, version in (("flash_ansr", "0.19.1"), ("simplipy", "0.16.0"), ("torch", "2.5.1")):
+        module = types.ModuleType(name)
+        module.__version__, module.__file__ = version, __file__
+        monkeypatch.setitem(sys.modules, name, module)
+    sys.modules["torch"].get_num_threads = lambda: 1
+    model = types.SimpleNamespace(n_variables=4, **attrs)
+    state = {"model": model, "simplipy_engine": "acj-4-llm_0.16", "refiner_workers": 3, "device": "cpu",
+             "model_path": "m", "model_sha256": "0" * 64, "precision": "bf16"}
+    assert worker.info(state)["inference_fused_qk_norm"] is expected
 
 
 def test_an_answer_the_worker_cannot_write_is_srbfs_error_never_a_dropped_row(monkeypatch):

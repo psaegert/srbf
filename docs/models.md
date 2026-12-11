@@ -210,7 +210,10 @@ applies it; for one that does not, such as the T8 environment's, the worker runs
 same rule. Without the key the environment's flash-ansr keeps its own default, fp32 for the T8 environment. Every row
 records the precision in force as `inference_precision`. srbf's Flash-ANSR configs set `bf16`: every Flash-ANSR model
 runs in bf16, and on a GPU without native bf16 the run stops with an error instead of running in fp32, as `auto`
-would there.
+would there. Every row and the worker's `info` also record `inference_fused_qk_norm`: whether the model's QK-norms
+ran in flash-ansr's fused inference form (`compute.fused_qk_norm`), read from the model as it ran; `None` for a model
+without QK-norm or a flash-ansr without the switch (the T8 environment's). Draws in bf16 differ across the switch, as
+across the precision: rows with different values are never compared as one run.
 
 **The prior reference.** With `generation_config.method: prior_sampling` the model is not used: the
 candidates are drawn from the training prior that ships beside the checkpoint
