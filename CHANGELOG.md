@@ -313,6 +313,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`srbf table` reads E2E's, NeSymReS's and Flash-ANSR v7's results.** Their rung files are named after their budget
+  units, `candidates_per_bag_` and `beam_width_`, which `srbf.rungs.RUNG_PREFIXES` did not list, so `srbf table --tree`
+  skipped them without a word. The list is outside the judge fingerprint: no cached row is judged again.
 - **The timing ladder over a frozen subset reads the subset alone.** With `--data-dir`, `run_timing_ladder.py` drops
   `data_source.draws` from the config it derives: the subset file holds the problems as the config drew them, and it is
   no catalog of the release's manifest. The workers' logs (`worker_log`, `hang_log`) move with the results into the
