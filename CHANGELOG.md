@@ -211,6 +211,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **srbf runs on SimpliPy 0.16** (`simplipy>=0.16,<0.17`, with `symbolic-data>=0.20,<0.21`, its release on SimpliPy
+  0.16; every shipped config names the engine `acj-4-llm_0.16`).
+  SimpliPy 0.16 writes a fraction as one token (`3/2`) where 0.15 wrote three (`/ 3 2`), so a formula with fractions
+  has fewer nodes and a lower complexity, and its canonical form may order terms differently. srbf tests a token for a
+  number with SimpliPy's own grammar (`simplipy.utils.is_numeric_string`), which reads `3/2`; `float()` refused it.
+  The constant ladder offers a fraction as one token too (`3/2`, `* 3/2 np.pi`, `/ 3/2 np.pi`), and still prices
+  each variant in its canonical form, so what it emits is what it priced.
+  - **Behaviour change: a respelled candidate keeps the constants the ladder did not spell as fitted constants.** On
+    0.15 the ladder's fractions (`/ 883 1000`) let SimpliPy fold them into decimals (`0.883`), which made the form
+    shorter; the shorter form froze every remaining constant at its fitted value (constant count 11, no fit). On 0.16
+    a fraction is one token, nothing folds, and the other constants stay fitted, with the same values (constant count
+    4, one fit). Seen in one of the 300 recorded oracle cases of srbf's fit fixtures (cvgp
+    `sincosinv_nv5_nt55_prog_36_totalvars_20_rand_6`, every constant refined).
+  - **Answers on 0.16 against 0.15, measured on the 300 recorded oracle cases** (267 with a fit on both; the ladder
+    answers in 200 on both): the final score is lower (better) in 2, higher in 2 and the same in 263 (exact sign
+    test p = 1.0); the FVU is higher in 1 and the same in 266; the ladder spells 501 constants on each.
+    - The FVU change is `feynman-bonus` B13 with every constant refined (`scope_all`): 0.16 writes another tree, and
+      this refit is ill-conditioned, so on the other tree it lands at another optimum (FVU 0.0072 on 0.15, 0.0110 on
+      0.16).
+    - cvgp `sincos_nv5_nt55_prog_20_totalvars_40_rand_6` (`scope_all`) spells 3 constants on 0.16 and 7 on 0.15.
+      This is a property of the ladder on both versions: a constant that is still fitted is priced by the text of its
+      value, and a refit that moves it off the nearest double by an ulp writes it with 16 digits instead of 4 (about
+      58,000 instead of 16,000 millibits). Spelling one constant refits the others, so the real price of a spelling
+      can exceed its parent's where the predicted price is lower. 0.16's term order changes the refits' last bits,
+      so the two versions take different paths and stop at different rounds.
+    - gsr-symset SymSet-9 (4 restarts): on 0.15 the exponent `-2/3` was two fitted integers, priced as `-2.0` and
+      `3.0`, and its respelling tied with it and replaced it. On 0.16 it is one fitted constant, `0.6666666666666666`,
+      which prices above `2/3`; the respelling wins outright and stands beside its parent. The pool has 2 candidates
+      instead of 1; the answer's score is the same.
+  - The fit fixtures (`tests/fixtures/fit`) record flash-ansr 0.20.1 on SimpliPy 0.15. 51 of their 300 oracle cases
+    differ on 0.16 only in how a fraction is written; they are rewritten in that one respect (the document's
+    `respelled` key). 43 more differ in their tree, counts, fit or pool for the reasons above and are recorded from
+    srbf on 0.16 (`rerecorded`, with each case's reason). The other 206 oracle cases and all 48 refiner cases are
+    compared to the reference as recorded.
 - **srbf seeds no method.** Every method runs on its library's own default, as a user of the library gets it.
   Bingo, DSO (DSR and uDSR\*), GP-GOMEA, Operon, QLattice, RILS-ROLS and TiSR each took a seed that the worker derived
   from a hash of the problem's data and `options.seed`; the workers pass none and their rows record none. The GP-GOMEA

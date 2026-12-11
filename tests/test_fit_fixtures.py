@@ -10,6 +10,13 @@ SimpliPy 0.16 writes a fraction as one token (``1/2``), where 0.15 wrote three (
 ``/ p q`` with two integer leaves is the token ``p/q`` (a skeleton loses the same two positions, an infix writes
 ``p/q``). Their numbers, counts, prices and draws are the reference's.
 
+The cases the document's ``rerecorded`` key names differ from the reference in more than that, and were reviewed as
+intended: their outputs (result, warning, draws, pool, rows, candidates, reason) are srbf's own on SimpliPy 0.16, run
+on the reference's job, problem, data and seed. The key gives the reason for each: the 0.16 engine writes another tree
+(the same tokens in another order, other node counts, or another fit and price that follow the tree), the ladder's
+spelling log writes ``p/(q*s)`` as ``(p/q)/s``, a respelled candidate keeps its unspelled constants fitted, or a
+fraction is one fitted slot. Every other case is compared to the reference as recorded.
+
 Compared exactly: tokens, slots, counts, flags, which fits converged, the order of the pool, the spellings, and every
 random draw (bit for bit: a seeded fit must draw the same starting values). Compared to 1e-12 relative: constants,
 losses, FVUs, prices, scores, predictions and the numbers written into an expression (the fits are computed by the same
