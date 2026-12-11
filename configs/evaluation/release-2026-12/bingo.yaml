@@ -22,7 +22,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -51,7 +51,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -83,7 +83,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -112,7 +112,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -144,7 +144,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -176,7 +176,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -205,7 +205,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -237,7 +237,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -266,7 +266,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -295,7 +295,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -324,7 +324,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -353,7 +353,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -382,7 +382,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -411,7 +411,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -443,7 +443,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -472,7 +472,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -504,7 +504,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -533,7 +533,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -562,7 +562,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -591,7 +591,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -620,7 +620,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -649,7 +649,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -678,7 +678,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -707,7 +707,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -736,7 +736,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -765,7 +765,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -794,7 +794,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -826,7 +826,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -855,7 +855,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -884,7 +884,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -913,7 +913,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -942,7 +942,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -974,7 +974,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -1003,7 +1003,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -1032,7 +1032,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -1061,7 +1061,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -1090,7 +1090,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -1122,7 +1122,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -1151,7 +1151,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -1183,7 +1183,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -1212,7 +1212,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -1244,7 +1244,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -1276,7 +1276,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -1305,7 +1305,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -1334,7 +1334,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -1363,7 +1363,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -1392,7 +1392,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -1421,7 +1421,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -1450,7 +1450,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -1479,7 +1479,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -1508,7 +1508,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -1537,7 +1537,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -1566,7 +1566,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -1595,7 +1595,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -1624,7 +1624,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -1653,7 +1653,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -1682,7 +1682,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -1711,7 +1711,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -1740,7 +1740,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -1769,7 +1769,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -1798,7 +1798,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -1827,7 +1827,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -1856,7 +1856,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -1888,7 +1888,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -1917,7 +1917,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -1946,7 +1946,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -1975,7 +1975,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -2004,7 +2004,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -2033,7 +2033,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -2065,7 +2065,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -2094,7 +2094,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -2123,7 +2123,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -2152,7 +2152,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -2181,7 +2181,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -2210,7 +2210,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -2239,7 +2239,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -2268,7 +2268,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -2297,7 +2297,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -2326,7 +2326,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -2355,7 +2355,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -2384,7 +2384,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -2413,7 +2413,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -2442,7 +2442,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -2471,7 +2471,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -2503,7 +2503,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -2535,7 +2535,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -2564,7 +2564,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -2593,7 +2593,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -2622,7 +2622,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -2651,7 +2651,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -2680,7 +2680,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -2709,7 +2709,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -2738,7 +2738,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -2767,7 +2767,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -2799,7 +2799,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -2831,7 +2831,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -2860,7 +2860,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -2892,7 +2892,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -2921,7 +2921,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -2950,7 +2950,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -2979,7 +2979,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -3008,7 +3008,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -3037,7 +3037,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -3066,7 +3066,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -3095,7 +3095,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -3124,7 +3124,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -3153,7 +3153,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -3182,7 +3182,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -3211,7 +3211,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -3240,7 +3240,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -3269,7 +3269,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -3298,7 +3298,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -3327,7 +3327,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -3356,7 +3356,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -3385,7 +3385,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -3414,7 +3414,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -3443,7 +3443,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -3472,7 +3472,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -3501,7 +3501,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -3530,7 +3530,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -3559,7 +3559,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -3588,7 +3588,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -3617,7 +3617,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -3646,7 +3646,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -3675,7 +3675,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -3704,7 +3704,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -3733,7 +3733,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -3765,7 +3765,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -3794,7 +3794,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -3823,7 +3823,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -3852,7 +3852,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -3881,7 +3881,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -3910,7 +3910,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -3939,7 +3939,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -3971,7 +3971,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -4000,7 +4000,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -4029,7 +4029,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -4058,7 +4058,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -4087,7 +4087,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -4116,7 +4116,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -4145,7 +4145,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -4174,7 +4174,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -4206,7 +4206,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -4235,7 +4235,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -4264,7 +4264,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -4293,7 +4293,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -4322,7 +4322,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -4351,7 +4351,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -4380,7 +4380,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -4409,7 +4409,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -4438,7 +4438,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -4467,7 +4467,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -4496,7 +4496,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -4525,7 +4525,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -4554,7 +4554,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -4586,7 +4586,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -4615,7 +4615,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -4644,7 +4644,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -4673,7 +4673,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -4702,7 +4702,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -4731,7 +4731,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -4763,7 +4763,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -4792,7 +4792,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -4821,7 +4821,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -4850,7 +4850,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -4879,7 +4879,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -4908,7 +4908,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -4937,7 +4937,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -4966,7 +4966,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -4998,7 +4998,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -5027,7 +5027,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -5056,7 +5056,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -5085,7 +5085,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -5114,7 +5114,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -5143,7 +5143,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -5172,7 +5172,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -5201,7 +5201,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -5230,7 +5230,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}
@@ -5259,7 +5259,7 @@ experiments:
       worker: bingo
       python: '{{ROOT}}/envs/bingo/bin/python'
       config_provenance: author_blessed
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       timeout: 7200
       options:
         max_evals: !sweep {name: ladder, values: [16384, 32768, 65536, 131072, 262144, 524288, 1048576]}

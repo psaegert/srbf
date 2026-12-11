@@ -15,7 +15,7 @@ from srbf.fit.scoring import RankingError
 def engine():
     from simplipy import SimpliPyEngine
 
-    return SimpliPyEngine.load("acj-4-llm_0.15", install=True)
+    return SimpliPyEngine.load("acj-4-llm_0.16", install=True)
 
 
 def test_a_seeded_generator_draws_what_the_seeded_global_stream_draws():

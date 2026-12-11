@@ -49,7 +49,7 @@ N_RESTARTS = 8
 
 
 def _settings():
-    return draws.DrawsSettings(n_support=32, n_validation=16, max_trials=3, simplipy_engine="acj-4-llm_0.15")
+    return draws.DrawsSettings(n_support=32, n_validation=16, max_trials=3, simplipy_engine="acj-4-llm_0.16")
 
 
 def _catalog(root: Path) -> Path:
@@ -65,10 +65,10 @@ def _accept(root: Path, ids=None, kept: int = KEPT_RECOVERIES) -> dict:
     config = root / "oracle.yaml"
     config.write_text(yaml.safe_dump({"experiments": {"toy": {
         "data_source": {"catalog": "toy", "sampling": {"n_support": 16, "n_validation": 8, "problems_per_expression": 1}},
-        "model_adapter": {"type": "oracle", "config_provenance": "author_blessed", "simplipy_engine": "acj-4-llm_0.15",
+        "model_adapter": {"type": "oracle", "config_provenance": "author_blessed", "simplipy_engine": "acj-4-llm_0.16",
                           "ranking": {"mode": "mdl"}, "n_restarts": N_RESTARTS},
         "runner": {"output": str(root / "out.pkl")}}}}))
-    factory = functools.partial(oracle_check, str(config), N_RESTARTS, 0, "acj-4-llm_0.15", kept_recoveries=kept)
+    factory = functools.partial(oracle_check, str(config), N_RESTARTS, 0, "acj-4-llm_0.16", kept_recoveries=kept)
     run = {"catalog": catalog, "journal": root / "journal.jsonl", "attempts": root / "attempts.json", "ids": ids or {}}
     accept_draws([str(catalog)], run["attempts"], check_factory=factory, rule=RULE.format(n_restarts=N_RESTARTS, time_cap=1000),
                  settings=_settings(), ids=ids, journal=run["journal"], log=lambda _: None)
@@ -92,7 +92,7 @@ def _by_id(report: dict) -> dict:
 @pytest.fixture(scope="module")
 def acj4():
     from simplipy import SimpliPyEngine
-    return SimpliPyEngine.load("acj-4-llm_0.15", install=True)
+    return SimpliPyEngine.load("acj-4-llm_0.16", install=True)
 
 
 #: The name the re-checks give the respelling engine: it names the judge in the report, so the judge's identity differs.
@@ -153,8 +153,8 @@ def test_every_journal_line_keeps_the_evidence_a_recheck_reads(run, acj4):
 
     lines = _lines(run["journal"])
     assert [(e["eq_id"], e["attempt"], e["verdict"]) for e in lines] == VERDICTS_BEFORE    # the verdicts did not move
-    identity = {"engine": "acj-4-llm_0.15", "rules": engine_fingerprint(acj4), "oracle_rules": engine_fingerprint(acj4),
-                "srbf_judge": judge_fingerprint("acj-4-llm_0.15")}
+    identity = {"engine": "acj-4-llm_0.16", "rules": engine_fingerprint(acj4), "oracle_rules": engine_fingerprint(acj4),
+                "srbf_judge": judge_fingerprint("acj-4-llm_0.16")}
     for e in lines:
         evidence = e["evidence"]
         assert evidence["judge"] == identity and list(evidence["truth"]) == list(TRUTH_FORMS)
@@ -185,7 +185,7 @@ def test_rejudging_under_the_same_engine_reproduces_every_verdict(run, acj4):
 
     from srbf.model_adapters import OracleAdapter
 
-    check = OracleCheck(OracleAdapter(acj4, refine=None, ranking=None), acj4, engine_name="acj-4-llm_0.15", time_cap=None)
+    check = OracleCheck(OracleAdapter(acj4, refine=None, ranking=None), acj4, engine_name="acj-4-llm_0.16", time_cap=None)
     catalog = CatalogDraws(str(run["catalog"]), _settings(), simplipy_engine=acj4)
     rejudged = 0
     for e in _lines(run["journal"]):
@@ -197,7 +197,7 @@ def test_rejudging_under_the_same_engine_reproduces_every_verdict(run, acj4):
             rejudged += 1
     assert rejudged == 3                                             # c, p and g, each at its first restart
     before = {path: path.read_bytes() for path in (run["journal"], run["attempts"])}
-    report = _recheck(run, acj4, "acj-4-llm_0.15")
+    report = _recheck(run, acj4, "acj-4-llm_0.16")
     assert report["counts"] == {"problems": 6, "unchanged": 6, "changes": 0, "rerun": 0, "rerun_truth": 0,
                                 "rerun_undetermined": 0, "rerun_no_evidence": 0, "attempt_changes": 0,
                                 "rejudged_restarts": 3, "flipped_restarts": 0}
@@ -214,7 +214,7 @@ def test_the_same_judge_reproduces_the_refits_it_did_not_recognize(tmp_path, acj
     assert [e["verdict"] for e in lines] == ["symbolic"] * 3
     assert all(e["evidence"]["n_judged"] == N_RESTARTS == len(e["evidence"]["recoveries"]) for e in lines)
     assert all(not r["symbolic"] and r["numeric"] for e in lines for r in e["evidence"]["recoveries"])
-    report = _recheck(run, acj4, "acj-4-llm_0.15")
+    report = _recheck(run, acj4, "acj-4-llm_0.16")
     assert report["counts"]["unchanged"] == 1 and report["counts"]["rejudged_restarts"] == 3 * N_RESTARTS
     assert report["counts"]["flipped_restarts"] == 0
 
@@ -249,9 +249,9 @@ def test_a_judge_that_now_recognizes_a_refit_changes_the_choice(tmp_path, acj4, 
     _rejecting(monkeypatch, "c", first.problem.x_support)
     run = _accept(tmp_path / "strict", ids={"toy": ["c"]})
     assert [e["verdict"] for e in _lines(run["journal"])] == ["symbolic", ACCEPTED]
-    assert _by_id(_recheck(run, acj4, "acj-4-llm_0.15"))["c"]["status"] == "unchanged"      # the same judge: nothing changes
+    assert _by_id(_recheck(run, acj4, "acj-4-llm_0.16"))["c"]["status"] == "unchanged"      # the same judge: nothing changes
     monkeypatch.undo()
-    report = _recheck(run, acj4, "acj-4-llm_0.15")
+    report = _recheck(run, acj4, "acj-4-llm_0.16")
     c = _by_id(report)["c"]
     assert c["status"] == "changes" and c["reason"] == "rejudged"
     assert c["old"] == {"attempt": 2, "formula_inherent": False, "failures": ["symbolic"], "outcome": "accepted"}
@@ -264,7 +264,7 @@ def test_a_judge_that_no_longer_recognizes_the_accepted_refit_needs_the_oracle_a
     """c was accepted at its first restart; a judge that does not recognize that refit leaves the attempt open (the
     restarts after it never ran), so c is listed for the oracle, from attempt 1."""
     _rejecting(monkeypatch, "c")
-    c = _by_id(_recheck(run, acj4, "acj-4-llm_0.15"))["c"]
+    c = _by_id(_recheck(run, acj4, "acj-4-llm_0.16"))["c"]
     assert (c["status"], c["reason"], c["resume_at"], c["new"]) == ("rerun", "undetermined", 1, None)
     assert c["detail"]["verdicts"]["1"] == {"old": ACCEPTED, "new": "undetermined", "flipped_restarts": [0]}
 
@@ -298,7 +298,7 @@ def test_a_journal_written_before_the_evidence_still_resumes_and_merges_and_is_r
     accept_draws([str(run["catalog"])], tmp_path / "resumed.json", check_factory=_NeverCalled, rule=rule, settings=settings,
                  journal=old, log=lambda _: None)
     assert json.loads((tmp_path / "merged.json").read_text()) == json.loads((tmp_path / "resumed.json").read_text()) == expected
-    report = recheck_acceptance([str(run["catalog"])], [old], engine=acj4, engine_name="acj-4-llm_0.15", log=lambda _: None)
+    report = recheck_acceptance([str(run["catalog"])], [old], engine=acj4, engine_name="acj-4-llm_0.16", log=lambda _: None)
     assert report["counts"]["rerun"] == report["counts"]["rerun_no_evidence"] == 6
     assert _by_id(report)["c"]["detail"] == {"attempts": [1]}
 

@@ -49,7 +49,7 @@ def _config(tmp_path: Path) -> Path:
       type: subprocess
       worker: example
       config_provenance: upstream_default
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       options:
         ridge: !sweep {{name: ladder, values: [1, 2]}}
     runner:

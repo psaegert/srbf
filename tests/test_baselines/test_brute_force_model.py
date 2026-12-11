@@ -8,7 +8,7 @@ from srbf.baselines import BruteForceModel  # noqa: E402
 
 @pytest.fixture(scope="module")
 def simplipy_engine() -> SimpliPyEngine:
-    return SimpliPyEngine.load("acj-4-llm_0.15", install=True)
+    return SimpliPyEngine.load("acj-4-llm_0.16", install=True)
 
 
 def _build_toy_pool(engine: SimpliPyEngine) -> LampleChartonCatalog:

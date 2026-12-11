@@ -265,7 +265,7 @@ run:
     worker: '{{ROOT}}/adapters/mymethod/worker.py'
     python: '{{ROOT}}/envs/mymethod/bin/python'
     options: {}
-    simplipy_engine: acj-4-llm_0.15
+    simplipy_engine: acj-4-llm_0.16
     timeout: 3600
     worker_log: '{{ROOT}}/results/evaluation/mymethod/worker.log'
   runner:
@@ -287,7 +287,7 @@ complete config and the job array that runs it.
 | `python` | srbf's interpreter | the interpreter of your method's environment |
 | `options` | `{}` | handed to `load` and to every `fit`; `{{ROOT}}` is replaced in its strings |
 | `model` | none | the pin of the checkpoint your worker reads from `options.model_path`: checked file by file before the worker starts ([Pinned checkpoints](models.md#pinned-checkpoints)) |
-| `simplipy_engine` | required | the engine the predictions are judged with; keep `acj-4-llm_0.15` for the srbf suite |
+| `simplipy_engine` | required | the engine the predictions are judged with; keep `acj-4-llm_0.16` for the srbf suite |
 | `config_provenance` | `harness_tuned` | who chose this configuration ([Fairness](fairness.md#configuration-provenance-labels)) |
 | `env` | `{}` | environment variables for the worker, set on top of the environment srbf runs in, for example `{CUDA_VISIBLE_DEVICES: "0"}`. The worker does not take over srbf's import path or caches ([below](#the-workers-environment)) |
 | `cwd` | none | the worker's working directory |
@@ -464,7 +464,7 @@ A config names the builder as `module:function`, and nothing in srbf has to chan
 model_adapter:
   type: mymethod.srbf_adapter:build
   config_provenance: upstream_default
-  simplipy_engine: acj-4-llm_0.15
+  simplipy_engine: acj-4-llm_0.16
   hyperparameters: {beam: 8}
 ```
 

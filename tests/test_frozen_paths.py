@@ -30,7 +30,7 @@ TOY_CONFIG = """\
 run:
   model_adapter:
     type: pysr
-    simplipy_engine: acj-4-llm_0.15
+    simplipy_engine: acj-4-llm_0.16
     niterations: !sweep
       name: ladder
       values: [1, 2]

@@ -44,6 +44,7 @@ from pathlib import Path
 from typing import Any, Iterator, Mapping, Sequence
 
 import numpy as np
+from simplipy.utils import is_numeric_string
 
 from srbf.metrics.numeric import fvu
 from srbf.pricing import pricer
@@ -101,13 +102,8 @@ def unknown_symbols(prefix: Sequence[str], operator_arity: Mapping[str, int]) ->
     :func:`srbf.spelling.written_arity`: its operators and the functions its config defines), ``sqrt``, a variable, a
     number or a named constant."""
     def known(token: str) -> bool:
-        if token in operator_arity or token in ("sqrt", "np.pi", "np.e", "<constant>") or re.fullmatch(r"x\d+", token):
-            return True
-        try:
-            float(token)
-            return True
-        except ValueError:
-            return False
+        return bool(token in operator_arity or token in ("sqrt", "np.pi", "np.e", "<constant>")
+                    or re.fullmatch(r"x\d+", token) or is_numeric_string(token))
     return sorted({str(token) for token in prefix if not known(str(token))})
 
 

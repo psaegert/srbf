@@ -16,7 +16,7 @@ run:
     worker: flash_ansr_v7
     python: '{{ROOT}}/envs/flash-ansr-v7/bin/python'
     config_provenance: author_blessed
-    simplipy_engine: acj-4-llm_0.15
+    simplipy_engine: acj-4-llm_0.16
     model: psaegert/flash-ansr-v7.0
     env: {PYTHONPATH: '{{ROOT}}/envs/flash-ansr-v7/code/flash-ansr-6453f75/src', NLTK_DATA: '{{ROOT}}/envs/flash-ansr-v7/nltk_data',
       HF_HUB_OFFLINE: '1', OMP_NUM_THREADS: '1'}

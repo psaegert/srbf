@@ -16,7 +16,7 @@ def test_the_real_checkpoint_answers_in_its_own_interpreter():
     from simplipy import SimpliPyEngine
 
     block = {
-        "type": "flash_ansr_worker", "python": python, "simplipy_engine": "acj-4-llm_0.15", "model_path": model,
+        "type": "flash_ansr_worker", "python": python, "simplipy_engine": "acj-4-llm_0.16", "model_path": model,
         "emission": "fittable", "refine_scope": "fittable", "constant_ladder": True, "complexity": "none",
         "device": "cpu", "refiner_workers": 2,
         "evaluation_config": {
@@ -27,7 +27,7 @@ def test_the_real_checkpoint_answers_in_its_own_interpreter():
     }
     options = run_config.flash_ansr_settings(block)
     adapter = SubprocessAdapter(worker="flash_ansr", python=python,
-                                simplipy_engine=SimpliPyEngine.load("acj-4-llm_0.15", install=True),
+                                simplipy_engine=SimpliPyEngine.load("acj-4-llm_0.16", install=True),
                                 options={k: options[k] for k in ("model_path", "generation", "refine", "ranking", "compute",
                                                                  "complexity", "device")},
                                 env={"CUDA_VISIBLE_DEVICES": ""})

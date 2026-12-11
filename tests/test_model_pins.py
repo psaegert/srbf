@@ -118,7 +118,7 @@ def test_nesymres_is_checked_before_it_is_imported_or_loaded(tmp_path: Path) -> 
         (tmp_path / name).write_bytes(b"not the published file")
     block = {"type": "nesymres", "eq_setting_path": str(tmp_path / "eq_setting.json"),
              "config_path": str(tmp_path / "config.yaml"), "weights_path": str(tmp_path / "100M.ckpt"),
-             "simplipy_engine": "acj-4-llm_0.15"}
+             "simplipy_engine": "acj-4-llm_0.16"}
     with pytest.raises(ModelPinError, match="checkpoint 'nesymres/100M' is not the pinned one"):
         run_config.build_model_adapter(block)
 

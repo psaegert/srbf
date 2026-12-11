@@ -12,6 +12,7 @@ import math
 from typing import Any, Iterable, Mapping, Sequence
 
 import numpy as np
+from simplipy.utils import is_numeric_string
 
 __all__ = ["FLOAT64_EPS", "MILLIBITS_PER_BIT", "PARETO_RANK_NOT_COMPUTED", "RankingError", "compute_fvu",
            "count_constants", "is_constant_token", "normalize_variance", "order_rows", "score_from_fvu", "score_row",
@@ -87,8 +88,8 @@ def score_from_fvu(fvu: float, n_nodes: int, constant_count: int, log_prob: floa
 
 def is_constant_token(token: str) -> bool:
     """Whether ``token`` is a constant of a prefix expression: ``<constant>``, ``C_i``, a named literal (``0``, ``1``,
-    ``(-1)``, ``np.pi``, ``np.e``, the float specials), any token that parses as a float, and flash-ansr's IEEE-754
-    span opener (one constant per span: its byte tokens and its closing tag are not counted)."""
+    ``(-1)``, ``np.pi``, ``np.e``, the float specials), any number SimpliPy spells (a decimal or a one-token rational
+    such as ``3/2``: :func:`simplipy.utils.is_numeric_string`), and flash-ansr's IEEE-754 span opener (one constant per span: its byte tokens and its closing tag are not counted)."""
     if token in ("<constant>", "<float>", _IEEE754_START_TOKEN):
         return True
     if token == _IEEE754_END_TOKEN or token in _BYTE_TOKEN_SET:
@@ -97,11 +98,7 @@ def is_constant_token(token: str) -> bool:
         return True
     if token in {"0", "1", "(-1)", "np.pi", "np.e", 'float("inf")', 'float("-inf")', 'float("nan")'}:
         return True
-    try:
-        float(token)
-        return True
-    except ValueError:
-        return False
+    return is_numeric_string(token)
 
 
 def count_constants(expression: Iterable[str] | None) -> int:
@@ -111,19 +108,16 @@ def count_constants(expression: Iterable[str] | None) -> int:
     return sum(1 for token in expression if is_constant_token(str(token)))
 
 
-def _parses_as_float(token: str) -> bool:
-    try:
-        float(token)
-    except (TypeError, ValueError):
-        return False
-    return True
+def _spells_a_number(token: str) -> bool:
+    """A number in SimpliPy's token grammar, one-token rationals (``3/2``) included; ``float()`` refuses those."""
+    return is_numeric_string(token)
 
 
 #: The count metrics :func:`score_row` adds as plain addends when a weight names them.
 _COUNT_METRICS: dict[str, Any] = {
     "n_constant_placeholders": lambda r: sum(1 for t in (r.get("expression") or []) if t == "<constant>"),
     "n_typed_literals": lambda r: sum(1 for t in (r.get("expression") or [])
-                                      if t != "<constant>" and _parses_as_float(str(t))),
+                                      if t != "<constant>" and _spells_a_number(str(t))),
 }
 
 

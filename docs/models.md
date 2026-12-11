@@ -24,7 +24,7 @@ block. To enter a method of your own, see [Adding your method](adapters.md).
 
 Two keys are common to every block. `config_provenance` states who chose the configuration
 ([Fairness](fairness.md#configuration-provenance-labels)). `simplipy_engine` names the engine the
-predictions are judged with; the srbf suite uses `acj-4-llm_0.15`, which is downloaded on first use.
+predictions are judged with; the srbf suite uses `acj-4-llm_0.16`, which is downloaded on first use.
 Every type needs it. A method with an engine of its own, such as a Flash-ANSR checkpoint, keeps that engine in its
 environment; srbf judges with the block's.
 
@@ -142,7 +142,7 @@ model_adapter:
   type: flash_ansr_worker
   config_provenance: author_blessed
   python: "{{ROOT}}/envs/flash-ansr-0.19.1/bin/python"
-  simplipy_engine: acj-4-llm_0.15          # the judge's engine; the checkpoint keeps its own
+  simplipy_engine: acj-4-llm_0.16          # the judge's engine; the checkpoint keeps its own
   model_path: "{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-3M"
   model: psaegert/flash-ansr-v25.0-T8-3M             # the pin its files are checked against
   device: cuda
@@ -242,7 +242,7 @@ model_adapter:
   worker: flash_ansr_v23
   config_provenance: author_blessed
   python: "{{ROOT}}/envs/flash-ansr-0.4.5/bin/python"
-  simplipy_engine: acj-4-llm_0.15
+  simplipy_engine: acj-4-llm_0.16
   model: psaegert/flash-ansr-v23.0-120M
   env: {PYTHONPATH: "", XDG_CACHE_HOME: "{{ROOT}}/envs/flash-ansr-0.4.5/cache",
         HF_HOME: "{{ROOT}}/envs/flash-ansr-0.4.5/cache/huggingface", HF_HUB_OFFLINE: "1", OMP_NUM_THREADS: "1"}
@@ -293,7 +293,7 @@ model_adapter:
   worker: flash_ansr_v7
   config_provenance: author_blessed
   python: "{{ROOT}}/envs/flash-ansr-v7/bin/python"
-  simplipy_engine: acj-4-llm_0.15
+  simplipy_engine: acj-4-llm_0.16
   model: psaegert/flash-ansr-v7.0
   env: {PYTHONPATH: "{{ROOT}}/envs/flash-ansr-v7/code/flash-ansr-6453f75/src",
         NLTK_DATA: "{{ROOT}}/envs/flash-ansr-v7/nltk_data", HF_HUB_OFFLINE: "1", OMP_NUM_THREADS: "1"}
@@ -330,7 +330,7 @@ bounds what a method that first has to find the form can reach. It needs no chec
 model_adapter:
   type: oracle
   config_provenance: author_blessed
-  simplipy_engine: acj-4-llm_0.15
+  simplipy_engine: acj-4-llm_0.16
   refiner_method: curve_fit_lm
   refiner_p0_noise: normal
   refiner_p0_noise_kwargs: {loc: 0.0, scale: 5}
@@ -385,7 +385,7 @@ the first import. Name `envs/pysr/python` in the config: it points juliacall at 
 model_adapter:
   type: pysr
   config_provenance: upstream_default
-  simplipy_engine: acj-4-llm_0.15
+  simplipy_engine: acj-4-llm_0.16
   python: "{{ROOT}}/envs/pysr/python"          # the build script's interpreter; default: srbf's
   niterations: 100
   timeout_in_seconds: 3600
@@ -438,7 +438,7 @@ model_adapter:
   worker: operon
   python: "{{ROOT}}/envs/operon/bin/python"
   config_provenance: author_blessed
-  simplipy_engine: acj-4-llm_0.15
+  simplipy_engine: acj-4-llm_0.16
   options:
     max_evaluations: 1048576
 ```
@@ -504,7 +504,7 @@ model_adapter:
   worker: rilsrols
   python: "{{ROOT}}/envs/rilsrols/bin/python"
   config_provenance: author_blessed
-  simplipy_engine: acj-4-llm_0.15
+  simplipy_engine: acj-4-llm_0.16
   timeout: 4800
   options:
     max_fit_calls: 1048576
@@ -607,7 +607,7 @@ model_adapter:
   worker: tisr
   python: "{{ROOT}}/envs/tisr/bin/python"
   config_provenance: harness_tuned   # srbf picks the answer (selection), so the maintainers chose part of it
-  simplipy_engine: acj-4-llm_0.15
+  simplipy_engine: acj-4-llm_0.16
   timeout: 7200
   selection: {mode: mdl}       # TiSR picks no answer; without this every problem counts as failed
   options:
@@ -693,7 +693,7 @@ saved again with other formatting holds the same settings and is refused all the
 model_adapter:
   type: nesymres
   config_provenance: upstream_default
-  simplipy_engine: acj-4-llm_0.15
+  simplipy_engine: acj-4-llm_0.16
   eq_setting_path: "{{ROOT}}/models/nesymres/eq_setting.json"
   config_path: "{{ROOT}}/models/nesymres/config.yaml"
   weights_path: "{{ROOT}}/models/nesymres/100M.ckpt"
@@ -743,7 +743,7 @@ only as srbf pins it (`e2e/model1`: SHA-256 `169569a0648ae1a4f1ac2bbb376fa5ebb70
 model_adapter:
   type: e2e
   config_provenance: upstream_default
-  simplipy_engine: acj-4-llm_0.15
+  simplipy_engine: acj-4-llm_0.16
   model_path: "{{ROOT}}/models/e2e/model1.pt"
   candidates_per_bag: 1
   device: cuda
@@ -792,7 +792,7 @@ model_adapter:
   worker: dso
   python: "{{ROOT}}/envs/dso/bin/python"
   config_provenance: author_blessed        # upstream_default for arm: dsr
-  simplipy_engine: acj-4-llm_0.15
+  simplipy_engine: acj-4-llm_0.16
   timeout: 7200
   options:
     arm: udsr
@@ -923,7 +923,7 @@ model_adapter:
   worker: gpgomea
   python: "{{ROOT}}/envs/gpgomea/bin/python"
   config_provenance: author_blessed
-  simplipy_engine: acj-4-llm_0.15
+  simplipy_engine: acj-4-llm_0.16
   timeout: 9600
   options:
     max_evaluations: 1048576
@@ -1010,7 +1010,7 @@ model_adapter:
   worker: qlattice
   python: "{{ROOT}}/envs/qlattice/bin/python"
   config_provenance: author_blessed
-  simplipy_engine: acj-4-llm_0.15
+  simplipy_engine: acj-4-llm_0.16
   timeout: 7200
   options:
     n_epochs: 16
@@ -1088,7 +1088,7 @@ model_adapter:
   worker: bingo
   python: "{{ROOT}}/envs/bingo/bin/python"
   config_provenance: author_blessed
-  simplipy_engine: acj-4-llm_0.15
+  simplipy_engine: acj-4-llm_0.16
   timeout: 7200
   options:
     max_evals: 262144
@@ -1156,7 +1156,7 @@ expressions being evaluated.
 model_adapter:
   type: lample_charton
   config_provenance: harness_tuned
-  simplipy_engine: acj-4-llm_0.15
+  simplipy_engine: acj-4-llm_0.16
   catalog: "{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-3M/catalog_train.yaml"
   samples: 32
 ```

@@ -20,7 +20,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -56,7 +56,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -97,7 +97,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -133,7 +133,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -174,7 +174,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -215,7 +215,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -251,7 +251,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -292,7 +292,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -328,7 +328,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -364,7 +364,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -400,7 +400,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -436,7 +436,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -472,7 +472,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -508,7 +508,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -549,7 +549,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -585,7 +585,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -626,7 +626,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -662,7 +662,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -698,7 +698,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -734,7 +734,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -770,7 +770,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -806,7 +806,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -842,7 +842,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -878,7 +878,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -914,7 +914,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -950,7 +950,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -986,7 +986,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -1027,7 +1027,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -1063,7 +1063,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -1099,7 +1099,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -1135,7 +1135,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -1171,7 +1171,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -1212,7 +1212,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -1248,7 +1248,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -1284,7 +1284,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -1320,7 +1320,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -1356,7 +1356,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -1397,7 +1397,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -1433,7 +1433,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -1474,7 +1474,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -1510,7 +1510,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -1551,7 +1551,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -1592,7 +1592,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -1628,7 +1628,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -1664,7 +1664,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -1700,7 +1700,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -1736,7 +1736,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -1772,7 +1772,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -1813,7 +1813,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -1849,7 +1849,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -1885,7 +1885,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -1926,7 +1926,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -1962,7 +1962,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -1998,7 +1998,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -2034,7 +2034,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -2075,7 +2075,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -2111,7 +2111,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -2147,7 +2147,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -2183,7 +2183,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -2219,7 +2219,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -2255,7 +2255,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -2291,7 +2291,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -2327,7 +2327,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -2368,7 +2368,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -2404,7 +2404,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -2440,7 +2440,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -2476,7 +2476,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -2517,7 +2517,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -2553,7 +2553,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -2594,7 +2594,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -2630,7 +2630,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -2671,7 +2671,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -2712,7 +2712,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -2748,7 +2748,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -2784,7 +2784,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -2820,7 +2820,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -2856,7 +2856,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -2892,7 +2892,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -2928,7 +2928,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -2964,7 +2964,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -3000,7 +3000,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -3036,7 +3036,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -3072,7 +3072,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -3108,7 +3108,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -3149,7 +3149,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -3190,7 +3190,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -3226,7 +3226,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -3262,7 +3262,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -3298,7 +3298,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -3334,7 +3334,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -3370,7 +3370,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -3406,7 +3406,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -3442,7 +3442,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -3478,7 +3478,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -3519,7 +3519,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -3560,7 +3560,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -3596,7 +3596,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -3637,7 +3637,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -3673,7 +3673,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -3709,7 +3709,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -3745,7 +3745,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -3781,7 +3781,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -3817,7 +3817,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -3853,7 +3853,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -3889,7 +3889,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -3925,7 +3925,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -3961,7 +3961,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -3997,7 +3997,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -4033,7 +4033,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -4069,7 +4069,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -4105,7 +4105,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -4141,7 +4141,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -4177,7 +4177,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -4213,7 +4213,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -4249,7 +4249,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -4285,7 +4285,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -4321,7 +4321,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -4357,7 +4357,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -4393,7 +4393,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -4429,7 +4429,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -4465,7 +4465,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -4501,7 +4501,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -4537,7 +4537,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -4573,7 +4573,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -4609,7 +4609,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -4645,7 +4645,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -4681,7 +4681,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -4722,7 +4722,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -4758,7 +4758,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -4794,7 +4794,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -4830,7 +4830,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -4866,7 +4866,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -4902,7 +4902,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -4938,7 +4938,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -4979,7 +4979,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -5015,7 +5015,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -5051,7 +5051,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -5087,7 +5087,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -5123,7 +5123,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -5159,7 +5159,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -5195,7 +5195,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -5231,7 +5231,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -5272,7 +5272,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -5308,7 +5308,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -5344,7 +5344,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -5380,7 +5380,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -5416,7 +5416,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -5452,7 +5452,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -5488,7 +5488,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -5524,7 +5524,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -5560,7 +5560,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -5596,7 +5596,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -5632,7 +5632,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -5668,7 +5668,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -5704,7 +5704,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -5745,7 +5745,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -5781,7 +5781,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -5817,7 +5817,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -5853,7 +5853,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -5889,7 +5889,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -5925,7 +5925,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -5966,7 +5966,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -6002,7 +6002,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -6038,7 +6038,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -6074,7 +6074,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -6110,7 +6110,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -6146,7 +6146,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -6182,7 +6182,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -6218,7 +6218,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -6259,7 +6259,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -6295,7 +6295,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -6331,7 +6331,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -6367,7 +6367,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -6403,7 +6403,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -6439,7 +6439,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -6475,7 +6475,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -6511,7 +6511,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -6547,7 +6547,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:
@@ -6583,7 +6583,7 @@ experiments:
     model_adapter:
       config_provenance: author_blessed
       type: oracle
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       refiner_method: curve_fit_lm
       refiner_p0_noise: normal
       refiner_p0_noise_kwargs:

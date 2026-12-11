@@ -46,7 +46,7 @@ from typing import Any
 import numpy as np
 
 REFERENCE = {"srbf": "0.22.0", "flash-ansr": "0.20.1"}
-ENGINE = "acj-4-llm_0.15"
+ENGINE = "acj-4-llm_0.16"
 #: The oracle's settings in the draw acceptance (configs/evaluation/scaling/oracle_srbf.yaml), restarts set per case.
 ORACLE_REFINE = {"method": "curve_fit_lm", "p0_noise": "normal", "p0_noise_kwargs": {"loc": 0.0, "scale": 5},
                  "scope": "fittable", "constant_ladder": True}

@@ -16,7 +16,7 @@ from srbf.answer_replay import (UNREPEATABLE, answers, check, compare, digest, p
                                 replay_config, unrepeatable)
 
 SETTINGS = {"n_support": 8, "n_validation": 4, "layout": "random", "max_trials": 100, "seed_root": "test",
-            "simplipy_engine": "acj-4-llm_0.15"}
+            "simplipy_engine": "acj-4-llm_0.16"}
 SLOPES = {"a": 2.0, "b": 3.0, "c": 5.0}
 
 
@@ -67,7 +67,7 @@ def _board(tmp_path: Path, release: tuple[Path, Path], ridge: dict[str, float]) 
             "data_source": {"catalog": str(catalog), "sampling": {"n_support": 8, "n_validation": 4, "noise": 0.0},
                             "draws": {"root": str(draws), "repeat": 1}},
             "model_adapter": {"type": "subprocess", "worker": "example", "python": sys.executable,
-                              "simplipy_engine": "acj-4-llm_0.15", "config_provenance": "harness_tuned", "timeout": 120,
+                              "simplipy_engine": "acj-4-llm_0.16", "config_provenance": "harness_tuned", "timeout": 120,
                               "hang_log": str(tmp_path / "release_logs" / f"{name}.jsonl"),
                               "options": {"ridge": {"__sweep__": [value, 1000000.0]}}},
             "runner": {"limit": None, "candidates": False, "output": {"__sweep__": [str(tmp_path / f"{name}_r1.pkl"),

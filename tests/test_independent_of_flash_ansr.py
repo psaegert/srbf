@@ -78,7 +78,7 @@ out["status"] = cli("status", "-c", root + "/configs/evaluation/scaling/flash-an
                     "--experiment", "fastsrb")
 
 worker = build_model_adapter({"type": "flash_ansr_worker", "python": sys.executable, "model_path": "./m",
-                              "simplipy_engine": "acj-4-llm_0.15", "evaluation_config": {
+                              "simplipy_engine": "acj-4-llm_0.16", "evaluation_config": {
                                   "n_restarts": 1, "refiner_p0_noise": "normal", "ranking": {"mode": "mdl"},
                                   "generation_config": {"method": "softmax_sampling", "kwargs": {"draws": 4}}}})
 out["worker_adapter"] = type(worker).__name__
@@ -87,7 +87,7 @@ try:
 except ValueError as exc:
     out["retired"] = str(exc)
 
-oracle_block = {"type": "oracle", "simplipy_engine": "acj-4-llm_0.15", "refiner_method": "curve_fit_lm",
+oracle_block = {"type": "oracle", "simplipy_engine": "acj-4-llm_0.16", "refiner_method": "curve_fit_lm",
                 "refiner_p0_noise": "normal", "refiner_p0_noise_kwargs": {"loc": 0.0, "scale": 5},
                 "refine_scope": "fittable", "constant_ladder": True, "ranking": {"mode": "mdl"}, "n_restarts": 4,
                 "seed": 0}

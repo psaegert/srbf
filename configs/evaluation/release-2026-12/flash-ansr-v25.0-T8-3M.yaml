@@ -23,7 +23,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/ai-feynman-2-0-modular-equations/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/ai-feynman-2-0-modular-equations/choices_000002.worker.log',
@@ -111,7 +111,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/ai-feynman-database-100-main-equations/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/ai-feynman-database-100-main-equations/choices_000002.worker.log',
@@ -199,7 +199,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/ai-hilbert-problem-set/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/ai-hilbert-problem-set/choices_000002.worker.log',
@@ -287,7 +287,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/bms-synthetic-prior-expression-and-bessel-functions/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/bms-synthetic-prior-expression-and-bessel-functions/choices_000002.worker.log',
@@ -375,7 +375,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/chen-luo-jiang-block-building-test-cases/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/chen-luo-jiang-block-building-test-cases/choices_000002.worker.log',
@@ -463,7 +463,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/constant/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/constant/choices_000002.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/constant/choices_000004.worker.log',
@@ -537,7 +537,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/cvgp-trigonometric-control-variable-datasets/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/cvgp-trigonometric-control-variable-datasets/choices_000002.worker.log',
@@ -625,7 +625,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/ddrsr-simple-test-and-complex-test/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/ddrsr-simple-test-and-complex-test/choices_000002.worker.log',
@@ -713,7 +713,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/decomposable-nsr-synthetic-e1-e13/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/decomposable-nsr-synthetic-e1-e13/choices_000002.worker.log',
@@ -801,7 +801,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/dgsr-additional-feynman/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/dgsr-additional-feynman/choices_000002.worker.log',
@@ -889,7 +889,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/dgsr-feynman-d-2-d-5-subsets/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/dgsr-feynman-d-2-d-5-subsets/choices_000002.worker.log',
@@ -977,7 +977,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/dgsr-synthetic-d-12/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/dgsr-synthetic-d-12/choices_000002.worker.log',
@@ -1058,7 +1058,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/dso-benchmark-registry/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/dso-benchmark-registry/choices_000002.worker.log',
@@ -1146,7 +1146,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/e2e-in-domain-synthetic-validation-set/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/e2e-in-domain-synthetic-validation-set/choices_000002.worker.log',
@@ -1234,7 +1234,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/eql-cart-pendulum/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/eql-cart-pendulum/choices_000002.worker.log',
@@ -1315,7 +1315,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/eql-formulas-f-1-f-4-and-division-formula/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/eql-formulas-f-1-f-4-and-division-formula/choices_000002.worker.log',
@@ -1403,7 +1403,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/eql-pendulum-vector-field/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/eql-pendulum-vector-field/choices_000002.worker.log',
@@ -1491,7 +1491,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/eql-robotic-arm-forward-kinematics/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/eql-robotic-arm-forward-kinematics/choices_000002.worker.log',
@@ -1579,7 +1579,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/erbench-densities/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/erbench-densities/choices_000002.worker.log',
@@ -1660,7 +1660,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/erbench-eponymous/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/erbench-eponymous/choices_000002.worker.log',
@@ -1741,7 +1741,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/erbench-oeis/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/erbench-oeis/choices_000002.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/erbench-oeis/choices_000004.worker.log',
@@ -1815,7 +1815,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/erbench-phybench/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/erbench-phybench/choices_000002.worker.log',
@@ -1896,7 +1896,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/erbench-public-legacy-formulas/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/erbench-public-legacy-formulas/choices_000002.worker.log',
@@ -1984,7 +1984,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/erbench-syneq/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/erbench-syneq/choices_000002.worker.log',
@@ -2065,7 +2065,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/errless-synthetic-posterior-set/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/errless-synthetic-posterior-set/choices_000002.worker.log',
@@ -2153,7 +2153,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/esr-cosmology-datasets/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/esr-cosmology-datasets/choices_000002.worker.log',
@@ -2241,7 +2241,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/evomo-sr-random-expression-datasets-p1-p4/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/evomo-sr-random-expression-datasets-p1-p4/choices_000002.worker.log',
@@ -2329,7 +2329,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/fastsrb/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/fastsrb/choices_000002.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/fastsrb/choices_000004.worker.log',
@@ -2403,7 +2403,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/feynman/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/feynman/choices_000002.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/feynman/choices_000004.worker.log',
@@ -2477,7 +2477,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/feynman-bonus/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/feynman-bonus/choices_000002.worker.log',
@@ -2558,7 +2558,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/friedman-functions/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/friedman-functions/choices_000002.worker.log',
@@ -2639,7 +2639,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/friedman-random-function-generator-instances/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/friedman-random-function-generator-instances/choices_000002.worker.log',
@@ -2727,7 +2727,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/geobench/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/geobench/choices_000002.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/geobench/choices_000004.worker.log',
@@ -2801,7 +2801,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/gfn-sr-noisy-near-twin-set/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/gfn-sr-noisy-near-twin-set/choices_000002.worker.log',
@@ -2889,7 +2889,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/gp-benchmarks-sr-table/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/gp-benchmarks-sr-table/choices_000002.worker.log',
@@ -2977,7 +2977,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/gplearn-documentation-examples/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/gplearn-documentation-examples/choices_000002.worker.log',
@@ -3065,7 +3065,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/gpu-lm-inner-constant-recovery-problems/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/gpu-lm-inner-constant-recovery-problems/choices_000002.worker.log',
@@ -3153,7 +3153,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/gsr-symset/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/gsr-symset/choices_000002.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/gsr-symset/choices_000004.worker.log',
@@ -3227,7 +3227,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/hep-llm-sr-angular-distribution-problems/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/hep-llm-sr-angular-distribution-problems/choices_000002.worker.log',
@@ -3315,7 +3315,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/heuristiclab-physics-instances/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/heuristiclab-physics-instances/choices_000002.worker.log',
@@ -3403,7 +3403,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/heuristiclab-regression-instance-providers/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/heuristiclab-regression-instance-providers/choices_000002.worker.log',
@@ -3491,7 +3491,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/hierbosss-single-atom-catalysis-and-synthetic-polynomial/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/hierbosss-single-atom-catalysis-and-synthetic-polynomial/choices_000002.worker.log',
@@ -3579,7 +3579,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/jin/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/jin/choices_000002.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/jin/choices_000004.worker.log',
@@ -3653,7 +3653,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/kan-feynman-no-units-subset/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/kan-feynman-no-units-subset/choices_000002.worker.log',
@@ -3741,7 +3741,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/kan-toy-functions/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/kan-toy-functions/choices_000002.worker.log',
@@ -3822,7 +3822,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/keijzer/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/keijzer/choices_000002.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/keijzer/choices_000004.worker.log',
@@ -3896,7 +3896,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/kim-et-al-eql-benchmark-functions/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/kim-et-al-eql-benchmark-functions/choices_000002.worker.log',
@@ -3984,7 +3984,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/knowledge-integration-newtonian-cases/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/knowledge-integration-newtonian-cases/choices_000002.worker.log',
@@ -4072,7 +4072,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/korns/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/korns/choices_000002.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/korns/choices_000004.worker.log',
@@ -4146,7 +4146,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/koza/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/koza/choices_000002.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/koza/choices_000004.worker.log',
@@ -4220,7 +4220,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/lasr-noisy-feynman-with-distractors/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/lasr-noisy-feynman-with-distractors/choices_000002.worker.log',
@@ -4308,7 +4308,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/lasr-synthetic-equations/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/lasr-synthetic-equations/choices_000002.worker.log',
@@ -4396,7 +4396,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/livermore/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/livermore/choices_000002.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/livermore/choices_000004.worker.log',
@@ -4470,7 +4470,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/livermore2/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/livermore2/choices_000002.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/livermore2/choices_000004.worker.log',
@@ -4544,7 +4544,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/llm-lex-random-mathematica-functions/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/llm-lex-random-mathematica-functions/choices_000002.worker.log',
@@ -4632,7 +4632,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/meier/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/meier/choices_000002.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/meier/choices_000004.worker.log',
@@ -4706,7 +4706,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/neat/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/neat/choices_000002.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/neat/choices_000004.worker.log',
@@ -4780,7 +4780,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/nguyen/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/nguyen/choices_000002.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/nguyen/choices_000004.worker.log',
@@ -4854,7 +4854,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/nsrwh-only-five-variables-nc/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/nsrwh-only-five-variables-nc/choices_000002.worker.log',
@@ -4942,7 +4942,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/nsrwh-only-five-variables-wc/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/nsrwh-only-five-variables-wc/choices_000002.worker.log',
@@ -5030,7 +5030,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/nsrwh-train-nc/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/nsrwh-train-nc/choices_000002.worker.log',
@@ -5111,7 +5111,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/nsrwh-train-wc/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/nsrwh-train-wc/choices_000002.worker.log',
@@ -5192,7 +5192,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/phye2e-llm-generated-synthetic-formulas/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/phye2e-llm-generated-synthetic-formulas/choices_000002.worker.log',
@@ -5280,7 +5280,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/physo-astro/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/physo-astro/choices_000002.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/physo-astro/choices_000004.worker.log',
@@ -5354,7 +5354,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/physo-astrophysical-case-studies/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/physo-astrophysical-case-studies/choices_000002.worker.log',
@@ -5442,7 +5442,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/poly/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/poly/choices_000002.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/poly/choices_000004.worker.log',
@@ -5516,7 +5516,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/pse-high-dimensional-distractor-set/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/pse-high-dimensional-distractor-set/choices_000002.worker.log',
@@ -5604,7 +5604,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/pysr-empiricalbench-formulas/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/pysr-empiricalbench-formulas/choices_000002.worker.log',
@@ -5692,7 +5692,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/reproduction-bias-not-included-test-sets/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/reproduction-bias-not-included-test-sets/choices_000002.worker.log',
@@ -5780,7 +5780,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/rils-rols-random-instances/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/rils-rols-random-instances/choices_000002.worker.log',
@@ -5868,7 +5868,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/rsrm-constant-optimization-benchmark/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/rsrm-constant-optimization-benchmark/choices_000002.worker.log',
@@ -5956,7 +5956,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/scimed-settling-sphere-configurations/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/scimed-settling-sphere-configurations/choices_000002.worker.log',
@@ -6044,7 +6044,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/scrbenchmark/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/scrbenchmark/choices_000002.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/scrbenchmark/choices_000004.worker.log',
@@ -6118,7 +6118,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/shape-constrained-sr-synthetic/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/shape-constrained-sr-synthetic/choices_000002.worker.log',
@@ -6206,7 +6206,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/soose-fc/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/soose-fc/choices_000002.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/soose-fc/choices_000004.worker.log',
@@ -6280,7 +6280,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/soose-nc/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/soose-nc/choices_000002.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/soose-nc/choices_000004.worker.log',
@@ -6354,7 +6354,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/soose-wc/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/soose-wc/choices_000002.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/soose-wc/choices_000004.worker.log',
@@ -6428,7 +6428,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/spl-noise-data-scarcity-grid/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/spl-noise-data-scarcity-grid/choices_000002.worker.log',
@@ -6516,7 +6516,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/srsd-dummy/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/srsd-dummy/choices_000002.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/srsd-dummy/choices_000004.worker.log',
@@ -6590,7 +6590,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/sym-q-ai-feynman-with-drift-terms/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/sym-q-ai-feynman-with-drift-terms/choices_000002.worker.log',
@@ -6678,7 +6678,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/symantic-synthetic-set/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/symantic-synthetic-set/choices_000002.worker.log',
@@ -6766,7 +6766,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/symbolicgpt-bivariate-set/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/symbolicgpt-bivariate-set/choices_000002.worker.log',
@@ -6854,7 +6854,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/symbolicgpt-test-sets/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/symbolicgpt-test-sets/choices_000002.worker.log',
@@ -6942,7 +6942,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/symbolicregression-com-toy-test-suite-1/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/symbolicregression-com-toy-test-suite-1/choices_000002.worker.log',
@@ -7030,7 +7030,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/symformer-in-domain-synthetic-evaluation/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/symformer-in-domain-synthetic-evaluation/choices_000002.worker.log',
@@ -7118,7 +7118,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/symtree-benchmark-functions/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/symtree-benchmark-functions/choices_000002.worker.log',
@@ -7206,7 +7206,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/torchsisso-synthetic-expressions/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/torchsisso-synthetic-expressions/choices_000002.worker.log',
@@ -7294,7 +7294,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/vladislavleva/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/vladislavleva/choices_000002.worker.log',
@@ -7375,7 +7375,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/ai-descartes-real-data/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/ai-descartes-real-data/choices_000002.worker.log',
@@ -7463,7 +7463,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/ai-hilbert-real-data/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/ai-hilbert-real-data/choices_000002.worker.log',
@@ -7551,7 +7551,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/black-hole-spiral-plane/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/black-hole-spiral-plane/choices_000002.worker.log',
@@ -7639,7 +7639,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/bms-real-data/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/bms-real-data/choices_000002.worker.log',
@@ -7720,7 +7720,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/bms-rossler/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/bms-rossler/choices_000002.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/bms-rossler/choices_000004.worker.log',
@@ -7794,7 +7794,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/bms-synthetic-prior-expression-and-bessel-functions-points/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/bms-synthetic-prior-expression-and-bessel-functions-points/choices_000002.worker.log',
@@ -7882,7 +7882,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/coevolved-fitness-predictors-test-problems-points/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/coevolved-fitness-predictors-test-problems-points/choices_000002.worker.log',
@@ -7970,7 +7970,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/cp3-bench/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/cp3-bench/choices_000002.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/cp3-bench/choices_000004.worker.log',
@@ -8044,7 +8044,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/cp3-bench-standard-tuning-datasets-points/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/cp3-bench-standard-tuning-datasets-points/choices_000002.worker.log',
@@ -8132,7 +8132,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/dimensionless-learning/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/dimensionless-learning/choices_000002.worker.log',
@@ -8220,7 +8220,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/dow-chemical-evostar-2010/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/dow-chemical-evostar-2010/choices_000002.worker.log',
@@ -8308,7 +8308,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/dow-distillation-tower/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/dow-distillation-tower/choices_000002.worker.log',
@@ -8396,7 +8396,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/dow-emulator/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/dow-emulator/choices_000002.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/dow-emulator/choices_000004.worker.log',
@@ -8470,7 +8470,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/drsr-debcat/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/drsr-debcat/choices_000002.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/drsr-debcat/choices_000004.worker.log',
@@ -8544,7 +8544,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/dso-benchmark-registry-points/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/dso-benchmark-registry-points/choices_000002.worker.log',
@@ -8632,7 +8632,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/eql-double-pendulum/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/eql-double-pendulum/choices_000002.worker.log',
@@ -8713,7 +8713,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/esr-cosmology/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/esr-cosmology/choices_000002.worker.log',
@@ -8794,7 +8794,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/evogp-uci/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/evogp-uci/choices_000002.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/evogp-uci/choices_000004.worker.log',
@@ -8868,7 +8868,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/falling-balls/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/falling-balls/choices_000002.worker.log',
@@ -8949,7 +8949,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/ffx-cmos-ota/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/ffx-cmos-ota/choices_000002.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/ffx-cmos-ota/choices_000004.worker.log',
@@ -9023,7 +9023,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/ffx-high-dimensional-circuits/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/ffx-high-dimensional-circuits/choices_000002.worker.log',
@@ -9111,7 +9111,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/gecco-2013-2017-real/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/gecco-2013-2017-real/choices_000002.worker.log',
@@ -9199,7 +9199,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/gecco-2013-2017-real-restricted/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/gecco-2013-2017-real-restricted/choices_000002.worker.log',
@@ -9287,7 +9287,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/gecco-2013-2017-real-share-alike/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/gecco-2013-2017-real-share-alike/choices_000002.worker.log',
@@ -9375,7 +9375,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/gecco-2022-covid-ny/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/gecco-2022-covid-ny/choices_000002.worker.log',
@@ -9456,7 +9456,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/gecco-2022-exact-rediscovery/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/gecco-2022-exact-rediscovery/choices_000002.worker.log',
@@ -9544,7 +9544,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/gecco-2022-extrapolation/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/gecco-2022-extrapolation/choices_000002.worker.log',
@@ -9632,7 +9632,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/gecco-2022-feature-selection/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/gecco-2022-feature-selection/choices_000002.worker.log',
@@ -9720,7 +9720,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/gecco-2022-local-optima/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/gecco-2022-local-optima/choices_000002.worker.log',
@@ -9808,7 +9808,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/gecco-2022-noise/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/gecco-2022-noise/choices_000002.worker.log',
@@ -9889,7 +9889,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/gecco-2023-performance/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/gecco-2023-performance/choices_000002.worker.log',
@@ -9977,7 +9977,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/gp-benchmarks-sr-table-points/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/gp-benchmarks-sr-table-points/choices_000002.worker.log',
@@ -10065,7 +10065,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/gp-gomea-real-world/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/gp-gomea-real-world/choices_000002.worker.log',
@@ -10146,7 +10146,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/gp-gomea-real-world-restricted/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/gp-gomea-real-world-restricted/choices_000002.worker.log',
@@ -10234,7 +10234,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/gplearn-diabetes/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/gplearn-diabetes/choices_000002.worker.log',
@@ -10315,7 +10315,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/grammarvae-points/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/grammarvae-points/choices_000002.worker.log',
@@ -10396,7 +10396,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/gsgp-real-world/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/gsgp-real-world/choices_000002.worker.log',
@@ -10477,7 +10477,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/heuristiclab-real-world/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/heuristiclab-real-world/choices_000002.worker.log',
@@ -10565,7 +10565,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/heuristiclab-regression-instance-providers-points/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/heuristiclab-regression-instance-providers-points/choices_000002.worker.log',
@@ -10653,7 +10653,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/hierbosss-single-atom/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/hierbosss-single-atom/choices_000002.worker.log',
@@ -10741,7 +10741,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/ideasearch-pdf/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/ideasearch-pdf/choices_000002.worker.log',
@@ -10822,7 +10822,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/keijzer-points/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/keijzer-points/choices_000002.worker.log',
@@ -10903,7 +10903,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/langlaw-perovskites/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/langlaw-perovskites/choices_000002.worker.log',
@@ -10984,7 +10984,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/langlaw-perovskites-restricted/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/langlaw-perovskites-restricted/choices_000002.worker.log',
@@ -11072,7 +11072,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/lasr-bigbench/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/lasr-bigbench/choices_000002.worker.log',
@@ -11153,7 +11153,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/llm-lex-random-mathematica-functions-points/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/llm-lex-random-mathematica-functions-points/choices_000002.worker.log',
@@ -11241,7 +11241,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/llm-pysr-battery/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/llm-pysr-battery/choices_000002.worker.log',
@@ -11322,7 +11322,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/llm-sr-bactgrow/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/llm-sr-bactgrow/choices_000002.worker.log',
@@ -11403,7 +11403,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/llm-sr-oscillators/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/llm-sr-oscillators/choices_000002.worker.log',
@@ -11484,7 +11484,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/llm-sr-stress-strain/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/llm-sr-stress-strain/choices_000002.worker.log',
@@ -11572,7 +11572,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/llm-srbench/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/llm-srbench/choices_000002.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/llm-srbench/choices_000004.worker.log',
@@ -11646,7 +11646,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/materials-laws-multi-agent/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/materials-laws-multi-agent/choices_000002.worker.log',
@@ -11734,7 +11734,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/mcdermott-predictive-modelling/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/mcdermott-predictive-modelling/choices_000002.worker.log',
@@ -11822,7 +11822,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/mcdermott-predictive-modelling-restricted/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/mcdermott-predictive-modelling-restricted/choices_000002.worker.log',
@@ -11910,7 +11910,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/neat-points/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/neat-points/choices_000002.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/neat-points/choices_000004.worker.log',
@@ -11984,7 +11984,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/nguyen-c-points/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/nguyen-c-points/choices_000002.worker.log',
@@ -12065,7 +12065,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/nikuradse/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/nikuradse/choices_000002.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/nikuradse/choices_000004.worker.log',
@@ -12139,7 +12139,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/nonic-points/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/nonic-points/choices_000002.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/nonic-points/choices_000004.worker.log',
@@ -12213,7 +12213,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/nuclear-misr/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/nuclear-misr/choices_000002.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/nuclear-misr/choices_000004.worker.log',
@@ -12287,7 +12287,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/nuclear-misr-restricted/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/nuclear-misr-restricted/choices_000002.worker.log',
@@ -12375,7 +12375,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/oxygen-ion-conductors/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/oxygen-ion-conductors/choices_000002.worker.log',
@@ -12463,7 +12463,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/pagie-points/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/pagie-points/choices_000002.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/pagie-points/choices_000004.worker.log',
@@ -12537,7 +12537,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/phye2e-space-physics/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/phye2e-space-physics/choices_000002.worker.log',
@@ -12625,7 +12625,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/phye2e-space-physics-restricted/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/phye2e-space-physics-restricted/choices_000002.worker.log',
@@ -12713,7 +12713,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/pysr-empiricalbench/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/pysr-empiricalbench/choices_000002.worker.log',
@@ -12794,7 +12794,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/r-rationals-points/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/r-rationals-points/choices_000002.worker.log',
@@ -12875,7 +12875,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/rsrm-gaussian-cdf-extrapolation-test-points/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/rsrm-gaussian-cdf-extrapolation-test-points/choices_000002.worker.log',
@@ -12963,7 +12963,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/scilaws-real/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/scilaws-real/choices_000002.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/scilaws-real/choices_000004.worker.log',
@@ -13037,7 +13037,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/scilaws-real-restricted/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/scilaws-real-restricted/choices_000002.worker.log',
@@ -13125,7 +13125,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/scilaws-real-share-alike/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/scilaws-real-share-alike/choices_000002.worker.log',
@@ -13213,7 +13213,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/shadow-economies/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/shadow-economies/choices_000002.worker.log',
@@ -13294,7 +13294,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/shape-constrained-real-world/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/shape-constrained-real-world/choices_000002.worker.log',
@@ -13382,7 +13382,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/shape-constrained-real-world-restricted/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/shape-constrained-real-world-restricted/choices_000002.worker.log',
@@ -13470,7 +13470,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/sine-points/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/sine-points/choices_000002.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/sine-points/choices_000004.worker.log',
@@ -13544,7 +13544,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/sisso-octet-binaries/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/sisso-octet-binaries/choices_000002.worker.log',
@@ -13632,7 +13632,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/sparc-radial-acceleration/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/sparc-radial-acceleration/choices_000002.worker.log',
@@ -13720,7 +13720,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/sr-dynamical-systems/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/sr-dynamical-systems/choices_000002.worker.log',
@@ -13808,7 +13808,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/srbench-2.0-blackbox/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/srbench-2.0-blackbox/choices_000002.worker.log',
@@ -13896,7 +13896,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/srbench-2.0-blackbox-restricted/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/srbench-2.0-blackbox-restricted/choices_000002.worker.log',
@@ -13984,7 +13984,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/srbench-2.0-first-principles/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/srbench-2.0-first-principles/choices_000002.worker.log',
@@ -14072,7 +14072,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/srbench-2.0-first-principles-restricted/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/srbench-2.0-first-principles-restricted/choices_000002.worker.log',
@@ -14160,7 +14160,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/srbench-2021-blackbox/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/srbench-2021-blackbox/choices_000002.worker.log',
@@ -14248,7 +14248,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/srbench-2021-blackbox-restricted/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/srbench-2021-blackbox-restricted/choices_000002.worker.log',
@@ -14336,7 +14336,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/srbench-2021-strogatz/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/srbench-2021-strogatz/choices_000002.worker.log',
@@ -14424,7 +14424,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/superconductor-tc/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/superconductor-tc/choices_000002.worker.log',
@@ -14505,7 +14505,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/symbolfit-lhc-spectra/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/symbolfit-lhc-spectra/choices_000002.worker.log',
@@ -14593,7 +14593,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/tisr-air-density/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/tisr-air-density/choices_000002.worker.log',
@@ -14674,7 +14674,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/torchsisso-specific-energy/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/torchsisso-specific-energy/choices_000002.worker.log',
@@ -14762,7 +14762,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/vladislavleva-points/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/vladislavleva-points/choices_000002.worker.log',
@@ -14850,7 +14850,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/white-2013-proposed/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/white-2013-proposed/choices_000002.worker.log',
@@ -14931,7 +14931,7 @@ experiments:
       config_provenance: author_blessed
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       precision: bf16
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/white-et-al-2013-proposed-sr-set-points/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v25.0-T8-3M/white-et-al-2013-proposed-sr-set-points/choices_000002.worker.log',

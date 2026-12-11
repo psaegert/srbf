@@ -69,11 +69,11 @@ PRIOR_ARMS = {
 # restarts, not draws. It needs no checkpoint, tokenizer or vocabulary, only the engine (the judge's, which the T8
 # checkpoints were trained with).
 ORACLE = 'oracle'
-ORACLE_ENGINE = 'acj-4-llm_0.15'
+ORACLE_ENGINE = 'acj-4-llm_0.16'
 # The engine srbf judges every arm's answers with; each checkpoint keeps its own in its environment. On a GPU the
 # precision is `bf16`, set explicitly: every Flash-ANSR model runs in bf16, and a GPU without native bf16 is refused
 # rather than run in fp32, which `auto` would do there.
-WORKER_ENGINE = 'acj-4-llm_0.15'
+WORKER_ENGINE = 'acj-4-llm_0.16'
 RESTART_LADDER = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024]
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 

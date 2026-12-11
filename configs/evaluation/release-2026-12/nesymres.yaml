@@ -23,7 +23,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -57,7 +57,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -91,7 +91,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -122,7 +122,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -156,7 +156,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -190,7 +190,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -221,7 +221,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -255,7 +255,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -289,7 +289,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -323,7 +323,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -354,7 +354,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -385,7 +385,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -416,7 +416,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -447,7 +447,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -481,7 +481,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -512,7 +512,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -546,7 +546,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -577,7 +577,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -611,7 +611,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -642,7 +642,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -673,7 +673,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -704,7 +704,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -735,7 +735,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -766,7 +766,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -797,7 +797,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -828,7 +828,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -859,7 +859,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -893,7 +893,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -924,7 +924,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -955,7 +955,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -986,7 +986,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -1017,7 +1017,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -1051,7 +1051,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -1082,7 +1082,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -1113,7 +1113,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -1144,7 +1144,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -1175,7 +1175,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -1209,7 +1209,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -1240,7 +1240,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -1274,7 +1274,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -1305,7 +1305,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -1339,7 +1339,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -1373,7 +1373,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -1404,7 +1404,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -1435,7 +1435,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -1466,7 +1466,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -1497,7 +1497,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -1531,7 +1531,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -1565,7 +1565,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -1596,7 +1596,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -1627,7 +1627,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -1661,7 +1661,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -1692,7 +1692,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -1723,7 +1723,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -1754,7 +1754,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -1788,7 +1788,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -1819,7 +1819,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -1850,7 +1850,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -1881,7 +1881,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -1912,7 +1912,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -1943,7 +1943,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -1974,7 +1974,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -2005,7 +2005,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -2039,7 +2039,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -2070,7 +2070,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -2104,7 +2104,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -2135,7 +2135,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -2169,7 +2169,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -2200,7 +2200,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -2234,7 +2234,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -2265,7 +2265,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -2299,7 +2299,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -2333,7 +2333,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -2364,7 +2364,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -2395,7 +2395,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -2426,7 +2426,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -2457,7 +2457,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -2488,7 +2488,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -2519,7 +2519,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -2550,7 +2550,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -2584,7 +2584,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -2615,7 +2615,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -2646,7 +2646,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -2677,7 +2677,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -2711,7 +2711,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -2745,7 +2745,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -2776,7 +2776,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -2810,7 +2810,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -2841,7 +2841,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -2872,7 +2872,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -2903,7 +2903,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -2934,7 +2934,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -2965,7 +2965,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -2996,7 +2996,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -3030,7 +3030,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -3064,7 +3064,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -3095,7 +3095,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -3129,7 +3129,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -3160,7 +3160,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -3191,7 +3191,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -3222,7 +3222,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -3253,7 +3253,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -3284,7 +3284,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -3315,7 +3315,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -3346,7 +3346,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -3377,7 +3377,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -3408,7 +3408,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -3439,7 +3439,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -3470,7 +3470,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -3501,7 +3501,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -3532,7 +3532,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -3563,7 +3563,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -3597,7 +3597,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -3628,7 +3628,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -3659,7 +3659,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -3690,7 +3690,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -3721,7 +3721,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -3752,7 +3752,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -3783,7 +3783,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -3814,7 +3814,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -3845,7 +3845,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -3876,7 +3876,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -3907,7 +3907,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -3938,7 +3938,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -3969,7 +3969,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -4000,7 +4000,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -4031,7 +4031,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -4065,7 +4065,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -4096,7 +4096,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -4127,7 +4127,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -4158,7 +4158,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -4189,7 +4189,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -4220,7 +4220,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -4251,7 +4251,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -4285,7 +4285,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -4316,7 +4316,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -4347,7 +4347,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -4378,7 +4378,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -4409,7 +4409,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -4440,7 +4440,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -4471,7 +4471,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -4502,7 +4502,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -4536,7 +4536,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -4567,7 +4567,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -4598,7 +4598,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -4629,7 +4629,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -4660,7 +4660,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -4691,7 +4691,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -4722,7 +4722,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -4753,7 +4753,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -4784,7 +4784,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -4815,7 +4815,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -4846,7 +4846,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -4877,7 +4877,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -4908,7 +4908,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -4942,7 +4942,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -4973,7 +4973,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -5004,7 +5004,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -5035,7 +5035,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -5066,7 +5066,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -5097,7 +5097,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -5131,7 +5131,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -5162,7 +5162,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -5193,7 +5193,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -5224,7 +5224,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -5255,7 +5255,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -5286,7 +5286,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -5317,7 +5317,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -5348,7 +5348,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -5382,7 +5382,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -5413,7 +5413,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -5447,7 +5447,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -5478,7 +5478,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -5509,7 +5509,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -5540,7 +5540,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -5571,7 +5571,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -5602,7 +5602,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -5633,7 +5633,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}
@@ -5664,7 +5664,7 @@ experiments:
       eq_setting_path: '{{ROOT}}/models/nesymres/eq_setting.json'
       config_path: '{{ROOT}}/models/nesymres/config.yaml'
       weights_path: '{{ROOT}}/models/nesymres/100M.ckpt'
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       n_restarts: 4
       device: cuda
       beam_width: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 128, 512]}

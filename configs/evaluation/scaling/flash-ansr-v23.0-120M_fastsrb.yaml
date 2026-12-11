@@ -17,7 +17,7 @@ run:
     worker: flash_ansr_v23
     python: '{{ROOT}}/envs/flash-ansr-0.4.5/bin/python'
     config_provenance: author_blessed
-    simplipy_engine: acj-4-llm_0.15
+    simplipy_engine: acj-4-llm_0.16
     model: psaegert/flash-ansr-v23.0-120M
     env: {PYTHONPATH: '', XDG_CACHE_HOME: '{{ROOT}}/envs/flash-ansr-0.4.5/cache', HF_HOME: '{{ROOT}}/envs/flash-ansr-0.4.5/cache/huggingface',
       HF_HUB_OFFLINE: '1', OMP_NUM_THREADS: '1'}

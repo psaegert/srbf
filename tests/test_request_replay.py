@@ -12,7 +12,7 @@ from srbf.answer_path import answer_paths, shipped_methods
 from srbf.request_replay import replay, worker_blocks
 
 REPO = Path(__file__).resolve().parents[1]
-EXAMPLE = {"type": "subprocess", "worker": "example", "simplipy_engine": "acj-4-llm_0.15"}
+EXAMPLE = {"type": "subprocess", "worker": "example", "simplipy_engine": "acj-4-llm_0.16"}
 
 
 @pytest.mark.skipif(not (REPO / "configs").is_dir(), reason="needs the checkout's configs")

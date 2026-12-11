@@ -21,7 +21,7 @@ def _block(**extra):
     """A flash_ansr block as the scaling configs write it."""
     block = {
         "type": "flash_ansr_worker", "config_provenance": "author_blessed",
-        "python": "{{ROOT}}/envs/flash-ansr-0.19/bin/python", "simplipy_engine": "acj-4-llm_0.15",
+        "python": "{{ROOT}}/envs/flash-ansr-0.19/bin/python", "simplipy_engine": "acj-4-llm_0.16",
         "model_path": "{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-3M",
         "emission": "fittable", "refine_scope": "fittable", "constant_ladder": True, "complexity": "none", "device": "cuda",
         "evaluation_config": {
@@ -111,7 +111,7 @@ def test_prefix_to_infix_renames_leaves_and_spells_constants_and_signs():
 
 def test_prefix_to_infix_round_trips_through_the_judge():
     from simplipy import SimpliPyEngine
-    engine = SimpliPyEngine.load("acj-4-llm_0.15", install=True)
+    engine = SimpliPyEngine.load("acj-4-llm_0.16", install=True)
     for tokens in (["+", "*", "-1.5", "x1", "-", "pow", "x2", "-0.5", "*", "np.pi", "sin", "x1"],
                    ["rootn", "abs", "neg", "x1", "3"], ["/", "inv", "x2", "-", "x1", "-2.5e-17"],
                    ["exp", "*", "np.e", "atanh", "tanh", "x1"]):

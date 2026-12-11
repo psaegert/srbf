@@ -20,9 +20,10 @@ import hashlib
 from typing import Any, Mapping, Sequence
 
 import numpy as np
+from simplipy.utils import is_numeric_string
 
 from srbf.fit.refiner import (DEFAULT_REFINE_SCOPE, DEFAULT_TYPED_SPAN_POLICY, ConvergenceError, RefineScope, Refiner,
-                              refinement_slots, thaw_typed_literals, typed_thaw_subsets)
+                              literal_value, refinement_slots, thaw_typed_literals, typed_thaw_subsets)
 from srbf.fit.scoring import compute_fvu, is_constant_token, score_row
 from srbf.fit.spelling import ConstantLadderConfig, respell_fitted_candidate
 from srbf.pricing import fitter_ranking_price
@@ -103,10 +104,9 @@ def canonicalize_fitted(simplipy_engine: Any, refiner: Refiner, expression: Sequ
     slots = refinement_slots(simplified, simplipy_engine, refine_scope)
     slot_set = set(slots)
     canonical = ["<constant>" if i in slot_set else tok for i, tok in enumerate(simplified)]
-    try:
-        values = np.asarray([float(simplified[i]) for i in slots], dtype=float)
-    except (TypeError, ValueError):   # a slot spelled by a symbol (np.pi): keep the fitted spelling
+    if not all(is_numeric_string(simplified[i]) for i in slots):   # a slot spelled by a symbol (np.pi): keep the fit
         return refiner, tokens, False, True
+    values = np.asarray([literal_value(simplified[i]) for i in slots], dtype=float)
     best = refiner._all_constants_values[0]
     old_values = np.asarray(best[0], dtype=float).ravel()
     loss = float(best[2])

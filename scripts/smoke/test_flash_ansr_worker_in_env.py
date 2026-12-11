@@ -22,7 +22,7 @@ def worker_env(monkeypatch, tmp_path):
     from flash_ansr.scoring import resolve_ranking
 
     monkeypatch.syspath_prepend(str(RUNNER_PATH.parent))        # where the runner puts srbf_worker_helpers
-    (tmp_path / "model.yaml").write_text("simplipy_engine: acj-4-llm_0.15\n")
+    (tmp_path / "model.yaml").write_text("simplipy_engine: acj-4-llm_0.16\n")
     (tmp_path / "model.safetensors").write_bytes(b"weights")
 
     def candidate(prefix, constants, rank, mdl=32170.0, **provenance):
@@ -96,7 +96,7 @@ def test_the_worker_returns_the_answer_and_every_candidate(worker_env):
     assert extra["predicted_mdl"] == pytest.approx(32.17) and extra["ranking"]["mode"] == "mdl"
     assert extra["generation_time"] == 0.25 and extra["refinement_time"] == 0.5 and extra["predicted_n_nodes"] == 8
     info = w.info(state)
-    assert info["simplipy_engine"] == "acj-4-llm_0.15" and info["model_sha256"] and info["inference_precision"] is None
+    assert info["simplipy_engine"] == "acj-4-llm_0.16" and info["model_sha256"] and info["inference_precision"] is None
     json.dumps({**out, "info": info})
 
 

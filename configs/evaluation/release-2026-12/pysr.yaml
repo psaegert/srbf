@@ -24,7 +24,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -58,7 +58,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -92,7 +92,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -126,7 +126,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -166,7 +166,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -200,7 +200,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -234,7 +234,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -274,7 +274,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -308,7 +308,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -342,7 +342,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -376,7 +376,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -410,7 +410,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -444,7 +444,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -478,7 +478,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -512,7 +512,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -546,7 +546,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -586,7 +586,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -620,7 +620,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -654,7 +654,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -688,7 +688,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -722,7 +722,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -756,7 +756,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -790,7 +790,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -824,7 +824,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -858,7 +858,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -892,7 +892,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -926,7 +926,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -966,7 +966,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -1000,7 +1000,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -1034,7 +1034,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -1068,7 +1068,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -1102,7 +1102,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -1142,7 +1142,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -1176,7 +1176,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -1210,7 +1210,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -1244,7 +1244,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -1278,7 +1278,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -1312,7 +1312,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -1346,7 +1346,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -1380,7 +1380,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -1414,7 +1414,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -1454,7 +1454,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -1494,7 +1494,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -1528,7 +1528,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -1562,7 +1562,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -1596,7 +1596,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -1630,7 +1630,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -1664,7 +1664,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -1698,7 +1698,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -1732,7 +1732,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -1766,7 +1766,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -1800,7 +1800,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -1834,7 +1834,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -1868,7 +1868,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -1902,7 +1902,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -1936,7 +1936,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -1970,7 +1970,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -2004,7 +2004,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -2038,7 +2038,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -2072,7 +2072,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -2106,7 +2106,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -2140,7 +2140,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -2174,7 +2174,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -2208,7 +2208,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -2242,7 +2242,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -2276,7 +2276,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -2310,7 +2310,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -2344,7 +2344,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -2378,7 +2378,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -2412,7 +2412,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -2446,7 +2446,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -2480,7 +2480,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -2514,7 +2514,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -2548,7 +2548,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -2582,7 +2582,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -2616,7 +2616,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -2650,7 +2650,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -2684,7 +2684,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -2718,7 +2718,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -2752,7 +2752,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -2786,7 +2786,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -2820,7 +2820,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -2854,7 +2854,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -2888,7 +2888,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -2922,7 +2922,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -2956,7 +2956,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -2990,7 +2990,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -3024,7 +3024,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -3058,7 +3058,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -3092,7 +3092,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -3126,7 +3126,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -3160,7 +3160,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -3194,7 +3194,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -3228,7 +3228,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -3268,7 +3268,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -3308,7 +3308,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -3342,7 +3342,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -3382,7 +3382,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -3416,7 +3416,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -3450,7 +3450,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -3484,7 +3484,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -3518,7 +3518,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -3552,7 +3552,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -3586,7 +3586,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -3620,7 +3620,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -3654,7 +3654,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -3688,7 +3688,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -3722,7 +3722,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -3756,7 +3756,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -3790,7 +3790,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -3824,7 +3824,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -3858,7 +3858,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -3892,7 +3892,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -3926,7 +3926,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -3960,7 +3960,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -3994,7 +3994,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -4028,7 +4028,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -4062,7 +4062,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -4096,7 +4096,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -4130,7 +4130,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -4164,7 +4164,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -4198,7 +4198,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -4232,7 +4232,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -4266,7 +4266,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -4300,7 +4300,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -4334,7 +4334,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -4368,7 +4368,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -4408,7 +4408,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -4442,7 +4442,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -4476,7 +4476,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -4510,7 +4510,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -4544,7 +4544,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -4578,7 +4578,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -4612,7 +4612,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -4652,7 +4652,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -4686,7 +4686,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -4720,7 +4720,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -4754,7 +4754,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -4788,7 +4788,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -4822,7 +4822,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -4856,7 +4856,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -4890,7 +4890,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -4930,7 +4930,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -4964,7 +4964,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -4998,7 +4998,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -5032,7 +5032,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -5066,7 +5066,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -5100,7 +5100,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -5134,7 +5134,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -5168,7 +5168,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -5202,7 +5202,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -5236,7 +5236,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -5270,7 +5270,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -5304,7 +5304,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -5338,7 +5338,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -5378,7 +5378,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -5412,7 +5412,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -5446,7 +5446,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -5480,7 +5480,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -5514,7 +5514,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -5548,7 +5548,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -5582,7 +5582,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -5616,7 +5616,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -5650,7 +5650,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -5684,7 +5684,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -5718,7 +5718,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -5752,7 +5752,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -5786,7 +5786,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -5820,7 +5820,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -5854,7 +5854,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -5888,7 +5888,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -5922,7 +5922,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -5956,7 +5956,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -5990,7 +5990,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -6024,7 +6024,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -6058,7 +6058,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -6092,7 +6092,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -6126,7 +6126,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
@@ -6160,7 +6160,7 @@ experiments:
           10000, 10000]}
       niterations: !sweep {name: ladder, values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]}
       padding: false
-      simplipy_engine: acj-4-llm_0.15
+      simplipy_engine: acj-4-llm_0.16
       python: '{{ROOT}}/envs/pysr/python'
       options:
         threads: all
