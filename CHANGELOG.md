@@ -212,7 +212,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **The board's ladders step by 8.** Every method's ladder multiplies its budget by 8 from one rung to the next and
-  ends at the first rung whose median fit time per problem on the reference machine passes 100 s; where a step of 8
+  ends at the first rung whose time on the reference machine passes 100 s per problem (its place on the results site's
+  time axis: the mean fit time over the problems answered, the problem sets weighted); where a step of 8
   would land short of 100 s and a step of 16 reaches it, the last step is 16 ([The board's
   ladders](docs/running.md#the-boards-ladders)). Each step is decided on the time at the budget it would add, measured
   or extrapolated in proportion to the budget from the nearest one below. The scaling configs, and with them the release

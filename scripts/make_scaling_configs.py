@@ -46,7 +46,8 @@ from srbf.sweep import Sweep, register_sweep_yaml
 
 CATALOGS = list(SRBF_CATALOGS)
 #: Each arm's budget ladder (docs/running.md, "The board's ladders"): steps of 8 from 1 draw up to the first budget whose
-#: median fit time on the reference machine passes 100 s per problem (in parentheses), the last step 16 where 8 would
+#: time on the reference machine passes 100 s per problem (in parentheses: the results site's time axis, the weighted
+#: mean fit time over the problems answered), the last step 16 where 8 would
 #: land short of it.
 LADDERS = {
     'flash-ansr-v25.0-T8-120M': [1, 8, 64, 512, 4096, 32768],   # (211 s)
