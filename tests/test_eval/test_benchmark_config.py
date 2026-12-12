@@ -250,17 +250,23 @@ def test_build_flash_ansr_worker_generation_overrides(tmp_path, monkeypatch):
     assert adapter.options["ranking"] == {"mode": "weighted", "weights": {"n_nodes": 0.2, "n_constants": 0.01}}
 
 
-def test_build_flash_ansr_worker_passes_its_seed(monkeypatch):
-    """A block's `seed:` reaches the worker as the in-process adapter used it, from either place it may be given."""
+def test_a_block_that_would_seed_its_method_is_refused(monkeypatch):
+    """srbf seeds no method: a seed key anywhere in a block (the block, its options, a side experiment's config) is
+    refused, for every adapter type but the two that name why they take one."""
     inline_cfg = {"n_restarts": 2, "refiner_method": "curve_fit_lm", "refiner_p0_noise": "normal",
                   "ranking": {"mode": "mdl"}, "generation_config": {"method": "softmax_sampling", "kwargs": {"draws": 4}}}
     block = {"model_path": "./m", "evaluation_config": inline_cfg}
-    assert _worker(monkeypatch, **block, seed="5").options["seed"] == 5
-    assert _worker(monkeypatch, **block, options={"seed": 5}).options["seed"] == 5
-    assert _worker(monkeypatch, **block, seed=5, options={"seed": 5}).options["seed"] == 5
     assert "seed" not in _worker(monkeypatch, **block).options
-    with pytest.raises(ValueError, match="disagree"):
-        _worker(monkeypatch, **block, seed=5, options={"seed": 6})
+    for extra, where in (({"seed": 5}, "model_adapter.seed"), ({"options": {"seed": 5}}, "model_adapter.options.seed"),
+                         ({"options": {"config": {"random_state": 1}}}, "model_adapter.options.config.random_state")):
+        with pytest.raises(ValueError, match=f"srbf seeds no method.*remove {where}$"):
+            _worker(monkeypatch, **block, **extra)
+    for kind in ("subprocess", "pysr", "e2e", "nesymres"):
+        with pytest.raises(ValueError, match="srbf seeds no method"):
+            run_config.build_model_adapter({"type": kind, "options": {"random_seed": 3}})
+    from srbf.config import SEEDED_ADAPTER_TYPES, seed_key_paths
+    assert set(SEEDED_ADAPTER_TYPES) == {"oracle", "lample_charton"}
+    assert seed_key_paths({"a": [{"seed": 1}], "random_state": 0}) == ["model_adapter.a[0].seed", "model_adapter.random_state"]
 
 
 def test_build_flash_ansr_worker_inline_evaluation_config(monkeypatch):

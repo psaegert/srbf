@@ -94,7 +94,7 @@ def test_the_author_configuration_the_operators_and_the_budget_reach_the_regress
     assert params["popsize"] == 500 and params["initmaxtreeheight"] == 4 and params["elitism"] == 1
     assert params["linearscaling"] is True and params["erc"] is True and params["parallel"] is False
     assert params["generations"] == -1 and params["time"] == w.TIME_GUARD
-    assert params["evaluations"] == 65536 and params["seed"] == w.run_seed(X, y, 0) == out["extra"]["seed"]
+    assert params["evaluations"] == 65536 and params["seed"] == -1 and "seed" not in out["extra"]
     assert params["functions"].split("_") == ["+", "-", "*", "p/", "plog", "sqrt", "exp", "sin", "cos", "^2"]
     assert out["extra"]["evaluations"] == 65536 + 1500 and out["extra"]["max_evaluations"] == 65536
     assert out["extra"]["hit_time_guard"] is False
@@ -168,13 +168,12 @@ def test_a_constant_model_is_the_mean_of_the_targets():
     assert expression == "3.0" and record["slope"] == 0.0 and list(values) == [3.0] * 4
 
 
-def test_a_problem_gets_one_seed_from_its_data_and_the_configured_seed(fake_gpgomea):
+def test_srbf_passes_no_seed(fake_gpgomea):
+    """srbf seeds no method: the regressor keeps its default ``seed=-1``, which the wrapper does not pass on, so
+    GP-GOMEA seeds itself."""
     X, y = _data()
-    assert w.run_seed(X, y, 0) == w.run_seed(X.copy(), y.copy(), 0)
-    assert w.run_seed(X, y, 0) != w.run_seed(X, y + 1e-9, 0)       # a fresh draw of the law: a different run
-    assert w.run_seed(X, y, 0) != w.run_seed(X, y, 1)
-    _fit(X, y, w.load({"seed": 1}))
-    assert _params()["seed"] == w.run_seed(X, y, 1)
+    _fit(X, y, w.load({}))
+    assert _params()["seed"] == -1 and "seed" not in w.build_params(1000)
 
 
 def test_a_side_experiment_replaces_settings_and_the_default_leaves_them(fake_gpgomea):

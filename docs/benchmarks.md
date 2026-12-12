@@ -220,6 +220,48 @@ it ran under (`protocol_dev` in its provenance). Once a dev id has proven stable
 so it is usually 1. Results are published only for runs under a published protocol. Release 2026-12 is
 2026-12.dev_1, its formula render and its data part alike; it has no public id yet.
 
+**What a protocol freezes.** On the day a dev id is tagged, `scripts/freeze_paths.py` writes its frozen set into
+`srbf.frozen_paths`. The set holds one fingerprint for each method srbf ships, one for each of the two judges, and one for
+each repository file the runs depend on. A method's fingerprint (`srbf.answer_path`) covers the code that turns a problem
+into its stored answer: the runner, the adapter srbf builds for the method's `model_adapter.type`, the registry entry of
+that type, and the worker script with the runner that loads it. It is hashed definition by definition, so a method added
+later leaves every other method's fingerprint as it was. The set also pins the draws of every release (the SHA-256 of
+each render's manifest and acceptance document). The repository files are the environment locks and build scripts, the
+shipped configs, the timing-ladder scripts and the patches srbf applies to methods' code. A config is frozen by its rungs:
+a rung added to a sweep keeps every frozen rung and passes, while a changed rung, a dropped one, or any other changed key
+fails. Under a frozen dev id, a test fails when anything else in the set moves, and a release (or a published protocol)
+without its frozen set fails as well. A method, a lock or a rung added later joins the set (`--add`). A change to a frozen
+entry is written with `--update` in the pull request that makes it, so the diff names the methods whose results it touches.
+The script writes no set while the runner's or the in-process methods' lock is missing, or while a shipped config names a
+method no fingerprint covers (a `package.module:function` type, a worker given by path). A fingerprint covers srbf's code; the libraries srbf calls
+(numpy, SimpliPy, symbolic-data) are held by version in the locks, and by behaviour in the request replay
+(`srbf.request_replay`). For each method srbf runs in a worker, the replay builds the adapter from the method's first
+shipped rung, as `srbf run` builds it, with a recording worker in place of the method. It runs three fixed problems
+through it and hashes what the worker received (points, targets, column names, the problem's metadata, the method's
+options), what srbf stored from the recorder's fixed answer (the answer as read and spelled, predictions, FVUs), and
+the candidates as the run's candidate judge stored them (as written and as read, price, FVUs, status, reason); floats
+to 12 significant digits, the fit and judge times left out. The fixed answer has a fraction, powers, a unary inside a
+unary, a division and a negative constant, so it reaches the reading and pricing rules a SimpliPy release can change. A change in how srbf hands a method its
+problem or reads and judges its answer moves that method's replay digest, whether the change is in srbf's code or in a
+library's. The replay takes about 4 s per method and runs wherever the test runs.
+
+The answer replay (`srbf.answer_replay`, `scripts/answer_replay.py`) runs the methods themselves. From a release's run
+configs it writes replay configs for a fixed subset of experiments, each at its first rung on its first four problems,
+with the release's draws, environments and options, and the results and logs in a directory of their own. The subset
+is picked once per release by a rule (`answer_replay.py pick`: of the catalog names sorted, 15 spread evenly from the
+formula part and 15 from the data part) and committed (`configs/answer_replay/2026-12.txt`), so every candidate
+replays the same 30 experiments; the frozen set holds the list's bytes. `srbf run` runs them, and the
+replay keeps each row's answer: as the method wrote it, as srbf read it, whether there is one, and its error class. On
+the tag day two runs of the same code on the release's reference partition give the set's `answers` group: per method
+the digest of its answers, or `unrepeatable` when the two runs disagree. A method frozen as unrepeatable is held by its
+fingerprint and its request replay only. The frozen set names these methods (`srbf.frozen_paths.UNREPEATABLE`), and
+`scripts/freeze_paths.py` and `answer_replay.py probe` print them. A later candidate replays the same configs on the same partition, and
+`answer_replay.py check` fails when a repeatable method's answers moved or a frozen method is missing; given the
+answers of the run that froze them, it names the rows that moved. Every result file names the processor and GPU it ran
+on (`system`), and the replay reports them per method: a numerical library can pick its kernels by processor, so a
+method's answers can depend on the machine. The test that checks the frozen set leaves this group alone, since a replay
+takes the methods' environments and a cluster.
+
 
 ```bash
 # the formula render

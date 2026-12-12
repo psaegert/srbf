@@ -29,12 +29,12 @@ from simplipy import SimpliPyEngine
 from srbf.data_sources import CatalogSource
 from srbf.model_adapters import (
     BruteForceAdapter,
-    E2E_MODEL_SHA256,
     E2EAdapter,
     LampleChartonAdapter,
     NeSymReSAdapter,
     OracleAdapter,
 )
+from srbf.model_pins import DEFAULT_PINS, check_model, resolve_pin
 from srbf.subprocess_adapter import BUILTIN_WORKERS, SubprocessAdapter
 from srbf.paths import load_config, substitute_root_path
 
@@ -157,7 +157,45 @@ def build_model_adapter(config: Mapping[str, Any]) -> Any:
     if builder is None:
         raise ValueError(f"Unsupported model adapter type: {declared.lower()}; the built-in types are "
                          f"{', '.join(sorted(_ADAPTER_REGISTRY))}, and 'package.module:function' names a builder of your own")
+    if declared.lower() not in SEEDED_ADAPTER_TYPES:
+        refuse_seed_keys(config, adapter_name=declared.lower())
     return builder(config)
+
+
+#: Keys that would seed a method. srbf seeds no method: each runs on its library's own default, as a user of the
+#: library gets it (docs/models.md, Repeatability).
+SEED_KEYS = frozenset({"seed", "random_state", "random_seed"})
+
+#: The adapter types whose block may carry a seed, and why.
+SEEDED_ADAPTER_TYPES = {
+    "oracle": "the ground truth with its constants refitted; the frozen draws' acceptance (srbf.draw_acceptance) "
+              "fits it from seeded starting values to check the data, and no protocol config gives it a seed",
+    "lample_charton": "a sampling reference that no protocol config runs",
+}
+
+
+def seed_key_paths(block: Any, where: str = "model_adapter") -> list[str]:
+    """Every place in a ``model_adapter`` block (its options, a side experiment's ``config``, anything nested) that
+    holds one of :data:`SEED_KEYS`, as a dotted path."""
+    if isinstance(block, Mapping):
+        found = []
+        for key, value in block.items():
+            path = f"{where}.{key}"
+            if str(key) in SEED_KEYS:
+                found.append(path)
+            found.extend(seed_key_paths(value, path))
+        return found
+    if isinstance(block, (list, tuple)):
+        return [path for index, item in enumerate(block) for path in seed_key_paths(item, f"{where}[{index}]")]
+    return []
+
+
+def refuse_seed_keys(block: Mapping[str, Any], *, adapter_name: str) -> None:
+    """Refuse a block that would seed its method: srbf seeds no method, and a config cannot make it."""
+    found = seed_key_paths(block)
+    if found:
+        raise ValueError(f"{adapter_name}: srbf seeds no method, each runs on its library's own default "
+                         f"(docs/models.md, Repeatability); remove {', '.join(found)}")
 
 
 def flash_ansr_settings(config: Mapping[str, Any]) -> dict[str, Any]:
@@ -249,6 +287,8 @@ def flash_ansr_settings(config: Mapping[str, Any]) -> dict[str, Any]:
 
     compute = {
         "device": eval_cfg.get("device", config.get("device", "cpu")),
+        # The constant fits' processes: an int, or "all" (and unset) = the CPUs the worker may run on, which the worker
+        # resolves in its own process; never the library's default (flash-ansr 0.19: every core of the machine).
         "workers": config.get("refiner_workers", eval_cfg.get("refiner_workers")),
         # A persistent fork pool (forked pre-CUDA) lets the model overlap generation(N+1) with constant
         # refinement(N) inside its own per-problem inference. Self-degrades to fully-serial inference if
@@ -306,18 +346,11 @@ def _build_flash_ansr_worker_adapter(config: Mapping[str, Any]) -> SubprocessAda
         "device": settings["device"],
         **common["options"],
     }
-    # `seed:` seeds every fit's draws and constant fits (flash-ansr's `fit(seed=)`); the worker reads it from its
-    # options, where `options: {seed: N}` also puts it. Taken from either place, refused when the two disagree.
-    if config.get("seed") is not None:
-        seed = coerce_int(config["seed"], "model_adapter.seed")
-        given = common["options"].get("seed")
-        if given is not None and coerce_int(given, "model_adapter.options.seed") != seed:
-            raise ValueError(f"flash_ansr_worker: model_adapter.seed ({seed}) and model_adapter.options.seed ({given}) "
-                             "disagree; give the seed once")
-        common["options"]["seed"] = seed
     return SubprocessAdapter(
         worker="flash_ansr",
         simplipy_engine=resolve_simplipy_engine(config, adapter_name="flash_ansr_worker"),
+        model_pin=resolve_pin(config.get("model")),
+        model_location=settings["model_path"],
         **common,
     )
 
@@ -368,10 +401,18 @@ def _build_subprocess_adapter(config: Mapping[str, Any]) -> SubprocessAdapter:
         raise ValueError(
             "subprocess adapter requires 'worker': a worker script path or a built-in name "
             f"({', '.join(sorted(BUILTIN_WORKERS))})")
+    common = _subprocess_common_kwargs(config)
+    pin = resolve_pin(config.get("model"))
+    location = common["options"].get("model_path")
+    if pin is not None and location is None:
+        raise ValueError("subprocess: 'model' pins the checkpoint the worker reads from options.model_path, and the "
+                         "block gives no options.model_path")
     return SubprocessAdapter(
         worker=_resolve_worker_ref(worker),
         simplipy_engine=resolve_simplipy_engine(config, adapter_name="subprocess"),
-        **_subprocess_common_kwargs(config),
+        model_pin=pin,
+        model_location=None if location is None else str(location),
+        **common,
     )
 
 
@@ -406,8 +447,6 @@ def _build_pysr_adapter(config: Mapping[str, Any]) -> SubprocessAdapter:
 
 
 def _build_nesymres_adapter(config: Mapping[str, Any]) -> NeSymReSAdapter:
-    from srbf.compat.nesymres import load_nesymres
-
     eq_setting_path = config.get("eq_setting_path")
     config_path = config.get("config_path")
     weights_path = config.get("weights_path")
@@ -419,10 +458,19 @@ def _build_nesymres_adapter(config: Mapping[str, Any]) -> NeSymReSAdapter:
     n_restarts = coerce_optional_int(config.get("n_restarts"), "model_adapter.n_restarts")
     device = str(config.get("device", "cpu"))
 
+    paths = {"eq_setting_path": substitute_root_path(str(eq_setting_path)),
+             "config_path": substitute_root_path(str(config_path)),
+             "weights_path": substitute_root_path(str(weights_path))}
+    # The checkpoint is checked against its pin before it is loaded (srbf.model_pins; by default NeSymReS's published
+    # 100M, srbf/models.json `nesymres/100M`): loading it unpickles the file, and a file that differs moves the answers.
+    pin = resolve_pin(config.get("model"), default=DEFAULT_PINS["nesymres"])
+    assert pin is not None
+    checkpoint = pin.record(check_model(pin, list(paths.values())))
+
+    from srbf.compat.nesymres import load_nesymres
+
     model, fitfunc = load_nesymres(
-        eq_setting_path=substitute_root_path(str(eq_setting_path)),
-        config_path=substitute_root_path(str(config_path)),
-        weights_path=substitute_root_path(str(weights_path)),
+        **paths,
         beam_size=beam_width,
         n_restarts=n_restarts,
         device=device,
@@ -436,6 +484,7 @@ def _build_nesymres_adapter(config: Mapping[str, Any]) -> NeSymReSAdapter:
         simplipy_engine=simplipy_engine,
         device=device,
         beam_width=beam_width,     # `remove_padding` is accepted and ignored: every method sees every column
+        checkpoint=checkpoint,
     )
 
 
@@ -445,6 +494,10 @@ def _build_e2e_adapter(config: Mapping[str, Any]) -> E2EAdapter:
     model_path = config.get("model_path")
     if model_path is None:
         raise ValueError("e2e adapter requires model_path")
+    if "model_sha256" in config:
+        raise ValueError("e2e: 'model_sha256' is not a key of this adapter; the checkpoint's pin is 'model': a pin of "
+                         "srbf/models.json (default e2e/model1, the published model1.pt) or an inline pin "
+                         "{files: {model1.pt: <sha256>}}")
 
     candidates_per_bag = coerce_int(config.get("candidates_per_bag", 1), "model_adapter.candidates_per_bag")
     max_input_points = coerce_int(config.get("max_input_points", 200), "model_adapter.max_input_points")
@@ -469,7 +522,7 @@ def _build_e2e_adapter(config: Mapping[str, Any]) -> E2EAdapter:
         n_trees_to_refine=n_trees_to_refine,
         rescale=rescale,
         max_generated_output_len=max_generated_output_len,
-        model_sha256=str(config.get("model_sha256", E2E_MODEL_SHA256)),
+        model=config.get("model"),
     )
 
 

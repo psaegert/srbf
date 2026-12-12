@@ -200,13 +200,10 @@ def test_a_side_experiment_replaces_settings_and_bad_options_fail_at_load(fake):
         w.load({"n_epochs": 0})
 
 
-def test_a_problem_gets_one_seed_from_its_data_and_the_configured_seed(fake):
-    X, y = _data()
-    assert w.run_seed(X, y, 0) == w.run_seed(X.copy(), y.copy(), 0)
-    assert w.run_seed(X, y, 0) != w.run_seed(X, y + 1e-9, 0)       # a fresh draw of the law: a different run
-    assert w.run_seed(X, y, 0) != w.run_seed(X, y, 1)
-    out = _fit(w.load({"n_epochs": 1, "seed": 1}))
-    assert fake.calls["seeds"] == [w.run_seed(X, y, 1)] == [out["extra"]["seed"]]
+def test_srbf_passes_no_seed(fake):
+    """srbf seeds no method: the QLattice is made without a seed (feyn's -1: no generator is seeded)."""
+    out = _fit(w.load({"n_epochs": 1}))
+    assert fake.calls["seeds"] == [-1] and "seed" not in out["extra"]
 
 
 def test_the_time_guard_returns_the_best_so_far_and_leaves_no_alarm_behind(fake, monkeypatch):
@@ -330,7 +327,7 @@ def test_the_calls_name_only_arguments_the_real_functions_take():
     fit_models = set(inspect.signature(feyn.fit_models).parameters)
     assert {"data", "loss_function", "criterion", "n_samples", "sample_weights", "threads"} <= fit_models
     assert set(inspect.signature(feyn.validate_data).parameters) == {"data", "kind", "output_name", "stypes"}
-    assert "random_seed" in inspect.signature(feyn.QLattice).parameters
+    assert inspect.signature(feyn.QLattice).parameters["random_seed"].default == -1   # unseeded unless given one
     from feyn._qlattice import _get_fnames
     assert len(_get_fnames(list(w.FUNCTIONS))) == len(w.FUNCTIONS)
     assert set(feyn.FNAME_MAP) - {"in-cat:0", "out-lr:1"} == {

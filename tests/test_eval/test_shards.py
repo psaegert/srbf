@@ -134,7 +134,8 @@ class TestMetaAndMerge:
         assert payload["eval_row_index"] == [0, 1, 2, 3, 4]
         assert payload["value"] == [0.0, 10.0, 20.0, 30.0, 40.0]
         assert "shard" not in payload["__meta__"]
-        assert payload["__meta__"]["shards"] == {"count": 2, "merged": [0, 1], "partial": False, "sources": [a.name, b.name]}
+        assert payload["__meta__"]["shards"] == {"count": 2, "merged": [0, 1], "partial": False, "sources": [a.name, b.name],
+                                                 "systems": [None, None]}   # shards written without a system
         assert payload["__meta__"]["config_provenance"] == "harness_tuned"
 
     def test_merge_refuses_overlap_mismatch_and_silent_gaps(self, tmp_path) -> None:
@@ -249,9 +250,13 @@ class TestColumnsOfOneRun:
             _write_shard(b, [1, 3], 1, 2, extra_meta={**_RUN, **change})
             with pytest.raises(ValueError, match=f"not the same run.*{label}"):
                 merge_shards([str(a), str(b)], str(tmp_path / "o.pkl"))
-        # where and when a shard ran may differ
+        # where and when a shard ran may differ, and the merged file says where each one ran
+        _write_shard(a, [0, 2], 0, 2, extra_meta={**_RUN, "system": {"hostname": "one", "cpu_model": "EPYC"}})
         _write_shard(b, [1, 3], 1, 2, extra_meta={**_RUN, "system": {"hostname": "other"}, "timestamp": "later"})
-        assert merge_shards([str(a), str(b)], str(tmp_path / "o.pkl"))["rows"] == 4
+        assert merge_shards([str(b), str(a)], str(tmp_path / "o.pkl"))["rows"] == 4
+        with (tmp_path / "o.pkl").open("rb") as fh:
+            shards = pickle.load(fh)["__meta__"]["shards"]
+        assert shards["systems"] == [{"hostname": "one", "cpu_model": "EPYC"}, {"hostname": "other"}]
 
     def test_an_empty_shard_without_provenance_still_merges(self, tmp_path) -> None:
         full = tmp_path / "p.shard-0-of-2.pkl"

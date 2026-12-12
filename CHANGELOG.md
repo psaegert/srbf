@@ -8,6 +8,125 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Flash-ANSR runs record whether the QK-norms ran fused.** The Flash-ANSR worker records
+  `inference_fused_qk_norm` in its `info` and in every row, next to `inference_precision`: flash-ansr's
+  `fused_qk_norm` as the model ran (`True`, `False`; `None` for a model without QK-norm or a flash-ansr without the
+  switch, such as the T8 environment's 0.19.1). bf16 draws differ across the switch, as across the precision, so
+  rows with different values are never compared as one run. srbf has no check that keeps precisions apart in a
+  table or an aggregate; a merge requires the shards' flash-ansr version, weights and config to agree.
+- **Flash-ANSR v23 and v7 ship as workers.** `worker: flash_ansr_v23` runs the ICML 2026 paper's model
+  (`psaegert/flash-ansr-v23.0-120M`) on the paper's stack, flash-ansr 0.4.5 with SimpliPy 0.2.12 and the
+  checkpoint's engine; `worker: flash_ansr_v7` runs the master's thesis's model (`psaegert/flash-ansr-v7.0`) on
+  the thesis's code. Each comes with an environment recipe and build script under `scripts/envs/`, a pinned
+  checkpoint in `src/srbf/models.json`, a FastSRB scaling config and a release config. v23's constant fits run in
+  one process per CPU the worker may run on (`refiner_workers: all`), v7's torch on every such CPU
+  (`threads: all`), each with BLAS on one thread; every row records the processes and threads
+  ([Flash-ANSR v23](docs/models.md#flash-ansr-v23), [Flash-ANSR v7](docs/models.md#flash-ansr-v7)). Neither
+  worker sets a seed (docs/models.md, Repeatability: neither repeats unseeded). The worker used for v7's run on
+  2026-12-07 seeded Python's, numpy's and torch's generators once before loading the model;
+  the shipped worker seeds nothing, so its fits start from fresh entropy where that run started from a fixed seed.
+- **A release's board runs from configs in the repository.** `scripts/make_scaling_configs.py --draws DIR` writes
+  `configs/evaluation/release-2026-12/<method>.yaml` for every shipped method: one experiment per catalog of both renders
+  of Release 2026-12 (13,196 formula problems in 88 catalogs, 1,065 data problems in 91), each reading its render's
+  frozen draws, pinned by the manifest's SHA-256 (the script refuses a manifest the release does not pin), with the
+  method's scaling config as its ladder and options and the board's keys (PySR's launcher, TiSR's library path and
+  start-up timeout, PySR's `threads: all`). A method has one config for every placement: each multi-threaded method
+  runs with `threads: all`, the CPUs its fit may run on, which every row records, so the timing machine gives a fit all
+  32 and a packed lane on a cluster node its own CPUs from the same file. Every path is under `{{ROOT}}`, so a cluster
+  job and the timing machine run the same bytes and lay out only their root. tests/test_release_configs.py fails when a config differs from what the script writes, reads another render or
+  names a path outside the root; the schema gate of the shipped configs (tests/test_eval/test_scaling_configs.py) takes a
+  release config's catalogs as source files under the root, read with draws a release pins. A new render is a pin change in `srbf.releases` and a rerun of the script. The request
+  replay (`srbf.request_replay.worker_blocks`) reads the newest release's board configs first, then every other config
+  by path, so each method is replayed with the block its board runs, not with an older panel config's (Bingo, PySR,
+  TiSR).
+- **YAML configs load with libyaml where PyYAML has it.** `!sweep` is registered on `yaml.CSafeLoader` too, and the
+  frozen set reads configs with it: the same objects as `yaml.safe_load`, ten times faster on the release configs.
+
+- **A protocol freezes what its results depend on, and a test holds it.** `srbf.answer_path` fingerprints each shipped
+  method's answer path: the runner, the adapter of its `model_adapter.type` with that type's registry entry, and the
+  worker with its runner, followed definition by definition through srbf's modules. Adding a method moves no other
+  method's fingerprint (tests/test_answer_path.py shows it on a dummy adapter), and editing a method's adapter, builder
+  or worker moves that method alone. The run's labels (provenance, the judge's identity record) are left out, so a
+  version bump moves nothing. `scripts/freeze_paths.py` writes a dev id's frozen set into `srbf.frozen_paths`: every
+  method's fingerprint, both judges' sources, the draw pins of every release, and the locks, configs and
+  timing-ladder scripts of the checkout. A config is frozen by its rungs (each fully resolved run): an added rung passes,
+  a changed or dropped rung or any other changed key does not. tests/test_frozen_paths.py fails when anything moves under
+  the current dev id, and when a release from 0.23.0 on or a published protocol has no frozen set; a new method, lock or
+  rung is new, not moved. The script refuses to write a set without the runner's and the in-process methods' locks, or
+  while a shipped config names a method no fingerprint covers. The set also holds each worker method's request replay
+  (`srbf.request_replay`): the method's adapter, built from its first shipped rung, runs three fixed problems against a
+  recording worker, and the digest covers the requests the worker received, the records srbf stored from its fixed
+  answer, and the candidates as the run's judge stored them. The answer has a fraction, powers, a unary inside a unary,
+  a division and a negative constant, so a library that changes how srbf hands over a problem or reads, prices or
+  judges an answer moves the methods it touches. Every version from 0.23.0 on that is not a `.devN` (a post release, a release candidate) needs its frozen
+  set. Nothing is frozen yet: the first set is written when 0.23.0 is tagged.
+
+- **The answer replay runs the methods themselves on a fixed few problems.** `scripts/answer_replay.py config` turns a
+  release's run configs into replay configs (the release's committed subset of experiments,
+  `configs/answer_replay/2026-12.txt`: 15 formula and 15 data catalogs picked by `pick`'s rule, each at its first
+  rung on its first four problems, with the release's draws, environments and options; results and logs redirected); `collect` reads each row's answer (as written, as
+  read, whether there is one, its error class) with the processors and GPUs it ran on; `probe` turns two runs of the
+  same code into the frozen set's `answers` group (a digest per method, or `unrepeatable`), which
+  `scripts/freeze_paths.py --answers` writes, naming the unrepeatable methods in the set
+  (`srbf.frozen_paths.UNREPEATABLE`) and on its output, since only the fingerprint and the request replay hold them; `check` fails when a later candidate's answers moved or a frozen method
+  is missing, and names the rows that moved (`srbf.answer_replay`, [Benchmarks](docs/benchmarks.md)).
+
+- **Every checkpoint a shipped config loads is pinned, file by file.** `src/srbf/models.json` gives each checkpoint's
+  source, the commit to download it at, and the SHA-256 of each of its files: the T8 checkpoints (3M, 20M, 120M), two
+  earlier Flash-ANSR checkpoints, NeSymReS's 100M and E2E's `model1.pt`. A `model_adapter` block names its checkpoint as `model` (a
+  pin of the table, or an inline `{files: {<file>: <sha256>}}`); the adapter checks every pinned file before the model
+  loads (before the worker starts, before NeSymReS is imported, before E2E's file is unpickled) and stops the run when
+  one is missing or differs (`srbf.model_pins`). NeSymReS and E2E default to their published checkpoint; every
+  shipped config names its pin, `scripts/freeze_paths.py` refuses one that does not, and a run records the pin and the
+  hashes it read in `__meta__["checkpoint"]`. The frozen set holds the table as its `models` group, so a pin changed
+  after a release fails the gate and a checkpoint added is new. The table is data, so pinning another checkpoint moves
+  no method's fingerprint ([Pinned checkpoints](docs/models.md#pinned-checkpoints)).
+
+- **srbf's own environments are built from locks too: the runner, and the runner with E2E or with NeSymReS.**
+  `scripts/envs/build_runner_env.sh PREFIX [runner|e2e|nesymres]` installs `srbf-runner-requirements.txt`,
+  `e2e-requirements.txt` or `nesymres-requirements.txt` without resolving anything, srbf from the checkout, and E2E's or
+  NeSymReS's code from its repository at its commit, patched and installed without its dependencies (E2E also the
+  authors' `sympytorch` fork at `cb4cd0f`). It then runs pip check, `check_lock.py` and an import of the method, and
+  stops at any step that fails. The three locks share the Flash-ANSR lock's torch build (torch 2.14.1, its CUDA 13.0
+  wheel from PyPI), so every GPU environment runs one torch. docs/models.md installs E2E and NeSymReS with the script;
+  `scripts/freeze_paths.py` requires the three locks. `scripts/envs/freeze_lock.py` pins setuptools and wheel like any
+  package when they are installed and leaves out pip alone: torch requires setuptools, which a virtual environment of
+  Python 3.12 or newer lacks, so a lock without it fails the build's pip check.
+
+- **Every method environment is built from a lock, and the build checks that it got the lock.** Each build script
+  installs an exact package list without resolving anything and then compares the environment with it
+  (`scripts/envs/check_lock.py`: a package missing, one extra, or one at another version fails the build).
+  - New locks: Operon (`operon-requirements.txt`, Python 3.12, pyoperon 0.6.1; `build_operon_env.sh`) and PySR
+    (`pysr-requirements.txt`, Python 3.13, pysr 2.3.0, with the Julia project `scripts/envs/pysr/`: Julia 1.12.7,
+    SymbolicRegression.jl 2.4.0 and every Julia package at the version its Manifest records; `build_pysr_env.sh`,
+    which also checks that the Manifest is unchanged after juliacall's first import). docs/models.md installs both
+    with their build scripts; a PySR config names `envs/pysr/python`.
+  - GP-GOMEA's conda packages come from an explicit list (`gpgomea-conda-linux-64.txt`, the 77 packages of the
+    2026-12 board's environment, each with its md5). The build resolved them from top-level pins, so two builds
+    could differ in every package the pins leave open.
+  - The conda builds (Bingo, DSO, GP-GOMEA) compare the environment's conda packages with their explicit list; the
+    pip builds (Flash-ANSR, QLattice, RILS-ROLS, TiSR, and the pip part of Bingo and DSO) run the lock check. TiSR
+    installs its seven pins with `--no-deps`.
+  - E2E and NeSymReS are cloned at a commit (E2E `c4144c9`, 2022-11-13; NeSymReS `92d7c46`, 2021-08-08), and
+    `patch_symbolicregression.py` installs the authors' `sympytorch` fork at commit `cb4cd0f` instead of its newest
+    commit. A test checks that every clone in docs/models.md and in the build scripts names a full commit.
+
+- **uDSR\* sets its BLAS and OpenMP threads itself.** The DSO worker's option `blas_threads` (an int, or null for
+  BLAS and OpenMP as the environment set them, the default) sets the threads of numpy's and scipy's OpenBLAS, and of
+  every OpenMP library DSO loads, in the worker and every fit: `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS` and
+  `MKL_NUM_THREADS` before DSO loads its libraries, and the OpenBLAS numpy loaded before the options arrive, at run
+  time. uDSR\*'s LINEAR token fits by least squares, whose sums BLAS splits by thread, so the thread count changed
+  uDSR\*'s answers from one machine to another; its config sets 1. DSR's answers do not depend on it. Every row
+  records the setting and the threads each OpenBLAS had when the fit started (`blas_threads`, `blas_threads_in_use`
+  in `extra`).
+
+- **A result file names the processor it ran on.** The libraries a method calls can pick their kernels by processor
+  (OpenBLAS does), so a method's answers can depend on it. `__meta__.system.cpu_model` is the processor's model name
+  (Linux's `/proc/cpuinfo`, else `platform.processor()`, else null). The DSO worker also records, per row and in its
+  info, the kernel family each OpenBLAS it loaded picked for the processor (`blas_architecture` in `extra`, from
+  OpenBLAS's `get_corename`, such as `Haswell` or `Zen`). Both are labels: a run's identity leaves them out, so a file
+  continues on another processor.
+
 - **Why a problem has no answer, and the whole message.** Every row carries `error_class`: `method` (the method
   failed the problem: its own error, its worker's crash or out-of-memory, an answer srbf could not read), `timeout`
   (out of time, or hung twice), `infra` (the method never got to answer: a worker that could not be started again, a
@@ -59,8 +178,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   its environment: it builds the environment, fetches T8-3M at a pinned revision and checks its weights' SHA-256, runs
   the worker's tests inside the environment and the checkpoint through srbf's subprocess adapter. No CI job builds a
   worker environment (docs/adapters.md). docs/models.md lists the T8 checkpoints with their pinned revisions.
-- `model_adapter.seed` on a `flash_ansr_worker` block seeds every fit of the worker, as `options: {seed: N}` does;
-  given in both places, the two must agree. It was dropped before; no shipped config sets it.
 - **Release 2026-12 holds its data problems: the data part** (`srbf.releases.Part`, under the release's protocol 2026-12.dev_1). The
   release was published with the draws of its 88 formula catalogs alone (13,196 problems): its 1,065 data, stored and
   pinned-point problems in 91 catalogs had no frozen draws, all 314 of its measured problems among them, so a run on
@@ -99,6 +216,62 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   under a public id; its `release.json` keeps its bytes (a test pins its SHA-256).
 
 ### Changed
+
+- **The board's ladders step by 8.** Every method's ladder multiplies its budget by 8 from one rung to the next and
+  ends at the first rung whose time on the reference machine passes 100 s per problem (its place on the results site's
+  time axis: the mean fit time over the problems answered, the problem sets weighted); where a step of 8
+  would land short of 100 s and a step of 16 reaches it, the last step is 16 ([The board's
+  ladders](docs/running.md#the-boards-ladders)). Each step is decided on the time at the budget it would add, measured
+  or extrapolated in proportion to the budget from the nearest one below. The scaling configs, and with them the release
+  configs, carry the new ladders: PySR 1 to 4,096 iterations (was 1 to 16,384), TiSR 1 to 4,096 generations (to 2,048),
+  QLattice 1 to 512 epochs (to 256), DSR 1,000 to 64,000 expressions (to 32,000), uDSR\* 13,000 to 832,000 (to
+  208,000), RILS-ROLS 2^6 to 2^22 fitness evaluations, GP-GOMEA 2^14, 2^17 and 2^21 evaluations (was 2^14 to 2^22 with
+  quarter and sixteenth steps between 2^16 and 2^18), Operon 2^10 to 2^28 evaluations (to 2^27), Bingo 2^14, 2^17 and
+  2^21 evaluations (to 2^20), NeSymReS beam widths 1, 8 and 64 (was 1 to 512), the T8 models 1 to 32,768 draws and
+  their training prior 1 to 4,096 (both to 65,536). E2E stops at 512 candidates per bag (was 32,768): above 512 its
+  config holds the candidates times the longest formula it may write near 100,000 tokens, so a larger budget only
+  shortens the formulas (195 tokens at 512 against the default 200, 3 at 32,768). The oracle takes 1, 8, 64 and 512
+  restarts (was 1 to 1,024). Flash-ANSR v23 (1 to 32,768 choices) and v7 (beam widths 1 to 4,096) already stepped by
+  8. tests/test_release_configs.py fails when a board ladder takes another step, and when a rung's result file is
+  named so that `srbf table` would not read it. The quickstart runs T8-3M at 64 draws, a rung of its ladder.
+- **The Flash-ANSR worker sizes the refiner pool itself.** `refiner_workers` (the constant fits' processes) is `all`
+  unless the config names a number: the CPUs the worker may run on, read from its affinity mask, which the worker
+  passes to flash-ansr as `compute.workers`. It was left to flash-ansr, whose 0.19 sizes the pool by every core of
+  the node (`os.cpu_count()`, not the cores a cluster job was given) and 0.20 by the process's, so T8 (0.19.1)
+  and newer checkpoints (0.20) ran different pools on the same cluster job; on the timing machine both come to
+  its 32 CPUs. Every row and the run's `info` record the count (`refiner_workers`). The other workers already set
+  every pool their library sizes by the machine (PySR's Julia threads, QLattice's threads, DSO's reward pool,
+  GP-GOMEA's OpenMP team, Operon's and TiSR's threads; DSO's GP-meld pool stays off).
+- **srbf seeds no method.** Every method runs on its library's own default, as a user of the library gets it.
+  Bingo, DSO (DSR and uDSR\*), GP-GOMEA, Operon, QLattice, RILS-ROLS and TiSR each took a seed that the worker derived
+  from a hash of the problem's data and `options.seed`; the workers pass none and their rows record none. The GP-GOMEA
+  worker no longer resets the C library's `rand()` in each fit, and Operon's noise estimate is an unseeded random forest,
+  as in its first author's wrapper. `options.seed` goes from every worker and from the `flash_ansr_worker` block. A
+  `model_adapter` block that holds `seed`, `random_state` or `random_seed` anywhere is refused
+  (`srbf.config.refuse_seed_keys`); the oracle's block may hold one, because the acceptance of the frozen draws fits the
+  ground truth from seeded starting values to check the data, and no protocol config gives it one. Without a seed, DSO
+  runs on its default (`experiment.seed` 0) and RILS-ROLS on its own (`random_state=0`) in every fit; GP-GOMEA seeds
+  itself from the clock; the others seed from fresh entropy. docs/models.md, Repeatability, gives per method what its
+  library does without a seed, whether two runs on the same hardware give the same answers, and the evidence or the
+  cause. tests/test_eval/test_repeatability.py fails when a worker or an adapter seeds its method (a call that seeds a
+  generator, a seed passed or taken by name, a seed key, code in a string that seeds), when a protocol config holds a
+  seed key in any rung, when the table lacks a method a protocol runs, and when the frozen set's unrepeatable methods
+  are not the table's. Every row a method wrote before carries a `seed` that a rerun on this version does not
+  reproduce.
+
+- **PySR's Julia threads are the CPUs its worker may run on, set by the worker.** The PySR worker takes
+  `options.threads` (an int, or `all`, the default: the worker's affinity mask, which a job's allocation or a lane's
+  `taskset` sets) and starts Julia with that many threads before PySR loads it, checks the count Julia started with,
+  and records it in every row (`extra["julia_threads"]`) and in the worker's info. With PySR's own default the count was
+  Julia's reading of the machine, which no row recorded. A `PYTHON_JULIACALL_THREADS` or `JULIA_NUM_THREADS` in the
+  worker's environment that disagrees with the option is refused, not overridden. In the default parallelism
+  (multithreading) PySR ignores `procs`, so the machine's CPU count reaches no part of the search. TiSR's worker already
+  sets, checks and records its threads the same way (`extra["threads"]`).
+
+- **Flash-ANSR runs in bf16, set explicitly.** The Flash-ANSR scaling configs (T8-120M, T8-20M, T8-3M; generated by
+  `scripts/make_scaling_configs.py`) set `precision: bf16` where they set `auto`. On a GPU with native bf16 the two
+  agree; on one without it, `auto` ran the model in fp32, and `bf16` stops the run with an error. Every row records
+  the precision in force as `inference_precision`. The prior reference runs on the CPU and sets no precision.
 
 - **Bingo keeps its hall of fame.** `extra["hall_of_fame"]` holds the hall of fame Bingo's search kept
   (`archipelago.hall_of_fame`, before the refit), written like the answer with Bingo's complexity and fitness; the
@@ -171,13 +344,54 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`srbf table` reads E2E's, NeSymReS's and Flash-ANSR v7's results.** Their rung files are named after their budget
+  units, `candidates_per_bag_` and `beam_width_`, which `srbf.rungs.RUNG_PREFIXES` did not list, so `srbf table --tree`
+  skipped them without a word. The list is outside the judge fingerprint: no cached row is judged again.
+- **The workers write every SimpliPy operator, and say what they cannot write.** `srbf_worker_helpers.prefix_to_infix`
+  lacked 13 of the 36 operators of SimpliPy 0.15 and 0.16 (`floor`, `ceil`, `erf`, `erfc`, `harmonic`, `max`, `min`,
+  `mod`, `atan2`, `besselj`, `bessely`, `besseli`, `besselk`): it read such an operator as a leaf, so a Flash-ANSR
+  worker dropped every candidate that used one and failed the row as the method's error when its answer did. It now
+  writes all of them as SimpliPy does (`floor(x)`, `max(a, b)`, `besselj(n, x)`; `OPERATORS` lists each with its
+  arity), names a token it does not know instead of reading it as a variable when the caller maps the variables (so
+  does `respell_legacy_prefix`, which v23's answers pass first), and brackets a fraction leaf (`x / (1/3)`). tests/test_eval/test_flash_ansr_worker.py reads every operator of every
+  engine a config judges with against the renderer, so an operator an engine gains fails CI, not a run. The
+  Flash-ANSR workers (`flash_ansr_worker`, `flash_ansr_v23`, `flash_ansr_v7`) report each candidate they cannot write
+  in the row (`n_candidates_unwritable`, `candidates_unwritable_reasons`: the reason and how often), and an answer they
+  cannot write is an error with its reason in `error_class: infra` (srbf's failure, not the method's): the worker
+  raises `srbf_worker_helpers.Unwritable` with the fit's time and `extra`, and the runner records it as srbf's. A
+  worker still cannot name a class in the dict it returns; only the runner classes a failure. The run's summary
+  line counts the dropped candidates (`candidates_dropped=N in M rows`). No stored v23, v7 or T8 row of Release
+  2026-12 was affected: none of those models has one of the 13 operators in its vocabulary.
+- **The timing ladder over a frozen subset reads the subset alone.** With `--data-dir`, `run_timing_ladder.py` drops
+  `data_source.draws` from the config it derives: the subset file holds the problems as the config drew them, and it is
+  no catalog of the release's manifest. The workers' logs (`worker_log`, `hang_log`) move with the results into the
+  timing directory, instead of being written beside the board's results the config names.
+- **The ladder runners start srbf with their own interpreter.** `scripts/run_timing_ladder.py` and
+  `scripts/run_calibrated_ladder.py` ran each unit as `srbf run` found on PATH. Called as `<env>/bin/python
+  scripts/run_timing_ladder.py` without the env activated, PATH names no srbf and every unit failed with
+  `FileNotFoundError: 'srbf'`; with another env's bin first on PATH, the units would run another srbf. Each unit now
+  runs as `sys.executable -m srbf run`. tests/test_ladder_interpreter.py runs a timing ladder end to end with PATH
+  reduced to `/usr/bin:/bin`.
+
+- **A merged or continued result file says where each of its parts ran.** Shards of one run may run on different
+  machines, and the merge kept the system of the first shard only; `__meta__.shards.systems` now lists every shard's
+  `system` in shard order. A continued file lists each earlier run's `system` under `__meta__.runs`.
+
+- **E2E answers with more than one candidate per bag on a current torch.** E2E's sampling decoder marks finished
+  sequences with a uint8 mask, which `masked_fill_` refuses on current torch ("masked_fill only supports boolean
+  masks"), so every E2E fit above one candidate per bag failed. `scripts/patch_symbolicregression.py` turns that mask
+  into a bool mask, which selects the same positions; it refuses a checkout whose `generate()` differs.
+- **NeSymReS installs with the Hydra its patch names.** docs/models.md installed the NeSymReS clone before
+  `patch_nesymres.py` rewrote its pins, so pip resolved the clone's `hydra-core==1.0.0` and the patch changed no
+  installed package. The install now runs the patch first, then the clone, `pytorch-lightning`, and
+  `patch_typing_io.py` after the last Hydra and OmegaConf install, the order the E2E block already follows.
 - **E2E loads its checkpoint on a current torch, and only the published file.** E2E's `model1.pt` is a pickled model,
   which torch 2.6 and later refuse under their default `weights_only=True`; the adapter retried with
   `weights_only=False` only when the error text matched, after an allowlist step whose `except Exception: pass` hid
   any import error of E2E's package (the requirements its own install brings: `numexpr`, a `sympytorch` fork). The
-  adapter checks the file's SHA-256 against the published checkpoint's (`srbf.model_adapters.E2E_MODEL_SHA256`; a
-  config may name another file's hash as `model_sha256`), refuses a file that differs before torch reads it, and
-  loads the file it accepts with `weights_only=False`.
+  adapter checks the file against its pin (`e2e/model1`, the published checkpoint, unless the config names another
+  as `model`), refuses a file that differs before torch reads it, and loads the file it accepts with
+  `weights_only=False`.
 - The four in-process T8 configs could not load their checkpoints. Each names SimpliPy 0.14's engine (`acj-5-4-llm`),
   which SimpliPy 0.15, srbf's, refuses (`IncompatibleArtifactError`); the in-process adapter ran them with srbf's
   flash-ansr 0.20.1 and SimpliPy 0.15. They run in the 0.19.1 environment now (smoke: T8-3M end to end).

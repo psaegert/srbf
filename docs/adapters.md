@@ -74,7 +74,7 @@ A dict with at least `expression`, `candidates` or `error`:
 | `constants` | the fitted constants, stored as `predicted_constants` |
 | `fit_time` | seconds, from the data's arrival until the method holds its answer and its candidates; writing them as text, and anything srbf computes from them, come after ([When the clock stops](fairness.md#when-the-clock-stops)). Without it, the time around the call to `fit` is taken; the protocol and srbf's own work are never part of it |
 | `extra` | a dict of anything JSON can hold, merged into the result row: a Pareto front, diagnostics. A worker that returns its `expression` may fill the fields that report on that answer (`ranking`, `predicted_score`, `predicted_mdl`, `predicted_n_nodes`, `predicted_pareto_rank`, `predicted_log_prob`); any other key that a row already has, and these when srbf's selection picks the answer, is kept under `worker_extra` instead |
-| `error` | a message. The problem counts as failed and the worker goes on with the next one |
+| `error` | a message. The problem counts as failed, as the method's failure, and the worker goes on with the next one. An `error_class` beside it is not read: only the runner says a failure is srbf's. A worker whose method answered but whose answer it cannot write down (an operator its renderer lacks) raises `srbf_worker_helpers.Unwritable(message, fit_time=..., extra=...)` instead: the row is srbf's failure (`error_class: infra`, with that time and `extra`), and its run is rerun whole ([Results](results.md)) |
 | `candidates` | every expression the method ends with: its hall of fame (both, if it keeps two such sets), or without one the final pool it picks its answer from (its front, its final population, the samples or beams it fitted), each an infix string like `expression` with its fitted constants written in. srbf judges and stores them all ([Candidates](#candidates)). Without `expression`, srbf picks one of them only when the config sets `selection`; otherwise the problem counts as failed |
 
 An exception in `fit` is recorded as that problem's error, with its traceback, and the worker stays
@@ -137,9 +137,14 @@ the reason in `error`: a function outside the list is named in it, as in `the ju
 erf`. `srbf check` shows this for real problems before you start a long run.
 
 If your method writes prefix notation, `import srbf_worker_helpers` inside the worker (srbf puts it
-on the path) gives you `prefix_to_infix(tokens)` and
+on the path) gives you `prefix_to_infix(tokens, names)` and
 `substitute_placeholders(tokens, values)`, which fills `<constant>` placeholders with fitted
-values.
+values. `prefix_to_infix` writes every operator of SimpliPy 0.14 to 0.16 (`OPERATORS` lists them with
+their arities) the way SimpliPy writes it, so the judge reads back the tokens it was given; with
+`names` (a map from the model's variables to the problem's columns) a token that is no operator,
+variable, number or constant raises `ValueError` naming it, instead of being written as a variable.
+A worker that cannot write a candidate passes `None` in its place and says why in `extra`, as the
+Flash-ANSR workers do (`n_candidates_unwritable`, `candidates_unwritable_reasons`).
 
 ## Candidates
 
@@ -156,7 +161,8 @@ answer; srbf adds it to the candidates when the list does not hold it. Each cand
 fitted constants: a `<constant>` placeholder makes it unreadable. srbf stores every candidate the
 worker returns, whatever their number or length; a candidate its engine cannot read is stored with
 the status unreadable and its reason. An entry that is `None` (the worker had no string for that
-candidate) cannot be stored and is counted in the row's `candidates_dropped`.
+candidate) cannot be stored and is counted in the row's `candidates_dropped`; the run's progress and
+summary lines count them (`candidates_dropped=N in M rows`) whenever there are any.
 
 **What the method knows about them.** A worker may return `candidate_extras` beside `candidates`:
 a dict from a name to a list with one value per entry of `candidates`, any JSON value, for
@@ -286,6 +292,7 @@ complete config and the job array that runs it.
 | `worker` | required | the worker file, or the name of a built-in worker (`example`, `pysr`) |
 | `python` | srbf's interpreter | the interpreter of your method's environment |
 | `options` | `{}` | handed to `load` and to every `fit`; `{{ROOT}}` is replaced in its strings |
+| `model` | none | the pin of the checkpoint your worker reads from `options.model_path`: checked file by file before the worker starts ([Pinned checkpoints](models.md#pinned-checkpoints)) |
 | `simplipy_engine` | required | the engine the predictions are judged with; keep `acj-4-llm_0.15` for the srbf suite |
 | `config_provenance` | `harness_tuned` | who chose this configuration ([Fairness](fairness.md#configuration-provenance-labels)) |
 | `env` | `{}` | environment variables for the worker, set on top of the environment srbf runs in, for example `{CUDA_VISIBLE_DEVICES: "0"}`. The worker does not take over srbf's import path or caches ([below](#the-workers-environment)) |

@@ -1,5 +1,5 @@
-# DSO's DSR on FastSRB along its sample budget, in doublings of one iteration (1,000 expressions sampled by the RNN)
-# up to about 100 s per problem on the reference machine: DSO v3.0.0 in the regression configuration it ships, with
+# DSO's DSR on FastSRB along its sample budget, in steps of 8 from one iteration (1,000 expressions sampled by the
+# RNN) to 64,000, the first budget past 100 s per problem on the reference machine (docs/running.md): DSO v3.0.0 in the regression configuration it ships, with
 # the constant token (see srbf/worker/models/dso_worker.py and docs/models.md), run in an environment of its own:
 #   scripts/envs/build_dso_env.sh {{ROOT}}/envs/dso
 run:
@@ -29,11 +29,13 @@ run:
       arm: dsr
       n_samples: !sweep
         name: ladder
-        values: [1000, 2000, 4000, 8000, 16000, 32000]
+        values: [1000, 8000, 64000]
   runner:
     limit: null
     save_every: 8
     resume: true
     output: !sweep
       name: ladder
-      values: ['{{ROOT}}/results/evaluation/scaling/dso-dsr/fastsrb/samples_0001000.pkl', '{{ROOT}}/results/evaluation/scaling/dso-dsr/fastsrb/samples_0002000.pkl', '{{ROOT}}/results/evaluation/scaling/dso-dsr/fastsrb/samples_0004000.pkl', '{{ROOT}}/results/evaluation/scaling/dso-dsr/fastsrb/samples_0008000.pkl', '{{ROOT}}/results/evaluation/scaling/dso-dsr/fastsrb/samples_0016000.pkl', '{{ROOT}}/results/evaluation/scaling/dso-dsr/fastsrb/samples_0032000.pkl']
+      values: ['{{ROOT}}/results/evaluation/scaling/dso-dsr/fastsrb/samples_0001000.pkl',
+        '{{ROOT}}/results/evaluation/scaling/dso-dsr/fastsrb/samples_0008000.pkl',
+        '{{ROOT}}/results/evaluation/scaling/dso-dsr/fastsrb/samples_0064000.pkl']

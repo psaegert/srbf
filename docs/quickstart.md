@@ -104,17 +104,17 @@ envs/flash-ansr-0.19.1/bin/hf download psaegert/flash-ansr-v25.0-T8-3M --revisio
 ```
 
 The config `configs/evaluation/scaling/flash-ansr-v25.0-T8-3M_srbf.yaml` holds one experiment per
-catalog and a ladder of budgets, from 1 to 65,536 candidate expressions per problem (the model's
-`draws`). Pick one catalog and one rung:
+catalog and a ladder of budgets, from 1 to 32,768 candidate expressions per problem in steps of 8 (the
+model's `draws`). Pick one catalog and one rung:
 
 ```bash
 srbf run -c configs/evaluation/scaling/flash-ansr-v25.0-T8-3M_srbf.yaml \
-    --experiment nguyen --sweep-filter ladder=32 -v
+    --experiment nguyen --sweep-filter ladder=64 -v
 ```
 
-Twelve problems at 32 candidates take about half a minute on a consumer GPU, most of it starting
+Twelve problems at 64 candidates take about half a minute on a consumer GPU, most of it starting
 the worker and loading the model. The result is
-`results/evaluation/scaling/flash-ansr-v25.0-T8-3M/nguyen/choices_000032.pkl`, one row per problem.
+`results/evaluation/scaling/flash-ansr-v25.0-T8-3M/nguyen/choices_000064.pkl`, one row per problem.
 `srbf analyze` takes several configs and puts their methods side by side:
 
 ```bash

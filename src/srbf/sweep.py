@@ -62,6 +62,8 @@ def register_sweep_yaml() -> None:
     """
     yaml.SafeLoader.add_constructor("!sweep", _construct_sweep)
     yaml.FullLoader.add_constructor("!sweep", _construct_sweep)
+    if getattr(yaml, "CSafeLoader", None) is not None:   # libyaml's loader: the same objects, ten times faster
+        yaml.CSafeLoader.add_constructor("!sweep", _construct_sweep)
 
 
 def _collect(node: Any, out: list[Sweep]) -> None:

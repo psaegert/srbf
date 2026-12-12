@@ -30,9 +30,9 @@ class _SrbfTiSR:
     def tisr_tree(self):
         return self.fake.tree
 
-    def run(self, X, y, make, n_gens, t_lim, seed, *values):
+    def run(self, X, y, make, n_gens, t_lim, *values):
         self.fake.calls.append({"X": np.asarray(X), "y": np.asarray(y), "make": make, "n_gens": n_gens,
-                                "t_lim": t_lim, "seed": seed, "values": values})
+                                "t_lim": t_lim, "values": values})
         X = np.asarray(X)
         return self.fake.report(X)
 
@@ -108,7 +108,7 @@ def test_tisr_runs_at_its_defaults_with_the_benchmark_operators_the_budget_and_o
     assert "fit_weights" not in source and "max_compl" not in source
     call = julia.calls[-1]
     assert call["n_gens"] == 64 and call["t_lim"] == 3600.0 and call["values"] == ()
-    assert call["seed"] == w.run_seed(X, y, 0) == out["extra"]["seed"]
+    assert "seed" not in out["extra"]
     assert out["fit_time"] == 1.25 and out["extra"]["generations"] == 64 and out["extra"]["generations_run"] == 8
     assert not out["extra"]["hit_time_guard"]
     assert out["extra"]["progress"] == {"generation": [1, 8], "seconds": [0.01, 1.2]}
@@ -135,7 +135,6 @@ def test_a_problem_wider_than_tisrs_index_is_handed_its_first_127_columns(julia)
                     state=w.load({"warmup": False}))
         call = julia.calls[-1]
         assert call["X"].shape == (16, handed) and np.array_equal(call["X"], X[:, :handed])
-        assert call["seed"] == w.run_seed(np.ascontiguousarray(X[:, :handed]), 2.5 * X[:, 0] * X[:, 1] + 1.0, 0)
         if width > w.MAX_INPUTS:
             assert out["extra"]["inputs_used"] == list(range(127)) and out["extra"]["inputs_cut_by"] == "srbf"
         else:
@@ -193,13 +192,9 @@ def test_rootn_follows_the_benchmark():
     assert math.isclose(float(w._rootn(4.0, -2.0)), 0.5)
 
 
-def test_a_problem_gets_one_seed_from_its_data_and_the_configured_seed(julia):
-    X, y = _data()
-    assert w.run_seed(X, y, 0) == w.run_seed(X.copy(), y.copy(), 0)
-    assert w.run_seed(X, y, 0) != w.run_seed(X, y + 1e-9, 0)
-    assert w.run_seed(X, y, 0) != w.run_seed(X, y, 1)
-    w.fit(X, y, x_val=[], variables=["a", "b"], meta={}, options={}, state=w.load({"seed": 1, "warmup": False}))
-    assert julia.calls[-1]["seed"] == w.run_seed(X, y, 1)
+def test_srbf_passes_no_seed():
+    """srbf seeds no method: the Julia side seeds no generator, so TiSR draws from Julia's, seeded from entropy."""
+    assert "seed!" not in w.JULIA_MODULE and "using Random" not in w.JULIA_MODULE
 
 
 def test_the_time_guard_is_recorded_when_it_stops_the_search(julia):

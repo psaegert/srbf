@@ -182,13 +182,13 @@ P2 = Program([op("add"), op("sin"), var(1), Poly([(0, 0), (1, 1), (2, 0)], [-1.5
 
 def test_the_arms_run_the_published_configurations(fake_dso):
     X, y = _data()
-    dsr = w.build_config("dsr", X, y, n_samples=1000, seed=3)
+    dsr = w.build_config("dsr", X, y, n_samples=1000)
     assert dsr["training"]["batch_size"] == 1000 and dsr["training"]["epsilon"] == 0.05
     assert dsr["policy_optimizer"] == {"policy_optimizer_type": "pg", "learning_rate": 0.0005, "optimizer": "adam",
                                        "entropy_weight": 0.03, "entropy_gamma": 0.7}
     assert dsr["gp_meld"] == {"run_gp_meld": False}
     assert dsr["task"]["function_set"] == w.OPERATORS + ["const"]
-    udsr = w.build_config("udsr", X, y, n_samples=13000, seed=3)
+    udsr = w.build_config("udsr", X, y, n_samples=13000)
     po = udsr["policy_optimizer"]
     assert po["policy_optimizer_type"] == "pqt" and po["learning_rate"] == 0.0025 and po["pqt_k"] == 10
     assert po["entropy_weight"] == 0.03 and po["entropy_gamma"] == 0.7
@@ -200,13 +200,13 @@ def test_the_arms_run_the_published_configurations(fake_dso):
     assert udsr["task"]["function_set"] == w.OPERATORS + ["1.0", "const", "poly"]
     for config in (dsr, udsr):
         assert config["task"]["protected"] is False and config["task"]["threshold"] == 1e-12
-        assert config["training"]["n_cores_batch"] == 1 and config["experiment"] == {"logdir": None, "seed": 3}
+        assert config["training"]["n_cores_batch"] == 1 and config["experiment"] == {"logdir": None}   # no seed: DSO's own
         assert config["prior"]["length"] == {"min_": 4, "max_": 64, "on": True}
         assert config["prior"]["soft_length"]["on"] and not config["prior"]["domain_range"]["on"]
         assert isinstance(config["task"]["dataset"], tuple)   # a tuple: DSO's seed shift is fixed
     assert "controller" not in udsr                           # a key DSO v3.0.0 ignores
     with pytest.raises(ValueError, match="arm"):
-        w.build_config("gp", X, y, n_samples=1, seed=0)
+        w.build_config("gp", X, y, n_samples=1)
 
 
 def test_the_operators_are_the_benchmark_ones_dso_has():
@@ -239,13 +239,13 @@ def test_the_printer_writes_every_constant_at_full_precision_in_the_variable_nam
 def test_a_fit_runs_to_the_budget_and_returns_the_best_expression_with_its_record(fake_dso):
     Optimizer.programs = [P1, P2]
     X, y = _data()
-    state = w.load({"arm": "udsr", "n_samples": 26000, "seed": 1})
+    state = w.load({"arm": "udsr", "n_samples": 26000})
     out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=state)
     assert out["expression"] == "(sin(v2) + ((-1.5) + 0.30000000000000004 * v1 * v2 + 2.0 * v1**2))"
     assert "y_pred" not in out and out["fit_time"] >= 0      # srbf evaluates the string
     extra = out["extra"]
     assert extra["nevals"] == 26000 and extra["iterations"] == 2 and extra["n_samples"] == 26000
-    assert extra["reward"] == 0.9 and extra["arm"] == "udsr" and extra["seed"] == w.run_seed(X, y, 1)
+    assert extra["reward"] == 0.9 and extra["arm"] == "udsr" and "seed" not in extra
     assert not extra["early_stop"] and not extra["guard_hit"] and extra["string_deviation"] < 1e-15
     assert extra["gp_offspring"] == 2 * 25 * 500 and extra["gp_new_expressions"] == 2 * 25 * 180
     assert extra["linear_underdetermined"] is False and extra["unique_expressions"] == 2
@@ -306,14 +306,12 @@ def test_the_patches_restore_gp_meld_and_complete_linears_inverse_table(fake_dso
     assert "dso_commit" not in info                                     # not an editable checkout
 
 
-def test_a_problem_gets_one_seed_from_its_data_and_the_configured_seed(fake_dso):
+def test_srbf_passes_no_seed(fake_dso):
+    """srbf seeds no method: DSO's config carries no seed, so its own default (``experiment.seed`` 0) applies."""
     Optimizer.programs = [P1]
     X, y = _data()
-    assert w.run_seed(X, y, 0) == w.run_seed(X.copy(), y.copy(), 0)
-    assert w.run_seed(X, y, 0) != w.run_seed(X, y + 1e-9, 0)       # a fresh draw of the law: a different run
-    assert w.run_seed(X, y, 0) != w.run_seed(X, y, 1)
-    w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=w.load({"arm": "dsr", "seed": 1}))
-    assert Optimizer.instances[-1].config["experiment"]["seed"] == w.run_seed(X, y, 1)
+    out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=w.load({"arm": "dsr"}))
+    assert "seed" not in Optimizer.instances[-1].config["experiment"] and "seed" not in out["extra"]
 
 
 def test_a_side_experiment_replaces_settings_and_the_default_leaves_them(fake_dso):
@@ -399,7 +397,7 @@ def test_the_hall_of_fame_puts_a_nan_reward_where_dso_puts_it_first():
 def test_a_hall_of_fame_or_front_that_fails_is_recorded_and_the_answer_stands(fake_dso, monkeypatch):
     Optimizer.programs = [P1, P2]
     X, y = _data()
-    state = w.load({"arm": "dsr", "n_samples": 26000, "seed": 1})
+    state = w.load({"arm": "dsr", "n_samples": 26000})
 
     def broken(*args, **kwargs):
         raise RuntimeError("no hall today")
@@ -421,7 +419,7 @@ def test_a_member_that_cannot_be_written_stays_with_its_reason_and_is_not_a_cand
     count is in extra (the same shape as Bingo and RASR)."""
     Optimizer.programs = [P1, P2]
     X, y = _data()
-    state = w.load({"arm": "dsr", "n_samples": 26000, "seed": 1})
+    state = w.load({"arm": "dsr", "n_samples": 26000})
     real = w.describe
     calls = []
 
@@ -460,7 +458,7 @@ def test_a_program_that_cannot_be_written_keeps_its_measures_and_its_reason():
 def test_writing_the_answer_and_the_candidates_as_text_is_not_timed(fake_dso, monkeypatch):
     Optimizer.programs = [P1, P2]
     X, y = _data()
-    state = w.load({"arm": "dsr", "n_samples": 26000, "seed": 1})
+    state = w.load({"arm": "dsr", "n_samples": 26000})
     delay, real = 0.2, w.infix
 
     def slow_infix(traversal, names):
@@ -489,9 +487,9 @@ def test_threads_are_a_resource_default_one_and_all_means_every_cpu(fake_dso):
     import os
     X, y = _data()
     for arm in ("dsr", "udsr"):
-        one = w.build_config(arm, X, y, n_samples=1000, seed=0)
+        one = w.build_config(arm, X, y, n_samples=1000)
         assert one["training"]["n_cores_batch"] == 1 and not one["gp_meld"].get("parallel_eval", False)
-        four = w.build_config(arm, X, y, n_samples=1000, seed=0, threads=4)
+        four = w.build_config(arm, X, y, n_samples=1000, threads=4)
         assert four["training"]["n_cores_batch"] == 4
         assert not four["gp_meld"].get("parallel_eval", False)     # GP-meld's pool stays off (slower, measured)
         assert {k: v for k, v in four.items() if k not in ("training", "gp_meld", "task")} == \
@@ -504,6 +502,68 @@ def test_threads_are_a_resource_default_one_and_all_means_every_cpu(fake_dso):
     for bad in (0, -1, "many", 2.5, True):
         with pytest.raises(ValueError, match="threads"):
             w.load({"arm": "dsr", "threads": bad})
+
+
+def _blas_unset(monkeypatch):
+    """No BLAS variable in the environment, and each one as it was after the test."""
+    for variable in w.BLAS_VARIABLES:
+        monkeypatch.setenv(variable, "7")
+        monkeypatch.delenv(variable)
+
+
+def _openblas_threads(threadpoolctl):
+    return [i["num_threads"] for i in threadpoolctl.threadpool_info() if i.get("internal_api") == "openblas"]
+
+
+def test_blas_threads_by_default_leave_blas_and_its_environment_as_they_were(fake_dso, monkeypatch):
+    threadpoolctl = pytest.importorskip("threadpoolctl")
+    _blas_unset(monkeypatch)
+    before = _openblas_threads(threadpoolctl)
+    state = w.load({"arm": "udsr"})
+    assert state["blas_threads"] is None and not any(v in os.environ for v in w.BLAS_VARIABLES)
+    assert _openblas_threads(threadpoolctl) == before
+    X, y = _data()
+    out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=state)
+    assert out["extra"]["blas_threads"] is None
+    assert out["extra"]["blas_threads_in_use"] == w.blas_threads_in_use()
+    assert sorted(out["extra"]["blas_threads_in_use"].values()) == sorted(before)
+
+
+def test_blas_threads_set_blas_before_dso_loads_and_every_row_records_them(fake_dso, monkeypatch):
+    threadpoolctl = pytest.importorskip("threadpoolctl")
+    if not _openblas_threads(threadpoolctl):
+        pytest.skip("no OpenBLAS loaded in this interpreter")
+    _blas_unset(monkeypatch)
+    seen = {}
+    fake = w._require_dso
+
+    def require():
+        seen.update({v: os.environ.get(v) for v in w.BLAS_VARIABLES})
+        return fake()
+
+    monkeypatch.setattr(w, "_require_dso", require)
+    with threadpoolctl.threadpool_limits(limits=3, user_api="blas"):   # a count the option must change; restored after
+        assert set(_openblas_threads(threadpoolctl)) == {3}
+        state = w.load({"arm": "udsr", "blas_threads": 1})
+        assert seen == {v: "1" for v in w.BLAS_VARIABLES}        # in place when DSO's libraries load
+        assert set(_openblas_threads(threadpoolctl)) == {1}       # and the OpenBLAS numpy loaded before, at run time
+        X, y = _data()
+        out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=state)
+    assert out["extra"]["blas_threads"] == 1
+    assert out["extra"]["blas_threads_in_use"] and set(out["extra"]["blas_threads_in_use"].values()) == {1}
+    # and the kernels each OpenBLAS picked for this processor
+    assert set(out["extra"]["blas_architecture"]) == set(out["extra"]["blas_threads_in_use"])
+    assert all(isinstance(name, str) and name for name in out["extra"]["blas_architecture"].values())
+    assert w.info(state)["blas_architecture"] == out["extra"]["blas_architecture"]
+    assert w.info(state)["blas_threads"] == 1 and set(w.info(state)["blas_threads_in_use"].values()) == {1}
+
+
+def test_blas_threads_are_a_positive_int_or_null(fake_dso, monkeypatch):
+    _blas_unset(monkeypatch)
+    for bad in (0, -1, "all", "1", 2.5, True):
+        with pytest.raises(ValueError, match="blas_threads"):
+            w.load({"arm": "udsr", "blas_threads": bad})
+    assert not any(v in os.environ for v in w.BLAS_VARIABLES)
 
 
 def test_the_pools_are_stopped_after_a_fit():
@@ -625,7 +685,7 @@ def test_a_search_that_raises_still_stops_its_pools_and_closes_its_session(fake_
             calls.append("join")
 
     X, y = _data()
-    state = w.load({"arm": "udsr", "n_samples": 26000, "seed": 1})   # the warm-up runs before the search is broken
+    state = w.load({"arm": "udsr", "n_samples": 26000})   # the warm-up runs before the search is broken
     setup = Optimizer.setup
 
     def setup_with_a_pool(self):

@@ -83,6 +83,14 @@ def test_the_same_run_continues_and_the_file_keeps_the_earlier_run(run):
     assert earlier["rows"] == 2 and earlier["timestamp"] == "t-aaa" and earlier["identity"]["git.commit"] == "aaa"
 
 
+def test_the_file_keeps_where_the_earlier_run_ran(run):
+    run(2, {**_meta(), "system": {"hostname": "node-a", "cpu_model": "AMD EPYC 7513 32-Core Processor"}})
+    second = run(3, {**_meta(), "system": {"hostname": "node-b"}})
+    (earlier,) = second["__meta__"]["runs"]
+    assert earlier["system"] == {"hostname": "node-a", "cpu_model": "AMD EPYC 7513 32-Core Processor"}
+    assert second["__meta__"]["system"] == {"hostname": "node-b"}
+
+
 def test_a_run_under_other_code_stops_before_its_first_problem_and_leaves_the_file(run):
     run(2, _meta())
     before = run.out.read_bytes()

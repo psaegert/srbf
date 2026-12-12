@@ -6,12 +6,14 @@ block. To enter a method of your own, see [Adding your method](adapters.md).
 | `type` | method | installation |
 |---|---|---|
 | `flash_ansr_worker` | [Flash-ANSR](#flash-ansr) and its prior reference, in an environment of their own | `scripts/envs/build_flash_ansr_env.sh`, then download a checkpoint |
+| `subprocess`, `worker: flash_ansr_v23` | [Flash-ANSR v23](#flash-ansr-v23), the model of the ICML 2026 paper, on the paper's stack | `scripts/envs/build_flash_ansr_v23_env.sh PREFIX`, then download the checkpoint |
+| `subprocess`, `worker: flash_ansr_v7` | [Flash-ANSR v7](#flash-ansr-v7), the model of the master's thesis, on the thesis's code | `scripts/envs/build_flash_ansr_v7_env.sh PREFIX`, then download the checkpoint |
 | `pysr` | [PySR](#pysr) | `pip install pysr`, in an environment of its own if you like |
 | `subprocess`, `worker: operon` | [Operon](#operon) | `pip install pyoperon==0.6.1 scikit-learn`, in an environment of its own |
 | `subprocess`, `worker: rilsrols` | [RILS-ROLS](#rils-rols) | `scripts/envs/build_rilsrols_env.sh`, an environment of its own |
 | `subprocess`, `worker: tisr` | [TiSR](#tisr) | `scripts/envs/build_tisr_env.sh envs/tisr`: Julia and TiSR in an environment of their own |
-| `nesymres` | [NeSymReS](#nesymres) | clone, patch, download weights |
-| `e2e` | [E2E](#e2e) | clone, patch, download weights |
+| `nesymres` | [NeSymReS](#nesymres) | `scripts/envs/build_runner_env.sh PREFIX nesymres`, download weights |
+| `e2e` | [E2E](#e2e) | `scripts/envs/build_runner_env.sh PREFIX e2e`, download weights |
 | `subprocess`, `worker: dso` | [DSR and uDSR\*](#dso) | `scripts/envs/build_dso_env.sh`: a conda environment with Python 3.7 |
 | `subprocess`, `worker: gpgomea` | [GP-GOMEA](#gp-gomea) | `scripts/envs/build_gpgomea_env.sh envs/gpgomea`: a conda environment of its own, compiled from source |
 | `subprocess`, `worker: qlattice` | [QLattice](#qlattice) | `scripts/envs/build_qlattice_env.sh envs/qlattice`: a virtual environment with Python 3.12 |
@@ -32,6 +34,70 @@ side they conflict, so give each its own virtual environment; srbf installs into
 A method in an environment of its own runs as a worker, which does not take over srbf's import path
 (`PYTHONPATH`) or srbf's SimpliPy and Hugging Face caches; the config's `env` block hands it any
 variable it should share ([The worker's environment](adapters.md#the-workers-environment)).
+
+## Pinned checkpoints
+
+A method that loads a checkpoint (Flash-ANSR, NeSymReS, E2E, a worker of your own that reads one) names it as
+`model`: a checkpoint of srbf's table, `src/srbf/models.json`, or an inline pin `{files: {<file>: <sha256>}}` for a
+checkpoint srbf does not ship. The table gives each checkpoint's source, the commit to download it at, and the SHA-256
+of each of its files. Before the model loads, the adapter checks every pinned file and stops the run when one is
+missing or differs, so a checkpoint uploaded again under the same name cannot change a run's answers. A run records
+the pin and the hashes it read in its `__meta__["checkpoint"]`.
+
+NeSymReS and E2E load their published checkpoint when the block names none, since loading either runs code from the
+file. A Flash-ANSR block without `model` loads its checkpoint unchecked; every config srbf ships names one, and a
+protocol's frozen set holds the table, so changing a pin after a release fails the gate.
+
+| `model` | checkpoint | files |
+|---|---|---|
+| `psaegert/flash-ansr-v25.0-T8-3M`, `-20M`, `-120M` | the T8 checkpoints (below) | weights, model and tokenizer configs, training configs |
+| `psaegert/flash-ansr-v23.0-120M` | the ICML 2026 paper's model ([Flash-ANSR v23](#flash-ansr-v23)) | weights, model and tokenizer configs, training configs |
+| `psaegert/flash-ansr-v7.0` | the master's thesis's model ([Flash-ANSR v7](#flash-ansr-v7)) | weights, model and expression-space configs, training configs |
+| `nesymres/100M` | NeSymReS's 100M model ([NeSymReS](#nesymres)) | `100M.ckpt`, `config.yaml`, `eq_setting.json` |
+| `e2e/model1` | E2E's published model ([E2E](#e2e)) | `model1.pt` |
+
+## Repeatability
+
+srbf seeds no method. Each runs on its library's own default, as a user of the library gets it: srbf passes no seed,
+and it refuses a config that would set one (`seed`, `random_state` or `random_seed` anywhere in a `model_adapter`
+block). The oracle's block is the exception: the [acceptance of the frozen draws](benchmarks.md#draws-the-same-data-for-every-method)
+fits the ground truth from seeded starting values to check the data, and no protocol config gives the oracle a seed.
+
+Two environment builds seed a check fit: `scripts/envs/build_bingo_env.sh` (`random_state=0`) and
+`scripts/envs/build_rilsrols_env.sh` (`random_state=1`) each fit one toy problem and assert its exact result, to show
+that the environment installs and computes correctly. They fit no benchmark problem and write no result row.
+
+The table gives, per method, what its library does when it gets no seed, whether two runs of the same code on the
+same problems and the same hardware give the same answers, and the evidence or the cause. The key is the method's name
+in a protocol's frozen set (`srbf.answer_replay.method_key`); methods that share a key are replayed together.
+
+| method | key | without a seed | repeatable on the same hardware | evidence or cause |
+|---|---|---|---|---|
+| Flash-ANSR T8-3M, T8-20M, T8-120M | `flash_ansr_worker` | flash-ansr draws from torch's and numpy's generators, which the process seeds from fresh entropy | no | unseeded (srbf seeds no method). Two unseeded runs of the same 8 problems shared 0 to 1 of their 8 answers |
+| Flash-ANSR prior reference | `flash_ansr_worker` | as T8 | no | unseeded (srbf seeds no method) |
+| Flash-ANSR v23 | `subprocess:flash_ansr_v23` | its decoding samples from torch's generator, seeded from fresh entropy; flash-ansr 0.4.5 seeds each refiner process from fresh entropy and collects the constant fits in the order they finish | no | unseeded (srbf seeds no method). Two runs of the same 4 FastSRB problems at 8 draws, one machine, shared 0 of their 4 answers. With a seed the draws repeat but the constant fits do not, with more than one refiner process ([Flash-ANSR v23](#flash-ansr-v23)) |
+| Flash-ANSR v7 | `subprocess:flash_ansr_v7` | its beam search is deterministic; the starting values of its constant fits come from numpy's generator, which the process seeds from fresh entropy | no | unseeded (srbf seeds no method). Two runs of the same 4 FastSRB problems at 8 beams, one machine, shared 0 of their 4 answers. Seeded once before loading, two runs of the thesis's code on the same 200 problems agreed on 199 to 200 ([Flash-ANSR v7](#flash-ansr-v7)) |
+| PySR | `pysr` | PySR draws its search's seed from numpy's generator (`random_state=None`), seeded from fresh entropy | no | unseeded (srbf seeds no method). PySR repeats a search only with `deterministic=True`, which requires a serial search: another method than the multithreaded search srbf runs. Two runs of the same problems gave different answers |
+| Operon | `subprocess:operon` | pyoperon draws its seed from Python's generator (`random_state=None`); the noise estimate's random forest is unseeded, as in the first author's wrapper | no | unseeded (srbf seeds no method) |
+| RILS-ROLS | `subprocess:rilsrols` | the package's default seed, `random_state=0`, in every fit | not measured | the tag-day replay measures it |
+| TiSR | `subprocess:tisr` | Julia's generator, which the process seeds from fresh entropy | no | unseeded (srbf seeds no method). A seed would not make TiSR repeat either ([TiSR](#tisr)): two runs of the same problems from the same seeds gave different answers |
+| NeSymReS | `nesymres` | its beam search is deterministic; the starting values of its constant fit come from numpy's generator, which the process seeds from fresh entropy | no | unseeded (srbf seeds no method) |
+| E2E | `e2e` | its decoding samples from torch's generator and its constant fit starts from numpy's, both seeded from fresh entropy | no | unseeded (srbf seeds no method) |
+| DSR, uDSR\* | `subprocess:dso` | DSO's default seed, `experiment.seed` 0 shifted by a hash of the task's name, in every fit | not measured | the tag-day replay measures it. With a seed fixed by srbf, two runs of 254 problems, one fit per core and four fits sharing a node, gave the same answers on all 254 (DSR), and on 120 of 120 (uDSR\*) |
+| GP-GOMEA | `subprocess:gpgomea` | GP-GOMEA seeds itself from the clock in seconds (`srand(time(NULL))`) | no | unseeded (srbf seeds no method) |
+| QLattice | `subprocess:qlattice` | `feyn.QLattice()` seeds none of Python's, numpy's or its core's generators | no | unseeded (srbf seeds no method) |
+| Bingo | `subprocess:bingo` | Bingo seeds no generator without a `random_state`, and draws from numpy's and Python's as the process seeded them, from fresh entropy | no | unseeded (srbf seeds no method) |
+| the oracle | `oracle` | srbf's fitter draws its starting values from numpy's generator, which the process seeds from fresh entropy | no | unseeded (srbf seeds no method) |
+
+Packing evidence holds for the unseeded runs too. Where fits sharing a node or a GPU gave the same answers as fits
+alone from the same seed (DSR and QLattice on 254 of 254 problems, uDSR\* on 120 of 120, T8-120M at K=4 on 8 of 8),
+packing changes no answer, so the answers of unseeded packed fits follow the same distribution as unseeded fits alone.
+
+On a protocol's tag day the answer replay ([`draws`](benchmarks.md#draws-the-same-data-for-every-method)) runs
+the same code twice on the release's reference partition and fills in the cells that say not measured. A method
+whose two runs agree is held by its answers; every other method is on the frozen set's list of unrepeatable
+methods (`srbf.frozen_paths.UNREPEATABLE`) and is held by its fingerprint and its request replay.
+`tests/test_eval/test_repeatability.py` fails when that list and this table disagree.
 
 ## Flash-ANSR
 
@@ -64,10 +130,13 @@ checkpoint where the configs look for it:
 | `psaegert/flash-ansr-v25.0-T8-20M` | `d4b45cf7190449a48b6e9b12ae0c4ee508903a07` |
 | `psaegert/flash-ansr-v25.0-T8-120M` | `4e181f36611dd58c484c13f13c0cd371e3c69c91` |
 
+These revisions are the commits whose files srbf pins, and each config names its checkpoint as `model`
+([Pinned checkpoints](#pinned-checkpoints)): a checkpoint downloaded at another commit is refused if its files differ.
 `scripts/smoke_worker_env.sh` checks an environment end to end
 ([The Flash-ANSR worker environment](adapters.md#the-flash-ansr-worker-environment)). The configs
 `configs/evaluation/scaling/flash-ansr-v25.0-T8-*_srbf.yaml` evaluate the three sizes and the prior reference on the
-whole suite along a ladder of 1 to 65,536 draws.
+whole suite along a ladder of 1 to 32,768 draws in steps of 8 (the prior reference to 4,096;
+[The board's ladders](running.md#the-boards-ladders)).
 
 ```yaml
 model_adapter:
@@ -76,8 +145,9 @@ model_adapter:
   python: "{{ROOT}}/envs/flash-ansr-0.19.1/bin/python"
   simplipy_engine: acj-4-llm_0.15          # the judge's engine; the checkpoint keeps its own
   model_path: "{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-3M"
+  model: psaegert/flash-ansr-v25.0-T8-3M             # the pin its files are checked against
   device: cuda
-  precision: auto
+  precision: bf16
   evaluation_config:
     n_restarts: 8
     refiner_method: curve_fit_lm
@@ -100,6 +170,7 @@ The block takes the keys below and the keys of every worker (`env`, `timeout`, `
 | `python` | required | the interpreter of the environment that has the checkpoint's flash-ansr and SimpliPy |
 | `simplipy_engine` | required | the engine srbf judges the answers with; the checkpoint keeps its own in its environment |
 | `model_path` | required | the checkpoint directory |
+| `model` | none | the checkpoint's pin ([Pinned checkpoints](#pinned-checkpoints)); without it the checkpoint loads unchecked |
 | `evaluation_config` | required | a mapping, or the path of a YAML file that holds it |
 | `evaluation_config.generation_config` | required | `method` (`softmax_sampling`, or `prior_sampling` for the prior reference) and its `kwargs`; `draws` is the budget |
 | `evaluation_config.n_restarts`, `refiner_p0_noise` | required | restarts of the constant fit and the distribution of its starting points |
@@ -108,10 +179,9 @@ The block takes the keys below and the keys of every worker (`env`, `timeout`, `
 | `generation_overrides`, `evaluation_overrides` | none | mappings merged over `generation_config` and `evaluation_config`: the place for a `!sweep` |
 | `device` | `cpu` | the device of the model |
 | `precision` | the environment's flash-ansr's default | the transformer's arithmetic at inference: `auto`, `bf16` or `fp32` (below) |
-| `refiner_workers` | flash-ansr's default | processes that fit constants in parallel |
+| `refiner_workers` | `all` | processes that fit constants in parallel: an int (0: none), or `all`, the CPUs the worker may run on (its affinity mask). The worker always gives flash-ansr a number: flash-ansr 0.19's own default is every core of the machine, 0.20's the process's, so on a cluster node the two would differ. Every row records it (`refiner_workers`) |
 | `emission`, `refine_scope` | `fittable` | which constants the model spells itself and which the refiner fits |
 | `constant_ladder` | on | re-spell fitted constants as integers, fractions and multiples of \(\pi\) and \(e\), and let the ranking choose |
-| `seed` | none | seeds every fit (the draws and each candidate's restarts), so that the same problem gives the same answer; without it every fit draws fresh entropy. `options: {seed: N}` says the same; the two may not disagree |
 | `complexity` | `none` | condition the model on a target complexity: `none` or a number. `ground_truth` is refused: a worker never sees the ground truth |
 
 **Ranking.** `mode` is required and takes one of three values.
@@ -138,12 +208,121 @@ SimpliPy and torch versions, the checkpoint's SHA-256 and engine, and the resolv
 elsewhere; `bf16` is an error where it is not native; `fp32` is full precision. A flash-ansr that has this setting
 applies it; for one that does not, such as the T8 environment's, the worker runs the fit under bf16 autocast by the
 same rule. Without the key the environment's flash-ansr keeps its own default, fp32 for the T8 environment. Every row
-records the precision in force as `inference_precision`.
+records the precision in force as `inference_precision`. srbf's Flash-ANSR configs set `bf16`: every Flash-ANSR model
+runs in bf16, and on a GPU without native bf16 the run stops with an error instead of running in fp32, as `auto`
+would there. Every row and the worker's `info` also record `inference_fused_qk_norm`: whether the model's QK-norms
+ran in flash-ansr's fused inference form (`compute.fused_qk_norm`), read from the model as it ran; `None` for a model
+without QK-norm or a flash-ansr without the switch (the T8 environment's). Draws in bf16 differ across the switch, as
+across the precision: rows with different values are never compared as one run.
 
 **The prior reference.** With `generation_config.method: prior_sampling` the model is not used: the
 candidates are drawn from the training prior that ships beside the checkpoint
 (`catalog_train.yaml`) and then fitted and ranked like any other. It measures what the prior alone
 is worth (`configs/evaluation/scaling/flash-ansr-v25.0-T8-prior_srbf.yaml`).
+
+## Flash-ANSR v23
+
+The model of the ICML 2026 paper, `psaegert/flash-ansr-v23.0-120M`, run on the stack it was released with:
+flash-ansr 0.4.5, SimpliPy 0.2.12 and the checkpoint's own engine, `dev_7-3`. Current flash-ansr releases do not
+load the checkpoint and current SimpliPy releases refuse its engine, so its worker (`worker: flash_ansr_v23`,
+`src/srbf/worker/models/flash_ansr_v23_worker.py`) runs in an environment of its own and never imports srbf; srbf
+judges its answers with the block's engine.
+
+```bash
+scripts/envs/build_flash_ansr_v23_env.sh "$SRBF_ROOT/envs/flash-ansr-0.4.5"      # Python 3.13; torch 2.13.0 for CUDA 13.0
+"$SRBF_ROOT/envs/flash-ansr-0.4.5/bin/hf" download psaegert/flash-ansr-v23.0-120M \
+    --revision b14a0798ef6e113e8166abb9b65d8c37e42daf9a --local-dir "$SRBF_ROOT/models/psaegert/flash-ansr-v23.0-120M"
+```
+
+The build installs `scripts/envs/flash-ansr-0.4.5-requirements.txt` (every package at its exact version, nothing
+resolved, torch from PyTorch's CUDA 13.0 index), checks the environment against it, and installs `dev_7-3` into the
+environment's `cache/`. SimpliPy 0.2.12 reads an engine's manifest from Hugging Face on every load; the config points
+the worker at that cache and keeps it offline (`XDG_CACHE_HOME`, `HF_HOME`, `HF_HUB_OFFLINE`), so a node without a
+network loads the engine from there.
+
+```yaml
+model_adapter:
+  type: subprocess
+  worker: flash_ansr_v23
+  config_provenance: author_blessed
+  python: "{{ROOT}}/envs/flash-ansr-0.4.5/bin/python"
+  simplipy_engine: acj-4-llm_0.15
+  model: psaegert/flash-ansr-v23.0-120M
+  env: {PYTHONPATH: "", XDG_CACHE_HOME: "{{ROOT}}/envs/flash-ansr-0.4.5/cache",
+        HF_HOME: "{{ROOT}}/envs/flash-ansr-0.4.5/cache/huggingface", HF_HUB_OFFLINE: "1", OMP_NUM_THREADS: "1"}
+  options:
+    model_path: "{{ROOT}}/models/psaegert/flash-ansr-v23.0-120M"
+    choices: 4096
+    device: cuda
+    refiner_workers: all
+```
+
+| option | default | meaning |
+|---|---|---|
+| `model_path` | required | the checkpoint directory |
+| `choices` | required | the budget: draws per problem |
+| `generation` | the paper's | overrides of the sampling settings: `top_k` 0, `top_p` 1, `max_len` 64, `batch_size` 128, `temperature` 1, `valid_only`, `simplify` and `unique` on |
+| `n_restarts`, `refiner_method`, `refiner_p0_noise`, `refiner_p0_noise_kwargs`, `parsimony` | `8`, `curve_fit_lm`, `normal`, `{loc: 0, scale: 5}`, `0.05` | the constant fits and the ranking, log10 FVU + parsimony × length |
+| `device` | `cpu` | |
+| `refiner_workers` | `all` | processes for the constant fits: an int, or `all`, the CPUs the worker may run on (its affinity mask). srbf's configs give each one thread (`OMP_NUM_THREADS` 1); every row records the count and the threads |
+
+Inference is fp32, the only mode of flash-ansr 0.4.5. The model reads the first columns its encoder was trained on
+(`extra.n_inputs_used`) and sees a narrower problem zero-padded. It writes v23's operators (`pow2`, `pow1_3`, `mult4`,
+`div2`, ...), which the worker writes in the current vocabulary (`x**2`, `rootn(x, 3)`, `4*x`, `x/2`) with the same
+values. srbf passes no seed ([Repeatability](#repeatability)): the draws come from torch's generator, seeded from fresh
+entropy, and flash-ansr 0.4.5 seeds each refiner process from fresh entropy and collects the constant fits in the
+order they finish, as the paper ran it.
+
+## Flash-ANSR v7
+
+The model of the master's thesis, `psaegert/flash-ansr-v7.0`, run on the code it was published with: flash-ansr at
+commit `6453f75` (2025-02-15) and the thesis's operators package, nsrops (flash-ansr's `nsrops/` at commit `166d028`),
+with every other package at the version PyPI served on 2025-01-24. Its worker (`worker: flash_ansr_v7`,
+`src/srbf/worker/models/flash_ansr_v7_worker.py`) runs in an environment of its own and never imports srbf.
+
+```bash
+scripts/envs/build_flash_ansr_v7_env.sh "$SRBF_ROOT/envs/flash-ansr-v7"      # Python 3.12.8; torch 2.5.1 for CUDA 12.4
+"$SRBF_ROOT/envs/flash-ansr-v7/bin/huggingface-cli" download psaegert/flash-ansr-v7.0 \
+    --revision 51c5a98c3f045de76607d782b39465f4dd65d5bf --local-dir "$SRBF_ROOT/models/psaegert/flash-ansr-v7.0"
+```
+
+The build installs `scripts/envs/flash-ansr-v7-requirements.txt` without resolving anything; installs nsrops and puts
+flash-ansr's `src/` under the environment (`code/flash-ansr-6453f75/src`), both from GitHub's archives of their commits
+and checked against the digests of their files; and downloads NLTK's wordnet, which the code imports, into
+`nltk_data/`. The config hands the worker both (`PYTHONPATH`, `NLTK_DATA`).
+
+```yaml
+model_adapter:
+  type: subprocess
+  worker: flash_ansr_v7
+  config_provenance: author_blessed
+  python: "{{ROOT}}/envs/flash-ansr-v7/bin/python"
+  simplipy_engine: acj-4-llm_0.15
+  model: psaegert/flash-ansr-v7.0
+  env: {PYTHONPATH: "{{ROOT}}/envs/flash-ansr-v7/code/flash-ansr-6453f75/src",
+        NLTK_DATA: "{{ROOT}}/envs/flash-ansr-v7/nltk_data", HF_HUB_OFFLINE: "1", OMP_NUM_THREADS: "1"}
+  options:
+    model_path: "{{ROOT}}/models/psaegert/flash-ansr-v7.0"
+    beam_width: 32
+    device: cuda
+    threads: all
+```
+
+| option | default | meaning |
+|---|---|---|
+| `model_path` | required | the checkpoint directory |
+| `beam_width` | `32` | the budget: beams per problem |
+| `max_len`, `equivalence_pruning`, `n_restarts`, `refiner_method`, `p0_noise`, `p0_noise_kwargs`, `numeric_head`, `parsimony` | `32`, on, `8`, `curve_fit_lm`, `uniform`, `{low: -5, high: 5}`, off, `0` | the thesis's settings for the beam search, the constant fits and the ranking, FVU + parsimony × length; the class's own defaults differ, so the worker passes these |
+| `device` | `cpu` | |
+| `threads` | `all` | torch's threads: an int, or `all`, the CPUs the worker may run on. srbf's configs run BLAS on one thread (`OMP_NUM_THREADS` 1); every row records both |
+
+Inference is fp32, as in the thesis. The encoder takes 3 input columns: the class keeps the first 3 of a wider problem
+(`extra.inputs_used`, recorded as `inputs_cut_by: method`) and sees a narrower one zero-padded. v7's operators are
+written with the semantics they have in v7: `pow1_2` to `pow1_5` as real powers `x**(1/2)` to `x**(1/5)`, which are
+NaN for x < 0, `inv` as `1/x` and `neg` as `-x`. Two runs of the class on the same 200 problems, each seeded once
+before loading, agreed on 199 or 200 answers: the others differ inside the class's fit, on problems where two answers
+fit to machine precision. srbf's worker passes no seed ([Repeatability](#repeatability)): the starting values of the
+constant fits come from numpy's generator, seeded from fresh entropy.
 
 ## The oracle
 
@@ -184,7 +363,7 @@ without a ground truth (a data catalog) gets no answer.
 | `refine_typed_spans` | `freeze_then_free` | `freeze_then_free` fits a duplicate with the exponents free beside the formula as written; `freeze` does not |
 | `constant_ladder` | on | re-spell fitted constants as integers, fractions and multiples of \(\pi\) and \(e\), and let the ranking choose |
 | `numpy_errors` | `ignore` | the floating-point error policy during the fit |
-| `seed` | none | fixes every starting value, so that the same problem gives the same answer; without it every fit draws fresh entropy |
+| `seed` | none | fixes every starting value. The [acceptance of the frozen draws](benchmarks.md#draws-the-same-data-for-every-method) sets it to check the data; no protocol config sets it, so the oracle draws fresh entropy ([Repeatability](#repeatability)) |
 
 `configs/evaluation/scaling/oracle_srbf.yaml` evaluates it on the whole suite along 1 to 1,024 restarts. The judge is
 strict for the oracle as for every method: where the refitted law comes back in another form, a constant factor or a
@@ -196,21 +375,26 @@ refuses `generation_config.method: oracle`; the oracle is this type.
 ## PySR
 
 ```bash
-pip install pysr
-python -c "from pysr import PySRRegressor"     # the first import compiles the Julia backend; this takes minutes
+scripts/envs/build_pysr_env.sh envs/pysr     # needs uv and curl; downloads Julia and compiles SymbolicRegression.jl
 ```
 
 `type: pysr` runs PySR through the [worker protocol](adapters.md), so `pysr` and Julia only have to
-exist in the interpreter named by `python`, which may be srbf's own.
+exist in the interpreter named by `python`. The build script creates that environment: Python 3.13 with pysr 2.3.0
+and the exact package list of `scripts/envs/pysr-requirements.txt`, Julia 1.12.7, and the Julia project
+`scripts/envs/pysr/` (SymbolicRegression.jl 2.4.0, every Julia package at the version its `Manifest.toml` records).
+It checks that the Python environment holds exactly the listed packages and that the Manifest is unchanged after
+the first import. Name `envs/pysr/python` in the config: it points juliacall at that Julia, project and depot, offline.
 
 ```yaml
 model_adapter:
   type: pysr
   config_provenance: upstream_default
   simplipy_engine: acj-4-llm_0.15
-  python: "{{ROOT}}/envs/pysr/bin/python"      # default: srbf's interpreter
+  python: "{{ROOT}}/envs/pysr/python"          # the build script's interpreter; default: srbf's
   niterations: 100
   timeout_in_seconds: 3600
+  options:
+    threads: all                               # Julia's threads: the CPUs the worker may run on
 ```
 
 | key | default | meaning |
@@ -219,6 +403,7 @@ model_adapter:
 | `timeout_in_seconds` | `60` | PySR's own limit on one search; a guard, not the budget |
 | `maxsize`, `parsimony` | PySR's defaults | passed on only when set; published results leave them unset ([Fairness](fairness.md#baselines-run-at-their-upstream-defaults)) |
 | `model_selection` | `best` | which equation of PySR's hall of fame is the prediction |
+| `options.threads` | `all` | the threads Julia starts with: an int, or `all`, the CPUs the worker may run on (its affinity mask, which a job's allocation or a lane's `taskset` sets), not the machine's. PySR searches its populations on them (its default parallelism, multithreading). The worker sets them before PySR loads Julia, checks the count Julia started with, and records it in every row (`julia_threads` in `extra`); a `PYTHON_JULIACALL_THREADS` or `JULIA_NUM_THREADS` in its environment that disagrees is refused |
 | `warmup` | `true` | run a throwaway fit in the worker's `setup`, before the clock, so that Julia's one-time compilation is not part of the first problem's time. Skipped when srbf's warm-up problem follows (`runner.warmup: true`), a fit at the run's own options that compiles the same code |
 | `python`, `env`, `timeout`, `max_restarts`, `worker_log` | | as for every worker ([the config keys](adapters.md#the-config-keys)) |
 
@@ -236,8 +421,11 @@ stays in `fit_time`: about 4 to 20 ms per problem on twelve FastSRB problems at 
 ## Operon
 
 ```bash
-python -m venv envs/operon && envs/operon/bin/pip install pyoperon==0.6.1 scikit-learn
+scripts/envs/build_operon_env.sh envs/operon     # needs uv; Python 3.12, pyoperon 0.6.1
 ```
+
+The build script installs the exact package list of `scripts/envs/operon-requirements.txt` and checks that the
+environment holds those packages and no others (`scripts/envs/check_lock.py`).
 
 Operon is a genetic-programming method with Levenberg–Marquardt constant fitting on every individual. It runs
 through the [worker protocol](adapters.md) as `worker: operon`, in an environment of its own. The configuration is
@@ -262,7 +450,6 @@ model_adapter:
 | key | default | meaning |
 |---|---|---|
 | `options.max_evaluations` | `1000000` | evaluations of the model or its derivatives, the local search's included: the budget |
-| `options.seed` | `0` | mixed with a hash of the problem's data into the run's seed |
 | `python`, `env`, `timeout`, `max_restarts`, `worker_log` | | as for every worker ([the config keys](adapters.md#the-config-keys)) |
 
 **Operators.** Operon searches over the operators it has among those the expressions are written in:
@@ -281,11 +468,12 @@ and division.
   that shape rarely matches the ground truth symbol for symbol, so its numeric recovery is the comparable rate.
 - The option `threads` sets how many threads a search runs on (default 1, the author's and pyoperon's own). The
   benchmark's configs set `threads: all`, so Operon gets the whole machine, as every method does. With more than one
-  thread the evaluation budget is counted in parallel and a run is not reproducible exactly.
+  thread the evaluation budget is counted in parallel.
 
 The worker returns the whole Pareto front as the problem's candidates ([Candidates](adapters.md#candidates)) and keeps
 Operon's measures of each member in the `front` column. `configs/evaluation/scaling/operon_fastsrb.yaml`
-sweeps the evaluations in doublings from 2^10 to 2^27, about 100 s per problem on the reference machine. The author's
+sweeps the evaluations in steps of 8 from 2^10 to 2^28, the first budget past 100 s per problem on the reference machine
+([The board's ladders](running.md#the-boards-ladders)). The author's
 configuration also limits a search to 1,000 generations, as a backstop rather than a budget: his SRBench 2021
 configuration sets it only high enough for the evaluation budget to end a search first, and at his 10^6 evaluations a
 search runs about 200 generations. Past about 5 x 10^6 evaluations those 1,000 generations would end every search first, so the worker raises
@@ -330,7 +518,6 @@ model_adapter:
 | key | default | meaning |
 |---|---|---|
 | `options.max_fit_calls` | `1000000` | fitness evaluations of whole expressions, the local search's included: the budget |
-| `options.seed` | `0` | mixed with a hash of the problem's data into the run's seed |
 | `options.config` | none | settings that replace the configuration's; for side experiments only, which are then `harness_tuned` |
 | `python`, `env`, `timeout`, `max_restarts`, `worker_log` | | as for every worker ([the config keys](adapters.md#the-config-keys)) |
 
@@ -365,8 +552,7 @@ same data and seed, the changed and the unchanged build take the same steps and 
 - It does not stop early: a fit spends its whole budget, also after it has fit the data exactly. The `fit_calls`
   column records what a fit spent, a few calls more than the budget.
 - Every fit runs in a process forked for it. RILS-ROLS has no parallelism, so a fit runs on one thread; the
-  benchmark's configs set `threads: all` as for every method, and the worker caps no library's thread pool. The same
-  data and seed give the same answer on the same machine.
+  benchmark's configs set `threads: all` as for every method, and the worker caps no library's thread pool.
 
 RILS-ROLS ends with one model, so its answer is the problem's only candidate ([Candidates](adapters.md#candidates)).
 
@@ -376,9 +562,10 @@ more, it keeps the 200 with the highest R^2 against the target, each column on i
 `n_inputs_used: 200` and `inputs_cut_by: method`, and leaves `inputs_used` empty, because RILS-ROLS does not report
 which 200 it kept.
 
-`configs/evaluation/scaling/rilsrols_fastsrb.yaml` sweeps the fitness evaluations in doublings from 2^6, the first
-power of two above the method's first step (scoring the perturbations of its starting model), up to 2^22, about
-100 s per problem on the reference machine.
+`configs/evaluation/scaling/rilsrols_fastsrb.yaml` sweeps the fitness evaluations in steps of 8 from 2^6, the first
+power of two above the method's first step (scoring the perturbations of its starting model), the last step of 16 to
+2^22, the first budget past 100 s per problem on the reference machine
+([The board's ladders](running.md#the-boards-ladders)).
 
 ## TiSR
 
@@ -409,7 +596,7 @@ On a system whose `libstdc++` is older than Julia 1.12 needs (`GLIBCXX_3.4.26`, 
 relatives), put Julia's own first for the worker: `env: {LD_LIBRARY_PATH: <prefix>/julia-1.12.7/lib/julia}` in the
 config. Without it juliacall loads the system's and stops with "version `GLIBCXX_3.4.26' not found".
 
-srbf sets the operators, the budget (a number of generations), the seed and the threads. TiSR runs on one thread
+srbf sets the operators, the budget (a number of generations) and the threads. TiSR runs on one thread
 unless it is told otherwise; given more, it breeds and fits the islands of a generation in parallel, as its
 documentation describes, and the benchmark gives it the whole machine (`threads: all`). BLAS stays at one thread so
 that the islands do not each start a BLAS pool on the same cores.
@@ -438,7 +625,6 @@ model_adapter:
 |---|---|---|
 | `options.generations` | `512` | TiSR's number of generations: the budget |
 | `options.threads` | `1` | the threads Julia starts with, or `all`; with more than one, TiSR breeds and fits its islands in parallel |
-| `options.seed` | `0` | mixed with a hash of the problem's data into the run's seed |
 | `options.time_guard` | `3600` | TiSR's wall-clock limit in seconds, a guard; the `hit_time_guard` column marks a run it stopped |
 | `options.warmup` | `true` | run a throwaway fit in the worker's `setup`, before the clock, so that compiling TiSR is not part of the first problem's time. Skipped when srbf's warm-up problem follows (`runner.warmup: true`), a fit with the run's own settings that compiles the same code |
 | `options.config`, `options.config_by_problem` | none | TiSR settings that replace its defaults, for every problem or per problem; for side experiments only, which are then `harness_tuned`; they cannot set a stop |
@@ -465,8 +651,8 @@ as one of the problem's candidates ([Candidates](adapters.md#candidates)).
 **What to know when reading the results:**
 - The weights 1/|y| make the search fit relative errors. TiSR replaces the infinite weight of a zero target by
   1e100, and such a point dominates the fit.
-- TiSR's runs are not reproducible from the seed: two fits of the same data with the same seed can return different
-  halls of fame. TiSR picks parents by their rank and crowding, and an expression that has not been through a
+- TiSR's runs do not repeat, with a seed or without: two fits of the same data from the same seed can return
+  different halls of fame. TiSR picks parents by their rank and crowding, and an expression that has not been through a
   selection yet, as all of an island's first expressions, carries values that TiSR never set. srbf runs TiSR as it
   is.
 - TiSR indexes the input columns with an 8-bit integer (`node_n_eval_n_utilities.jl:8,13`): on a problem with 128
@@ -474,29 +660,40 @@ as one of the problem's candidates ([Candidates](adapters.md#candidates)).
   wide data, so the worker hands it the first 127 columns and the row records the cut (`inputs_used`,
   `inputs_cut_by: srbf`). The answer is judged against the whole problem.
 
-`configs/evaluation/scaling/tisr_fastsrb.yaml` sweeps the generations in doublings from 1 to 2048, about 100 s per
-problem on the reference machine. `configs/evaluation/panels/tisr_fastsrb2025_fastsrb.yaml` runs the protocol of the
+`configs/evaluation/scaling/tisr_fastsrb.yaml` sweeps the generations in steps of 8 from 1 to 4096, the first budget
+past 100 s per problem on the reference machine ([The board's ladders](running.md#the-boards-ladders)). `configs/evaluation/panels/tisr_fastsrb2025_fastsrb.yaml` runs the protocol of the
 FastSRB paper, whose complexity cap per problem is taken from the ground truth, as a check against that paper's
 numbers.
 
 ## NeSymReS
 
-In an environment of its own:
+In an environment of its own, built from its lock:
 
 ```bash
-pip install -e ".[baselines]"
-git clone https://github.com/SymposiumOrganization/NeuralSymbolicRegressionThatScales nesymres/NeuralSymbolicRegressionThatScales
-pip install -e nesymres/NeuralSymbolicRegressionThatScales/src
-pip install pytorch-lightning==2.5.6
-python scripts/patch_typing_io.py
-python scripts/patch_nesymres.py nesymres/NeuralSymbolicRegressionThatScales
+scripts/envs/build_runner_env.sh "$SRBF_ROOT/envs/nesymres" nesymres
 ```
 
-`patch_typing_io.py` lets the installed Hydra, OmegaConf and ANTLR packages import on current
-Python; run it again after reinstalling any of them. `patch_nesymres.py` does the same for the
-clone: a dataclass default and the version pins. The model itself is untouched. Then download the
-checkpoint (`100M.ckpt`,
-`config.yaml`, `eq_setting.json`) into `models/nesymres/`, as the upstream repository describes.
+The build installs `scripts/envs/nesymres-requirements.txt` (every package at its exact version, nothing resolved), srbf
+from the checkout, and NeSymReS's code from its repository at commit `92d7c46` (2021-08-08), cloned into
+`$SRBF_ROOT/envs/nesymres/src/nesymres`. `patch_nesymres.py` patches the clone before it is installed: a dataclass
+default, and the version pins of its `setup.py`, which name `hydra-core==1.0.0`. `patch_typing_io.py` then lets the
+installed Hydra, OmegaConf and ANTLR packages import on current Python; run it again after reinstalling any of them. The
+model itself is untouched. The build checks the environment against the lock (`scripts/envs/check_lock.py`) and imports
+NeSymReS, and stops at any step that fails. Then put the checkpoint into `$SRBF_ROOT/models/nesymres/`: the weights,
+`100M.ckpt`, from the 100M link of the upstream repository's README, and `config.yaml` and `eq_setting.json` from the
+clone:
+
+```bash
+mkdir -p "$SRBF_ROOT/models/nesymres"
+cp "$SRBF_ROOT/envs/nesymres/src/nesymres/jupyter/100M/config.yaml" \
+   "$SRBF_ROOT/envs/nesymres/src/nesymres/jupyter/100M/eq_setting.json" "$SRBF_ROOT/models/nesymres/"
+```
+
+Loading the weights unpickles them, so the adapter checks all three files against their pin, `nesymres/100M`, before
+it loads them ([Pinned checkpoints](#pinned-checkpoints)); the weights' SHA-256 is
+`62aedc41fdb67ecbe3679f5ef030e7ef2bf0f4471c461b68d8814358968b324f` (317,003,151 bytes). The authors' download link
+was unavailable as of 2026-12; srbf pins the file by SHA-256. A copy of `eq_setting.json`
+saved again with other formatting holds the same settings and is refused all the same: take the clone's file.
 
 ```yaml
 model_adapter:
@@ -520,27 +717,33 @@ padded with zero columns. NeSymReS has no rule of its own for more columns and f
 hands it the first ones, with a warning, and records the cut in the row (`inputs_used`,
 `inputs_cut_by: srbf`). The prediction is still judged against the full problem.
 
+Many NeSymReS rows are method errors (`error_class: method`), and the cause is the authors' constant fit. The
+checkpoint's config sets `bfgs.idx_remove: true`, and with it the BFGS step (`nesymres/architectures/bfgs.py`) drops
+every point with an input of 200 or more from the inputs, but not from the targets. On a problem with such a point the
+two arrays differ in length and the fit fails. srbf runs NeSymReS as its authors released it, so these problems count
+as the method's failures: on the draws of Release 2026-12, 1,557 of the 13,196 formula problems (11.8 %) and 183 of the
+1,065 data problems (17.2 %).
+
 ## E2E
 
 The end-to-end transformer of Kamienny et al. (`facebookresearch/symbolicregression`), in an
-environment of its own:
+environment of its own, built from its lock:
 
 ```bash
-pip install -e ".[baselines]"
-git clone https://github.com/facebookresearch/symbolicregression e2e/symbolicregression
-python scripts/patch_symbolicregression.py e2e/symbolicregression
-pip install -e e2e/symbolicregression
+scripts/envs/build_runner_env.sh "$SRBF_ROOT/envs/e2e" e2e
 ```
 
-The patch lets the code run on current NumPy and PyTorch; the model itself is untouched, and the
-last step installs E2E's own requirements (among them `numexpr` and the authors' `sympytorch` fork, which
-loading the weights imports; `srbf[baselines]` does not provide them). Then
-download the weights (`model1.pt`)
-into `models/e2e/`, as the upstream repository describes.
+The build installs `scripts/envs/e2e-requirements.txt` (every package at its exact version, nothing resolved), srbf from
+the checkout, E2E's code from its repository at commit `c4144c9` (2022-11-13), cloned into
+`$SRBF_ROOT/envs/e2e/src/symbolicregression`, and the authors' `sympytorch` fork, which loading the weights imports, at
+commit `cb4cd0f`. `patch_symbolicregression.py` lets the code run on current NumPy and PyTorch; the model itself is
+untouched. The build checks the environment against the lock and imports E2E, and stops at any step that fails. Then
+download the weights (`model1.pt`) into `$SRBF_ROOT/models/e2e/`, as the upstream repository describes.
 
 The weights are E2E's pickled model, and loading them runs code from the file, so the adapter loads `model1.pt`
-only when its SHA-256 is the published file's (`169569a0648ae1a4f1ac2bbb376fa5ebb70ebce4bfcf23d6666323596990ff91`, 374,775,977 bytes) and refuses any other file. A
-config may name another checkpoint's hash as `model_sha256`.
+only as srbf pins it (`e2e/model1`: SHA-256 `169569a0648ae1a4f1ac2bbb376fa5ebb70ebce4bfcf23d6666323596990ff91`,
+374,775,977 bytes) and refuses any other file. A config may name another checkpoint as `model`
+([Pinned checkpoints](#pinned-checkpoints)).
 
 ```yaml
 model_adapter:
@@ -555,7 +758,7 @@ model_adapter:
 | key | default | meaning |
 |---|---|---|
 | `model_path` | required | the weights |
-| `model_sha256` | the published `model1.pt`'s | the SHA-256 the weights must have |
+| `model` | `e2e/model1`, the published `model1.pt` | the checkpoint's pin, checked before the weights load |
 | `candidates_per_bag` | `1` | candidates decoded per bag of points: the budget |
 | `max_input_points` | `200` | points per bag |
 | `max_number_bags` | `10` | bags per problem |
@@ -600,20 +803,21 @@ model_adapter:
   options:
     arm: udsr
     n_samples: 13000
+    blas_threads: 1
 ```
 
 | key | default | meaning |
 |---|---|---|
 | `options.arm` | required | `dsr` or `udsr` |
 | `options.n_samples` | `2000000` | expressions the RNN samples and GP-meld breeds, repeats included: the budget |
-| `options.seed` | `0` | mixed with a hash of the problem's data into the run's seed |
+| `options.blas_threads` | `null` | BLAS and OpenMP threads in the worker and every fit; `null` leaves both as the environment set them. uDSR\*'s config sets `1` (see below) |
 | `options.max_seconds` | `3600` | a wall-clock guard far above every budget of the ladders; when it passes, the best expression so far is returned and `guard_hit` is set |
 | `options.warmup` | `true` | run a small throwaway fit in the worker's `setup`, before the clock, so that compiling DSO's numba functions is not part of the first problem's time. Skipped when srbf's warm-up problem follows (`runner.warmup: true`), a fit of the run's own configuration that compiles and caches the same functions |
 | `python`, `env`, `timeout`, `max_restarts`, `worker_log` | | as for every worker ([the config keys](adapters.md#the-config-keys)) |
 
 **Budget.** DSO checks `n_samples` after each iteration: an iteration is 1,000 expressions for DSR and 500 + 25 ×
-500 = 13,000 for uDSR\*, so the ladders count whole iterations and double them: DSR's `n_samples` is 1,000 × 2^k,
-uDSR\*'s 13,000 × 2^k. A budget between two multiples of an iteration would run to the next one. A search stops
+500 = 13,000 for uDSR\*, so the ladders count whole iterations and step them by 8: DSR's `n_samples` is 1,000 × 8^k,
+uDSR\*'s 13,000 × 8^k. A budget between two multiples of an iteration would run to the next one. A search stops
 early once an expression fits the data to a normalized mean squared error below 1e-12, which happens only on
 noiseless data.
 
@@ -651,6 +855,16 @@ method; its docstring gives the details.
   configuration, its one configuration, with the whole machine available to it. DSO pins its TensorFlow session to
   one thread itself. GP-meld's own evaluation pool (`parallel_eval`) stays off: it sends every new expression
   through the pool and back, and made uDSR* slower in every run we timed.
+- The option `blas_threads` sets the threads of BLAS and OpenMP (numpy's and scipy's OpenBLAS, and through
+  `OMP_NUM_THREADS` every OpenMP library DSO loads). uDSR\* fits the polynomial token's coefficients by least squares,
+  and BLAS splits its sums by thread, so the thread count changes uDSR\*'s answers; DSR's do not change. uDSR\*'s
+  config sets 1, and fits faster for it on the reference machine. With one thread, uDSR\* gives the same answers
+  on machines with the same processor: two cluster nodes with the same processor gave identical answers on all 120
+  problems of a check. On another processor OpenBLAS can choose other kernels, which may round differently, so a
+  run records its processor (`cpu_model` in the run's `system`) and every row the kernels OpenBLAS chose
+  (`blas_architecture` in `extra`). Without the option, BLAS and OpenMP take their thread count from
+  `OMP_NUM_THREADS` when they load, or one thread per CPU. Every row records the setting and the threads each
+  OpenBLAS had when the fit started (`blas_threads`, `blas_threads_in_use` in `extra`).
 - Every fit runs in a child process of its own, and its answer comes back through a pipe. DSO builds its reward pool
   with `fork` inside every fit, and a process that has already run a fit carries TensorFlow's and numba's thread
   pools, so forking from it can deadlock: DSR hung this way on the reference machine. The worker never runs a fit
@@ -668,10 +882,12 @@ logger selects them, then the members of its Pareto front of complexity against 
 complexity. Each expression is a candidate once, and the `candidate_sets` column says which set each came from (`hof`,
 `front` or `both`). It keeps the hall of fame and the front with DSO's rewards in the `hall_of_fame` and `front`
 columns, and the expressions and iterations used in `nevals` and `iterations`.
-`configs/evaluation/scaling/dso_dsr_fastsrb.yaml` sweeps DSR's budget in doublings of an iteration, from 1,000 to
-16,000 expressions, up to about 100 s per problem on the reference machine.
-`configs/evaluation/scaling/dso_udsr_fastsrb.yaml` runs uDSR\* for one iteration, 13,000 expressions: a single
-iteration already takes about that long, because GP-meld fits the constants of thousands of new expressions in it.
+`configs/evaluation/scaling/dso_dsr_fastsrb.yaml` sweeps DSR's budget in steps of 8 iterations, 1,000, 8,000 and
+64,000 expressions, the last the first budget past 100 s per problem on the reference machine
+([The board's ladders](running.md#the-boards-ladders)).
+`configs/evaluation/scaling/dso_udsr_fastsrb.yaml` sweeps uDSR\*'s the same way, 13,000, 104,000 and 832,000
+expressions: an iteration of uDSR\* takes far longer than one of DSR, because GP-meld fits the constants of
+thousands of new expressions in it.
 
 ## GP-GOMEA
 
@@ -724,7 +940,6 @@ model_adapter:
 | key | default | meaning |
 |---|---|---|
 | `options.max_evaluations` | `500000` | fitness evaluations of whole trees, the initial population's included: the budget |
-| `options.seed` | `0` | mixed with a hash of the problem's data into the run's seed |
 | `options.config` | none | settings that replace the configuration's; for side experiments only, which are then `harness_tuned` |
 | `python`, `env`, `timeout`, `max_restarts`, `worker_log` | | as for every worker ([the config keys](adapters.md#the-config-keys)) |
 
@@ -758,9 +973,8 @@ powers and roots, `abs`, `tan`, or the inverse and hyperbolic functions. It expr
   symbol for symbol. Its numeric recovery is the comparable rate.
 - The budget is checked between generations, so a run overshoots it by up to one generation (about
   10,000 evaluations at the start of a run). The `evaluations` column records what a fit spent.
-- Every fit runs in a process forked for it and starts the random number generators as a fresh process would. On
-  one thread the same data and seed give the same answer; with more (`threads`, GP-GOMEA's `parallel`) the
-  evaluation count races and a run is not reproducible exactly.
+- Every fit runs in a process forked for it, and GP-GOMEA seeds itself from the clock. With more than one thread
+  (`threads`, GP-GOMEA's `parallel`) the evaluation count races.
 - GP-GOMEA evaluates a formula only when a change reaches a part of the tree that the formula uses. Once
   every member of the population expresses the same formula, nothing it changes is evaluated: generations go
   on, the evaluation count stands still, and the answer does not change. The run moves on only when the unused
@@ -771,11 +985,10 @@ powers and roots, `abs`, `tan`, or the inverse and hyperbolic functions. It expr
 
 GP-GOMEA ends with one model, so its answer is the problem's only candidate ([Candidates](adapters.md#candidates)).
 The worker also stores GP-GOMEA's own printed model in the `model_string` column.
-`configs/evaluation/scaling/gpgomea_fastsrb.yaml` sweeps the evaluations in doublings, from 2^14,
-the first power of two above the cost of one generation, up to about 100 s per problem on the
-reference machine. Between 2^16 and 2^18 it takes quarter steps (2^16.25, 2^16.5, ...), and between
-2^16.75 and 2^17, where the time grows tenfold within one quarter step, sixteenth steps (2^16.8125, 2^16.875,
-2^16.9375), so that its points stay about evenly spaced in time where the stalls set in.
+`configs/evaluation/scaling/gpgomea_fastsrb.yaml` sweeps the evaluations from 2^14,
+the first power of two above the cost of one generation, in a step of 8 to 2^17 and one of 16 to 2^21, the first
+budget past 100 s per problem on the reference machine ([The board's ladders](running.md#the-boards-ladders)). The
+ladder has no rung between 2^17 and 2^21, where the stalls set in; the time axis interpolates there.
 `configs/evaluation/panels/gpgomea_srbench2021_feynman.yaml` runs the configuration that SRBench 2021
 published its GP-GOMEA results with, on the Feynman catalogs.
 
@@ -813,7 +1026,6 @@ model_adapter:
 | key | default | meaning |
 |---|---|---|
 | `options.n_epochs` | `200` | epochs of the loop: the budget |
-| `options.seed` | `0` | mixed with a hash of the problem's data into the run's seed |
 | `options.max_time` | `3600` | the authors' wall-clock stop in seconds, SRBench's limit for this method; when it passes, the best models so far are returned and `hit_time_guard` is set |
 | `python`, `env`, `timeout`, `max_restarts`, `worker_log` | | as for every worker ([the config keys](adapters.md#the-config-keys)) |
 
@@ -853,8 +1065,8 @@ empty mapping there, which states the same thing, every input numerical.
 The worker returns every model the method returned, the answer first, as the problem's candidates
 ([Candidates](adapters.md#candidates)), stores the other models with QLattice's measures in the `diverse` column, and the largest deviation of the
 expression from the model's own predictions in `string_deviation` and `string_deviation_val`.
-`configs/evaluation/scaling/qlattice_fastsrb.yaml` sweeps the epochs in doublings from 1 to 256, about 100 s per
-problem on the reference machine.
+`configs/evaluation/scaling/qlattice_fastsrb.yaml` sweeps the epochs in steps of 8 from 1 to 512, the first budget past
+100 s per problem on the reference machine ([The board's ladders](running.md#the-boards-ladders)).
 
 ## Bingo
 
@@ -892,7 +1104,6 @@ model_adapter:
 | key | default | meaning |
 |---|---|---|
 | `options.max_evals` | `1000000` | evaluations of an equation's residuals or of their Jacobian, those of the constant fitting included: the budget |
-| `options.seed` | `0` | mixed with a hash of the problem's data into the run's seed |
 | `options.config` | none | settings that replace the configuration's; for side experiments only, which are then `harness_tuned` |
 | `python`, `env`, `timeout`, `max_restarts`, `worker_log` | | as for every worker ([the config keys](adapters.md#the-config-keys)) |
 
@@ -927,7 +1138,7 @@ each is written as the function it computes, so that srbf evaluates what Bingo e
   constants of that size.
 - An equation is a graph that can reuse a subexpression. The written expression spells out every
   use.
-- Every fit runs in one process on one thread. The same data and seed give the same answer.
+- Every fit runs in one process on one thread.
 
 The worker returns the Pareto front of the equations Bingo refits at the end, on which the answer
 lies, as the problem's candidates ([Candidates](adapters.md#candidates)): Bingo's refit of the front is part of
@@ -938,7 +1149,8 @@ Pareto front of complexity against fitness, before the refit), written the same 
 does not judge it. A member that cannot be written keeps its reason in `error` and is not a candidate. A front or a
 hall of fame that cannot be read is named in `front_error` or `hall_of_fame_error`, and the answer stands.
 `configs/evaluation/scaling/bingo_fastsrb.yaml` sweeps the
-evaluations in doublings from 2^14 up to about 100 s per problem on the reference machine.
+evaluations from 2^14 in a step of 8 to 2^17 and one of 16 to 2^21
+([The board's ladders](running.md#the-boards-ladders)).
 
 ## Sampling and enumeration baselines
 

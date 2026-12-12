@@ -73,13 +73,21 @@ def test_the_answer_is_spelled_in_the_benchmark_vocabulary_and_carries_the_front
     assert out["candidates"] == [m["expression"] for m in extra["front"]] and out["expression"] in out["candidates"]
 
 
-def test_a_problem_gets_one_seed_from_its_data_and_the_configured_seed(fake_operon):
+def test_srbf_passes_no_seed(fake_operon, monkeypatch):
+    """srbf seeds no method: pyoperon draws its own seed (``random_state=None``) and the noise estimate's forest is
+    unseeded, as in the author's wrapper; the row records no seed."""
+    ensemble = pytest.importorskip("sklearn.ensemble")
+    forests, real = [], ensemble.RandomForestRegressor
+
+    def forest(**kwargs):
+        forests.append(kwargs)
+        return real(**kwargs)
+
+    monkeypatch.setattr(ensemble, "RandomForestRegressor", forest)
     X, y = _data()
-    assert w.run_seed(X, y, 0) == w.run_seed(X.copy(), y.copy(), 0)
-    assert w.run_seed(X, y, 0) != w.run_seed(X, y + 1e-9, 0)       # a fresh draw of the law: a different run
-    assert w.run_seed(X, y, 0) != w.run_seed(X, y, 1)
-    w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=w.load({"seed": 1}))
-    assert fake_operon.instances[-1].params["random_state"] == w.run_seed(X, y, 1)
+    out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=w.load({}))
+    assert "random_state" not in fake_operon.instances[-1].params and "seed" not in out["extra"]
+    assert forests == [{"n_jobs": 1}]
 
 
 def test_a_side_experiment_replaces_settings_and_the_default_leaves_them(fake_operon):
@@ -123,13 +131,6 @@ def test_threads_are_a_resource_default_one_and_all_means_every_cpu(fake_operon)
     for bad in (0, -1, "many", 2.5, True):
         with pytest.raises(ValueError, match="threads"):
             w.load({"threads": bad})
-
-
-def test_the_noise_estimate_does_not_depend_on_its_threads():
-    pytest.importorskip("sklearn")
-    X, y = _data()
-    # the same seeded forest; only the order its trees' predictions are summed in changes with the threads
-    assert w.noise_level(X, y, 7, n_jobs=1) == pytest.approx(w.noise_level(X, y, 7, n_jobs=4), rel=1e-12)
 
 
 def test_the_generation_limit_never_ends_a_search_before_the_evaluation_budget(fake_operon):

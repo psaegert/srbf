@@ -218,13 +218,10 @@ def test_what_cannot_be_written_is_an_error():
         w.infix([[0, 1, 1]], (), ["x"])
 
 
-def test_a_problem_gets_one_seed_from_its_data_and_the_configured_seed(fake_bingo):
-    X, y = _data()
-    assert w.run_seed(X, y, 0) == w.run_seed(X.copy(), y.copy(), 0)
-    assert w.run_seed(X, y, 0) != w.run_seed(X, y + 1e-9, 0)       # a fresh draw of the law: a different run
-    assert w.run_seed(X, y, 0) != w.run_seed(X, y, 1)
-    _fit(w.load({"seed": 1}))
-    assert fake_bingo.instances[-1].params["random_state"] == w.run_seed(X, y, 1)
+def test_srbf_passes_no_seed(fake_bingo):
+    """srbf seeds no method: Bingo gets no ``random_state`` and leaves the generators as the process seeded them."""
+    out = _fit(w.load({}))
+    assert "random_state" not in fake_bingo.instances[-1].params and "seed" not in out["extra"]
 
 
 def test_a_side_experiment_replaces_settings_and_the_default_leaves_them(fake_bingo):

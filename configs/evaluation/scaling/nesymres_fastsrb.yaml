@@ -7,7 +7,7 @@ run:
       noise: 0.0
       problems_per_expression: !sweep
         name: ladder
-        values: [10, 10, 10, 10, 10, 10, 5, 5]
+        values: [10, 10, 10]
   model_adapter:
     config_provenance: upstream_default
     type: nesymres
@@ -19,13 +19,13 @@ run:
     device: cuda
     beam_width: !sweep
       name: ladder
-      values: [1, 2, 4, 8, 16, 32, 128, 512]
+      values: [1, 8, 64]
   runner:
     limit: null
     save_every: 32
     resume: true
     output: !sweep
       name: ladder
-      values: ['{{ROOT}}/results/evaluation/scaling/nesymres/fastsrb/beam_width_00001.pkl', '{{ROOT}}/results/evaluation/scaling/nesymres/fastsrb/beam_width_00002.pkl', '{{ROOT}}/results/evaluation/scaling/nesymres/fastsrb/beam_width_00004.pkl',
-        '{{ROOT}}/results/evaluation/scaling/nesymres/fastsrb/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/scaling/nesymres/fastsrb/beam_width_00016.pkl', '{{ROOT}}/results/evaluation/scaling/nesymres/fastsrb/beam_width_00032.pkl', '{{ROOT}}/results/evaluation/scaling/nesymres/fastsrb/beam_width_00128.pkl',
-        '{{ROOT}}/results/evaluation/scaling/nesymres/fastsrb/beam_width_00512.pkl']
+      values: ['{{ROOT}}/results/evaluation/scaling/nesymres/fastsrb/beam_width_00001.pkl',
+        '{{ROOT}}/results/evaluation/scaling/nesymres/fastsrb/beam_width_00008.pkl',
+        '{{ROOT}}/results/evaluation/scaling/nesymres/fastsrb/beam_width_00064.pkl']

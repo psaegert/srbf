@@ -1,0 +1,217 @@
+"""The release configs (configs/evaluation/release-<tag>/) are what scripts/make_scaling_configs.py writes: each
+method's scaling config and the board's keys, one experiment per catalog of every render of the release, each reading
+that render's pinned draws, every path under ``{{ROOT}}``. A cluster kit and the timing machine run these files and
+differ only in their root."""
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+
+from srbf.releases import RELEASES
+from srbf.rungs import RESULT_FILE
+from srbf.sweep import Sweep, register_sweep_yaml
+
+ROOT = Path(__file__).parents[1]
+TAG = "2026-12"
+FOLDER = ROOT / "configs" / "evaluation" / f"release-{TAG}"
+
+
+def _module(name: str):
+    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _load(path: Path) -> Any:
+    register_sweep_yaml()
+    return yaml.load(path.read_text(), Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+
+
+def _parts_of(config: dict[str, Any]) -> list[dict[str, Any]]:
+    """The renders a release config reads, in its order: draws folder, manifest pin, catalogs (name -> source)."""
+    parts: dict[str, dict[str, Any]] = {}
+    for name, experiment in config["experiments"].items():
+        source = experiment["data_source"]
+        folder = source["draws"]["root"].removeprefix("{{ROOT}}/data/draws/")
+        part = parts.setdefault(folder, {"folder": folder, "sha": source["draws"]["manifest_sha256"], "catalogs": {}})
+        assert part["sha"] == source["draws"]["manifest_sha256"], f"{name}: two pins for {folder}"
+        part["catalogs"][name] = source["catalog"].removeprefix("{{ROOT}}/data/catalogs/")
+    return list(parts.values())
+
+
+@pytest.fixture(scope="module")
+def configs() -> dict[str, Any]:
+    return {str(path.relative_to(FOLDER)): _load(path) for path in sorted(FOLDER.rglob("*.yaml"))}
+
+
+def test_the_release_configs_are_what_the_generator_writes(configs):
+    generator = _module("make_scaling_configs")
+    texts = generator.release_configs(_parts_of(configs["pysr.yaml"]), TAG)
+    assert set(texts) == set(configs)
+    stale = sorted(name for name, text in texts.items() if (FOLDER / name).read_text() != text)
+    assert not stale, f"stale release configs (rerun scripts/make_scaling_configs.py --draws DIR): {stale}"
+    assert set(generator.BOARD) <= {name.removesuffix(".yaml") for name in configs}
+
+
+def test_every_config_reads_the_renders_the_release_pins(configs):
+    release = RELEASES[TAG]
+    pinned = [(TAG, release.manifest_sha256, release.catalogs)]
+    pinned += [(f"{TAG}-{part.name}", part.manifest_sha256, part.catalogs) for part in release.parts]
+    for name, config in configs.items():
+        parts = _parts_of(config)
+        assert [(p["folder"], p["sha"], len(p["catalogs"])) for p in parts] == pinned, name
+        assert parts == _parts_of(configs["pysr.yaml"]), f"{name} reads other catalogs than pysr.yaml"
+
+
+def _strings(node: Any, where: str = ""):
+    if isinstance(node, Sweep):
+        for i, value in enumerate(node.values):
+            yield from _strings(value, f"{where}[{i}]")
+    elif isinstance(node, dict):
+        for key, value in node.items():
+            yield from _strings(value, f"{where}.{key}")
+    elif isinstance(node, list):
+        for i, value in enumerate(node):
+            yield from _strings(value, f"{where}[{i}]")
+    elif isinstance(node, str):
+        yield where, node
+
+
+def test_every_path_is_under_the_root(configs):
+    """A kit sets SRBF_ROOT and nothing else: a path outside {{ROOT}} would differ from machine to machine."""
+    outside = [f"{name}{where}: {value}" for name, config in configs.items() for where, value in _strings(config)
+               if value.startswith(("/", "~", "./", "../")) or ("/" in value and "{{ROOT}}" in value
+                                                                and not value.startswith("{{ROOT}}/"))]
+    assert not outside, outside[:5]
+    results = {value.rsplit("/", 1)[0] for config in configs.values() for _, value in _strings(config)
+               if value.endswith(".pkl")}
+    assert all(r.startswith(f"{{{{ROOT}}}}/results/evaluation/release-{TAG}/") for r in results)
+
+
+#: The methods that run on several threads or processes: each one's config says ``all`` (``threads``; v23's constant
+#: fits run in ``refiner_workers`` processes).
+MULTI_THREADED = {"dso_dsr.yaml", "gpgomea.yaml", "operon.yaml", "pysr.yaml", "qlattice.yaml", "rilsrols.yaml", "tisr.yaml",
+                  "flash-ansr-v23.0-120M.yaml", "flash-ansr-v7.0.yaml"}
+
+
+def _threads(config: dict[str, Any]) -> set[Any]:
+    options = [experiment["model_adapter"].get("options", {}) for experiment in config["experiments"].values()]
+    return {json.dumps(o.get("threads", o.get("refiner_workers"))) for o in options}
+
+
+def test_the_board_keys_and_one_config_per_method(configs):
+    """A method has one config for every placement. Its threads are "all", the CPUs a fit may run on, which every row
+    records: the timing machine gives a fit all its cores and a packed lane its own CPUs, from the same bytes. A count
+    fits one machine only."""
+    generator = _module("make_scaling_configs")
+    assert set(configs) == {f"{method}.yaml" for method in generator.BOARD}
+    first = {name: next(iter(config["experiments"].values()))["model_adapter"] for name, config in configs.items()}
+    assert first["pysr.yaml"]["python"] == "{{ROOT}}/envs/pysr/python"
+    assert first["pysr.yaml"].get("options") == {"threads": "all"}
+    assert first["tisr.yaml"]["env"] == {"LD_LIBRARY_PATH": "{{ROOT}}/envs/tisr/julia-1.12.7/lib/julia"}
+    assert first["tisr.yaml"]["startup_timeout"] == 3600
+    threads = {name: _threads(config) for name, config in configs.items()}
+    assert {name for name, values in threads.items() if values != {"null"}} == MULTI_THREADED
+    assert all(threads[name] == {'"all"'} for name in MULTI_THREADED), {n: threads[n] for n in MULTI_THREADED}
+
+
+def _ladder_sweeps(node: Any):
+    if isinstance(node, Sweep):
+        if node.name == "ladder":
+            yield list(node.values)
+    elif isinstance(node, dict):
+        for value in node.values():
+            yield from _ladder_sweeps(value)
+
+
+def _rungs(name: str, config: dict[str, Any]) -> list[int]:
+    """A release config's rungs, read as `srbf table` reads them: the budget in each rung's result file name
+    (srbf.rungs.RESULT_FILE), the same in every experiment."""
+    ladders = set()
+    for experiment in config["experiments"].values():
+        output = experiment["runner"]["output"]
+        names = [str(v).rsplit("/", 1)[-1] for v in (output.values if isinstance(output, Sweep) else [output])]
+        unread = [n for n in names if not RESULT_FILE.search(n)]
+        assert not unread, f"{name}: srbf table reads no file named like {unread[0]} (srbf.rungs.RUNG_PREFIXES)"
+        ladders.add(tuple(int(RESULT_FILE.search(n).group(1)) for n in names))
+    assert len(ladders) == 1, f"{name}: {len(ladders)} ladders"
+    return list(ladders.pop())
+
+
+def test_every_board_ladder_steps_by_8_and_ends_on_8_or_16(configs):
+    """The board's ladders (docs/running.md, The board's ladders): every rung is 8 times the one before, the last 8 or
+    16 times; each rung's result file is one `srbf table` reads, and it names the budget the rung runs (a `ladder`
+    sweep of the config holds exactly the rungs)."""
+    wrong = {}
+    for name, config in configs.items():
+        rungs = _rungs(name, config)
+        steps = [b / a for a, b in zip(rungs, rungs[1:])]
+        if not steps or any(step != 8 for step in steps[:-1]) or steps[-1] not in (8, 16):
+            wrong[name] = rungs
+        first = next(iter(config["experiments"].values()))
+        assert rungs in list(_ladder_sweeps(first)), f"{name}: no ladder sweep runs the budgets its files name, {rungs}"
+    assert not wrong, f"ladders that take another step: {wrong}"
+
+
+def test_a_manifest_the_release_does_not_pin_is_refused(tmp_path):
+    generator = _module("make_scaling_configs")
+    for folder in (TAG, *(f"{TAG}-{p.name}" for p in RELEASES[TAG].parts)):
+        (tmp_path / folder).mkdir()
+        (tmp_path / folder / "manifest.json").write_text(json.dumps({"catalogs": {}}))
+    sha = hashlib.sha256((tmp_path / TAG / "manifest.json").read_bytes()).hexdigest()
+    with pytest.raises(SystemExit, match=f"SHA-256 {sha}, but release {TAG} pins {RELEASES[TAG].manifest_sha256}"):
+        generator.release_parts(TAG, tmp_path)
+    with pytest.raises(SystemExit, match="no manifest"):
+        generator.release_parts(TAG, tmp_path / "missing")
+
+
+def test_a_timing_ladder_over_a_frozen_subset_reads_the_subset_alone(configs, tmp_path):
+    """freeze_timing_subset.py writes the problems as the config drew them; the ladder reads that file, not the draws
+    (the subset is no catalog of the release's manifest)."""
+    ladder = _module("run_timing_ladder")
+    catalog = next(iter(configs["qlattice.yaml"]["experiments"]))
+    config = {"experiments": {catalog: configs["qlattice.yaml"]["experiments"][catalog]}}
+    (tmp_path / f"{catalog}.npz").write_bytes(b"")
+    derived = ladder.timing_config(config, [catalog], tmp_path, "qlattice", None, None)
+    source = derived["experiments"][catalog]["data_source"]
+    assert source["catalog"] == str(tmp_path / f"{catalog}.npz") and "draws" not in source
+    assert source["sampling"] == config["experiments"][catalog]["data_source"]["sampling"]
+    whole = ladder.timing_config(config, [catalog], None, "qlattice", None, None)
+    assert whole["experiments"][catalog]["data_source"]["draws"]["manifest_sha256"] == RELEASES[TAG].manifest_sha256
+
+
+def test_the_timing_ladder_writes_results_and_worker_logs_under_its_own_directory(configs, tmp_path):
+    """A release config writes its workers' logs beside the board's results; a timing ladder over it writes both under
+    results/evaluation/timing/<model>/, so a timing run never writes into the board's results."""
+    ladder = _module("run_timing_ladder")
+    catalog = next(iter(configs["dso_dsr.yaml"]["experiments"]))
+    config = {"experiments": {catalog: configs["dso_dsr.yaml"]["experiments"][catalog]}}
+    (tmp_path / f"{catalog}.npz").write_bytes(b"")
+    derived = ladder.timing_config(config, [catalog], tmp_path, "dsr", None, None)["experiments"][catalog]
+    timing = f"{{{{ROOT}}}}/results/evaluation/timing/dsr/{catalog}/"
+    keys = [key for key in ("worker_log", "hang_log") if key in config["experiments"][catalog]["model_adapter"]]
+    assert keys, "dso_dsr.yaml names no worker log: pick a config that does"
+    for key in keys:
+        board = config["experiments"][catalog]["model_adapter"][key].values
+        assert derived["model_adapter"][key].values == [timing + value.rsplit("/", 1)[1] for value in board]
+    assert all(value.startswith(timing) for value in derived["runner"]["output"].values)
+
+
+def test_answer_replay_takes_each_methods_block_from_its_board_config(configs):
+    """The frozen set, the answer replay and the timing machine read the same bytes: a method that has a board config is
+    replayed with that config's block (its first rung), not with an older config's."""
+    from srbf.request_replay import worker_blocks
+    from srbf.sweep import resolve_sweeps
+
+    blocks = worker_blocks(ROOT)
+    for key, name in (("pysr", "pysr.yaml"), ("subprocess:dso", "dso_dsr.yaml"), ("subprocess:qlattice", "qlattice.yaml"),
+                      ("subprocess:tisr", "tisr.yaml"), ("subprocess:bingo", "bingo.yaml"),
+                      ("flash_ansr_worker", "flash-ansr-v25.0-T8-120M.yaml")):
+        first_run = next(iter(resolve_sweeps(configs[name])))[0]
+        board = next(iter(first_run["experiments"].values()))["model_adapter"]
+        assert blocks[key] == board, f"{key} is replayed with another block than {name}'s"

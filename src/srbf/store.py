@@ -108,11 +108,15 @@ class ResultStore:
                 if flag:
                     placeholder_reasons[str(reason or "unspecified")] += 1
 
+        dropped = [int(value or 0) for value in self._store.get("candidates_dropped", [])]
         return {
             "total": total,
             "valid": total - placeholder_count,
             "placeholders": placeholder_count,
             "placeholder_reasons": dict(placeholder_reasons),
+            # candidates a method ended with and its worker could not hand over as text (the row's extra says why)
+            "candidates_dropped": sum(dropped),
+            "rows_with_dropped_candidates": sum(1 for value in dropped if value),
         }
 
     def _validate_lengths(self) -> None:
