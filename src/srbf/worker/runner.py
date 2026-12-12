@@ -34,7 +34,10 @@ Worker contract -- a Python file (or module) defining:
     predictions; srbf evaluates the expression itself when they are absent), ``constants``,
     ``fit_time`` (seconds, until the method holds its answer and candidates; writing them as text is not part
     of it; measured around the call when absent), ``extra`` (a JSON-serializable
-    dict merged into the result record), ``error`` (a message; the sample counts as failed).
+    dict merged into the result record), ``error`` (a message; the sample counts as failed; the failure is the
+    method's: an ``error_class`` in the dict is not read). A worker whose method answered but whose answer it cannot
+    write down raises ``srbf_worker_helpers.Unwritable`` (with the fit's time and ``extra``): the runner records that
+    failure as srbf's (``error_class: "infra"``).
     ``"candidates"``: every expression the method ends with, a list of infix strings like
     ``expression`` (each with its fitted constants written in): a method that keeps a hall of fame
     returns its hall of fame (both, if it keeps two such sets, as DSO keeps its front); one without returns the final pool it picks its answer from (its
@@ -148,6 +151,13 @@ def _environment(worker):
     except Exception as exc:  # noqa: BLE001 - recorded, and the worker still serves
         out["packages_error"] = "%s: %s" % (type(exc).__name__, exc)
     return out
+
+
+def _unwritable(exc):
+    """Whether ``exc`` is ``srbf_worker_helpers.Unwritable``, however the worker imported the helpers (next to this
+    file, as ``srbf_worker_helpers``, or as ``srbf.worker.srbf_worker_helpers``)."""
+    return any(cls.__name__ == "Unwritable" and cls.__module__.rsplit(".", 1)[-1] == "srbf_worker_helpers"
+               for cls in type(exc).__mro__)
 
 
 def _result(msg_id):
@@ -274,9 +284,15 @@ def serve(worker, target, rfile, wfile):
                 reply["extra"] = _jsonable(out.get("extra") or {})
                 if out.get("error") is not None:
                     reply["error"] = str(out["error"])
-            except Exception:  # noqa: BLE001 - reported per sample, the worker stays up
+            except Exception as exc:  # noqa: BLE001 - reported per sample, the worker stays up
                 reply["fit_time"] = time.perf_counter() - started
                 reply["error"] = traceback.format_exc(limit=12)
+                if _unwritable(exc):
+                    # the method answered and srbf cannot write the answer down: srbf's failure, not the method's
+                    reply["error_class"] = "infra"
+                    if exc.fit_time is not None:
+                        reply["fit_time"] = float(exc.fit_time)
+                    reply["extra"] = _jsonable(exc.extra)
             send(reply)
         elif kind == "close":
             send({"type": "closed"})

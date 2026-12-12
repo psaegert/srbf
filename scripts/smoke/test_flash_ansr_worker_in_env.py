@@ -97,6 +97,8 @@ def test_the_worker_returns_the_answer_and_every_candidate(worker_env):
     assert extra["generation_time"] == 0.25 and extra["refinement_time"] == 0.5 and extra["predicted_n_nodes"] == 8
     info = w.info(state)
     assert info["simplipy_engine"] == "acj-4-llm_0.16" and info["model_sha256"] and info["inference_precision"] is None
+    # the stand-in model has no fused_qk_norm, as a flash-ansr without the switch: recorded as None, in both places
+    assert info["inference_fused_qk_norm"] is None and extra["inference_fused_qk_norm"] is None
     json.dumps({**out, "info": info})
 
 
@@ -119,25 +121,26 @@ def test_the_worker_reports_failures(worker_env):
     state = w.load(worker_env["options"])
     state["model"].outcome = "raise"
     assert w.fit([[1.0, 2.0]], [1.0], x_val=[], variables=["x1", "x2"], meta={}, options={}, state=state) == \
-        {"error": "X carries non-finite values", "extra": {"n_inputs_used": None}}   # the fake model names no n_variables
+        {"error": "X carries non-finite values", "extra": {}}   # the fake model names no n_variables: no columns reported
     state["model"].outcome = "empty"
     out = w.fit([[1.0, 2.0]], [1.0], x_val=[], variables=["x1", "x2"], meta={}, options={}, state=state)
     assert out["error"] == "Model produced no results."
 
 
-def test_the_worker_records_how_many_inputs_the_model_reads(worker_env):
-    """flash-ansr reads at most as many input columns as its encoder was trained on (n_variables) and drops the rest;
-    the row records how many it read, whatever the outcome, and None where the model does not say."""
+def test_the_worker_names_the_inputs_the_model_reads(worker_env):
+    """flash-ansr reads at most as many input columns as its encoder was trained on (n_variables), the first ones, and
+    drops the rest; the row names the columns it read (``inputs_used``, their indices), whatever the outcome, and
+    nothing where the model does not say. srbf derives the count and who cut the rest (srbf.benchmark.record_inputs)."""
     state = w.load(worker_env["options"])
     x = [[1.0, 2.0, 3.0]]
-    assert w.fit(x, [1.0], x_val=[], variables=["x1", "x2", "x3"], meta={}, options={}, state=state)["extra"]["n_inputs_used"] is None
+    assert "inputs_used" not in w.fit(x, [1.0], x_val=[], variables=["x1", "x2", "x3"], meta={}, options={}, state=state)["extra"]
     state["model"].n_variables = 2
     out = w.fit(x, [1.0], x_val=[], variables=["x1", "x2", "x3"], meta={}, options={}, state=state)
-    assert out["extra"]["n_inputs_used"] == 2
-    assert w.fit([[1.0]], [1.0], x_val=[], variables=["x1"], meta={}, options={}, state=state)["extra"]["n_inputs_used"] == 1
+    assert out["extra"]["inputs_used"] == [0, 1]
+    assert w.fit([[1.0]], [1.0], x_val=[], variables=["x1"], meta={}, options={}, state=state)["extra"]["inputs_used"] == [0]
     state["model"].outcome = "raise"
-    assert w.fit(x, [1.0], x_val=[], variables=["x1", "x2", "x3"], meta={}, options={}, state=state)["extra"] == {"n_inputs_used": 2}
-    assert w.inputs_used(object(), 5) is None
+    assert w.fit(x, [1.0], x_val=[], variables=["x1", "x2", "x3"], meta={}, options={}, state=state)["extra"] == {"inputs_used": [0, 1]}
+    assert w.inputs_used(object(), 5) == {}
 
 
 def _flash_ansr_generation(monkeypatch, model, precision_key: bool) -> None:

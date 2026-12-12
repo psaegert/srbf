@@ -287,6 +287,8 @@ def flash_ansr_settings(config: Mapping[str, Any]) -> dict[str, Any]:
 
     compute = {
         "device": eval_cfg.get("device", config.get("device", "cpu")),
+        # The constant fits' processes: an int, or "all" (and unset) = the CPUs the worker may run on, which the worker
+        # resolves in its own process; never the library's default (flash-ansr 0.19: every core of the machine).
         "workers": config.get("refiner_workers", eval_cfg.get("refiner_workers")),
         # A persistent fork pool (forked pre-CUDA) lets the model overlap generation(N+1) with constant
         # refinement(N) inside its own per-problem inference. Self-degrades to fully-serial inference if

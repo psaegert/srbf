@@ -12,6 +12,7 @@ import pytest
 import yaml
 
 from srbf.releases import RELEASES
+from srbf.rungs import RESULT_FILE
 from srbf.sweep import Sweep, register_sweep_yaml
 
 ROOT = Path(__file__).parents[1]
@@ -117,6 +118,44 @@ def test_the_board_keys_and_one_config_per_method(configs):
     threads = {name: _threads(config) for name, config in configs.items()}
     assert {name for name, values in threads.items() if values != {"null"}} == MULTI_THREADED
     assert all(threads[name] == {'"all"'} for name in MULTI_THREADED), {n: threads[n] for n in MULTI_THREADED}
+
+
+def _ladder_sweeps(node: Any):
+    if isinstance(node, Sweep):
+        if node.name == "ladder":
+            yield list(node.values)
+    elif isinstance(node, dict):
+        for value in node.values():
+            yield from _ladder_sweeps(value)
+
+
+def _rungs(name: str, config: dict[str, Any]) -> list[int]:
+    """A release config's rungs, read as `srbf table` reads them: the budget in each rung's result file name
+    (srbf.rungs.RESULT_FILE), the same in every experiment."""
+    ladders = set()
+    for experiment in config["experiments"].values():
+        output = experiment["runner"]["output"]
+        names = [str(v).rsplit("/", 1)[-1] for v in (output.values if isinstance(output, Sweep) else [output])]
+        unread = [n for n in names if not RESULT_FILE.search(n)]
+        assert not unread, f"{name}: srbf table reads no file named like {unread[0]} (srbf.rungs.RUNG_PREFIXES)"
+        ladders.add(tuple(int(RESULT_FILE.search(n).group(1)) for n in names))
+    assert len(ladders) == 1, f"{name}: {len(ladders)} ladders"
+    return list(ladders.pop())
+
+
+def test_every_board_ladder_steps_by_8_and_ends_on_8_or_16(configs):
+    """The board's ladders (docs/running.md, The board's ladders): every rung is 8 times the one before, the last 8 or
+    16 times; each rung's result file is one `srbf table` reads, and it names the budget the rung runs (a `ladder`
+    sweep of the config holds exactly the rungs)."""
+    wrong = {}
+    for name, config in configs.items():
+        rungs = _rungs(name, config)
+        steps = [b / a for a, b in zip(rungs, rungs[1:])]
+        if not steps or any(step != 8 for step in steps[:-1]) or steps[-1] not in (8, 16):
+            wrong[name] = rungs
+        first = next(iter(config["experiments"].values()))
+        assert rungs in list(_ladder_sweeps(first)), f"{name}: no ladder sweep runs the budgets its files name, {rungs}"
+    assert not wrong, f"ladders that take another step: {wrong}"
 
 
 def test_a_manifest_the_release_does_not_pin_is_refused(tmp_path):

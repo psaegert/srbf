@@ -753,8 +753,13 @@ class _ProgressTracker:
         self.placeholder_count = stats["placeholders"]
         self.valid_count = stats["valid"]
         self.placeholder_reasons: Counter[str] = Counter(stats.get("placeholder_reasons", {}))
+        self.candidates_dropped = int(stats.get("candidates_dropped", 0))
+        self.rows_with_dropped_candidates = int(stats.get("rows_with_dropped_candidates", 0))
 
     def record(self, record: Mapping[str, Any]) -> None:
+        dropped = int(record.get("candidates_dropped") or 0)
+        self.candidates_dropped += dropped
+        self.rows_with_dropped_candidates += bool(dropped)
         if record.get("placeholder"):
             reason = str(record.get("placeholder_reason") or "unspecified")
             self.placeholder_count += 1
@@ -782,6 +787,9 @@ class _ProgressTracker:
         ]
         if pending is not None:
             parts.append(f"remaining={pending}")
+        if self.candidates_dropped:
+            # never silent: candidates the method ended with that its worker could not write (the rows say why)
+            parts.append(f"candidates_dropped={self.candidates_dropped} in {self.rows_with_dropped_candidates} rows")
         if self.placeholder_reasons:
             breakdown = ", ".join(
                 f"{reason}:{count}" for reason, count in sorted(self.placeholder_reasons.items())

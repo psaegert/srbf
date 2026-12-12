@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Flash-ANSR runs record whether the QK-norms ran fused.** The Flash-ANSR worker records
+  `inference_fused_qk_norm` in its `info` and in every row, next to `inference_precision`: flash-ansr's
+  `fused_qk_norm` as the model ran (`True`, `False`; `None` for a model without QK-norm or a flash-ansr without the
+  switch, such as the T8 environment's 0.19.1). bf16 draws differ across the switch, as across the precision, so
+  rows with different values are never compared as one run. srbf has no check that keeps precisions apart in a
+  table or an aggregate; a merge requires the shards' flash-ansr version, weights and config to agree.
 - **Flash-ANSR v23 and v7 ship as workers.** `worker: flash_ansr_v23` runs the ICML 2026 paper's model
   (`psaegert/flash-ansr-v23.0-120M`) on the paper's stack, flash-ansr 0.4.5 with SimpliPy 0.2.12 and the
   checkpoint's engine; `worker: flash_ansr_v7` runs the master's thesis's model (`psaegert/flash-ansr-v7.0`) on
@@ -245,6 +251,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `respelled` key). 43 more differ in their tree, counts, fit or pool for the reasons above and are recorded from
     srbf on 0.16 (`rerecorded`, with each case's reason). The other 206 oracle cases and all 48 refiner cases are
     compared to the reference as recorded.
+- **The board's ladders step by 8.** Every method's ladder multiplies its budget by 8 from one rung to the next and
+  ends at the first rung whose time on the reference machine passes 100 s per problem (its place on the results site's
+  time axis: the mean fit time over the problems answered, the problem sets weighted); where a step of 8
+  would land short of 100 s and a step of 16 reaches it, the last step is 16 ([The board's
+  ladders](docs/running.md#the-boards-ladders)). Each step is decided on the time at the budget it would add, measured
+  or extrapolated in proportion to the budget from the nearest one below. The scaling configs, and with them the release
+  configs, carry the new ladders: PySR 1 to 4,096 iterations (was 1 to 16,384), TiSR 1 to 4,096 generations (to 2,048),
+  QLattice 1 to 512 epochs (to 256), DSR 1,000 to 64,000 expressions (to 32,000), uDSR\* 13,000 to 832,000 (to
+  208,000), RILS-ROLS 2^6 to 2^22 fitness evaluations, GP-GOMEA 2^14, 2^17 and 2^21 evaluations (was 2^14 to 2^22 with
+  quarter and sixteenth steps between 2^16 and 2^18), Operon 2^10 to 2^28 evaluations (to 2^27), Bingo 2^14, 2^17 and
+  2^21 evaluations (to 2^20), NeSymReS beam widths 1, 8 and 64 (was 1 to 512), the T8 models 1 to 32,768 draws and
+  their training prior 1 to 4,096 (both to 65,536). E2E stops at 512 candidates per bag (was 32,768): above 512 its
+  config holds the candidates times the longest formula it may write near 100,000 tokens, so a larger budget only
+  shortens the formulas (195 tokens at 512 against the default 200, 3 at 32,768). The oracle takes 1, 8, 64 and 512
+  restarts (was 1 to 1,024). Flash-ANSR v23 (1 to 32,768 choices) and v7 (beam widths 1 to 4,096) already stepped by
+  8. tests/test_release_configs.py fails when a board ladder takes another step, and when a rung's result file is
+  named so that `srbf table` would not read it. The quickstart runs T8-3M at 64 draws, a rung of its ladder.
+- **The Flash-ANSR worker sizes the refiner pool itself.** `refiner_workers` (the constant fits' processes) is `all`
+  unless the config names a number: the CPUs the worker may run on, read from its affinity mask, which the worker
+  passes to flash-ansr as `compute.workers`. It was left to flash-ansr, whose 0.19 sizes the pool by every core of
+  the node (`os.cpu_count()`, not the cores a cluster job was given) and 0.20 by the process's, so T8 (0.19.1)
+  and newer checkpoints (0.20) ran different pools on the same cluster job; on the timing machine both come to
+  its 32 CPUs. Every row and the run's `info` record the count (`refiner_workers`). The other workers already set
+  every pool their library sizes by the machine (PySR's Julia threads, QLattice's threads, DSO's reward pool,
+  GP-GOMEA's OpenMP team, Operon's and TiSR's threads; DSO's GP-meld pool stays off).
 - **srbf seeds no method.** Every method runs on its library's own default, as a user of the library gets it.
   Bingo, DSO (DSR and uDSR\*), GP-GOMEA, Operon, QLattice, RILS-ROLS and TiSR each took a seed that the worker derived
   from a hash of the problem's data and `options.seed`; the workers pass none and their rows record none. The GP-GOMEA
@@ -347,6 +378,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`srbf table` reads E2E's, NeSymReS's and Flash-ANSR v7's results.** Their rung files are named after their budget
+  units, `candidates_per_bag_` and `beam_width_`, which `srbf.rungs.RUNG_PREFIXES` did not list, so `srbf table --tree`
+  skipped them without a word. The list is outside the judge fingerprint: no cached row is judged again.
+- **The workers write every SimpliPy operator, and say what they cannot write.** `srbf_worker_helpers.prefix_to_infix`
+  lacked 13 of the 36 operators of SimpliPy 0.15 and 0.16 (`floor`, `ceil`, `erf`, `erfc`, `harmonic`, `max`, `min`,
+  `mod`, `atan2`, `besselj`, `bessely`, `besseli`, `besselk`): it read such an operator as a leaf, so a Flash-ANSR
+  worker dropped every candidate that used one and failed the row as the method's error when its answer did. It now
+  writes all of them as SimpliPy does (`floor(x)`, `max(a, b)`, `besselj(n, x)`; `OPERATORS` lists each with its
+  arity), names a token it does not know instead of reading it as a variable when the caller maps the variables (so
+  does `respell_legacy_prefix`, which v23's answers pass first), and brackets a fraction leaf (`x / (1/3)`). tests/test_eval/test_flash_ansr_worker.py reads every operator of every
+  engine a config judges with against the renderer, so an operator an engine gains fails CI, not a run. The
+  Flash-ANSR workers (`flash_ansr_worker`, `flash_ansr_v23`, `flash_ansr_v7`) report each candidate they cannot write
+  in the row (`n_candidates_unwritable`, `candidates_unwritable_reasons`: the reason and how often), and an answer they
+  cannot write is an error with its reason in `error_class: infra` (srbf's failure, not the method's): the worker
+  raises `srbf_worker_helpers.Unwritable` with the fit's time and `extra`, and the runner records it as srbf's. A
+  worker still cannot name a class in the dict it returns; only the runner classes a failure. The run's summary
+  line counts the dropped candidates (`candidates_dropped=N in M rows`). No stored v23, v7 or T8 row of Release
+  2026-12 was affected: none of those models has one of the 13 operators in its vocabulary.
 - **The timing ladder over a frozen subset reads the subset alone.** With `--data-dir`, `run_timing_ladder.py` drops
   `data_source.draws` from the config it derives: the subset file holds the problems as the config drew them, and it is
   no catalog of the release's manifest. The workers' logs (`worker_log`, `hang_log`) move with the results into the
