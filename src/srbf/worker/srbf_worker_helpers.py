@@ -7,8 +7,8 @@
   ``benchmarks/corpus/convert_nv.py``).
 * :func:`prefix_to_infix` -- a prefix token list rendered as the plain infix srbf's engine reads
   (SimpliPy 0.14, 0.15 and 0.16 read it alike), its variables optionally renamed. It writes every operator of
-  every SimpliPy engine (:data:`OPERATORS`; a test reads each engine srbf judges with against it) and refuses, with
-  the token named, what it does not know.
+  every SimpliPy engine (:data:`OPERATORS`; a test reads each engine srbf judges with against it), every number
+  (non-finite ones too, :data:`NON_FINITE`), and refuses, with the token named, what it does not know.
 * :func:`substitute_placeholders` -- ``<constant>`` placeholders replaced by fitted values.
 * :class:`Unwritable` -- what a worker raises from ``fit`` when the method's answer cannot be written down.
 """
@@ -32,6 +32,11 @@ LEGACY_ROOT = {"pow1_%d" % k: str(k) for k in (2, 3, 4, 5)}
 LEGACY_TOKENS = set(LEGACY_MULT) | set(LEGACY_DIV) | set(LEGACY_POW) | set(LEGACY_ROOT)
 # SimpliPy's prefix spells the two named constants as numpy does; the judge reads them as ``pi`` and ``e``.
 NAMED_CONSTANTS = {"np.pi": "pi", "np.e": "e"}
+#: Non-finite numbers as SimpliPy and flash-ansr spell them in a prefix (a fitted constant that overflowed, say),
+#: written as the literal the engine's reader turns back into that token. The judge reads only finite numbers: a
+#: candidate with one is judged unreadable, with the token named, and an answer with one is the method's answer srbf
+#: cannot read (a failure of the method). Written, not dropped: the user gets the expression with the literal.
+NON_FINITE = {'float("inf")': "inf", 'float("-inf")': "-inf", 'float("nan")': "nan"}
 _VARIABLE = re.compile(r"x[0-9]+")
 _FRACTION = re.compile(r"[+-]?[0-9]+/[0-9]+")
 
@@ -101,6 +106,8 @@ class Unwritable(ValueError):
 
 
 def _is_number(token):
+    if token in NON_FINITE:
+        return True
     try:
         float(token)
     except ValueError:
@@ -127,6 +134,7 @@ def _leaf(token, names):
         raise ValueError("token %r is no number, variable or constant: substitute placeholders first" % t)
     if t in NAMED_CONSTANTS:
         return NAMED_CONSTANTS[t]
+    t = NON_FINITE.get(t, t)
     if names and t in names:
         return str(names[t])
     if _is_number(t):

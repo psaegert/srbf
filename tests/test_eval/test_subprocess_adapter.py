@@ -226,6 +226,32 @@ class TestFailureHandling:
         finally:
             adapter.close()
 
+    def test_an_answer_with_a_non_finite_number_is_the_methods_failure_not_srbfs(self, engine, tmp_path) -> None:
+        """A worker writes its answer as the Flash-ANSR workers do (``prefix_to_infix``, ``Unwritable`` where that
+        fails). An answer whose fitted constant overflowed is written and reaches the judge, which does not read it:
+        the method's failure (``error_class: method``), never srbf's (``infra``, which asks for the unit's rerun)."""
+        from srbf.benchmark import record_error_class
+
+        worker = _write_worker(tmp_path, '''
+            from srbf_worker_helpers import Unwritable, prefix_to_infix
+            def fit(x, y, *, x_val, variables, meta, options, state):
+                names = {"x%d" % (i + 1): name for i, name in enumerate(variables)}
+                try:
+                    return {"expression": prefix_to_infix(["*", 'float("inf")', "x1"], names), "fit_time": 0.5}
+                except ValueError as exc:
+                    raise Unwritable(str(exc), fit_time=0.5)
+        ''')
+        adapter = SubprocessAdapter(worker=worker, simplipy_engine=engine, drop_unused_variables=False)
+        adapter.prepare()
+        try:
+            record = adapter.evaluate_sample(_sample()).to_mapping()
+        finally:
+            adapter.close()
+        assert record["prediction_success"] is False and record["predicted_expression"] == "(inf * x1)"
+        assert record["error"].startswith('Failed to parse worker expression: the judge does not read float("inf")')
+        record_error_class(record)
+        assert record["error_class"] == "method"
+
     WORKER = '''
         import os, time
         def fit(x, y, *, x_val, variables, meta, options, state):

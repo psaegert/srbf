@@ -159,6 +159,24 @@ def test_prefix_to_infix_names_a_token_it_does_not_know_and_brackets_fractions()
     assert helpers.respell_legacy_prefix(["pow2", "<constant>"], {}) == ["pow", "<constant>", "2"]
 
 
+def test_a_non_finite_number_is_written_as_the_literal_the_engine_reads_back():
+    """flash-ansr and SimpliPy spell a non-finite number ``float("inf")``, ``float("-inf")``, ``float("nan")`` (a
+    fitted constant that overflowed); the renderer writes the literal the engine reads back to that number, so the
+    judge sees what the user gets and names the token it does not read."""
+    from simplipy import SimpliPyEngine
+    engine = SimpliPyEngine.load("acj-4-llm_0.15", install=True)
+    names = {"x1": "a"}
+    cases = [(["*", 'float("inf")', "x1"], "(inf * a)", ["*", 'float("inf")', "a"]),
+             (["*", 'float("-inf")', "x1"], "((-inf) * a)", ["*", "neg", 'float("inf")', "a"]),
+             (["+", 'float("nan")', "x1"], "(nan + a)", ["+", 'float("nan")', "a"])]
+    for tokens, text, read in cases:
+        assert helpers.prefix_to_infix(tokens, names) == text
+        assert engine.read_infix(text) == read
+    assert helpers.respell_legacy_prefix(["mult2", 'float("inf")'], names) == ["*", "2", 'float("inf")']
+    with pytest.raises(ValueError, match="unknown token 'zoo'"):        # SymPy's spellings are no SimpliPy number
+        helpers.prefix_to_infix(["*", "zoo", "x1"], names)
+
+
 class _Candidate:
     def __init__(self, prefix):
         self.expression_prefix, self.constants = prefix, [2.0]
@@ -193,6 +211,16 @@ def test_the_worker_writes_every_operator_and_counts_what_it_cannot_write(monkey
     assert out["extra"]["refiner_workers"] == 3          # every row records the pool the fit had
     (reason, count), = out["extra"]["candidates_unwritable_reasons"].items()
     assert count == 2 and reason.startswith("unknown token 'gamma'")
+
+
+def test_a_candidate_or_an_answer_with_a_non_finite_number_is_written_never_dropped(monkeypatch):
+    """A candidate whose fitted constant overflowed is written with the literal and judged; an answer with one is
+    returned for the judge (the method's failure there), never raised as srbf's (Unwritable, error_class infra)."""
+    out = _t8_fit(monkeypatch, ["sin", "x1"], [["*", 'float("inf")', "x1"], ["+", 'float("nan")', "x2"]])
+    assert out["candidates"] == ["sin(a)", "(inf * a)", "(nan + b)"]
+    assert out["extra"]["n_candidates_unwritable"] == 0 and out["extra"]["candidates_unwritable_reasons"] == {}
+    answer = _t8_fit(monkeypatch, ["*", 'float("-inf")', "x2"], [])
+    assert answer["expression"] == "((-inf) * b)" and "error" not in answer
 
 
 def test_the_refiner_pool_is_the_processs_cpus_never_the_librarys_default(monkeypatch):

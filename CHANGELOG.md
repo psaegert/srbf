@@ -344,6 +344,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A non-finite number in a Flash-ANSR answer is written, not dropped or blamed on srbf.** flash-ansr and SimpliPy
+  spell a non-finite number `float("inf")`, `float("-inf")`, `float("nan")` (a fitted constant that overflowed, folded
+  by the canonicalization); the workers' renderer (`srbf_worker_helpers.prefix_to_infix`, used by the T8 and v23
+  workers) took these for unknown tokens. A candidate with one was dropped and counted (`n_candidates_unwritable`;
+  2 of 10,492 candidates of T8 on FastSRB III.12.43 in the values screen); an answer with one raised `Unwritable`,
+  which records the row as srbf's failure (`error_class: infra`) and asks for the unit's rerun. The renderer now
+  writes the literal the engine reads back (`inf`, `(-inf)`, `nan`). The judge reads only finite numbers and keeps
+  doing so: such a candidate is stored and judged unreadable with the token named, never priced or recovered, and
+  such an answer is the method's failure (`Failed to parse worker expression: the judge does not read float("inf")`,
+  `error_class: method`). The v7 worker writes its fitted values with `repr` and wrote them as literals already.
+  Judge fingerprints are unchanged. The answer-path fingerprint of every method that runs as a worker moves (14 of
+  the 20 shipped methods: the runner's helpers are on every worker's answer path), so rows made before this change
+  carry the old ones.
+
 - **A ladder rung is named by its budget, and a sweep filter that matches nothing is an error.** A named axis
   took its label from the first co-named sweep whose values differ, so config order decided it: five release
   configs of Release 2026-12 list a per-rung log before their budget and labelled their rungs by its path,
