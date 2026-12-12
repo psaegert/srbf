@@ -381,10 +381,33 @@ class TestConfig:
             run_config.build_model_adapter({"type": "subprocess", "simplipy_engine": "unused"})
 
 
+#: A child that burns 0.3 CPU s, counted on CPU and not on wall: the same work however loaded the machine is.
+_BURN_CPU = "import time\nend = time.process_time() + 0.3\nwhile time.process_time() < end:\n    pass\n"
+
+
+@pytest.mark.skipif(not os.path.isdir("/proc"), reason="needs /proc")
+def test_the_tree_keeps_the_cpu_of_the_children_it_reaped() -> None:
+    """A child's CPU stays in its parent's count once the parent has reaped it (cutime, cstime), so a worker whose
+    pool ends inside a hang window keeps the pool's work in that window. Checked on CPU alone, without a window: a
+    machine's load cannot fail it, and dropping the reaped children's CPU fails it by the child's whole 0.3 CPU s."""
+    from srbf.subprocess_adapter import tree_cpu_seconds
+
+    before = tree_cpu_seconds(os.getpid())
+    subprocess.run([sys.executable, "-c", _BURN_CPU], check=True)       # waits for the child, so it is reaped
+    assert tree_cpu_seconds(os.getpid()) - before >= 0.25
+
+
 class TestHangPolicy:
     """A worker that shows no CPU activity for a minute while a problem is in flight is hung;
     the problem is retried once in a fresh worker, a second hang fails it, and every hang is logged apart for
-    statistics. The window is 2 s here instead of 60 s; everything else is the production path."""
+    statistics. The window is 2 s here instead of 60 s, and the CPU a window must hold shrinks with it: production's
+    strictest setting is 1 CPU s per 60 s (``hang_idle_cpu_s`` 1.0, the shortest window a shipped config sets), so 2/60
+    CPU s here. Everything else is the production path. (1 CPU s in a 2 s window would ask a busy tree for half a core,
+    which a test process does not get on a loaded machine: a busy tree was called hung there.) An idle worker reads
+    0.0 CPU s a window, and the pool test's worker whose children's CPU went uncounted 0.00-0.02 CPU s, the clock's
+    tick; test_the_tree_keeps_the_cpu_of_the_children_it_reaped checks that count on CPU alone."""
+
+    IDLE_CPU_S = 2.0 / 60.0
 
     WORKER = '''
         import os, time
@@ -420,7 +443,8 @@ class TestHangPolicy:
     def _adapter(self, engine, tmp_path):
         worker = _write_worker(tmp_path, self.WORKER.format(mark=str(tmp_path / "hung-once")))
         return SubprocessAdapter(worker=worker, simplipy_engine=engine, drop_unused_variables=False, timeout=600,
-                                 hang_after_idle_s=2.0, hang_log=str(tmp_path / "hangs.jsonl"))
+                                 hang_after_idle_s=2.0, hang_idle_cpu_s=self.IDLE_CPU_S,
+                                 hang_log=str(tmp_path / "hangs.jsonl"))
 
     def _log(self, tmp_path):
         path = tmp_path / "hangs.jsonl"
@@ -436,7 +460,7 @@ class TestHangPolicy:
             assert row["worker_hangs"] == 2 and "WorkerHang" in row["error"]
             events = self._log(tmp_path)
             assert [e["outcome"] for e in events] == ["retry", "failed"] and all(e["kind"] == "idle" for e in events)
-            assert all(e["eq_id"] == "sleeps" and e["window_cpu_s"] < 1.0 for e in events)
+            assert all(e["eq_id"] == "sleeps" and e["window_cpu_s"] < self.IDLE_CPU_S for e in events)
             assert adapter._restarts == 0                                   # hangs never spend the crash budget
             after = adapter.evaluate_sample(_sample(eq_id="fine")).to_mapping()
             assert after["prediction_success"] is True and after["worker_hangs"] == 0
@@ -481,7 +505,8 @@ class TestHangPolicy:
 
     def test_work_done_in_processes_that_end_is_not_a_hang(self, engine, tmp_path) -> None:
         """A fit whose work runs in processes that start and end inside one window, the worker waiting for them: they
-        are reaped, their CPU moves into the worker's count, and the window holds it (2.4 CPU s), so it is not idle."""
+        are reaped, their CPU moves into the worker's count, and the window holds it (2.4 CPU s on a free core), so it
+        is not idle; uncounted, the window would read the worker's own 0.00-0.02 CPU s and call it hung."""
         adapter = self._adapter(engine, tmp_path)
         adapter.prepare()
         try:
