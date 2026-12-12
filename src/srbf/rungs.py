@@ -15,4 +15,24 @@ RUNG_PREFIXES = ("choices", "niter", "evals", "samples", "restarts", "generation
                  "candidates_per_bag")
 RESULT_FILE = re.compile(r"(?:" + "|".join(RUNG_PREFIXES) + r")_(\d+)(?:\.shard-(\d+)-of-(\d+))?\.pkl$")
 
-__all__ = ["RESULT_FILE", "RUNG_PREFIXES"]
+#: The config keys that carry a budget unit, each with that unit's file prefix. A ladder axis is named after its
+#: budget (:func:`srbf.sweep.resolve_sweeps`): on an axis that sweeps ``draws`` next to per-rung log paths, the rung
+#: is ``ladder=64``, whatever order the config lists the keys in. A new budget unit adds its prefix above and its
+#: config keys here.
+BUDGET_KEYS = {
+    "draws": "choices", "choices": "choices",
+    "niterations": "niter",
+    "max_evals": "evals", "max_evaluations": "evals", "max_fit_calls": "evals",
+    "n_samples": "samples",
+    "n_restarts": "restarts",
+    "generations": "generations",
+    "n_epochs": "epochs",
+    "beam_width": "beam_width",
+    "candidates_per_bag": "candidates_per_bag",
+}
+
+#: Config keys whose per-rung value is a file the rung writes (its result, its worker and hang logs). A swept file
+#: path tells rungs apart but names none, so it labels an axis only when nothing else on the axis does.
+RUNG_FILE_KEYS = ("output", "worker_log", "hang_log")
+
+__all__ = ["BUDGET_KEYS", "RESULT_FILE", "RUNG_FILE_KEYS", "RUNG_PREFIXES"]

@@ -119,6 +119,19 @@ class TestJudgement:
         j = _judge(engine, ["* <constant> x1"], notation="prefix")
         assert j.status[0] == STATUS_UNREADABLE and "placeholder" in j.reasons[0]
 
+    def test_a_written_non_finite_number_is_unreadable_and_named(self, engine):
+        """What the workers' renderer writes for a non-finite number (a constant that overflowed) is judged: unreadable,
+        the token named, never priced or evaluated."""
+        from srbf.worker import srbf_worker_helpers as helpers
+
+        names = {"x1": "v1", "x2": "v2"}
+        texts = [helpers.prefix_to_infix(tokens, names) for tokens in
+                 (["*", 'float("inf")', "x1"], ["*", 'float("-inf")', "x2"], ["+", 'float("nan")', "x1"])]
+        j = _judge(engine, texts)
+        assert list(j.status) == [STATUS_UNREADABLE] * 3 and np.isnan(j.bits).all() and np.isnan(j.fvu_fit).all()
+        assert ['does not read float("inf")' in r for r in j.reasons] == [True, True, False]
+        assert 'does not read float("nan")' in j.reasons[2]
+
     def test_a_non_finite_value_is_judged_at_an_infinite_fvu(self, engine):
         sample = _toy()
         j = _judge(engine, ["log(v1)"], sample)      # half the toy points are negative

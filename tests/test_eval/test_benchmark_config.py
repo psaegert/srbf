@@ -545,9 +545,16 @@ def test_runs_from_config_expands_named_sweep(monkeypatch):
     assert len(benches) == 2                                  # zipped on "L", not a 2x2 grid
     assert [c["problems_per_expression"] for c in captured] == [10, 5]   # matched to the rung
 
-    # --sweep-filter selects one rung (label value = first-declared member of the axis)
-    one = Benchmark.runs_from_config(cfg, sweep_filter={"L": 5})
-    assert len(one) == 1 and one[0].label == {"L": 5}
+    # --sweep-filter selects one rung, named by its budget (draws), not by the first-declared member of the axis
+    one = Benchmark.runs_from_config(cfg, sweep_filter={"L": 256})
+    assert len(one) == 1 and one[0].label == {"L": 256}
+    # a filter that matches no rung is an error naming the rungs, never zero runs
+    from srbf.sweep import SweepFilterError
+    with pytest.raises(SweepFilterError, match=r"--sweep-filter L=5 matches no rung; the rungs are L=16, 256"):
+        Benchmark.runs_from_config(cfg, sweep_filter={"L": 5})
+    with pytest.raises(SweepFilterError, match="ladder=16 matches no rung"):
+        Benchmark.runs_from_config(cfg, sweep_filter={"ladder": 16})       # an axis the config does not have
+    assert len(Benchmark.runs_from_config(cfg, sweep_filter=None)) == 2   # no filter: every rung
 
 
 def test_runs_from_config_expands_experiments(monkeypatch):

@@ -342,10 +342,11 @@ class Benchmark:
         by :func:`srbf.sweep.resolve_sweeps`, and each resolved single-run config is built via
         :meth:`from_config` (so resume/limit/completed math + model-LAST ordering apply per run). The
         adapter is still built lazily inside ``from_config``, so a completed run never loads its model.
-        ``sweep_filter`` keeps only runs whose axis labels match (e.g. ``{"ladder": 256}``).
+        ``sweep_filter`` keeps only runs whose axis labels match (e.g. ``{"ladder": 256}``); a filter that matches
+        no run raises :class:`srbf.sweep.SweepFilterError` naming the labels the runs carry, never returns ``[]``.
         """
         from srbf import config as run_config
-        from srbf.sweep import resolve_sweeps
+        from srbf.sweep import SweepFilterError, filter_matches, resolve_sweeps, unmatched_filter_message
 
         raw = run_config.load_run_config(config)
 
@@ -358,9 +359,11 @@ class Benchmark:
             base = [(None, dict(raw))]
 
         benchmarks: list[Benchmark] = []
+        seen_labels: list[Mapping[str, Any]] = []
         for exp_name, exp_cfg in base:
             for resolved, labels in resolve_sweeps(exp_cfg):
-                if sweep_filter and not all(str(labels.get(k)) == str(v) for k, v in sweep_filter.items()):
+                seen_labels.append(labels)
+                if not filter_matches(labels, sweep_filter):
                     continue
                 bench = cls.from_config(
                     resolved,
@@ -380,6 +383,8 @@ class Benchmark:
                 bench.label = run_label
                 bench.config_path = str(config) if isinstance(config, (str, os.PathLike)) else None
                 benchmarks.append(bench)
+        if sweep_filter and not benchmarks:
+            raise SweepFilterError(unmatched_filter_message(sweep_filter, seen_labels))
         return benchmarks
 
     def _leave_empty_shard_file(self, meta: Optional[Mapping[str, Any]]) -> None:

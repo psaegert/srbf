@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Draw acceptance can run its longest problems first.** `scripts/accept_frozen_draws.py --longest-first JOURNAL...`
+  (`accept_draws(..., longest_first=journal_seconds(journals))`) orders the plan by each problem's journaled oracle
+  seconds in an earlier run, longest first (problems without a time lead, then catalog order), before it is cut into
+  shards, so the long chains start at once instead of ending a run. The order is named in each shard's journal header
+  (`plan_order: longest-first:<digest>`); a resume under another order, or none, is refused, and the merge reads shards
+  of any order. The layout changes no verdict: an attempt draws from its problem's own seed and a restart from
+  (seed, restart), never from a shard, worker or position, so a plain run and a sorted run in two shards judge every
+  attempt alike (a test runs the real oracle both ways). The 1000-CPU-second cap is the one exception, as before: an
+  attempt that reaches it stops at whatever restart the machine's CPU seconds allow, so any two runs may stop it at
+  different restarts (docs/benchmarks.md).
 - **Flash-ANSR runs record whether the QK-norms ran fused.** The Flash-ANSR worker records
   `inference_fused_qk_norm` in its `info` and in every row, next to `inference_precision`: flash-ansr's
   `fused_qk_norm` as the model ran (`True`, `False`; `None` for a model without QK-norm or a flash-ansr without the
@@ -377,6 +387,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   [Adapters](docs/adapters.md#candidates)).
 
 ### Fixed
+
+- **A non-finite number in a Flash-ANSR answer is written, not dropped or blamed on srbf.** flash-ansr and SimpliPy
+  spell a non-finite number `float("inf")`, `float("-inf")`, `float("nan")` (a fitted constant that overflowed, folded
+  by the canonicalization); the workers' renderer (`srbf_worker_helpers.prefix_to_infix`, used by the T8 and v23
+  workers) took these for unknown tokens. A candidate with one was dropped and counted (`n_candidates_unwritable`;
+  2 of 10,492 candidates of T8 on FastSRB III.12.43 in the values screen); an answer with one raised `Unwritable`,
+  which records the row as srbf's failure (`error_class: infra`) and asks for the unit's rerun. The renderer now
+  writes the literal the engine reads back (`inf`, `(-inf)`, `nan`). The judge reads only finite numbers and keeps
+  doing so: such a candidate is stored and judged unreadable with the token named, never priced or recovered, and
+  such an answer is the method's failure (`Failed to parse worker expression: the judge does not read float("inf")`,
+  `error_class: method`). The v7 worker writes its fitted values with `repr` and wrote them as literals already.
+  Judge fingerprints are unchanged. The answer-path fingerprint of every method that runs as a worker moves (14 of
+  the 20 shipped methods: the runner's helpers are on every worker's answer path), so rows made before this change
+  carry the old ones.
+
+- **A ladder rung is named by its budget, and a sweep filter that matches nothing is an error.** A named axis
+  took its label from the first co-named sweep whose values differ, so config order decided it: five release
+  configs of Release 2026-12 list a per-rung log before their budget and labelled their rungs by its path,
+  Flash-ANSR v25.0-T8-120M, -20M, -3M and -prior (`worker_log` before `draws`) and DSO's DSR (`hang_log` before
+  `n_samples`). `--sweep-filter ladder=64` matched nothing on them, `srbf run` then ran nothing and exited 0,
+  `srbf status` printed "0 of 0 run(s) done" and exited 0, and `srbf analyze` read their runs without a budget.
+  The other 48 configs in the repository keep every label. Now the axis's budget
+  sweep labels it (`srbf.rungs.BUDGET_KEYS`: `draws`, `niterations`, `n_restarts`, ...), else its one swept
+  parameter (a noise level), else its `output` file; two candidates of the same rank with different values are
+  refused. `srbf run`, `status` and `check` exit non-zero on a filter that matches no rung, naming the filter and
+  the rungs, and on a filter pair without `=` (which was dropped, so `--sweep-filter 64` ran every rung). No
+  filter, or an empty one, still selects every rung. Result files are unchanged except the label stored in
+  `__meta__` by a run of those five configs (the budget where it was a path).
 
 - **`srbf table` reads E2E's, NeSymReS's and Flash-ANSR v7's results.** Their rung files are named after their budget
   units, `candidates_per_bag_` and `beam_width_`, which `srbf.rungs.RUNG_PREFIXES` did not list, so `srbf table --tree`

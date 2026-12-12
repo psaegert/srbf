@@ -152,19 +152,18 @@ def _check_experiment(raw: Mapping[str, Any], name: str | None, *, n_problems: i
         select_experiment,
     )
     from srbf.subprocess_adapter import resolve_worker
-    from srbf.sweep import resolve_sweeps
+    from srbf.sweep import filter_matches, resolve_sweeps, unmatched_filter_message
 
     try:
         section = select_experiment(raw, name) if name is not None else dict(raw)
-        rungs = resolve_sweeps(section)
+        every = resolve_sweeps(section)
     except Exception as exc:  # noqa: BLE001
         step("experiment", False, f"{type(exc).__name__}: {_short(exc)}", "--experiment must name a key under experiments:")
         return
-    if sweep_filter:
-        rungs = [(cfg, labels) for cfg, labels in rungs
-                 if all(str(labels.get(key)) == str(value) for key, value in sweep_filter.items())]
+    rungs = [(cfg, labels) for cfg, labels in every if filter_matches(labels, sweep_filter)]
     if not rungs:
-        step("sweep", False, "no sweep rung matches the filter", "use --sweep-filter AXIS=VALUE with a value from the config's ladder")
+        step("sweep", False, unmatched_filter_message(sweep_filter or {}, [labels for _, labels in every]),
+             "use --sweep-filter AXIS=VALUE with one of the labels listed")
         return
     resolved, labels = rungs[0]
     rung = ", ".join(f"{k}={v}" for k, v in labels.items()) or "no sweep"

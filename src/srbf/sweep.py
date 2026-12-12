@@ -16,6 +16,11 @@ all zipped -- giving N runs with matched (draws, output) tuples and no spurious 
 ``resolve_sweeps(config)`` expands a config into ``[(resolved_config, axis_labels), ...]``. The draw
 axis (``problems_per_expression``) is orthogonal: a sweep over hyperparameters never multiplies the
 number of draws per expression (that is the source's own usage policy, applied per resolved run).
+
+A rung's label (what ``--sweep-filter AXIS=VALUE`` matches) is named by what the rung is, never by the order
+the config lists its keys in: the axis's budget sweep (``draws``, ``niterations``, ... :data:`srbf.rungs.
+BUDGET_KEYS`) when it has one, else its one swept parameter (``noise``, ``n_support``), else its result file.
+A filter that matches no rung is an error (:class:`SweepFilterError`), never zero runs.
 """
 from __future__ import annotations
 
@@ -24,6 +29,8 @@ from itertools import product
 from typing import Any, Mapping
 
 import yaml
+
+from srbf.rungs import BUDGET_KEYS, RUNG_FILE_KEYS
 
 
 class Sweep:
@@ -66,15 +73,17 @@ def register_sweep_yaml() -> None:
         yaml.CSafeLoader.add_constructor("!sweep", _construct_sweep)
 
 
-def _collect(node: Any, out: list[Sweep]) -> None:
+def _collect(node: Any, out: list[Sweep], keys: dict[int, str | None], key: str | None = None) -> None:
+    """Every Sweep under ``node``, in order, with the mapping key it sits under (a list inherits its key)."""
     if isinstance(node, Sweep):
         out.append(node)
+        keys[id(node)] = key
     elif isinstance(node, Mapping):
-        for v in node.values():
-            _collect(v, out)
+        for k, v in node.items():
+            _collect(v, out, keys, str(k))
     elif isinstance(node, list):
         for v in node:
-            _collect(v, out)
+            _collect(v, out, keys, key)
 
 
 def _axis_key(sweep: Sweep, anon_index: int) -> str:
@@ -98,25 +107,84 @@ def _identifies_rungs(sweep: Sweep) -> bool:
     return len(seen) == len(sweep.values)
 
 
+def _label_sweep(axis: str, members: list[Sweep], keys: Mapping[int, str | None]) -> Sweep:
+    """The sweep whose values label ``axis``'s rungs, chosen by what each sweep is and never by config order.
+
+    Among the sweeps that tell the rungs apart (all of them when none does): the budget sweep (a key of
+    :data:`srbf.rungs.BUDGET_KEYS`); else the one swept parameter that is not a rung's file; else the rung's file
+    (``output`` before ``worker_log`` before ``hang_log``). Two candidates of the same rank with different values
+    would leave the label to config order, so they are an error.
+    """
+    pool = [s for s in members if _identifies_rungs(s)] or members
+    budget = [s for s in pool if keys[id(s)] in BUDGET_KEYS]
+    params = [s for s in pool if keys[id(s)] not in BUDGET_KEYS and keys[id(s)] not in RUNG_FILE_KEYS]
+    files = sorted((s for s in pool if keys[id(s)] in RUNG_FILE_KEYS), key=lambda s: RUNG_FILE_KEYS.index(keys[id(s)]))
+    for rank, tier in (("budget", budget), ("parameter", params)):
+        if not tier:
+            continue
+        if len({tuple(repr(v) for v in s.values) for s in tier}) > 1:
+            names = ", ".join(sorted(str(keys[id(s)]) for s in tier))
+            raise ValueError(
+                f"!sweep axis '{axis}': {names} each name its rungs ({rank} sweeps with different values), so the "
+                f"label would depend on config order; give all but one their own axis name"
+            )
+        return tier[0]
+    return files[0]
+
+
+class SweepFilterError(ValueError):
+    """A ``--sweep-filter`` that cannot select rungs: malformed, or matching no rung of the config."""
+
+
+def parse_sweep_filter(text: str | None) -> dict[str, str] | None:
+    """``"ladder=64,noise=0.1"`` as ``{"ladder": "64", "noise": "0.1"}``; ``None`` (every rung) for no filter or an
+    empty one. A pair without ``=`` is an error, never dropped: ``--sweep-filter 64`` must not run every rung."""
+    if not text or not text.strip():
+        return None
+    pairs = [p.strip() for p in text.split(",") if p.strip()]
+    bad = [p for p in pairs if "=" not in p]
+    if bad:
+        raise SweepFilterError(f"--sweep-filter {text!r}: {', '.join(repr(b) for b in bad)} is not AXIS=VALUE")
+    return dict(p.split("=", 1) for p in pairs) or None
+
+
+def filter_matches(labels: Mapping[str, Any], sweep_filter: Mapping[str, Any] | None) -> bool:
+    """True when a rung with these axis labels passes the filter (values compared as text)."""
+    return not sweep_filter or all(k in labels and str(labels[k]) == str(v) for k, v in sweep_filter.items())
+
+
+def unmatched_filter_message(sweep_filter: Mapping[str, Any], labels: list[Mapping[str, Any]]) -> str:
+    """Names a filter that matched no rung and the labels the config's rungs do carry."""
+    want = ",".join(f"{k}={v}" for k, v in sweep_filter.items())
+    axes: dict[str, list[str]] = {}
+    for lab in labels:
+        for k, v in lab.items():
+            if str(v) not in axes.setdefault(k, []):
+                axes[k].append(str(v))
+    have = "; ".join(f"{k}={', '.join(vs)}" for k, vs in axes.items()) or "none (the config sweeps no named axis)"
+    return f"--sweep-filter {want} matches no rung; the rungs are {have}"
+
+
 def resolve_sweeps(config: Mapping[str, Any]) -> list[tuple[dict[str, Any], dict[str, Any]]]:
     """Expand ``!sweep`` markers into ``[(resolved_config, axis_labels), ...]``.
 
     Named axes zip (equal length required); anonymous axes form the cross-product. ``axis_labels``
-    maps each axis name to the value that identifies the run on that axis: the value of the first
-    co-named sweep whose values differ from rung to rung (the ``draws`` ladder rather than a
-    ``problems_per_expression`` column that repeats ``10``), falling back to the first co-named
-    sweep when none does. Anonymous axes are omitted from labels, since they have no stable name.
-    A config with no sweeps yields a single ``(config, {})``.
+    maps each axis name to the value that names the run on that axis (:func:`_label_sweep`): the budget
+    sweep (``draws``, not the per-rung ``worker_log`` path listed before it, nor a ``problems_per_expression``
+    column that repeats ``10``), else the axis's one swept parameter, else its result file. Anonymous axes
+    are omitted from labels, since they have no stable name. A config with no sweeps yields a single
+    ``(config, {})``.
     """
     sweeps: list[Sweep] = []
-    _collect(config, sweeps)
+    keys: dict[int, str | None] = {}
+    _collect(config, sweeps, keys)
     if not sweeps:
         return [(copy.deepcopy(dict(config)), {})]
 
     # Assign each Sweep an axis key; named axes are shared (and length-checked), anonymous are unique.
     axis_of: dict[int, str] = {}
     axis_len: dict[str, int] = {}
-    axis_repr: dict[str, Sweep] = {}
+    members: dict[str, list[Sweep]] = {}
     anon = 0
     for sweep in sweeps:
         if sweep.name is None:
@@ -131,13 +199,12 @@ def resolve_sweeps(config: Mapping[str, Any]) -> list[tuple[dict[str, Any], dict
                     f"!sweep axis '{key}' has inconsistent lengths ({axis_len[key]} vs {len(sweep.values)}); "
                     f"co-named sweeps zip element-wise and must be equal length"
                 )
-            if not _identifies_rungs(axis_repr[key]) and _identifies_rungs(sweep):
-                axis_repr[key] = sweep
         else:
             axis_len[key] = len(sweep.values)
-            axis_repr[key] = sweep
+        members.setdefault(key, []).append(sweep)
 
     axis_keys = list(axis_len.keys())
+    axis_repr = {key: _label_sweep(key, members[key], keys) for key in axis_keys if not key.startswith("\x00anon")}
     runs: list[tuple[dict[str, Any], dict[str, Any]]] = []
     for combo in product(*(range(axis_len[k]) for k in axis_keys)):
         index_by_axis = dict(zip(axis_keys, combo))
@@ -152,4 +219,5 @@ def resolve_sweeps(config: Mapping[str, Any]) -> list[tuple[dict[str, Any], dict
     return runs
 
 
-__all__ = ["Sweep", "register_sweep_yaml", "resolve_sweeps"]
+__all__ = ["Sweep", "SweepFilterError", "filter_matches", "parse_sweep_filter", "register_sweep_yaml", "resolve_sweeps",
+           "unmatched_filter_message"]

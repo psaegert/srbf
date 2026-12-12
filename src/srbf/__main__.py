@@ -26,7 +26,8 @@ def build_parser() -> argparse.ArgumentParser:
     run_parser.add_argument('--no-resume', action='store_true', help='Ignore previous results even if the output file exists')
     run_parser.add_argument('--experiment', type=str, default=None, help='Name of the experiment defined in the config to execute')
     run_parser.add_argument('--sweep-filter', type=str, default=None, metavar='AXIS=VALUE[,AXIS=VALUE]',
-                            help='Run only the !sweep runs whose axis labels match (e.g. ladder=256)')
+                            help='Run only the !sweep runs whose axis labels match (e.g. ladder=256: a ladder rung is named by its '
+                                 'budget); a filter that matches no run is an error that lists the rungs')
     run_parser.add_argument('--shard', type=str, default=None, metavar='K/N',
                             help='Evaluate every N-th problem starting at K (0-based) and write <output>.shard-K-of-N.<ext>; '
                                  'put the shards back together with `srbf merge`')
@@ -147,9 +148,11 @@ def main(argv: list[str] | None = None) -> None:
             if args.verbose:
                 print(f"Running evaluation from {config_path}")
 
-            sweep_filter = None
-            if args.sweep_filter:
-                sweep_filter = dict(pair.split('=', 1) for pair in args.sweep_filter.split(',') if '=' in pair)
+            from srbf.sweep import SweepFilterError, parse_sweep_filter
+            try:
+                sweep_filter = parse_sweep_filter(args.sweep_filter)
+            except SweepFilterError as exc:
+                sys.exit(f"run: {exc}")
             shard = None
             if args.shard:
                 from srbf.shards import parse_shard
@@ -164,17 +167,20 @@ def main(argv: list[str] | None = None) -> None:
 
             # One Benchmark per resolved run (experiments map and/or inline !sweep). Adapters are built
             # lazily inside from_config, so completed runs never load their model.
-            benchmarks = Benchmark.runs_from_config(
-                config=config_path,
-                limit_override=args.limit,
-                output_override=args.output_file,
-                save_every_override=args.save_every,
-                resume=None if not args.no_resume else False,
-                experiment=args.experiment,
-                sweep_filter=sweep_filter,
-                shard=shard,
-                allow_differing=args.allow_differing,
-            )
+            try:
+                benchmarks = Benchmark.runs_from_config(
+                    config=config_path,
+                    limit_override=args.limit,
+                    output_override=args.output_file,
+                    save_every_override=args.save_every,
+                    resume=None if not args.no_resume else False,
+                    experiment=args.experiment,
+                    sweep_filter=sweep_filter,
+                    shard=shard,
+                    allow_differing=args.allow_differing,
+                )
+            except SweepFilterError as exc:   # a filter that selects nothing is an error, never zero runs
+                sys.exit(f"run: {exc}")
             if args.verbose:
                 print(f"Resolved {len(benchmarks)} run(s) from config.")
 
@@ -199,9 +205,13 @@ def main(argv: list[str] | None = None) -> None:
             from srbf.shards import parse_shard
             from srbf.paths import substitute_root_path
 
-            sweep_filter = dict(pair.split('=', 1) for pair in args.sweep_filter.split(',') if '=' in pair) if args.sweep_filter else None
-            runs = Benchmark.runs_from_config(substitute_root_path(args.config), experiment=args.experiment, sweep_filter=sweep_filter,
-                                              shard=parse_shard(args.shard) if args.shard else None, build_adapter=False)
+            from srbf.sweep import SweepFilterError, parse_sweep_filter
+            try:
+                runs = Benchmark.runs_from_config(substitute_root_path(args.config), experiment=args.experiment,
+                                                  sweep_filter=parse_sweep_filter(args.sweep_filter),
+                                                  shard=parse_shard(args.shard) if args.shard else None, build_adapter=False)
+            except SweepFilterError as exc:
+                sys.exit(f"status: {exc}")
             done = 0
             for run in runs:
                 tag = ", ".join(f"{k}={v}" for k, v in run.label.items()) or "run"
@@ -343,9 +353,11 @@ def main(argv: list[str] | None = None) -> None:
             from srbf.check import check_config
             from srbf.paths import substitute_root_path
 
-            sweep_filter = None
-            if args.sweep_filter:
-                sweep_filter = dict(pair.split('=', 1) for pair in args.sweep_filter.split(',') if '=' in pair)
+            from srbf.sweep import SweepFilterError, parse_sweep_filter
+            try:
+                sweep_filter = parse_sweep_filter(args.sweep_filter)
+            except SweepFilterError as exc:
+                sys.exit(f"check: {exc}")
             report = check_config(substitute_root_path(args.config), experiment=args.experiment, all_experiments=args.all,
                                   n_problems=args.problems, sweep_filter=sweep_filter)
             if not report.ok:
