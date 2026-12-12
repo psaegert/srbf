@@ -304,6 +304,16 @@ symbolic-data renders with. Every problem is an independent task: `--shard K/N` 
 with a journal of its own, one line per attempt, from which a restarted shard resumes, in the middle of a problem if
 it stopped there, and `--merge` writes the document from the shards' journals.
 
+A problem's attempts run one after another, so the longest problem (a formula-inherent one runs all `max_trials`
+attempts, each up to the cap) bounds the run's wall time. Every N-th problem in catalog order hands each shard
+whatever long problems fall to it; `--longest-first JOURNAL...` orders the plan by each problem's seconds in an
+earlier run's journals, longest first, before it is split, so each shard gets an even share of the long problems and
+starts them first. The order changes when an attempt is judged, never what it yields: attempt k of a problem draws
+from that problem's own seed, restart r from `(seed, r)`, and nothing is seeded by shard, worker or position, so the
+document is the same in any layout. The one exception is the time cap. An attempt that reaches it stops at whatever
+restart the machine's CPU seconds allow, so two runs (on other machines, under another load, or laid out otherwise)
+can stop it at different restarts. It is the one part of a verdict that does not repeat.
+
 The document gives every checked problem one of two outcomes: `accepted`, or `formula_inherent` when no attempt within
 `max_trials` was accepted, with the kind of each failed attempt (`failures`). No outcome drops a problem. That
 includes a problem none of whose attempts passed (a) because its targets are the same number on every point of a

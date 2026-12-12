@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Draw acceptance can run its longest problems first.** `scripts/accept_frozen_draws.py --longest-first JOURNAL...`
+  (`accept_draws(..., longest_first=journal_seconds(journals))`) orders the plan by each problem's journaled oracle
+  seconds in an earlier run, longest first (problems without a time lead, then catalog order), before it is cut into
+  shards, so the long chains start at once instead of ending a run. The order is named in each shard's journal header
+  (`plan_order: longest-first:<digest>`); a resume under another order, or none, is refused, and the merge reads shards
+  of any order. The layout changes no verdict: an attempt draws from its problem's own seed and a restart from
+  (seed, restart), never from a shard, worker or position, so a plain run and a sorted run in two shards judge every
+  attempt alike (a test runs the real oracle both ways). The 1000-CPU-second cap is the one exception, as before: an
+  attempt that reaches it stops at whatever restart the machine's CPU seconds allow, so any two runs may stop it at
+  different restarts (docs/benchmarks.md).
 - **Flash-ANSR runs record whether the QK-norms ran fused.** The Flash-ANSR worker records
   `inference_fused_qk_norm` in its `info` and in every row, next to `inference_precision`: flash-ansr's
   `fused_qk_norm` as the model ran (`True`, `False`; `None` for a model without QK-norm or a flash-ansr without the
