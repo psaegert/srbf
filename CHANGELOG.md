@@ -227,8 +227,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **srbf runs on SimpliPy 0.16** (`simplipy>=0.16,<0.17`, with `symbolic-data>=0.20,<0.21`, its release on SimpliPy
-  0.16; every shipped config names the engine `acj-4-llm_0.16`).
+- **srbf runs on SimpliPy 0.16** (`simplipy>=0.16.1,<0.17`, with `symbolic-data>=0.20,<0.21`, its release on SimpliPy
+  0.16; every shipped config names the engine `acj-4-llm_0.16`). The floor is 0.16.1, which evaluates the engine's
+  operators on float64 arrays faster and gives 0.16.0's values bit for bit, except the sign and payload of a NaN
+  computed from two NaNs, which no srbf check reads: the metrics test for NaN, and the answer replay compares rows
+  as JSON, where every NaN is `NaN` (a candidate store keeps the bits as computed).
   SimpliPy 0.16 writes a fraction as one token (`3/2`) where 0.15 wrote three (`/ 3 2`), so a formula with fractions
   has fewer nodes and a lower complexity, and its canonical form may order terms differently. srbf tests a token for a
   number with SimpliPy's own grammar (`simplipy.utils.is_numeric_string`), which reads `3/2`; `float()` refused it.
