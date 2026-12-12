@@ -136,6 +136,11 @@ def test_a_release_is_published_only_with_its_public_id_release_day_and_folders(
     with pytest.raises(publish.Refused, match="it has no release day yet"):
         publish.Target.of(_later(name="Protocol 2026-12.1", frozen="", hosts={MAIN: "draws/2026-12.1"}))
     target = publish.Target.of(_later(name="Protocol 2026-12.1", hosts={MAIN: "draws/2026-12.1"}))
+    unhosted = dataclasses.replace(RELEASES["2026-12"].parts[0], dev="2026-12.dev_2", hosts={})
+    published = _later(name="Protocol 2026-12.1", hosts={MAIN: "draws/2026-12.1"}, parts=(unhosted,))
+    assert publish.Target.of(published).hosts == {MAIN: "draws/2026-12.1"}
+    with pytest.raises(publish.Refused, match="Protocol 2026-12.1, data part is not published: it has no folders yet"):
+        publish.Target.of(published, "data")                    # a part names its own folders, or it uploads nowhere
     assert target.hosts == {MAIN: "draws/2026-12.1"} and target.label == "Protocol 2026-12.1"
     assert publish.Target.of(RELEASES["2026-12"]).hosts == RELEASES["2026-12"].hosts
 

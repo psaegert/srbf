@@ -232,12 +232,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   id until it is published; a published release's name carries its public id (`PROTOCOLS`) and its folders are
   `draws/<public id>` (a part's `draws/<public id>-<part>`). Before publication the record names no folder, and
   `scripts/publish_frozen_draws.py` refuses a release without its public id, release day and folders, which
-  are set together. Two releases never
+  are set together (for a part, its own folders). Two releases never
   share a dev id, so the suffix for a second release in one month (`2026-12b`) is gone. Release 2026-12, published
   before dev ids, keeps its month tag (`releases.MONTH_TAGGED`) and its record's bytes. `releases.check_releases`,
   run when the module loads, refuses a registry where a release is keyed by anything but its tag, two releases
   share a dev id, or one render (a release's first, or a part) belongs to two releases, so `release_of` has one
-  answer. No fingerprint moves.
+  answer. A render is its manifest, which records the versions it was rendered with: a re-render under other
+  versions is another render even where every array is identical. No fingerprint moves.
 - **The board's ladders step by 8.** Every method's ladder multiplies its budget by 8 from one rung to the next and
   ends at the first rung whose time on the reference machine passes 100 s per problem (its place on the results site's
   time axis: the mean fit time over the problems answered, the problem sets weighted); where a step of 8

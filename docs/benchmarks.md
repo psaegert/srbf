@@ -203,7 +203,9 @@ Release 2026-12 was published before protocol ids (below) and is tagged by its m
 the dev id its draws were accepted and rendered under (`2026-12.dev_2`), so two releases never share a tag, and is
 named by that id until it is published. Until then its record names no folder. At publication its public id,
 release day and folders are set together, and its draws are uploaded to `draws/<public id>` (a part to
-`draws/<public id>-<part>`); the publish refuses a release before that. No render belongs to two releases.
+`draws/<public id>-<part>`); the publish refuses a release before that. No render belongs to two releases. A
+render is its manifest, which records the versions it was rendered with, so a re-render under other versions
+is another render even where every array is identical.
 
 Each render's draws are in its folder of the Hugging Face dataset repositories that host its catalogs, each catalog's
 draws under that catalog's license:

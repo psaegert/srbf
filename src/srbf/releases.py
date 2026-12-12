@@ -246,7 +246,12 @@ RELEASES: dict[str, Release] = {
 
 def check_releases(releases: dict[str, Release]) -> None:
     """Raise ``ValueError`` unless every release is keyed by its tag, no two releases share a dev id, and no render
-    (a release's first, or a :class:`Part`) belongs to two releases, so :func:`release_of` has one answer."""
+    (a release's first, or a :class:`Part`) belongs to two releases, so :func:`release_of` has one answer.
+
+    A render is its manifest. A manifest records the versions it was rendered with, so a re-render under other
+    versions is another render even where every array is identical: dev_2's data part (manifest ``838874d5``, SimpliPy
+    0.16.1, symbolic-data 0.20.0) is not Release 2026-12's (``14548e11``, SimpliPy 0.15.1, symbolic-data 0.19.0), though
+    they draw the same 91 catalogs, and may belong to its own release."""
     owner: dict[str, str] = {}
     devs: dict[str, str] = {}
     for key, release in releases.items():
