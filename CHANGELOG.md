@@ -227,6 +227,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **A release after Release 2026-12 is tagged by its dev id.** `srbf.releases` keys and tags a release by the dev id
+  its draws were accepted and rendered under (`RELEASES["2026-12.dev_2"]`, tag `2026-12.dev_2`) and names it by that
+  id until it is published; a published release's name carries its public id (`PROTOCOLS`). Two releases never
+  share a dev id, so the suffix for a second release in one month (`2026-12b`) is gone. Release 2026-12, published
+  before dev ids, keeps its month tag (`releases.MONTH_TAGGED`) and its record's bytes. `releases.check_releases`,
+  run when the module loads, refuses a registry where a release is keyed by anything but its tag, two releases
+  share a dev id, or one render (a release's first, or a part) belongs to two releases, so `release_of` has one
+  answer. No fingerprint moves.
 - **The board's ladders step by 8.** Every method's ladder multiplies its budget by 8 from one rung to the next and
   ends at the first rung whose time on the reference machine passes 100 s per problem (its place on the results site's
   time axis: the mean fit time over the problems answered, the problem sets weighted); where a step of 8

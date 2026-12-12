@@ -22,12 +22,16 @@ result run on it keeps its release. :func:`release_of` gives the release of a ma
 release records how many problems of each problem type it holds over all its renders (``problem_types``), which
 ``scripts/check_release_complete.py`` checks the renders against.
 
-A release's tag is the month of its release day (``frozen``), set on that day. Its record names the render by the
-SHA-256 of its ``manifest.json`` and of the acceptance document the render was made from, so the tag lives beside the
-render and never inside it: writing a tag into the manifest would change the hash every result already records. A
-result belongs to a release when the ``manifest_sha256`` of its frozen draws (recorded in every row's data-source
-identity) is the release's; :func:`release_of` answers that for rows run before or after the record was written. A
-render no release names is a pre-release render.
+A release is keyed and tagged by the dev id its draws were accepted and rendered under (``2026-12.dev_2``), and named
+by it until it is published; the public name, from :data:`PROTOCOLS`, is set at publication, and its draws are uploaded
+only then, so the record published beside them carries that name from the start. Two releases never share a dev id, so
+no release needs a suffix. Release 2026-12, published before dev ids, keeps its month tag (``2026-12``, the month of
+its release day) and its record's bytes (:data:`MONTH_TAGGED`). A record names each render by the SHA-256 of its
+``manifest.json`` and of the acceptance document the render was made from, so the tag lives beside the render and never
+inside it: writing a tag into the manifest would change the hash every result already records. A result belongs to a
+release when the ``manifest_sha256`` of its frozen draws (recorded in every row's data-source identity) is the
+release's; :func:`release_of` answers that for rows run before or after the record was written, and no render belongs to
+two releases (:func:`check_releases`). A render no release names is a pre-release render.
 
 The draws of a release are published as ``<folder>/`` in the Hugging Face dataset repositories that host their
 catalogs: the draws of a catalog carry that catalog's license, so they go where the catalog went
@@ -44,7 +48,8 @@ import re
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
-__all__ = ["PROTOCOL_DEV", "PROTOCOLS", "Part", "Release", "RELEASES", "check_protocols", "dev_key", "part_of",
+__all__ = ["MONTH_TAGGED", "PROTOCOL_DEV", "PROTOCOLS", "Part", "Release", "RELEASES", "check_protocols", "check_releases",
+           "dev_key", "part_of",
            "part_record", "public_protocol", "release_of", "release_record"]
 
 #: The protocol state of this srbf (see the module docstring): bump N with every change a result can depend on, or
@@ -55,6 +60,10 @@ PROTOCOL_DEV = "2026-12.dev_1"   # Release 2026-12, both renders (its formula pr
 #: stable and is published under that id, and never changes after. Results are published only for runs whose dev id
 #: is named here.
 PROTOCOLS: dict[str, str] = {}
+
+#: The releases published before dev ids, tagged by the month of their release day; their records keep their bytes.
+#: Every other release is tagged by its dev id.
+MONTH_TAGGED = frozenset({"2026-12"})
 
 _PROTOCOL = re.compile(r"(\d{4}-\d{2})\.([1-9]\d*)")
 _DEV = re.compile(r"(\d{4}-\d{2})\.dev_([1-9]\d*)")
@@ -126,11 +135,11 @@ class Part:
 
 @dataclass(frozen=True)
 class Release:
-    tag: str                      # the freeze month, YYYY-MM (a second release in one month: YYYY-MMb)
-    name: str                     # how its record and pages name it
+    tag: str                      # its key: the dev id (Release 2026-12 alone keeps its month, MONTH_TAGGED)
+    name: str                     # how its record and pages name it: the dev id until published, then its public name
     dev: str                      # the dev id the draws were rendered and accepted under, YYYY-MM.dev_N
     srbf: str                     # the srbf version that ships it
-    frozen: str                   # the release day (ISO date), set on that day; the tag is its month
+    frozen: str                   # the release day (ISO date), set on that day
     manifest_sha256: str          # sha256 of the render's manifest.json
     attempts_sha256: str          # sha256 of the acceptance document the render was made from
     catalogs: int
@@ -143,6 +152,17 @@ class Release:
 
     def __post_init__(self) -> None:
         dev_key(self.dev)
+        if self.tag in MONTH_TAGGED:
+            if self.tag != dev_key(self.dev)[0]:
+                raise ValueError(f"release {self.tag}: tagged by its month, but its dev id {self.dev} is of another")
+        elif self.tag != self.dev:
+            raise ValueError(f"release {self.tag}: a release is tagged by its dev id ({self.dev}); only "
+                             f"{', '.join(sorted(MONTH_TAGGED))}, published before dev ids, keeps a month tag")
+        elif self.protocol is None and self.name != self.dev:
+            raise ValueError(f"release {self.tag}: named {self.name!r} before it is published; it is named by its dev "
+                             f"id until its public id is set (PROTOCOLS)")
+        elif self.protocol is not None and self.protocol not in self.name:
+            raise ValueError(f"release {self.tag}: published as {self.protocol}, but named {self.name!r}")
         if self.format_version != 1:
             raise ValueError(f"release {self.tag}: format_version {self.format_version} is not defined")
         names = [part.name for part in self.parts]
@@ -202,6 +222,26 @@ RELEASES: dict[str, Release] = {
         problem_types={"synthetic": 10164, "scientific": 3087, "handcrafted": 696, "measured": 314},
     ),
 }
+
+
+def check_releases(releases: dict[str, Release]) -> None:
+    """Raise ``ValueError`` unless every release is keyed by its tag, no two releases share a dev id, and no render
+    (a release's first, or a :class:`Part`) belongs to two releases, so :func:`release_of` has one answer."""
+    owner: dict[str, str] = {}
+    devs: dict[str, str] = {}
+    for key, release in releases.items():
+        if key != release.tag:
+            raise ValueError(f"release {release.tag} is keyed as {key!r}")
+        if release.dev in devs:
+            raise ValueError(f"releases {devs[release.dev]} and {key} share the dev id {release.dev}")
+        devs[release.dev] = key
+        for sha in (release.manifest_sha256, *(part.manifest_sha256 for part in release.parts)):
+            if sha in owner:
+                raise ValueError(f"the render with manifest {sha[:8]} belongs to releases {owner[sha]} and {key}")
+            owner[sha] = key
+
+
+check_releases(RELEASES)
 
 
 def release_of(manifest_sha256: str | None) -> Release | None:

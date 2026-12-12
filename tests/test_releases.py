@@ -16,8 +16,8 @@ import numpy as np
 import pytest
 
 from srbf import releases
-from srbf.releases import (PROTOCOL_DEV, PROTOCOLS, RELEASES, Part, Release, check_protocols, dev_key, part_of,
-                           part_record, public_protocol, release_of, release_record)
+from srbf.releases import (MONTH_TAGGED, PROTOCOL_DEV, PROTOCOLS, RELEASES, Part, Release, check_protocols,
+                           check_releases, dev_key, part_of, part_record, public_protocol, release_of, release_record)
 
 _HERE = os.path.join(os.path.dirname(__file__), "..", "scripts")
 sys.path.insert(0, _HERE)
@@ -34,11 +34,12 @@ MAIN, SA, RESTRICTED = "me/assets", "me/assets-sa", "me/assets-restricted"
 
 def test_every_release_is_pinned_and_hosted():
     for tag, release in RELEASES.items():
-        assert release.tag == tag and release.name == f"Release {tag}"
+        assert release.tag == tag and release.name == (f"Release {tag}" if tag in MONTH_TAGGED else release.name)
         assert dev_key(release.dev) <= dev_key(PROTOCOL_DEV), f"{tag} names {release.dev}, newer than {PROTOCOL_DEV}"
         for pin in (release.manifest_sha256, release.attempts_sha256):
             assert len(pin) == 64 and int(pin, 16) >= 0
-        assert release.hosts and all(folder.endswith(tag) for folder in release.hosts.values())
+        names = {tag} | ({release.protocol} if release.protocol else set())   # uploaded at publication: its public id
+        assert release.hosts and all(any(folder.endswith(n) for n in names) for folder in release.hosts.values())
         assert release_of(release.manifest_sha256) is release
         for part in release.parts:
             assert dev_key(release.dev) <= dev_key(part.dev) <= dev_key(PROTOCOL_DEV)
@@ -74,12 +75,57 @@ def test_a_part_record_names_its_release_and_keeps_its_bytes():
         part_record("2026-12", "other")
 
 
-def test_the_tag_is_the_month_of_the_release_day():
-    """A release is named on the day it goes public: a slip into the next month renames it (2026-12 -> 2027-01)."""
+def test_a_release_is_tagged_by_its_dev_id_and_release_2026_12_by_its_month():
+    """Release 2026-12 was published before dev ids, tagged by the month of its release day; every later release is
+    tagged by the dev id its draws were accepted and rendered under, so no release needs a suffix."""
+    assert MONTH_TAGGED == {"2026-12"}
     for tag, release in RELEASES.items():
-        day = datetime.date.fromisoformat(release.frozen)
-        assert re.fullmatch(r"\d{4}-\d{2}b?", tag), tag                 # a second release in one month: 2026-12b
-        assert tag[:7] == f"{day:%Y-%m}", f"{tag} was released on {release.frozen}: set the tag to that month"
+        if tag in MONTH_TAGGED:
+            day = datetime.date.fromisoformat(release.frozen)
+            assert re.fullmatch(r"\d{4}-\d{2}", tag) and tag == f"{day:%Y-%m}" == dev_key(release.dev)[0]
+        else:
+            assert tag == release.dev
+
+
+def _later(**changes):
+    """A release after Release 2026-12: one render, its own pins, tagged and named by its dev id unless changed."""
+    fields = dict(tag="2026-12.dev_2", name="2026-12.dev_2", dev="2026-12.dev_2", srbf="0.23.0", frozen="2026-12-20",
+                  manifest_sha256="a" * 64, attempts_sha256="b" * 64, parts=(), problem_types={},
+                  hosts={MAIN: "draws/2026-12.dev_2"})
+    return dataclasses.replace(RELEASES["2026-12"], **{**fields, **changes})
+
+
+def test_a_later_release_is_keyed_and_named_by_its_dev_id_until_it_is_published(monkeypatch):
+    release = _later()
+    assert (release.tag, release.name, release.protocol) == ("2026-12.dev_2", "2026-12.dev_2", None)
+    with pytest.raises(ValueError, match="tagged by its dev id"):
+        _later(tag="2026-12b", name="Release 2026-12b")             # the dropped suffix rule
+    with pytest.raises(ValueError, match="tagged by its dev id"):
+        _later(tag="2026-12.dev_3")
+    with pytest.raises(ValueError, match="before it is published"):
+        _later(name="Release 2026-12b")
+    with pytest.raises(ValueError, match="dev id 2027-01.dev_1 is of another"):
+        dataclasses.replace(RELEASES["2026-12"], dev="2027-01.dev_1")
+    monkeypatch.setitem(PROTOCOLS, "2026-12.1", "2026-12.dev_2")    # at publication: the public id names it
+    assert _later(name="Protocol 2026-12.1").protocol == "2026-12.1"
+    with pytest.raises(ValueError, match="published as 2026-12.1"):
+        _later()
+
+
+def test_no_render_belongs_to_two_releases():
+    """release_of gives one release per render: a registry where two releases hold one manifest, share a dev id or
+    key a release by anything but its tag is refused (the shipped registry is checked when srbf.releases loads)."""
+    check_releases(RELEASES)
+    check_releases({**RELEASES, "2026-12.dev_2": _later()})
+    first = RELEASES["2026-12"]
+    for sha in (first.manifest_sha256, first.parts[0].manifest_sha256):
+        with pytest.raises(ValueError, match=f"manifest {sha[:8]} belongs to releases 2026-12 and 2026-12.dev_2"):
+            check_releases({**RELEASES, "2026-12.dev_2": _later(manifest_sha256=sha)})
+    with pytest.raises(ValueError, match="share the dev id 2026-12.dev_1"):
+        same_dev = _later(tag="2026-12.dev_1", name="2026-12.dev_1", dev="2026-12.dev_1")
+        check_releases({**RELEASES, "2026-12.dev_1": same_dev})
+    with pytest.raises(ValueError, match="keyed as '2026-12.dev_3'"):
+        check_releases({**RELEASES, "2026-12.dev_3": _later()})
 
 
 def test_a_render_no_release_names_is_a_pre_release():
@@ -234,11 +280,11 @@ def _render(tmp_path, names=("cleared", "old", "oeis")):
     (draws / "manifest.json").write_text(json.dumps(manifest))
     attempts = tmp_path / "attempts.json"
     attempts.write_text('{"catalogs": {}}')
-    release = Release(tag="2099-01", name="Release 2099-01", dev="2026-12.dev_1", srbf="9.9.9", frozen="2099-01-01",
+    release = Release(tag="2099-01.dev_1", name="2099-01.dev_1", dev="2099-01.dev_1", srbf="9.9.9", frozen="2099-01-01",
                       manifest_sha256=publish.sha256_file(draws / "manifest.json"),
                       attempts_sha256=publish.sha256_file(attempts), catalogs=len(names),
                       problems=sum(2 + k for k in range(len(names))), rendered_with={"symbolic-data": "0.19.0"},
-                      hosts={MAIN: "draws/2099-01", SA: "draws/2099-01"})
+                      hosts={MAIN: "draws/2099-01.dev_1", SA: "draws/2099-01.dev_1"})
     return draws, attempts, publish.Target.of(release)
 
 
@@ -251,17 +297,17 @@ def test_a_render_with_the_release_pins_plans_one_folder_per_repository(tmp_path
     by_repo = {repo: {i.path: i for i in items if i.repo == repo} for repo in routed}
     for repo, files in by_repo.items():
         for name in ("manifest.json", "attempts.json", "release.json", "README.md", "NOTICE.md"):
-            assert f"draws/2099-01/{name}" in files
+            assert f"draws/2099-01.dev_1/{name}" in files
         assert all(i.sha256 == hashlib.sha256(i.read()).hexdigest() and i.size == len(i.read()) for i in files.values())
     for name in ("manifest.json", "attempts.json", "release.json"):     # the same pins in every part
-        assert by_repo[MAIN][f"draws/2099-01/{name}"].sha256 == by_repo[SA][f"draws/2099-01/{name}"].sha256
-    assert set(by_repo[MAIN]) - {f"draws/2099-01/{n}" for n in ("manifest.json", "attempts.json", "release.json",
-                                                                "README.md", "NOTICE.md")} \
-        == {"draws/2099-01/cleared/repeat-1.npz", "draws/2099-01/old/repeat-1.npz"}
-    readme_sa = by_repo[SA]["draws/2099-01/README.md"].read().decode()
+        assert by_repo[MAIN][f"draws/2099-01.dev_1/{name}"].sha256 == by_repo[SA][f"draws/2099-01.dev_1/{name}"].sha256
+    pinned = ("manifest.json", "attempts.json", "release.json", "README.md", "NOTICE.md")
+    assert set(by_repo[MAIN]) - {f"draws/2099-01.dev_1/{n}" for n in pinned} \
+        == {"draws/2099-01.dev_1/cleared/repeat-1.npz", "draws/2099-01.dev_1/old/repeat-1.npz"}
+    readme_sa = by_repo[SA]["draws/2099-01.dev_1/README.md"].read().decode()
     assert f"catalog: {SA}:oeis@3" in readme_sa and release.manifest_sha256 in readme_sa   # the catalog pinned, by repo
-    assert "catalog: cleared@3" in by_repo[MAIN]["draws/2099-01/README.md"].read().decode()
-    notice_main = by_repo[MAIN]["draws/2099-01/NOTICE.md"].read().decode()
+    assert "catalog: cleared@3" in by_repo[MAIN]["draws/2099-01.dev_1/README.md"].read().decode()
+    notice_main = by_repo[MAIN]["draws/2099-01.dev_1/NOTICE.md"].read().decode()
     assert "| cleared | 2 | MIT (somebody) |" in notice_main and "| old | 3 | published before 2026-11" in notice_main
 
 
@@ -282,7 +328,7 @@ def test_a_render_that_is_not_the_release_is_refused(tmp_path, damage):
 
 def test_a_route_the_release_does_not_name_is_refused(tmp_path):
     draws, attempts, release = _render(tmp_path)
-    release = dataclasses.replace(release, hosts={MAIN: "draws/2099-01"})
+    release = dataclasses.replace(release, hosts={MAIN: "draws/2099-01.dev_1"})
     manifest = publish.check_render(release, draws, attempts)
     with pytest.raises(SystemExit, match="does not name"):
         publish.plan(release, draws, attempts, manifest, _licensing())
@@ -319,9 +365,9 @@ def test_a_publish_is_verified_file_by_file(tmp_path, monkeypatch, capsys):
 def test_a_part_without_acceptance_publishes_its_own_record_and_no_attempts(tmp_path, monkeypatch):
     draws, _, target = _render(tmp_path)
     release = dataclasses.replace(target.release, manifest_sha256="1" * 64, parts=(Part(
-        name="data", dev="2026-12.dev_2", rendered="2099-01-02", manifest_sha256=target.manifest_sha256,
+        name="data", dev="2099-01.dev_2", rendered="2099-01-02", manifest_sha256=target.manifest_sha256,
         attempts_sha256=None, catalogs=target.catalogs, problems=target.problems, rendered_with=target.rendered_with,
-        hosts={MAIN: "draws/2099-01-data", SA: "draws/2099-01-data"}),))
+        hosts={MAIN: "draws/2099-01.dev_1-data", SA: "draws/2099-01.dev_1-data"}),))
     monkeypatch.setitem(RELEASES, release.tag, release)
     part = publish.Target.of(release, "data")
     with pytest.raises(SystemExit, match="pass no --attempts"):
@@ -334,10 +380,10 @@ def test_a_part_without_acceptance_publishes_its_own_record_and_no_attempts(tmp_
     paths = {(i.repo, i.path): i for i in items}
     assert routed == {MAIN: ["cleared", "old"], SA: ["oeis"]}
     for repo in (MAIN, SA):
-        assert (repo, "draws/2099-01-data/attempts.json") not in paths
-        assert paths[repo, "draws/2099-01-data/release.json"].read() == part_record(release.tag, "data")
-        readme = paths[repo, "draws/2099-01-data/README.md"].read().decode()
-        assert "data part" in readme and "no acceptance document" in readme and "draws/2099-01`" in readme
+        assert (repo, "draws/2099-01.dev_1-data/attempts.json") not in paths
+        assert paths[repo, "draws/2099-01.dev_1-data/release.json"].read() == part_record(release.tag, "data")
+        readme = paths[repo, "draws/2099-01.dev_1-data/README.md"].read().decode()
+        assert "data part" in readme and "no acceptance document" in readme and "draws/2099-01.dev_1`" in readme
 
 
 def _draws(root, catalogs):
@@ -359,9 +405,9 @@ def _two_renders(tmp_path, *, data=None):
     data = data if data is not None else {"d1": [("m", "measured"), ("s", "scientific")]}
     first = _draws(tmp_path / "formula", formula)
     second = _draws(tmp_path / "data", data)
-    release = Release(tag="2099-01", name="Release 2099-01", dev="2026-12.dev_1", srbf="9.9.9", frozen="2099-01-01",
+    release = Release(tag="2099-01.dev_1", name="2099-01.dev_1", dev="2099-01.dev_1", srbf="9.9.9", frozen="2099-01-01",
                       manifest_sha256=first, attempts_sha256="0" * 64, catalogs=2, problems=3, parts=(Part(
-                          name="data", dev="2026-12.dev_2", rendered="2099-01-02", manifest_sha256=second,
+                          name="data", dev="2099-01.dev_2", rendered="2099-01-02", manifest_sha256=second,
                           attempts_sha256=None, catalogs=1, problems=2),),
                       problem_types={"synthetic": 1, "scientific": 2, "handcrafted": 1, "measured": 1})
     return release, tmp_path / "formula", tmp_path / "data"
