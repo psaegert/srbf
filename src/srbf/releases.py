@@ -24,7 +24,8 @@ release records how many problems of each problem type it holds over all its ren
 
 A release is keyed and tagged by the dev id its draws were accepted and rendered under (``2026-12.dev_2``), and named
 by it until it is published; the public name, from :data:`PROTOCOLS`, is set at publication, and its draws are uploaded
-only then, so the record published beside them carries that name from the start. Two releases never share a dev id, so
+only then, into folders named by the public id (``draws/<public id>``, a part's ``draws/<public id>-<part>``), so the
+record published beside them carries that name from the start; until then the record names no folder. Two releases never share a dev id, so
 no release needs a suffix. Release 2026-12, published before dev ids, keeps its month tag (``2026-12``, the month of
 its release day) and its record's bytes (:data:`MONTH_TAGGED`). A record names each render by the SHA-256 of its
 ``manifest.json`` and of the acceptance document the render was made from, so the tag lives beside the render and never
@@ -158,11 +159,22 @@ class Release:
         elif self.tag != self.dev:
             raise ValueError(f"release {self.tag}: a release is tagged by its dev id ({self.dev}); only "
                              f"{', '.join(sorted(MONTH_TAGGED))}, published before dev ids, keeps a month tag")
-        elif self.protocol is None and self.name != self.dev:
-            raise ValueError(f"release {self.tag}: named {self.name!r} before it is published; it is named by its dev "
-                             f"id until its public id is set (PROTOCOLS)")
-        elif self.protocol is not None and self.protocol not in self.name:
-            raise ValueError(f"release {self.tag}: published as {self.protocol}, but named {self.name!r}")
+        elif self.protocol is None:
+            if self.name != self.dev:
+                raise ValueError(f"release {self.tag}: named {self.name!r} before it is published; it is named by its "
+                                 f"dev id until its public id is set (PROTOCOLS)")
+            if self.hosts or any(part.hosts for part in self.parts):
+                raise ValueError(f"release {self.tag}: names folders before it is published; its draws are uploaded "
+                                 f"at publication, under its public id")
+        else:
+            if self.protocol not in self.name:
+                raise ValueError(f"release {self.tag}: published as {self.protocol}, but named {self.name!r}")
+            folders = {folder: self.folder for folder in self.hosts.values()}
+            folders.update({folder: f"{self.folder}-{part.name}" for part in self.parts for folder in part.hosts.values()})
+            for folder, expected in folders.items():
+                if folder != expected:
+                    raise ValueError(f"release {self.tag}: published as {self.protocol}, so its folder is {expected!r}, "
+                                     f"not {folder!r}")
         if self.format_version != 1:
             raise ValueError(f"release {self.tag}: format_version {self.format_version} is not defined")
         names = [part.name for part in self.parts]
@@ -188,6 +200,14 @@ class Release:
     def protocol(self) -> str | None:
         """The public protocol id of the release's dev id (:func:`public_protocol`), None while it has none."""
         return public_protocol(self.dev)
+
+    @property
+    def folder(self) -> str | None:
+        """The folder its first render is published in (a part's: ``<folder>-<part>``): ``draws/<public id>``, and
+        ``draws/2026-12`` for the month-tagged Release 2026-12; None before it is published."""
+        if self.tag in MONTH_TAGGED:
+            return f"draws/{self.tag}"
+        return None if self.protocol is None else f"draws/{self.protocol}"
 
 
 RELEASES: dict[str, Release] = {

@@ -229,7 +229,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **A release after Release 2026-12 is tagged by its dev id.** `srbf.releases` keys and tags a release by the dev id
   its draws were accepted and rendered under (`RELEASES["2026-12.dev_2"]`, tag `2026-12.dev_2`) and names it by that
-  id until it is published; a published release's name carries its public id (`PROTOCOLS`). Two releases never
+  id until it is published; a published release's name carries its public id (`PROTOCOLS`) and its folders are
+  `draws/<public id>` (a part's `draws/<public id>-<part>`). Before publication the record names no folder, and
+  `scripts/publish_frozen_draws.py` refuses a release without its public id, release day and folders, which
+  are set together. Two releases never
   share a dev id, so the suffix for a second release in one month (`2026-12b`) is gone. Release 2026-12, published
   before dev ids, keeps its month tag (`releases.MONTH_TAGGED`) and its record's bytes. `releases.check_releases`,
   run when the module loads, refuses a registry where a release is keyed by anything but its tag, two releases
