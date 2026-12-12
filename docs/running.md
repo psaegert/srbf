@@ -90,14 +90,19 @@ run:
 - `!sweep [v1, v2, ...]` is an **anonymous axis**, a dimension of its own.
 
 Different axes are combined as a grid. `runner.output` has to be swept along with the budget,
-otherwise every rung writes to the same file. A named axis is labeled by the first of its sweeps
-whose values are all different, here the iteration counts, and that label selects a rung:
+otherwise every rung writes to the same file. A named axis is labelled by its budget, here the
+iteration counts, whatever order the config lists its sweeps in: a rung that sweeps `draws` next to its
+`worker_log` path is `ladder=64`, not the path. The budget keys are listed in `srbf.rungs.BUDGET_KEYS`
+(`draws`, `niterations`, `n_restarts`, `generations`, ...); an axis without a budget is labelled by
+its one swept parameter, such as a noise level, and else by its `output` file. That label selects a rung:
 
 ```bash
 srbf run -c pysr_fastsrb.yaml --sweep-filter ladder=16
 ```
 
-The label is also stored in the result file. A `!sweep` can stand for any value in the config, such
+A filter that matches no rung is an error, which names the filter and the rungs the config has:
+`srbf run`, `srbf status` and `srbf check` exit non-zero rather than run nothing. Without
+`--sweep-filter`, or with an empty one, every rung is selected. The label is also stored in the result file. A `!sweep` can stand for any value in the config, such
 as a noise level or a support size ([Benchmarks](benchmarks.md#sweeping-data-conditions)).
 
 ## Experiments
@@ -259,7 +264,8 @@ not started       0 / 2       experiment=koza, ladder=4
 ```
 
 It takes the selectors of `srbf run` (`--experiment`, `--sweep-filter`, `--shard`), and its exit
-code is 0 only when every selected run is done, so a script can wait on it. `srbf analyze` reads
+code is 0 only when every selected run is done, so a script can wait on it; a filter that selects
+no run is an error, not "0 of 0 run(s) done". `srbf analyze` reads
 whatever is on disk: a run that is only started enters the report with the problems it has, so
 check the status before you read a report as final.
 

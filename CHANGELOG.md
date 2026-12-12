@@ -344,6 +344,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A ladder rung is named by its budget, and a sweep filter that matches nothing is an error.** A named axis
+  took its label from the first co-named sweep whose values differ, so config order decided it: five release
+  configs of Release 2026-12 list a per-rung log before their budget and labelled their rungs by its path,
+  Flash-ANSR v25.0-T8-120M, -20M, -3M and -prior (`worker_log` before `draws`) and DSO's DSR (`hang_log` before
+  `n_samples`). `--sweep-filter ladder=64` matched nothing on them, `srbf run` then ran nothing and exited 0,
+  `srbf status` printed "0 of 0 run(s) done" and exited 0, and `srbf analyze` read their runs without a budget.
+  The other 48 configs in the repository keep every label. Now the axis's budget
+  sweep labels it (`srbf.rungs.BUDGET_KEYS`: `draws`, `niterations`, `n_restarts`, ...), else its one swept
+  parameter (a noise level), else its `output` file; two candidates of the same rank with different values are
+  refused. `srbf run`, `status` and `check` exit non-zero on a filter that matches no rung, naming the filter and
+  the rungs, and on a filter pair without `=` (which was dropped, so `--sweep-filter 64` ran every rung). No
+  filter, or an empty one, still selects every rung. Result files are unchanged except the label stored in
+  `__meta__` by a run of those five configs (the budget where it was a path).
+
 - **`srbf table` reads E2E's, NeSymReS's and Flash-ANSR v7's results.** Their rung files are named after their budget
   units, `candidates_per_bag_` and `beam_width_`, which `srbf.rungs.RUNG_PREFIXES` did not list, so `srbf table --tree`
   skipped them without a word. The list is outside the judge fingerprint: no cached row is judged again.

@@ -96,6 +96,99 @@ def test_zipped_axis_label_is_the_identifying_node():
     runs = resolve_sweeps(cfg)
     assert [labels["ladder"] for _, labels in runs] == [32, 64, 128]
     assert [r["draws"] for r, _ in runs] == [10, 10, 5]
-    # No identifying node at all: the first co-named sweep labels the axis, as before.
-    cfg2 = {"a": Sweep([1, 1], name="k"), "b": Sweep([2, 2], name="k")}
-    assert [labels["k"] for _, labels in resolve_sweeps(cfg2)] == [1, 1]
+    # No identifying node: a lone parameter still labels the axis; two parameters with different values would leave the
+    # label to config order, so they are refused.
+    assert [labels["k"] for _, labels in resolve_sweeps({"a": Sweep([1, 1], name="k"), "output": Sweep(["x", "x"], name="k")})] == [1, 1]
+    with pytest.raises(ValueError, match="config order"):
+        resolve_sweeps({"a": Sweep([1, 1], name="k"), "b": Sweep([2, 2], name="k")})
+
+
+# --- rung labels name the budget, never the config's key order ---------------------------------------------------------
+
+def _ladder(*keys):
+    """A ladder axis with these keys in this order: the budget ``draws``, per-rung logs, a result file, a parameter."""
+    values = {"draws": [1, 8, 64], "worker_log": ["w1.log", "w8.log", "w64.log"], "hang_log": ["h1", "h8", "h64"],
+              "output": ["c1.pkl", "c8.pkl", "c64.pkl"], "problems_per_expression": [10, 10, 10]}
+    return {k: Sweep(values[k], name="ladder") for k in keys}
+
+
+def test_a_ladder_rung_is_named_by_its_budget_in_any_key_order():
+    # The 5e929e4fa Flash-ANSR release configs list worker_log before draws; the rung is still ladder=8.
+    from itertools import permutations
+    for order in permutations(["worker_log", "draws", "hang_log", "output", "problems_per_expression"]):
+        assert [labels["ladder"] for _, labels in resolve_sweeps(_ladder(*order))] == [1, 8, 64], order
+
+
+def test_every_budget_key_labels_its_axis_ahead_of_files_and_parameters():
+    from srbf.rungs import BUDGET_KEYS
+    for key in BUDGET_KEYS:
+        cfg = {"output": Sweep(["a", "b"], name="ladder"), "timeout_in_seconds": Sweep([60, 120], name="ladder"),
+               key: Sweep([4, 32], name="ladder")}
+        assert [labels["ladder"] for _, labels in resolve_sweeps(cfg)] == [4, 32], key
+
+
+def test_an_axis_without_a_budget_is_named_by_its_parameter_then_its_file():
+    noise = {"output": Sweep(["n0.pkl", "n1.pkl"], name="ladder"), "noise": Sweep([0.0, 0.1], name="ladder")}
+    assert [labels["ladder"] for _, labels in resolve_sweeps(noise)] == [0.0, 0.1]
+    files = {"worker_log": Sweep(["a.log", "b.log"], name="ladder"), "output": Sweep(["a.pkl", "b.pkl"], name="ladder")}
+    assert [labels["ladder"] for _, labels in resolve_sweeps(files)] == ["a.pkl", "b.pkl"]   # output, whatever the order
+
+
+def test_two_budgets_that_disagree_are_refused():
+    with pytest.raises(ValueError, match="draws, n_restarts"):
+        resolve_sweeps({"n_restarts": Sweep([1, 2], name="ladder"), "draws": Sweep([8, 64], name="ladder")})
+    same = {"choices": Sweep([8, 64], name="ladder"), "draws": Sweep([8, 64], name="ladder")}
+    assert [labels["ladder"] for _, labels in resolve_sweeps(same)] == [8, 64]
+
+
+def test_budget_keys_name_known_rung_files():
+    from srbf.rungs import BUDGET_KEYS, RUNG_PREFIXES
+    assert set(BUDGET_KEYS.values()) == set(RUNG_PREFIXES)
+
+
+def test_every_repository_config_labels_its_ladder_by_its_budget():
+    # Every config under configs/: an axis with a budget sweep is labelled by it, so `--sweep-filter ladder=<budget>`
+    # selects exactly one rung per experiment. The budget keys are spelled out here, not read from srbf.rungs, so the
+    # test also holds the registry to the keys the configs use.
+    import glob
+    from pathlib import Path
+    from srbf import config as run_config
+    BUDGET_KEYS = ("draws", "choices", "niterations", "max_evals", "max_evaluations", "max_fit_calls", "n_samples",
+                   "n_restarts", "generations", "n_epochs", "beam_width", "candidates_per_bag")
+    register_sweep_yaml()
+    root = Path(__file__).resolve().parents[2]
+    checked = 0
+    for path in sorted(glob.glob(str(root / "configs" / "**" / "*.yaml"), recursive=True)):
+        raw = run_config.load_run_config(path)
+        experiments = raw.get("experiments") if isinstance(raw, dict) else None
+        for section in ([run_config.select_experiment(raw, n) for n in experiments] if experiments else [raw]):
+            budgets = []
+
+            def walk(node, key):
+                if isinstance(node, Sweep):
+                    if key in BUDGET_KEYS and node.name is not None:
+                        budgets.append((node.name, node.values))
+                elif isinstance(node, dict):
+                    for k, v in node.items():
+                        walk(v, k)
+                elif isinstance(node, list):
+                    for v in node:
+                        walk(v, key)
+
+            walk(section, None)
+            if not budgets:
+                continue
+            runs = resolve_sweeps(section)
+            for axis, values in budgets:
+                assert [labels[axis] for _, labels in runs] == list(values), (path, axis)
+                checked += 1
+    assert checked > 1000      # the release configs alone carry 179 experiments per method
+
+
+def test_the_sweep_filter_text():
+    from srbf.sweep import SweepFilterError, parse_sweep_filter
+    assert parse_sweep_filter(None) is None and parse_sweep_filter("") is None and parse_sweep_filter(" , ") is None
+    assert parse_sweep_filter("ladder=64,noise=0.1") == {"ladder": "64", "noise": "0.1"}
+    assert parse_sweep_filter("worker_log=a=b") == {"worker_log": "a=b"}
+    with pytest.raises(SweepFilterError, match="'64' is not AXIS=VALUE"):
+        parse_sweep_filter("64")                      # never dropped: an empty filter would run every rung

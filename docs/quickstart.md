@@ -105,7 +105,8 @@ envs/flash-ansr-0.19.1/bin/hf download psaegert/flash-ansr-v25.0-T8-3M --revisio
 
 The config `configs/evaluation/scaling/flash-ansr-v25.0-T8-3M_srbf.yaml` holds one experiment per
 catalog and a ladder of budgets, from 1 to 32,768 candidate expressions per problem in steps of 8 (the
-model's `draws`). Pick one catalog and one rung:
+model's `draws`). A rung is named by its budget, so `ladder=64` is the run at 64 draws, and a value the
+ladder does not have is refused with the list of rungs it does have. Pick one catalog and one rung:
 
 ```bash
 srbf run -c configs/evaluation/scaling/flash-ansr-v25.0-T8-3M_srbf.yaml \
