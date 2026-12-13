@@ -560,32 +560,16 @@ def _die_with_parent():
         pass
 
 
-def _descendants(pid):
-    """Every live descendant of ``pid``, from /proc (children before grandchildren)."""
-    children = {}
-    for entry in os.listdir("/proc"):
-        if not entry.isdigit():
-            continue
-        try:
-            with open("/proc/%s/stat" % entry) as f:
-                ppid = int(f.read().rsplit(")", 1)[1].split()[1])
-        except (OSError, IndexError, ValueError):
-            continue
-        children.setdefault(ppid, []).append(int(entry))
-    out, stack = [], [pid]
-    while stack:
-        for child in children.get(stack.pop(), []):
-            out.append(child)
-            stack.append(child)
-    return out
-
-
-def _kill_tree(pid):
-    for victim in [pid] + _descendants(pid):
-        try:
-            os.kill(victim, signal.SIGKILL)
-        except OSError:
-            pass
+def _kill_group(pid):
+    """SIGKILL the fit child's process group: the child and everything it forked, at once. A fork joins its parent's
+    group atomically, so a process forked while the kill runs is killed with the rest, and a process whose parent has
+    exited (re-parented to init) is still in the group. Only a process that leaves the group itself (setsid, setpgid)
+    would escape; nothing in DSO's stack (DSO, TensorFlow, numba, numpy, scipy, sympy, multiprocessing) makes either
+    call."""
+    try:
+        os.killpg(pid, signal.SIGKILL)
+    except OSError:   # the group is empty: nothing is left to kill
+        pass
 
 
 def _describe(status):
@@ -597,7 +581,7 @@ def _describe(status):
 def run_in_child(func, *args, timeout=None, **kwargs):
     """``func(*args, **kwargs)`` in a forked child process; its return value comes back pickled through a pipe. An
     exception in the child, a child that dies without an answer, or one that runs past ``timeout`` seconds (killed,
-    with its descendants) raises RuntimeError here, with the reason."""
+    with its process group) raises RuntimeError here, with the reason."""
     for stream in (sys.stdout, sys.stderr):   # nothing buffered here may be written twice, once by the child
         try:
             stream.flush()
@@ -608,6 +592,7 @@ def run_in_child(func, *args, timeout=None, **kwargs):
     if pid == 0:   # the child: never returns
         status = 1
         try:
+            os.setpgid(0, 0)   # a process group of its own, which everything it forks joins: see _kill_group
             os.close(read_fd)
             _die_with_parent()
             try:
@@ -626,6 +611,10 @@ def run_in_child(func, *args, timeout=None, **kwargs):
                 except Exception:  # noqa: BLE001
                     pass
             os._exit(status)
+    try:
+        os.setpgid(pid, pid)   # here too, so the group exists before this process can kill it, whichever runs first
+    except OSError:   # the child has already exited
+        pass
     os.close(write_fd)
     chunks, timed_out = [], False
     deadline = None if timeout is None else time.monotonic() + float(timeout)
@@ -641,13 +630,13 @@ def run_in_child(func, *args, timeout=None, **kwargs):
                 break
             chunks.append(chunk)
     except BaseException:   # interrupted while waiting: the child and its pool go too
-        _kill_tree(pid)
+        _kill_group(pid)
         os.waitpid(pid, 0)
         raise
     finally:
         os.close(read_fd)
     if timed_out:
-        _kill_tree(pid)
+        _kill_group(pid)
         os.waitpid(pid, 0)
         raise RuntimeError("the fit process did not finish within %.0f s and was killed" % float(timeout))
     _, status = os.waitpid(pid, 0)

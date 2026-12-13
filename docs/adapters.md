@@ -324,8 +324,9 @@ window in which the count falls (a process that ended and was reaped outside the
 A hung fit is stopped, the worker restarted without touching `max_restarts`, and the problem tried
 once more; `hang_log` names a file that records every such event.
 
-**Processes a worker starts.** The worker runs in a process group of its own. Stopping the worker
-stops every process it started, and srbf stops these groups when it exits. A worker that exits while
+**Processes a worker starts.** The worker runs in a session and process group of its own. Stopping the
+worker stops its group and every other process group in its session (a DSO fit runs in a group of its own), so
+every process it started stops with it, and srbf stops these sessions when it exits. A worker that exits while
 a process it started is still running counts as a crash.
 
 ### The worker's environment

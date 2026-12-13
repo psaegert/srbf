@@ -870,7 +870,9 @@ method; its docstring gives the details.
   pools, so forking from it can deadlock: DSR hung this way on the reference machine. The worker never runs a fit
   itself, so each fit's pool is forked from a process that has started no threads. numba's compiled functions are
   cached on disk by the warm-up and loaded by every later fit, so no fit pays for compilation. A fit child dies with
-  the worker, and one that dies or runs past `max_seconds` plus 15 minutes fails its problem. The answers are the same
+  the worker, and one that dies or runs past `max_seconds` plus 15 minutes fails its problem. Each fit child leads a
+  process group of its own, and a fit past its time is killed as a group: its reward pool and anything else it
+  started go with it, including a process forked during the kill. The answers are the same
   as in-process fits (80 of 80 in the stress test when this was built, 2026-09-30), and `fit_time` does not include the fork.
 - DSR's config also keeps srbf's hang policy ([Adapters](adapters.md)) as a backstop, as PySR's does: a problem
   whose worker stops using the CPU for 60 seconds, or runs 30 times longer than the run's median problem, is tried

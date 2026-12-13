@@ -71,14 +71,43 @@ _REAP_S = 2.0
 _LIVE_GROUPS: set[int] = set()
 
 
-def _kill_group(pgid: int) -> None:
-    """SIGKILL every process left in ``pgid``; nothing to do when the group is already empty."""
-    if os.name != "posix":
-        return
+def _signal_group(pgid: int) -> None:
     try:
         os.killpg(pgid, signal.SIGKILL)
-    except (ProcessLookupError, PermissionError):
+    except (ProcessLookupError, PermissionError):   # the group is already empty
         pass
+
+
+def _groups_in_session(sid: int) -> set[int]:
+    """The process groups of every process in session ``sid``, from /proc (empty where /proc is unavailable)."""
+    groups: set[int] = set()
+    try:
+        entries = os.listdir("/proc")
+    except OSError:
+        return groups
+    for entry in entries:
+        if not entry.isdigit():
+            continue
+        try:
+            with open(f"/proc/{entry}/stat", encoding="utf-8") as fh:
+                fields = fh.read().rsplit(")", 1)[1].split()
+            if int(fields[3]) == sid:               # fields[2] = pgrp, fields[3] = session (fields 5, 6 of stat)
+                groups.add(int(fields[2]))
+        except (OSError, IndexError, ValueError):
+            continue                                # the process ended while we looked
+    return groups
+
+
+def _kill_session(pgid: int) -> None:
+    """SIGKILL everything left in the session a worker leads (a worker's pid is its group's and its session's id):
+    first the worker's own group, which leaves nothing in the session that starts a new group, then every group a
+    process of the session moved into (a DSO fit runs in a group of its own, so that it can be killed without its
+    worker). A group is killed at once, so a process forked meanwhile goes with it."""
+    if os.name != "posix":
+        return
+    _signal_group(pgid)
+    for group in _groups_in_session(pgid):
+        _signal_group(group)
 
 
 @atexit.register
@@ -86,7 +115,7 @@ def _kill_live_groups() -> None:
     """A worker group does not receive the terminal's Ctrl-C, so the interpreter takes its workers along when it
     exits."""
     for pgid in list(_LIVE_GROUPS):
-        _kill_group(pgid)
+        _kill_session(pgid)
     _LIVE_GROUPS.clear()
 
 
@@ -361,7 +390,7 @@ class WorkerProcess:
 
     def _kill_tree(self) -> None:
         if self._proc is not None and os.name == "posix":
-            _kill_group(self._proc.pid)
+            _kill_session(self._proc.pid)
             _LIVE_GROUPS.discard(self._proc.pid)
 
     def _cleanup(self) -> None:
