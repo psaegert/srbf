@@ -199,6 +199,14 @@ measured problems are all in the data part, so a run on the formula render alone
 day after it; `scripts/check_release_complete.py --release 2026-12 DIR DIR` checks that two folders hold the release's
 renders and every one of its problems, by type.
 
+Release 2026-12 was published before protocol ids (below) and is tagged by its month. A later release is tagged by
+the dev id its draws were accepted and rendered under (`2026-12.dev_2`), so two releases never share a tag, and is
+named by that id until it is published. Until then its record names no folder. At publication its public id,
+release day and folders are set together, and its draws are uploaded to `draws/<public id>` (a part to
+`draws/<public id>-<part>`); the publish refuses a release before that. No render belongs to two releases. A
+render is its manifest, which records the versions it was rendered with, so a re-render under other versions
+is another render even where every array is identical.
+
 Each render's draws are in its folder of the Hugging Face dataset repositories that host its catalogs, each catalog's
 draws under that catalog's license:
 [psaegert/symbolic-data-assets](https://huggingface.co/datasets/psaegert/symbolic-data-assets) (86 formula catalogs,

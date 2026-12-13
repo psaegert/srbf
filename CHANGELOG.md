@@ -227,6 +227,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **A release after Release 2026-12 is tagged by its dev id.** `srbf.releases` keys and tags a release by the dev id
+  its draws were accepted and rendered under (`RELEASES["2026-12.dev_2"]`, tag `2026-12.dev_2`) and names it by that
+  id until it is published; a published release's name carries its public id (`PROTOCOLS`) and its folders are
+  `draws/<public id>` (a part's `draws/<public id>-<part>`). Before publication the record names no folder, and
+  `scripts/publish_frozen_draws.py` refuses a release without its public id, release day and folders, which
+  are set together (for a part, its own folders). Two releases never
+  share a dev id, so the suffix for a second release in one month (`2026-12b`) is gone. Release 2026-12, published
+  before dev ids, keeps its month tag (`releases.MONTH_TAGGED`) and its record's bytes. `releases.check_releases`,
+  run when the module loads, refuses a registry where a release is keyed by anything but its tag, two releases
+  share a dev id, or one render (a release's first, or a part) belongs to two releases, so `release_of` has one
+  answer. A render is its manifest, which records the versions it was rendered with: a re-render under other
+  versions is another render even where every array is identical. No fingerprint moves.
 - **srbf runs on SimpliPy 0.16** (`simplipy>=0.16.1,<0.17`, with `symbolic-data>=0.20,<0.21`, its release on SimpliPy
   0.16; every shipped config names the engine `acj-4-llm_0.16`). The floor is 0.16.1, which evaluates the engine's
   operators on float64 arrays faster and gives 0.16.0's values bit for bit, except the sign and payload of a NaN
