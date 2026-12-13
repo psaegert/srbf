@@ -6,6 +6,7 @@ import socket
 import subprocess
 import sys
 import textwrap
+import threading
 import time
 from pathlib import Path
 
@@ -592,6 +593,20 @@ class TestWorkerDescendants:
                     fh.write(f"{{child}}\\n")
                 if eq == "orphans":
                     os._exit(5)                      # the worker dies; its child lives on
+            if eq == "group-child":                  # a child in a process group of its own, as a DSO fit runs
+                child = os.fork()
+                if child == 0:
+                    os.setpgid(0, 0)
+                    grandchild = os.fork()
+                    if grandchild == 0:
+                        time.sleep(3600)
+                        os._exit(0)
+                    with open(PIDS, "a") as fh:
+                        fh.write(f"{{os.getpid()}}\\n{{grandchild}}\\n")
+                    time.sleep(3600)
+                    os._exit(0)
+                while not os.path.exists(PIDS) or len(open(PIDS).read().split()) < 2:
+                    time.sleep(0.01)
             return {{"expression": "2*x1 - 0.5*x2 + 1"}}
     '''
 
@@ -645,6 +660,26 @@ class TestWorkerDescendants:
         assert not self._gone(child, within=0.5)                       # still running after the answer
         adapter.close()
         assert self._gone(child)
+
+    def test_close_takes_along_what_runs_in_a_group_of_its_own(self, engine, tmp_path) -> None:
+        """A DSO fit runs in a process group of its own, so that it can be killed without its worker; closing the
+        worker still takes the fit and what it forked along. (A survivor holds the worker's socket open, and closing
+        the socket's reader then waits for it forever.)"""
+        adapter = self._adapter(engine, tmp_path)
+        adapter.prepare()
+        row = adapter.evaluate_sample(_sample(eq_id="group-child")).to_mapping()
+        assert row["prediction_success"] is True
+        child, grandchild = self._children(tmp_path)
+        try:
+            assert os.getpgid(grandchild) == child                   # the child's group, not the worker's
+            closer = threading.Thread(target=adapter.close, daemon=True)
+            closer.start()
+            closer.join(30)
+            assert not closer.is_alive(), "close() did not return: the child's group outlived the worker"
+            assert self._gone(child) and self._gone(grandchild)
+        except BaseException:                                          # no sleeper outlives a failed run
+            os.killpg(child, 9)
+            raise
 
 
 class TestWhatAWorkerSees:

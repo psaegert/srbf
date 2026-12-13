@@ -403,6 +403,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A DSO fit past its time is killed with everything it started.** The DSO worker runs each fit in a forked child.
+  At the child's time cap (`max_seconds` plus 15 minutes) or on an interrupt, it read the child's descendants from
+  /proc and then signalled that list, so a process forked between the read and the kill survived, and so did a
+  descendant whose parent had exited (re-parented away from the child). Each fit child now leads a process group of
+  its own (`setpgid`, in the child and in the worker, whichever runs first) and the kill signals the group
+  (`os.killpg`): a fork joins its parent's group atomically, and re-parenting leaves the group unchanged. Only a
+  process that calls `setsid` or `setpgid` itself would leave the group; nothing in DSO's stack makes either call.
+  Because a fit's group is no longer the worker's, stopping any worker now kills every process group in the worker's
+  session, not only the worker's own, so a fit still goes with its worker. Three tests show it: a child that forks
+  about once a millisecond up to its time cap, an orphan of an exited intermediate, and a worker whose child moved
+  to a group of its own; each fails on the old code. No stored DSO result went through the time cap: real DSR fits
+  start their reward pool (one process per thread) in the first quarter second and fork nothing after it, uDSR fits
+  fork nothing, and no local DSO result or log records a fit killed at its cap.
+
 - **A non-finite number in a Flash-ANSR answer is written, not dropped or blamed on srbf.** flash-ansr and SimpliPy
   spell a non-finite number `float("inf")`, `float("-inf")`, `float("nan")` (a fitted constant that overflowed, folded
   by the canonicalization); the workers' renderer (`srbf_worker_helpers.prefix_to_infix`, used by the T8 and v23

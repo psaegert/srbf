@@ -10,6 +10,7 @@ The stand-in mirrors the real attributes: ``DeepSymbolicOptimizer(config)`` with
 import copy
 import os
 import signal
+import subprocess
 import sys
 import time
 import types
@@ -612,6 +613,42 @@ def _sleep_with_a_grandchild(pid_file):
     time.sleep(120)
 
 
+def _fork_until_killed(pid_file):
+    """Starts a shell that forks a sleeping process every millisecond or so until it is killed, so that forks are in
+    flight whenever the kill runs. Each pid goes to ``pid_file`` in one write of a whole line."""
+    time.sleep(0.7)
+    loop = 'i=0; while [ $i -lt 5000 ]; do sleep 60 & echo $! >> "$1"; i=$((i+1)); done; wait'
+    subprocess.Popen(["sh", "-c", loop, "sh", pid_file]).wait()
+
+
+def _leave_an_orphan(pid_file):
+    """Forks an intermediate that forks a sleeping great-grandchild and exits: the great-grandchild is re-parented away
+    from this process's tree (to init or the nearest subreaper) before the kill."""
+    intermediate = os.fork()
+    if intermediate == 0:
+        if os.fork() == 0:
+            with open(pid_file, "w") as f:
+                f.write(str(os.getpid()))
+            time.sleep(60)
+        os._exit(0)
+    os.waitpid(intermediate, 0)
+    time.sleep(60)
+
+
+def _gone_within(pids, seconds=10):
+    """The pids still running after ``seconds``; those are signalled, so that no sleeper outlives a failed test."""
+    deadline = time.monotonic() + seconds
+    while any(not _gone(pid) for pid in pids) and time.monotonic() < deadline:
+        time.sleep(0.1)
+    left = [pid for pid in pids if not _gone(pid)]
+    for pid in left:
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except OSError:
+            pass
+    return left
+
+
 def _gone(pid):
     try:
         with open("/proc/%d/stat" % pid) as f:
@@ -646,6 +683,26 @@ def test_a_child_past_its_time_is_killed_with_its_own_children(tmp_path):
     while not _gone(grandchild) and time.monotonic() < deadline:
         time.sleep(0.1)
     assert _gone(grandchild)
+
+
+def test_nothing_a_child_forks_while_it_is_killed_survives_it(tmp_path):
+    """The kill reaches the fit's process group, which a fork joins atomically: a child that forks right up to its time
+    cap leaves nothing running. (A list of descendants read from /proc while the child still runs, then killed, misses
+    whatever it forks between the read and the kill.)"""
+    pid_file = tmp_path / "grandchildren.pid"
+    with pytest.raises(RuntimeError, match="did not finish within 1 s"):
+        REAL_RUN_IN_CHILD(_fork_until_killed, str(pid_file), timeout=1)
+    pids = [int(line) for line in pid_file.read_text().splitlines(keepends=True) if line.endswith("\n")]
+    left = _gone_within(pids)
+    assert pids and not left, "%d of %d grandchildren outlived the kill" % (len(left), len(pids))
+
+
+def test_the_orphan_of_an_exited_intermediate_is_killed_with_the_child(tmp_path):
+    """A descendant whose parent has exited is re-parented out of the child's tree, but stays in its process group."""
+    pid_file = tmp_path / "orphan.pid"
+    with pytest.raises(RuntimeError, match="did not finish within 2 s"):
+        REAL_RUN_IN_CHILD(_leave_an_orphan, str(pid_file), timeout=2)
+    assert not _gone_within([int(pid_file.read_text())]), "the orphan outlived the kill"
 
 
 def test_the_worker_forks_every_fit_and_returns_the_childs_answer(fake_dso, monkeypatch):
