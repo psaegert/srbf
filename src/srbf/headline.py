@@ -12,8 +12,14 @@ length as written, :func:`srbf.pricing.price_bits`) and an FVU on the validation
 * :func:`time_index`: the front area averaged over a time budget drawn log-uniformly from 1 ms to 1000 s, from the
   areas of a method's budgets on one problem and the budgets' times (:func:`budget_time`). Only budgets that
   every larger budget of the method outlasts count (:func:`kept_budgets`).
+* :func:`best_known_front`: a pseudo method built from the methods' own runs on a problem, the true-formula oracle's
+  among them where the problem has one. It has a measurement at every time at which a method has one, and its
+  candidates at time t are the union of the candidates of every method's last measurement at or before t;
+  :func:`best_known_index` is its time index, computed as a method's. It is a relative reference: the best the methods
+  have found together, not the best the problem allows.
 * :func:`average_over_problems`: the problems' values (one run per problem) averaged over problem sets by the
-  design-based average of :mod:`srbf.aggregate`.
+  design-based average of :mod:`srbf.aggregate`; :func:`difference_over_problems` the paired difference of two
+  methods' values (or of a method and the best known front) averaged the same way.
 
 The method's index is the average of its time indices; the front area of a budget, averaged the same way, is plotted
 at the budget's time. docs/headline.md has the definitions, the reasons and the sources.
@@ -22,7 +28,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping, Sequence
-from typing import Any
+from typing import Any, NamedTuple
 
 import numpy as np
 
@@ -116,10 +122,11 @@ def front_coordinates(bits: Any, fvu: Any, *, l_lo: float, l_hi: float) -> tuple
     return np.clip(u, 0.0, 1.0), np.clip(v, 0.0, 1.0)
 
 
-def dominated_area(u: Any, v: Any) -> float:
-    """The area of the union of the rectangles [u_i, 1] x [v_i, 1]: the share of the unit box the points dominate (the
-    2-D hypervolume with reference point (1, 1)). Computed from the staircase of the points, without a grid; 0 for no
-    points. Coordinates outside [0, 1] are clipped."""
+def _staircase(u: Any, v: Any) -> tuple[np.ndarray, np.ndarray]:
+    """The points of the front, in the unit box: the points below every point to their left, ``u`` strictly increasing
+    and ``v`` strictly decreasing. A dominated point, a duplicate and a point on the far edges (u = 1 or v = 1) are
+    dropped; coordinates outside [0, 1] are clipped. The union of several sets of points has the staircase of the union
+    of their staircases."""
     u = np.clip(np.asarray(u, dtype=np.float64).ravel(), 0.0, 1.0)
     v = np.clip(np.asarray(v, dtype=np.float64).ravel(), 0.0, 1.0)
     if u.shape != v.shape:
@@ -127,13 +134,21 @@ def dominated_area(u: Any, v: Any) -> float:
     keep = (u < 1.0) & (v < 1.0)          # a point on the far edges dominates nothing
     u, v = u[keep], v[keep]
     if u.size == 0:
-        return 0.0
+        return u, v
     order = np.lexsort((v, u))            # by u, ties by v
     u, v = u[order], v[order]
-    # the front: the points below every point to their left (a dominated point or a duplicate never enters the sum)
     previous_lowest = np.append(np.inf, np.minimum.accumulate(v)[:-1])
     front = v < previous_lowest
-    u, v = u[front], v[front]             # u strictly increasing, v strictly decreasing
+    return u[front], v[front]
+
+
+def dominated_area(u: Any, v: Any) -> float:
+    """The area of the union of the rectangles [u_i, 1] x [v_i, 1]: the share of the unit box the points dominate (the
+    2-D hypervolume with reference point (1, 1)). Computed from the staircase of the points, without a grid; 0 for no
+    points. Coordinates outside [0, 1] are clipped."""
+    u, v = _staircase(u, v)               # u strictly increasing, v strictly decreasing
+    if u.size == 0:
+        return 0.0
     widths = np.diff(np.append(u, 1.0))
     return math.fsum((widths * (1.0 - v)).tolist())
 
@@ -253,8 +268,77 @@ def time_index(budgets: Any, times: Any, areas: Any, *, t_min: float = T_MIN, t_
     return integral / (hi - lo)
 
 
+# ---- the best known front ----------------------------------------------------------------------------------------
+class Run(NamedTuple):
+    """One measurement of a method on one problem: its ``budget``, the budget's ``time`` in seconds
+    (:func:`budget_time`), and its candidates' prices in ``bits`` with their FVUs on the validation points (``fvu_val``)
+    and on the fitting points (``fvu_fit``). A failed run has no candidates."""
+    budget: float
+    time: float
+    bits: Any = ()
+    fvu_val: Any = ()
+    fvu_fit: Any = ()
+
+
+def best_known_front(members: Mapping[str, Sequence[Run]], *, l_lo: float, l_hi: float, y_validation: Any,
+                     y_fit: Any) -> tuple[np.ndarray, np.ndarray] | None:
+    """The best known front on one problem: a pseudo method built from the runs of the methods of a comparison
+    (``members[method]``: that method's runs on the problem; on a problem with a true formula the oracle is one of them).
+
+    It has a measurement at every time at which a member has one. Its candidates at time t are the union of the
+    candidates of every member's last measurement at or before t: the latest of the member's budgets that count
+    (:func:`kept_budgets`) to have finished by t; a failed measurement adds none, and a member without a measurement by
+    t adds nothing. Returns ``(times, areas)``: those times in increasing order and the front area of the union at each,
+    measured as a run's (:func:`problem_front_area`, on the points :func:`front_area_split` names); None where the
+    problem's front area is undefined. :func:`best_known_index` is its index.
+
+    It is relative: the best the members have found together by each time, not the best the problem allows. At every
+    measurement of a member its area is at least the member's (it holds the member's candidates), and adding a member
+    never lowers it. Between two measurements of a member, the member's index interpolates towards its next result while
+    the best known front holds the candidates found so far, so there the member's curve can pass above it."""
+    split = front_area_split(y_validation, y_fit)
+    if split is None:
+        return None
+    _check_edges(l_lo, l_hi)
+    lines: list[tuple[np.ndarray, list[tuple[np.ndarray, np.ndarray]]]] = []
+    for runs in members.values():
+        runs = list(runs)
+        if not runs:
+            continue
+        b, t = _budgets_and_times([r.budget for r in runs], [r.time for r in runs])
+        kept = sorted((r for r, k in zip(runs, kept_budgets(b, t)) if k), key=lambda r: r.time)
+        stairs = []
+        for r in kept:
+            if l_hi <= l_lo:              # a box without width: every area is 0 (front_area)
+                stairs.append((np.zeros(0), np.zeros(0)))
+                continue
+            stairs.append(_staircase(*front_coordinates(r.bits, r.fvu_val if split == "val" else r.fvu_fit,
+                                                        l_lo=l_lo, l_hi=l_hi)))
+        lines.append((np.array([r.time for r in kept], dtype=np.float64), stairs))
+    if not lines:
+        return np.zeros(0), np.zeros(0)
+    times = np.unique(np.concatenate([t for t, _ in lines]))
+    areas = np.empty(times.size)
+    for i, now in enumerate(times):
+        current = [stairs[j] for t, stairs in lines if (j := int(np.searchsorted(t, now, side="right")) - 1) >= 0]
+        areas[i] = dominated_area(np.concatenate([u for u, _ in current]), np.concatenate([v for _, v in current]))
+    return times, areas
+
+
+def best_known_index(members: Mapping[str, Sequence[Run]], *, l_lo: float, l_hi: float, y_validation: Any,
+                     y_fit: Any, t_min: float = T_MIN, t_max: float = T_MAX) -> float | None:
+    """The time index of the best known front (:func:`best_known_front`) on one problem: :func:`time_index` of its
+    measurements, the index of a method whose budgets are those times; None where the problem's front area is
+    undefined."""
+    front = best_known_front(members, l_lo=l_lo, l_hi=l_hi, y_validation=y_validation, y_fit=y_fit)
+    if front is None:
+        return None
+    times, areas = front
+    return time_index(np.arange(times.size), times, areas, t_min=t_min, t_max=t_max)
+
+
 # ---- over problems -----------------------------------------------------------------------------------------------
-def average_over_problems(problems: Mapping[str, Sequence[float | Sequence[float]]]) -> Average | None:
+def average_over_problems(problems: Mapping[str, Sequence[float | Sequence[float] | None]]) -> Average | None:
     """The average over problem sets of a per-problem value (a time index, or the front area at one budget):
     ``problems[set]`` lists the value of each problem of the set, the value of its run. The sets are combined by the
     design-based average of :func:`srbf.aggregate.average` (kind ``"mean"``), with its 95 % interval over these
@@ -265,8 +349,37 @@ def average_over_problems(problems: Mapping[str, Sequence[float | Sequence[float
     return average(runs, "mean")
 
 
+def _defined(x: float | None) -> bool:
+    return x is not None and math.isfinite(float(x))
+
+
+def difference_over_problems(a: Mapping[str, Mapping[Any, float | None]],
+                             b: Mapping[str, Mapping[Any, float | None]]) -> Average | None:
+    """The paired difference a - b averaged over problem sets, with its 95 % interval: ``a[set][problem]`` and
+    ``b[set][problem]`` are two values on the same problems (two methods' time indices or front areas at a time, or the
+    best known front's and a method's), paired by the problem's key. Each problem both have a value on gives one
+    difference, and the differences are averaged as :func:`average_over_problems` averages values; a problem only one
+    side has, or that either leaves undefined (None), is left out of the mean and counts in its set's weight. A method's
+    gap to the best known front is ``difference_over_problems(best_known, method)``. None when no problem pairs up."""
+    rows: dict[str, list[float | None]] = {}
+    paired = 0
+    for name in list(a) + [s for s in b if s not in a]:
+        pa, pb = a.get(name, {}), b.get(name, {})
+        values: list[float | None] = []
+        for key in list(pa) + [k for k in pb if k not in pa]:
+            va, vb = pa.get(key), pb.get(key)
+            if _defined(va) and _defined(vb):
+                values.append(float(va) - float(vb))      # type: ignore[arg-type]
+                paired += 1
+            else:
+                values.append(None)
+        rows[name] = values
+    return average_over_problems(rows) if paired else None
+
+
 __all__ = [
-    "BITS_PER_TARGET", "EPS", "T_MAX", "T_MIN", "average_over_problems", "box_edges", "budget_time", "dominated_area",
-    "FRONT_AREA_SPLITS", "front_area", "front_area_split", "front_coordinates", "kept_budgets", "lower_edge_bits",
-    "mean_prefix", "problem_front_area", "time_index", "upper_edge_bits",
+    "BITS_PER_TARGET", "EPS", "T_MAX", "T_MIN", "Run", "average_over_problems", "best_known_front", "best_known_index",
+    "box_edges", "budget_time", "difference_over_problems", "dominated_area", "FRONT_AREA_SPLITS", "front_area",
+    "front_area_split", "front_coordinates", "kept_budgets", "lower_edge_bits", "mean_prefix", "problem_front_area",
+    "time_index", "upper_edge_bits",
 ]

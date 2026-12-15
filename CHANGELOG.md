@@ -8,6 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The best known front: a reference for the headline index.** `srbf.headline.best_known_front(members, l_lo=,
+  l_hi=, y_validation=, y_fit=)` builds a pseudo method on one problem from the methods' runs there
+  (`Run(budget, time, bits, fvu_val, fvu_fit)`, the oracle's among them where the problem has a true formula). It has a
+  measurement at every time at which a method has one, and its candidates at that time are the union of every method's
+  last measurement by then; it returns those times and the union's front area at each. `best_known_index` is its time
+  index, computed as a method's. It is relative, the best the methods have found together, and at every measurement of a
+  method at least as high as the method. `difference_over_problems(a, b)` averages paired per-problem differences,
+  paired by problem key, with the 95 % interval of `average_over_problems`; a method's gap to the best known front is
+  `difference_over_problems(best_known, method)`. The docs page "The headline index" gains "The best known front" and
+  "Reading the index": 1 is the corner of the box, and a method is read against other methods and the best known
+  front.
 - **Draw acceptance can run its longest problems first.** `scripts/accept_frozen_draws.py --longest-first JOURNAL...`
   (`accept_draws(..., longest_first=journal_seconds(journals))`) orders the plan by each problem's journaled oracle
   seconds in an earlier run, longest first (problems without a time lead, then catalog order), before it is cut into
