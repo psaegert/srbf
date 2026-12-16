@@ -1,4 +1,6 @@
 
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -271,29 +273,83 @@ def test_pysr_config_builds_a_worker_backed_adapter(monkeypatch):
 
 
 class TestEmissionConfig:
-    """The promptable emission format is a sampling POLICY (flash-ansr 0.17): the builder puts the
-    adapter config's `emission` into the softmax generation config the worker hands flash-ansr, 'fittable' by default."""
+    """The emission format (a sampling option of flash-ansr 0.17 to 0.20's decoder) reaches the worker only when the
+    block names it: a block without the key leaves the installed flash-ansr's own default in force ('fittable' in 0.17
+    to 0.20), and a flash-ansr that has no such option is never handed one."""
 
     @staticmethod
-    def _generation_kwargs(monkeypatch, config_extra: dict) -> dict:
+    def _generation(monkeypatch, config_extra: dict, method: str = "softmax_sampling", kwargs=None) -> dict:
         import srbf.config as cfg_mod
         monkeypatch.setattr(cfg_mod, "resolve_simplipy_engine", lambda cfg, adapter_name: object())
         config = {"type": "flash_ansr_worker", "python": "/env/bin/python", "model_path": "/nowhere", "evaluation_config": {
             "n_restarts": 2, "refiner_p0_noise": "normal", "ranking": {"mode": "mdl"},
-            "generation_config": {"method": "softmax_sampling", "kwargs": {"draws": 4}}}}
+            "generation_config": {"method": method, "kwargs": dict(kwargs or {"draws": 4})}}}
         config.update(config_extra)
-        return cfg_mod.build_model_adapter(config).options["generation"]["kwargs"]
+        return cfg_mod.build_model_adapter(config).options["generation"]
 
-    def test_emission_default_is_the_application_mode(self, monkeypatch) -> None:
-        # The default: the model predicts the typed literals, the refiner fits
-        # the placeholders -- <mask_fittable> is the default emission.
-        assert self._generation_kwargs(monkeypatch, {})["emission"] == "fittable"
+    def test_a_block_naming_emission_fittable_sends_exactly_the_kwargs_it_sent_before(self, monkeypatch) -> None:
+        assert self._generation(monkeypatch, {"emission": "fittable"}) == {
+            "method": "softmax_sampling", "kwargs": {"draws": 4, "emission": "fittable"}}
+
+    def test_a_block_without_emission_sends_no_emission_key(self, monkeypatch) -> None:
+        assert self._generation(monkeypatch, {}) == {"method": "softmax_sampling", "kwargs": {"draws": 4}}
 
     def test_emission_constants_is_still_selectable(self, monkeypatch) -> None:
-        assert self._generation_kwargs(monkeypatch, {"emission": "constants"})["emission"] == "constants"
+        assert self._generation(monkeypatch, {"emission": "constants"})["kwargs"]["emission"] == "constants"
 
     def test_emission_skeleton_is_stored(self, monkeypatch) -> None:
-        assert self._generation_kwargs(monkeypatch, {"emission": "skeleton"})["emission"] == "skeleton"
+        assert self._generation(monkeypatch, {"emission": "skeleton"})["kwargs"]["emission"] == "skeleton"
+
+    def test_an_emission_in_the_sampling_kwargs_is_passed_as_written(self, monkeypatch) -> None:
+        # the generation config's own key is the config's word, with or without the block's
+        kwargs = {"draws": 4, "emission": "constants"}
+        assert self._generation(monkeypatch, {}, kwargs=kwargs)["kwargs"] == kwargs
+        assert self._generation(monkeypatch, {"emission": "fittable"}, kwargs=kwargs)["kwargs"] == kwargs
+
+    def test_prior_sampling_is_never_handed_an_emission(self, monkeypatch) -> None:
+        assert self._generation(monkeypatch, {"emission": "fittable"}, method="prior_sampling") == {
+            "method": "prior_sampling", "kwargs": {"draws": 4}}
+
+
+def _shipped_flash_ansr_worker_blocks():
+    """Every flash_ansr_worker block of the shipped configs, each run of each experiment resolved (sweeps expanded)."""
+    import yaml
+
+    from srbf.config import select_experiment
+    from srbf.sweep import resolve_sweeps
+
+    blocks = []
+    for path in sorted((Path(__file__).resolve().parents[2] / "configs").glob("**/*.yaml")):
+        text = path.read_text(encoding="utf-8")
+        if "flash_ansr_worker" not in text:
+            continue
+        config = yaml.load(text, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader)) or {}
+        names = list(config.get("experiments") or [None])
+        for name in names:
+            for resolved, labels in resolve_sweeps(select_experiment(config, name) if name else config):
+                block = resolved.get("run", resolved).get("model_adapter") or {}
+                if block.get("type") == "flash_ansr_worker":
+                    blocks.append((f"{path.name}:{name}:{labels}", block))
+    return blocks
+
+
+def test_every_shipped_sampling_block_names_its_emission_so_its_kwargs_are_unchanged():
+    """Before, a softmax block without the key was handed emission='fittable'; now it is handed none. Every shipped
+    block names its emission, so every shipped run sends the kwargs it sent before."""
+    from srbf.config import flash_ansr_settings
+
+    blocks = _shipped_flash_ansr_worker_blocks()
+    assert blocks, "no shipped flash_ansr_worker block found"
+    sampling = 0
+    for where, block in blocks:
+        generation = flash_ansr_settings(block)["generation"]
+        if generation["method"] != "softmax_sampling":
+            assert "emission" not in generation["kwargs"], where
+            continue
+        sampling += 1
+        assert "emission" in block, f"{where}: a softmax block without emission now sends none"
+        assert generation["kwargs"]["emission"] == str(block["emission"]), where
+    assert sampling > 0
 
 
 class TestRefineScopeConfig:

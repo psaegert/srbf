@@ -213,7 +213,7 @@ def flash_ansr_settings(config: Mapping[str, Any]) -> dict[str, Any]:
     """A Flash-ANSR worker's block resolved into Flash-ANSR's policy, as plain data and without importing flash-ansr.
 
     Returns ``model_path`` (``{{ROOT}}`` replaced), ``generation`` (``method`` and ``kwargs``, the overrides merged and
-    the emission format set), ``refine``, ``compute`` (the keys of flash-ansr's config objects), ``ranking`` (the
+    the emission format set where the block names one), ``refine``, ``compute`` (the keys of flash-ansr's config objects), ``ranking`` (the
     ``ranking:`` block, checked for its keys but not resolved), ``ranking_where`` (where the block came from, for
     messages), ``complexity`` and ``device`` (the device the worker moves the model to). The ``flash_ansr_worker`` type
     hands them to the worker, whose own flash-ansr resolves them."""
@@ -230,7 +230,6 @@ def flash_ansr_settings(config: Mapping[str, Any]) -> dict[str, Any]:
     if "evaluation" in eval_cfg:
         eval_cfg = eval_cfg["evaluation"]
 
-    emission = str(config.get("emission", "fittable"))
     evaluation_overrides = config.get("evaluation_overrides")
     if evaluation_overrides is not None:
         if not isinstance(evaluation_overrides, Mapping):
@@ -267,10 +266,12 @@ def flash_ansr_settings(config: Mapping[str, Any]) -> dict[str, Any]:
         raise ValueError("generation_config.method: oracle: the oracle is an adapter of its own, model_adapter.type: "
                          "oracle (docs/models.md), which fits the ground truth without a checkpoint, a tokenizer or a "
                          "vocabulary")
-    if method == "softmax_sampling":
-        # The emission FORMAT is a sampling policy of the decoder (flash-ansr 0.17): 'fittable'
-        # (default) spells the typed literals and leaves every fittable constant to the refiner.
-        generation_kwargs.setdefault("emission", emission)
+    if method == "softmax_sampling" and "emission" in config:
+        # The emission FORMAT is a sampling policy of the decoder (flash-ansr 0.17 to 0.20; 'fittable' spells the typed
+        # literals and leaves every fittable constant to the refiner). Forwarded only when the block names it: a block
+        # without the key leaves the installed flash-ansr's own default in force ('fittable' in 0.17 to 0.20), and a
+        # flash-ansr that has no such option is never handed one.
+        generation_kwargs.setdefault("emission", str(config["emission"]))
 
     # The estimator's policy in flash-ansr's config objects (0.17): the refiner, the ranking (resolved
     # by flash-ansr, knob by knob for ITS mode), the compute. Keys keep srbf's spelling in the YAML.

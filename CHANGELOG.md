@@ -251,6 +251,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **A Flash-ANSR worker is handed an `emission` only when its block names one.** The `flash_ansr_worker` adapter
+  used to add `emission: fittable` to the sampling options of every softmax block without the key; it now forwards
+  the key only when the block names it, and a block without it leaves the installed flash-ansr's own default in
+  force, which is `fittable` in flash-ansr 0.17 to 0.20, so a run on those versions samples as before. A
+  flash-ansr that no longer has the option, and refuses it by name, now loads. Every shipped config names its
+  emission, so every shipped run sends the options it sent before (a test checks each). The judges' fingerprints
+  do not move; of the 19 answer-path fingerprints, the `flash_ansr_worker` one moves (its path reaches
+  `srbf.config.flash_ansr_settings`) and the other 18 do not.
 - **A release after Release 2026-12 is tagged by its dev id.** `srbf.releases` keys and tags a release by the dev id
   its draws were accepted and rendered under (`RELEASES["2026-12.dev_2"]`, tag `2026-12.dev_2`) and names it by that
   id until it is published; a published release's name carries its public id (`PROTOCOLS`) and its folders are
