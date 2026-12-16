@@ -294,6 +294,10 @@ class TestEmissionConfig:
     def test_a_block_without_emission_sends_no_emission_key(self, monkeypatch) -> None:
         assert self._generation(monkeypatch, {}) == {"method": "softmax_sampling", "kwargs": {"draws": 4}}
 
+    def test_a_block_with_emission_null_sends_no_emission_key(self, monkeypatch) -> None:
+        # `emission: null` names no format: nothing is sent, never the string 'None' (which flash-ansr would refuse)
+        assert self._generation(monkeypatch, {"emission": None}) == {"method": "softmax_sampling", "kwargs": {"draws": 4}}
+
     def test_emission_constants_is_still_selectable(self, monkeypatch) -> None:
         assert self._generation(monkeypatch, {"emission": "constants"})["kwargs"]["emission"] == "constants"
 

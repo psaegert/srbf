@@ -284,7 +284,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   used to add `emission: fittable` to the sampling options of every softmax block without the key; it now forwards
   the key only when the block names it, and a block without it leaves the installed flash-ansr's own default in
   force, which is `fittable` in flash-ansr 0.17 to 0.20, so a run on those versions samples as before. A
-  flash-ansr that no longer has the option, and refuses it by name, now loads. Every shipped config names its
+  flash-ansr that no longer has the option, and refuses it by name, now loads. `emission: null` names no format
+  either: it sends nothing (it used to send the string `'None'`). Every shipped config names its
   emission, so every shipped run sends the options it sent before (a test checks each). The judges' fingerprints
   do not move; of the 19 answer-path fingerprints, the `flash_ansr_worker` one moves (its path reaches
   `srbf.config.flash_ansr_settings`) and the other 18 do not.
