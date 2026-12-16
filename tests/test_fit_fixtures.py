@@ -10,6 +10,13 @@ random draw (bit for bit: a seeded fit must draw the same starting values). Comp
 losses, FVUs, prices, scores, predictions and the numbers written into an expression (the fits are computed by the same
 code on the same versions of numpy and scipy; the tolerance leaves room for a different CPU's last bits only).
 
+The cases :data:`SLOTS_KEPT` names differ from the reference by one rule of srbf's own: under
+``refine_scope='placeholders'``, which every re-spelling of the constant ladder is fitted under, a canonical form that
+simplifies after the fit keeps its fitted values as ``<constant>`` slots (``srbf.fit.candidate.canonicalize_fitted``),
+where flash-ansr 0.20.1 wrote them as fixed numbers. They are compared to the reference under 0.20.1's rule, and checked
+to differ from it under srbf's in those slots only. They are not re-recorded: the reference is flash-ansr 0.20.1, and no
+flash-ansr release holds this rule beside the rest of 0.20.1's behaviour.
+
 One exception, the fitter's own floor: a perfect fit's residual is round-off, which another CPU or libm computes
 differently (an FVU of 0.0 on one machine, 1.2e-32 on another). Below the floor the scorer applies, the fitter cannot
 tell such values apart: the score clamps an FVU at float64's epsilon, and the spelling radius clamps the residual at
@@ -227,6 +234,38 @@ def _job(case: dict[str, Any], engine: Any, arrays: dict[str, np.ndarray]) -> di
 ORACLE = [c for c in CASES if c["kind"] == "oracle" and c.get("job") is not None]
 REFINER = [c for c in CASES if c["kind"] == "refiner"]
 
+_CVGP = "cvgp-trigonometric-control-variable-datasets"
+#: The oracle cases whose candidates keep fitted values as slots where flash-ansr 0.20.1 wrote them as numbers (the
+#: module docstring), each with the values it keeps.
+SLOTS_KEPT = {
+    f"{_CVGP}/sincosinv_nv5_nt55_prog_36_totalvars_20_rand_6/scope_all":
+        "the ladder's re-spelling collapses: 0.7901, 0.8484, 0.5619 and 0.6635 stay fitted; so do 0.296 and 0.883, the "
+        "folded values of the fractions the ladder wrote as / 37 125 and / 883 1000, which match neither written "
+        "integer (the rule's documented limit; on SimpliPy 0.16 a fraction is one token and does not fold)",
+    f"{_CVGP}/sincosinv_nv5_nt55_prog_40_totalvars_20_rand_8/restarts4":
+        "the ladder's re-spelling collapses: 0.8485, 0.2164, 0.4519 and 0.9383 stay fitted",
+    f"{_CVGP}/inv_nv8_nt812_prog_19_totalvars_50_rand_7/restarts4":
+        "the ladder's re-spelling collapses: 0.8683, 0.6583, 0.5035, 0.5669, 0.9902 and 0.6941 stay fitted",
+    "erbench-oeis/A172045_alpha0.5/restarts4":
+        "the re-spelling of the duplicate with the exponents free collapses: its three coefficients stay fitted",
+    "livermore2/Livermore2-Vars2-7/restarts4":
+        "the ladder's re-spelling collapses: 2.65 and 1.6499999999999997 stay fitted",
+    "poly/Poly-5/restarts4":
+        "the ladder's re-spelling collapses: the offset 0.5235987755982986 stays fitted",
+}
+
+
+def _rule_of_0201(monkeypatch: Any) -> None:
+    """flash-ansr 0.20.1's rule in srbf's fitter: under ``'placeholders'`` every literal of the canonical form is read
+    as written, so none is a slot."""
+    import srbf.fit.candidate as candidate
+
+    monkeypatch.setattr(candidate, "_take_written", lambda token, remaining: True)
+
+
+def test_every_case_the_slots_rule_moves_is_an_oracle_case():
+    assert set(SLOTS_KEPT) <= {_case_id(c) for c in ORACLE}
+
 
 def test_the_fixtures_cover_every_stratum():
     """The recorded cases include each kind of fit the port has to get right."""
@@ -254,6 +293,8 @@ def test_the_candidate_path_reproduces_the_reference(case, engine, arrays, monke
     log: list[list[Any]] = []
     recording = _recording(log)
     monkeypatch.setattr(candidate, "_generator", lambda seed: None if seed is None else recording(seed))
+    if _case_id(case) in SLOTS_KEPT:
+        _rule_of_0201(monkeypatch)
     job = _job(case, engine, arrays)
     numpy_errors = job.get("numpy_errors")
     with np.errstate(all=numpy_errors) if numpy_errors else np.errstate():
@@ -332,10 +373,8 @@ def test_the_refiner_reproduces_the_reference(case, engine, arrays):
         assert found is None, found
 
 
-@pytest.mark.parametrize("case", ORACLE, ids=_case_id)
-def test_the_oracle_reproduces_the_reference(case, engine, arrays):
-    """srbf's oracle (``refit_formula`` on srbf.fit) gives the candidates srbf 0.22.0's oracle gave on flash-ansr 0.20.1,
-    field by field, from the problem's ground truth, data and seed."""
+def _oracle_candidates(case: dict[str, Any], engine: Any, arrays: dict[str, np.ndarray]) -> list[dict[str, Any]]:
+    """srbf's oracle on the case's ground truth, data and seed: its candidates, plain, as the fixtures store them."""
     from dataclasses import fields
 
     from srbf.fit import RefineConfig
@@ -352,12 +391,68 @@ def test_the_oracle_reproduces_the_reference(case, engine, arrays):
                         refine=RefineConfig.from_mapping(settings), seed=seed,
                         variable_names=problem["variables"] or None)
     assert fit.reason == case["reason"]
-    built = [{"expression": c.expression, "prefix": c.prefix, "infix": c.infix, "skeleton": c.skeleton,
-              "constants": c.constants, "fvu": c.fvu, "mdl": c.mdl, "score": c.score, "n_nodes": c.n_nodes,
-              "pareto_rank": c.pareto_rank, "spelling": c.spelling, "typed_frozen": c.typed_frozen,
-              "typed_thaw": c.typed_thaw} for c in fit.candidates]
-    found = _same(_plain(built), case["candidates"], "candidates", arrays[f"y{index}"])
+    return _plain([{"expression": c.expression, "prefix": c.prefix, "infix": c.infix, "skeleton": c.skeleton,
+                    "constants": c.constants, "fvu": c.fvu, "mdl": c.mdl, "score": c.score, "n_nodes": c.n_nodes,
+                    "pareto_rank": c.pareto_rank, "spelling": c.spelling, "typed_frozen": c.typed_frozen,
+                    "typed_thaw": c.typed_thaw} for c in fit.candidates])
+
+
+@pytest.mark.parametrize("case", ORACLE, ids=_case_id)
+def test_the_oracle_reproduces_the_reference(case, engine, arrays, monkeypatch):
+    """srbf's oracle (``refit_formula`` on srbf.fit) gives the candidates srbf 0.22.0's oracle gave on flash-ansr 0.20.1,
+    field by field, from the problem's ground truth, data and seed (a case :data:`SLOTS_KEPT` names: under 0.20.1's
+    rule)."""
+    if _case_id(case) in SLOTS_KEPT:
+        _rule_of_0201(monkeypatch)
+    built = _oracle_candidates(case, engine, arrays)
+    found = _same(built, case["candidates"], "candidates", arrays[f"y{case['problem_index']}"])
     assert found is None, found
+
+
+def _kept_slots(port: dict[str, Any], reference: dict[str, Any], path: str) -> tuple[int, str | None]:
+    """How many slots ``port`` keeps where ``reference`` wrote a number, and where else the two differ (None: nowhere).
+
+    The expressions are read side by side: a slot of both holds the same constant; a slot of ``port`` where
+    ``reference`` wrote a number holds that number; every other token is the same."""
+    expression, written = port["expression"], reference["expression"]
+    if len(expression) != len(written):
+        return 0, f"{path}.expression: {expression!r} != {written!r}"[:600]
+    port_values, reference_values = iter(port["constants"]), iter(reference["constants"])
+    kept = 0
+    for i, (token, other) in enumerate(zip(expression, written)):
+        if token == "<constant>" and other == "<constant>":
+            found = _mismatch(next(port_values, None), next(reference_values, None), f"{path}.constants (slot {i})")
+        elif token == "<constant>":
+            kept += 1
+            found = _mismatch(repr(next(port_values, None)), other, f"{path}.expression[{i}] (kept slot)")
+        else:
+            found = _mismatch(token, other, f"{path}.expression[{i}]")
+        if found:
+            return kept, found
+    if next(port_values, None) is not None or next(reference_values, None) is not None:
+        return kept, f"{path}.constants: {port['constants']!r} against {reference['constants']!r}"
+    return kept, None
+
+
+@pytest.mark.parametrize("case", [c for c in ORACLE if _case_id(c) in SLOTS_KEPT], ids=_case_id)
+def test_a_listed_case_differs_from_the_reference_in_its_kept_slots_only(case, engine, arrays):
+    """Under srbf's rule a case :data:`SLOTS_KEPT` names gives the reference's candidates in the same order, with the same
+    realized forms, fits, prices and scores; its expressions keep slots where the reference wrote the fitted numbers,
+    and at least one does."""
+    built = _oracle_candidates(case, engine, arrays)
+    reference = case["candidates"]
+    assert len(built) == len(reference)
+    y = arrays[f"y{case['problem_index']}"]
+    kept = 0
+    for i, (port, other) in enumerate(zip(built, reference)):
+        rest = {k: v for k, v in port.items() if k not in ("expression", "constants")}
+        found = _same(rest, {k: v for k, v in other.items() if k not in ("expression", "constants")},
+                      f"candidates[{i}]", y)
+        assert found is None, found
+        slots, found = _kept_slots(port, other, f"candidates[{i}]")
+        assert found is None, found
+        kept += slots
+    assert kept > 0, "the case is listed, but no candidate keeps a slot the reference wrote as a number"
 
 
 def test_the_oracle_orders_by_the_two_part_code_only():

@@ -348,7 +348,10 @@ model_adapter:
 
 Each fittable literal of the ground truth (a coefficient or an offset: what SimpliPy's `mask_fittable` policy masks)
 becomes a free constant, and each structural literal (a pow exponent, a root index) stays as written. The constants
-are then fitted by srbf's fitter (`srbf.fit`, which reproduces flash-ansr 0.20.1's candidate path fit by fit):
+are then fitted by srbf's fitter (`srbf.fit`, which reproduces flash-ansr 0.20.1's candidate path fit by fit, with
+one exception: a form fitted under `refine_scope: placeholders`, as every re-spelling of the constant ladder is, keeps
+its fitted values as free constants when it simplifies after the fit, where 0.20.1 wrote them as fixed numbers; a value
+the formula or the ladder wrote stays written):
 `n_restarts` Levenberg-Marquardt fits from random starting values, the best fit in its canonical form, the constant
 ladder, a duplicate with the exponents free, and the two-part code, which picks the answer among these spellings. The
 oracle ranks by the two-part code only: its `ranking` block says `{mode: mdl}` and nothing else. The answer and every spelling go to the run as

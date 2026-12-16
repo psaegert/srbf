@@ -262,6 +262,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **A canonical form keeps its fitted values adjustable.** srbf's fitter (`srbf.fit`) wrote the fitted values of a form
+  fitted under `refine_scope='placeholders'` as fixed numbers when the form simplified after the fit: every literal of
+  the realized form is a number, so no `<constant>` was left to keep. Every re-spelling of the constant ladder is fitted
+  under that scope, so its canonical form could come out with fitted values frozen. Under `'placeholders'` the canonical
+  form now keeps as a slot every fittable literal that holds a fitted value, alone or merged with a value the expression
+  wrote. A value the expression or the ladder wrote stays written, also where the canonical form spells it otherwise:
+  its negative, reciprocal or negative reciprocal within 1e-12 is read as written (`* 0.5 x1` becomes `/ x1 2`, `+ x1
+  -3` becomes `- x1 3`). The rule has two limits, both documented and tested: a fitted value that equals one of those
+  four values of a written one is read as written, and a literal merged from written values only matches none of them
+  and is read as fitted (on SimpliPy 0.15 a fraction is two literals, so a fraction the ladder wrote can fold into such
+  a literal; on SimpliPy 0.16 it is one token). The realized expression, the FVU, the price, the constant count, the
+  score and the order of the candidates do not change; a candidate's `expression` holds the slots and its `constants`
+  their values. This is the one place where srbf's fitter differs from flash-ansr 0.20.1's candidate path. Six of the
+  300 oracle cases of the golden fixtures move: `tests/test_fit_fixtures.py` lists them (`SLOTS_KEPT`) with the values
+  each keeps, compares them to the reference under 0.20.1's rule, and checks that under srbf's they differ in those
+  slots only. The judges' fingerprints do not move; of the 19 answer-path fingerprints, the `oracle` one moves and the
+  other 18 do not.
+
 - **A Flash-ANSR worker is handed an `emission` only when its block names one.** The `flash_ansr_worker` adapter
   used to add `emission: fittable` to the sampling options of every softmax block without the key; it now forwards
   the key only when the block names it, and a block without it leaves the installed flash-ansr's own default in
