@@ -3,9 +3,11 @@ the typed-span duplicate; and the pool those make.
 
 Ported from flash-ansr 0.20.1 (``flash_ansr/flash_ansr.py``, tag ``v0.20.1``: ``_refine_candidate_worker``,
 ``_fit_one_candidate``, ``canonicalize_fitted``, ``_refit_merged``, ``price_realized``, ``respell_result``,
-``_thawed_variants``, ``_candidate_refine_seed``, ``FlashANSR._dedup_respelled``) and frozen at that behaviour. A
-candidate travels as a job mapping with the keys flash-ansr's refine worker reads (:func:`refine_candidate`), so that the
-port can be checked against flash-ansr's worker job by job.
+``_thawed_variants``, ``_candidate_refine_seed``, ``FlashANSR._dedup_respelled``) and frozen at that behaviour, with
+one exception: under ``refine_scope='placeholders'`` the canonical form keeps the fitted values as slots
+(:func:`canonicalize_fitted`), where 0.20.1 wrote them as fixed numbers. A candidate travels as a job mapping with
+the keys flash-ansr's refine worker reads (:func:`refine_candidate`), so that the port can be checked against
+flash-ansr's worker job by job.
 
 Every stage that draws random starting values draws from its own seeded generator, seeded as flash-ansr seeds it: the
 candidate's fit from the job's ``seed``, the refit of a merged canonical form from ``(seed, 'canonical', tokens)``, the
@@ -17,10 +19,11 @@ flash-ansr's does.
 from __future__ import annotations
 
 import hashlib
+import math
 from typing import Any, Mapping, Sequence
 
 import numpy as np
-from simplipy.utils import is_numeric_string
+from simplipy.utils import is_constant_placeholder, is_numeric_string, literal_float
 
 from srbf.fit.refiner import (DEFAULT_REFINE_SCOPE, DEFAULT_TYPED_SPAN_POLICY, ConvergenceError, RefineScope, Refiner,
                               literal_value, refinement_slots, thaw_typed_literals, typed_thaw_subsets)
@@ -85,11 +88,13 @@ def canonicalize_fitted(simplipy_engine: Any, refiner: Refiner, expression: Sequ
 
     Realizes the fit, simplifies the realized tokens, re-abstracts the canonical form's fittable literals into
     ``<constant>`` slots under ``refine_scope`` (typed literals stay as written), carries the values over as the one fit
-    and checks that the prediction on ``X`` is unchanged. When the collapse merged constants and the targets ``y`` are
-    given, the canonical form is also fitted as itself (:func:`refit_merged`) and the lowest loss is kept. Returns
-    ``(refiner, expression, changed, same_slot_count)``; the input pair unchanged when the canonical form is not strictly
-    shorter than the realized one, a slot value is not a plain number, the carried fit is not valid or the prediction
-    differs on a support point."""
+    and checks that the prediction on ``X`` is unchanged. Under ``'placeholders'`` a literal the expression wrote stays
+    written, also where the canonical form spells it otherwise (its negative or reciprocal, :func:`_take_written`), and
+    every other fittable literal of the canonical form, which holds a fitted value alone or merged with a written one,
+    is a slot. When the collapse merged constants and the targets ``y`` are given, the canonical form is also fitted as
+    itself (:func:`refit_merged`) and the lowest loss is kept. Returns ``(refiner, expression, changed,
+    same_slot_count)``; the input pair unchanged when the canonical form is not strictly shorter than the realized one,
+    a slot value is not a plain number, the carried fit is not valid or the prediction differs on a support point."""
     tokens = list(expression)
     try:
         realized = list(refiner.transform(expression=tokens, return_prefix=True, variable_mapping=None))
@@ -101,7 +106,15 @@ def canonicalize_fitted(simplipy_engine: Any, refiner: Refiner, expression: Sequ
     # only a strictly shorter canonical form is a collapse; a re-spelling of the same length is the ladder's business
     if len(simplified) >= len(realized) or not simplipy_engine.is_valid(simplified):
         return refiner, tokens, False, True
-    slots = refinement_slots(simplified, simplipy_engine, refine_scope)
+    if refine_scope == "placeholders":
+        # after the fit every literal is a numeral, so no placeholder is left to find: the values the expression wrote
+        # stay written, and every other fittable literal of the canonical form holds a fitted value and is a slot
+        remaining = [tokens[i] for i in refinement_slots(tokens, simplipy_engine, "fittable")
+                     if not is_constant_placeholder(tokens[i])]
+        slots = [i for i in refinement_slots(simplified, simplipy_engine, "fittable")
+                 if not _take_written(simplified[i], remaining)]
+    else:
+        slots = refinement_slots(simplified, simplipy_engine, refine_scope)
     slot_set = set(slots)
     canonical = ["<constant>" if i in slot_set else tok for i, tok in enumerate(simplified)]
     if not all(is_numeric_string(simplified[i]) for i in slots):   # a slot spelled by a symbol (np.pi): keep the fit
@@ -128,6 +141,33 @@ def canonicalize_fitted(simplipy_engine: Any, refiner: Refiner, expression: Sequ
                                method=method, p0_noise=p0_noise, p0_noise_kwargs=p0_noise_kwargs,
                                n_restarts=n_restarts, seed=seed)
     return carried, canonical, True, values.size == old_values.size
+
+
+def _take_written(token: str, remaining: list[str]) -> bool:
+    """Whether ``token``, a fittable literal of a canonical form, is one of the ``remaining`` values the expression
+    wrote; a match is removed from ``remaining``, so each written value is taken once.
+
+    A token matches a written value spelled the same way, or one whose negative, reciprocal or negative reciprocal it
+    is (relative tolerance 1e-12): the canonical form can write ``* 1/2 x1`` as ``/ x1 2`` and ``+ x1 -3`` as
+    ``- x1 3``. The rule has two limits. A fitted value that equals one of those four values of a remaining written
+    value (within 1e-12) is read as that written value and stays written. And the canonical form's literals are not
+    traced back through the simplification, so a literal merged from written values only (``2 * 3`` -> ``6``; on
+    SimpliPy 0.15 a fraction ``/ 883 1000``, two literals, folded to ``0.883``) matches none of them and is a slot."""
+    if token in remaining:
+        remaining.remove(token)
+        return True
+    value = literal_float(token)
+    if value is None or value == 0.0:
+        return False
+    for position, other in enumerate(remaining):
+        other_value = literal_float(other)
+        if other_value is None or other_value == 0.0:
+            continue
+        if any(math.isclose(value, candidate, rel_tol=1e-12, abs_tol=0.0)
+               for candidate in (other_value, -other_value, 1.0 / other_value, -1.0 / other_value)):
+            del remaining[position]
+            return True
+    return False
 
 
 def refit_merged(simplipy_engine: Any, carried: Refiner, canonical: Sequence[str], values: np.ndarray, loss: float,
