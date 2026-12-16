@@ -59,6 +59,36 @@ def test_the_block_resolves_into_the_workers_options(no_engine_download):
     json.dumps(options)                                           # the protocol carries JSON
 
 
+_REFINE_TODAY = {"n_restarts": 8, "method": "curve_fit_lm", "p0_noise": "normal", "p0_noise_kwargs": {"loc": 0.0, "scale": 5},
+                 "scope": "fittable", "prune_constant_budget": 0, "constant_ladder": True}
+
+
+def test_a_refine_mapping_reaches_the_worker_as_written(no_engine_download):
+    """`refine:` names flash-ansr's RefineConfig fields in flash-ansr's own spelling: srbf forwards them unchanged over
+    the fields its own keys set, so an option srbf has no key for (here one only a newer flash-ansr knows) reaches the
+    worker, whose flash-ansr checks the names."""
+    assert run_config.build_model_adapter(_block()).options["refine"] == _REFINE_TODAY
+    mapping = {"value_spans": "freeze_then_free", "typed_spans": "freeze", "error_weights": [1.0, 0.5]}
+    options = run_config.build_model_adapter(_block(refine=mapping)).options
+    assert options["refine"] == {**_REFINE_TODAY, **mapping}
+    json.dumps(options)
+    unscoped = {k: v for k, v in _block().items() if k != "refine_scope"}
+    assert run_config.build_model_adapter({**unscoped, "refine": {"scope": "all"}}).options["refine"]["scope"] == "all"
+
+
+@pytest.mark.parametrize("extra, message", [
+    ({"refine": {"scope": "all"}}, r"refine_scope and refine\.scope"),
+    ({"refine": {"n_restarts": 2}}, r"n_restarts and refine\.n_restarts"),
+    ({"refine": {"constant_ladder": False, "method": "lm"}},
+     r"constant_ladder and refine\.constant_ladder; refiner_method and refine\.method"),
+    ({"refine": "freeze_then_free"}, "must be a mapping"),
+    ({"evaluation_overrides": {"refine": {"value_spans": "freeze_then_free"}}}, "belongs in the model_adapter block"),
+])
+def test_a_refiner_field_named_twice_or_out_of_place_is_refused_by_name(no_engine_download, extra, message):
+    with pytest.raises(ValueError, match=message):
+        run_config.build_model_adapter(_block(**extra))
+
+
 @pytest.mark.parametrize("extra, message", [
     ({"python": None}, "requires 'python'"),
     ({"candidate_store_dir": "/x"}, "candidate_store_dir"),
@@ -258,6 +288,43 @@ def test_every_row_and_the_info_record_whether_the_qk_norms_ran_fused(monkeypatc
     state = {"model": model, "simplipy_engine": "acj-4-llm_0.16", "refiner_workers": 3, "device": "cpu",
              "model_path": "m", "model_sha256": "0" * 64, "precision": "bf16"}
     assert worker.info(state)["inference_fused_qk_norm"] is expected
+
+
+def test_the_info_records_the_refine_and_generation_settings_as_applied(monkeypatch):
+    """The run record keeps the refiner and generation settings as the worker's flash-ansr resolved them (defaults
+    filled in), beside the configuration as written; None where the model holds none."""
+    import dataclasses
+    import types
+
+    from srbf.worker import runner
+    from srbf.worker.models import flash_ansr_worker as worker
+
+    @dataclasses.dataclass
+    class RefineConfig:
+        n_restarts: int = 8
+        value_spans: str = "freeze_then_free"
+        error_weights: tuple = (1.0, 0.5)
+
+    class SoftmaxSamplingConfig:
+        method = "softmax_sampling"
+
+        def as_dict(self):
+            return {"draws": 256, "max_len": 160, "top_k": 0}
+
+    for name, version in (("flash_ansr", "0.20.2"), ("simplipy", "0.16.2"), ("torch", "2.15.0")):
+        module = types.ModuleType(name)
+        module.__version__, module.__file__ = version, __file__
+        monkeypatch.setitem(sys.modules, name, module)
+    sys.modules["torch"].get_num_threads = lambda: 1
+    state = {"simplipy_engine": "acj-4-llm_0.16", "refiner_workers": 3, "device": "cpu", "model_path": "m",
+             "model_sha256": "0" * 64, "precision": "fp32",
+             "model": types.SimpleNamespace(n_variables=4, refine=RefineConfig(), generation_config=SoftmaxSamplingConfig())}
+    info = runner._jsonable(worker.info(state))                       # as the runner sends it
+    assert info["refine"] == {"n_restarts": 8, "value_spans": "freeze_then_free", "error_weights": [1.0, 0.5]}
+    assert info["generation"] == {"method": "softmax_sampling", "kwargs": {"draws": 256, "max_len": 160, "top_k": 0}}
+    json.dumps(info)
+    bare = worker.info({**state, "model": types.SimpleNamespace(n_variables=4)})
+    assert bare["refine"] is None and bare["generation"] is None
 
 
 def test_an_answer_the_worker_cannot_write_is_srbfs_error_never_a_dropped_row(monkeypatch):

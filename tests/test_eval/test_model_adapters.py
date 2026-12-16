@@ -352,6 +352,18 @@ def test_every_shipped_sampling_block_names_its_emission_so_its_kwargs_are_uncha
     assert sampling > 0
 
 
+def test_no_shipped_block_names_a_refine_mapping_so_its_refine_is_unchanged():
+    """A block's `refine:` mapping is merged over the refiner fields srbf's keys set. No shipped block names one, so every
+    shipped run's refine settings come from srbf's keys alone, as they did before the mapping existed."""
+    from srbf.config import _FLASH_ANSR_REFINE_KEYS, flash_ansr_settings
+
+    blocks = _shipped_flash_ansr_worker_blocks()
+    assert blocks, "no shipped flash_ansr_worker block found"
+    for where, block in blocks:
+        assert "refine" not in block, f"{where}: names a refine mapping"
+        assert set(flash_ansr_settings(block)["refine"]) <= set(_FLASH_ANSR_REFINE_KEYS.values()), where
+
+
 class TestRefineScopeConfig:
     """`refine_scope` is a MODEL knob (which literals the refiner may move) and reaches the worker in its `refine`
     options; the default is the predict-vs-refine doctrine ('fittable')."""

@@ -11,7 +11,8 @@ Options:
 * ``model_path``: the checkpoint directory (``model.yaml``, ``tokenizer.yaml``, ``model.safetensors``).
 * ``generation``: ``{"method": ..., "kwargs": {...}}`` for flash-ansr's ``create_generation_config`` (the draw
   budget and the emission format among the kwargs).
-* ``refine``, ``compute``: flash-ansr's refiner and compute settings. ``compute.workers`` (int >= 0, or ``"all"``;
+* ``refine``, ``compute``: flash-ansr's refiner and compute settings (``refine`` in flash-ansr's own field names, which
+  this flash-ansr checks). ``compute.workers`` (int >= 0, or ``"all"``;
   ``None``, the default, is ``"all"``) is the processes of the constant fits, 0 none: ``"all"`` is the CPUs this
   process may run on (its affinity mask: a cluster job's allocation, a packed lane's share). The worker always gives
   flash-ansr a number, so the pool does not follow the library's default (0.19 sizes it by every core of the machine,
@@ -158,6 +159,24 @@ def _ranking_dict(model):
     return dict(as_dict()) if callable(as_dict) else None
 
 
+def _refine_dict(model):
+    """The refiner settings this flash-ansr resolved (its ``RefineConfig`` as a dict); None where the model has none."""
+    from dataclasses import asdict, is_dataclass
+
+    refine = getattr(model, "refine", None)
+    return asdict(refine) if is_dataclass(refine) and not isinstance(refine, type) else None
+
+
+def _generation_dict(model):
+    """The generation settings this flash-ansr resolved: the method and its keyword arguments as the model holds them
+    (defaults filled in); None where the model has none."""
+    config = getattr(model, "generation_config", None)
+    as_dict = getattr(config, "as_dict", None)
+    if not callable(as_dict):
+        return None
+    return {"method": getattr(config, "method", None), "kwargs": dict(as_dict())}
+
+
 def info(state):
     import flash_ansr
     import simplipy
@@ -175,6 +194,9 @@ def info(state):
         "model_path": state["model_path"],
         "model_sha256": state["model_sha256"],
         "ranking": _ranking_dict(state["model"]),
+        # the settings as applied, beside the run's configuration as written: what a field not forwarded would miss
+        "refine": _refine_dict(state["model"]),
+        "generation": _generation_dict(state["model"]),
         "inference_precision": state["precision"],
         # whether the QK-norms ran fused (flash-ansr reads it from the modules; None for a model without QK-norm
         # or a flash-ansr without the switch): bf16 draws differ across it, as across the precision

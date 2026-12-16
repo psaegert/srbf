@@ -8,6 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A Flash-ANSR block's `refine:` mapping.** `refine:` names refiner settings in flash-ansr's own spelling (the
+  fields of its `RefineConfig`) and is passed to the worker as written, merged over the fields srbf's keys set
+  (`n_restarts`, `refiner_method`, `refine_scope`, ...), so a refiner option srbf has no key for reaches the worker.
+  A field named both ways is refused by name, and so is a `refine:` in the evaluation config; a name the
+  environment's flash-ansr does not know is refused by that flash-ansr when the worker loads the checkpoint. The
+  worker's run record now also keeps the refiner and generation settings as its flash-ansr resolved them
+  (`worker.refine`, `worker.generation`, defaults filled in), beside the configuration as written. A block without
+  `refine:` sends the refine settings it sent before; no shipped config names one. The judges' fingerprints do not
+  move. Of the 19 answer-path fingerprints, the two that reach the Flash-ANSR worker move (`flash_ansr_worker`, and
+  `subprocess:flash_ansr`, the same worker under the `subprocess` type: both reach the worker's `info`); the other
+  17 do not.
 - **`data_source.select`: some problems of a render.** With `draws`, `select: {file, sha256}` reads only the problems a
   CSV file names (columns `catalog`, `catalog_version`, `eq_id`, and an optional `row` that is checked), found by their
   `eq_id`: a render of a capped catalog holds its problems at other positions than their catalog rows, so a row number
