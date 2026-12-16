@@ -8,6 +8,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`data_source.select`: some problems of a render.** With `draws`, `select: {file, sha256}` reads only the problems a
+  CSV file names (columns `catalog`, `catalog_version`, `eq_id`, and an optional `row` that is checked), found by their
+  `eq_id`: a render of a capped catalog holds its problems at other positions than their catalog rows, so a row number
+  is never read as a position. A run keeps the file's lines of its own catalog and version and reads them in render
+  order; shards, `target_size` and resume count positions in the selection, and each row keeps its render
+  `eval_row_index`. `__meta__['select']` records the file, its SHA-256, the catalog and version, the number of problems
+  and the SHA-256 of their `eq_id` values; `select.sha256` joins the run identity (`srbf.shards.RUN_IDENTITY`), so a
+  result file is continued and shards are merged only under the same selection, and a run that would continue a file
+  of another selection, or of none, is refused before its first problem. Every refusal names what it found: a missing
+  or altered file, a missing column, no `draws`, no line of the run's catalog, another version, an empty, repeated,
+  absent or ambiguous `eq_id`, a `row` that differs from the render's. A run without `select` reads and records as
+  before. The judges' fingerprints do not move (no module either judge reaches changed); the answer-path fingerprint of
+  every method moves, since every method's answer path reaches the data source.
 - **The best known front: a reference for the headline index.** `srbf.headline.best_known_front(members, l_lo=,
   l_hi=, y_validation=, y_fit=)` builds a pseudo method on one problem from the methods' runs there
   (`Run(budget, time, bits, fvu_val, fvu_fit)`, the oracle's among them where the problem has a true formula). It has a

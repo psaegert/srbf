@@ -245,6 +245,7 @@ class TestColumnsOfOneRun:
         a, b = tmp_path / "s0.pkl", tmp_path / "s1.pkl"
         for change, label in (({"config_sha": "c1"}, "config_sha"), ({"env": {"srbf": "0.23.0"}}, "env.srbf"),
                               ({"git": {"commit": "def"}}, "git.commit"), ({"draws": {"sha256": "d1"}}, "draws.sha256"),
+                              ({"select": {"sha256": "s1"}}, "select.sha256"),
                               ({"experiment": "y"}, "experiment"), ({"protocol_dev": "2026-12.dev_2"}, "protocol_dev")):
             _write_shard(a, [0, 2], 0, 2, extra_meta=_RUN)
             _write_shard(b, [1, 3], 1, 2, extra_meta={**_RUN, **change})

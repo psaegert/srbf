@@ -68,6 +68,9 @@ def build_catalog_source(
           draws:                      # optional: read the catalog's frozen draws instead of drawing (srbf.frozen_draws)
             root: '{{ROOT}}/data/draws'
             repeat: 1
+          select:                     # optional, with draws only: read only the problems a file names (by eq_id)
+            file: '{{ROOT}}/selections/problems.csv'
+            sha256: <the file's sha256>   # srbf.data_sources.read_selection
 
     ``target_size`` / ``skip`` are the resume-aware bounds the runner computes; they override any
     ``data_source.target_size`` here. ``shard`` = (index, count) keeps every count-th problem
@@ -88,6 +91,7 @@ def build_catalog_source(
         tokenizer_oov=str(config.get("tokenizer_oov", "unk")),
         shard=shard,
         draws=_draws_config(config.get("draws")),
+        select=_select_config(config.get("select")),
     )
 
 
@@ -95,6 +99,13 @@ def _draws_config(value: Any) -> Any:
     """``data_source.draws`` with ``{{ROOT}}`` and ``~`` expanded in its root (other values pass to the reader's checks)."""
     if isinstance(value, Mapping) and isinstance(value.get("root"), str):
         return {**value, "root": os.path.expanduser(substitute_root_path(value["root"]))}
+    return value
+
+
+def _select_config(value: Any) -> Any:
+    """``data_source.select`` with ``{{ROOT}}`` and ``~`` expanded in its file (other values pass to the reader's checks)."""
+    if isinstance(value, Mapping) and isinstance(value.get("file"), str):
+        return {**value, "file": os.path.expanduser(substitute_root_path(value["file"]))}
     return value
 
 
