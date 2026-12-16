@@ -427,6 +427,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Worker answers with a fraction over a decimal are written.** Since SimpliPy 0.16 an exact fraction's denominator
+  may be a decimal numeral, read as one number: `1/2e35` is 1/(2*10**35), `1/1.01` and `7/.5` are numbers too. The
+  workers' renderer (`srbf_worker_helpers`) took only an integer over an integer for a fraction, so a candidate with
+  such a number was unwritable and dropped (counted under `candidates_unwritable_reasons`). It now reads exactly
+  SimpliPy's fraction numeral, a signed integer over an unsigned decimal numeral with a nonzero digit, and writes it
+  bracketed like every fraction; a zero or signed denominator or a decimal numerator (`1/0`, `1/-3`, `0.5/3`) is
+  named as an unknown token, as SimpliPy reads none of them as a number (`1/0` used to be written). No shipped model
+  writes such a number. The judges' fingerprints do not move; the answer-path fingerprints of the workers that reach
+  the renderer move.
 - **A DSO fit past its time is killed with everything it started.** The DSO worker runs each fit in a forked child.
   At the child's time cap (`max_seconds` plus 15 minutes) or on an interrupt, it read the child's descendants from
   /proc and then signalled that list, so a process forked between the read and the kill survived, and so did a
