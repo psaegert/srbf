@@ -244,8 +244,8 @@ def test_build_flash_ansr_worker_generation_overrides(tmp_path, monkeypatch):
     adapter = _worker(monkeypatch, model_path=str(tmp_path), evaluation_config=str(eval_path),
                       generation_overrides={"kwargs": {"draws": 2}})
 
-    assert adapter.options["generation"] == {"method": "softmax_sampling",
-                                             "kwargs": {"draws": 2, "max_len": 16, "emission": "fittable"}}
+    # the block names no emission, so none is sent (the worker's flash-ansr keeps its own default)
+    assert adapter.options["generation"] == {"method": "softmax_sampling", "kwargs": {"draws": 2, "max_len": 16}}
     # the ranking block reaches the worker as written; the worker's flash-ansr resolves it when it loads the model
     assert adapter.options["ranking"] == {"mode": "weighted", "weights": {"n_nodes": 0.2, "n_constants": 0.01}}
 
@@ -575,10 +575,11 @@ def test_runs_from_config_expands_experiments(monkeypatch):
 
 
 def test_build_flash_ansr_worker_defaults_follow_the_doctrine(monkeypatch):
-    # The default: fittable emission + fittable refine scope unless a config says otherwise.
+    # The default: fittable refine scope unless a config says otherwise; the emission format is the installed
+    # flash-ansr's own default unless the block names one, so none is sent.
     adapter = _worker(monkeypatch, model_path="/nowhere", evaluation_config={
         "n_restarts": 1, "refiner_p0_noise": "normal", "ranking": {"mode": "mdl"},
         "generation_config": {"method": "softmax_sampling", "kwargs": {}}})
-    assert adapter.options["generation"]["kwargs"]["emission"] == "fittable"
+    assert "emission" not in adapter.options["generation"]["kwargs"]
     assert adapter.options["ranking"] == {"mode": "mdl"}       # flash-ansr's two-part code (mdl without a fixed weight)
     assert adapter.options["refine"]["scope"] == "fittable"

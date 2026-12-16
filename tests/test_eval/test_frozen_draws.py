@@ -340,3 +340,168 @@ def test_reads_a_render_written_by_symbolic_data(tmp_path):
             assert sample.metadata["ground_truth_prefix"] == meta["problems"][index]["expression"]
     c1 = meta["problems"][1]["meta"]["per_run_values"]["c1"]
     np.testing.assert_allclose(samples[1].y_validation.ravel(), c1 * samples[1].x_validation[:, 0])
+
+
+# --------------------------------------------------------------------------- data_source.select: a list of problems
+
+def _selection(path, lines, header=("catalog", "catalog_version", "row", "eq_id", "note")) -> dict:
+    """A selection file with ``lines`` (one tuple per line, in ``header``'s order) and its ``data_source.select``."""
+    path.write_text("\n".join([",".join(header), *(",".join(str(v) for v in line) for line in lines)]) + "\n")
+    return {"file": str(path), "sha256": _sha(path)}
+
+
+def _rows(source) -> list[int]:
+    return [s.metadata["eval_row_index"] for s in source]
+
+
+def test_a_selection_reads_only_the_named_problems_in_render_order(tmp_path, catalog, draws, monkeypatch):
+    from srbf.frozen_draws import FrozenDrawsSource
+
+    built: list[int] = []
+    original = FrozenDrawsSource._problem
+
+    def counting(self, data, index):
+        built.append(index)
+        return original(self, data, index)
+
+    monkeypatch.setattr(FrozenDrawsSource, "_problem", counting)
+    whole = {s.metadata["benchmark_eq_id"]: s for s in _source(catalog, draws)}
+    built.clear()
+    # listed out of render order, with a line of another catalog, which this run passes over
+    select = _selection(tmp_path / "sel.csv", [("toy", 1, 3, "p", "x"), ("toy", 1, 0, "a", "y"), ("other", 7, 0, "zz", "")])
+    source = _source(catalog, draws, select=select)
+    assert source.size_hint() == 2
+    samples = list(source)
+    assert [s.metadata["eval_row_index"] for s in samples] == [0, 3]      # render rows, in render order
+    assert [s.metadata["benchmark_eq_id"] for s in samples] == ["a", "p"]
+    assert built == [0, 3]                                               # only the selected arrays are read
+    np.testing.assert_array_equal(samples[0].x_support, whole["a"].x_support)
+    record = source.select_identity()
+    assert record == {"file": select["file"], "sha256": select["sha256"], "catalog": "toy", "catalog_version": "1", "n": 2,
+                      "eq_ids_sha256": hashlib.sha256(b"a\np").hexdigest()}
+    assert _source(catalog, draws).select_identity() is None
+
+
+def test_a_problem_is_found_by_its_eq_id_not_its_position(tmp_path, catalog):
+    """A render of a capped catalog holds its problems at other positions than their catalog rows: the selection's
+    ``row`` is the catalog row the render records with each problem, never the position."""
+    root = tmp_path / "capped"
+    _render(root, catalog)
+    npz = root / "toy" / "repeat-1.npz"
+    with np.load(npz) as data:
+        arrays = {key: data[key] for key in data.files}
+    meta = json.loads(arrays.pop("_meta").tobytes().decode())
+    for record, row in zip(meta["problems"], (40, 7, 13, 2)):           # catalog rows of a render that kept 4 of them
+        record["row"] = row
+    np.savez(npz, _meta=np.frombuffer(json.dumps(meta).encode(), dtype=np.uint8), **arrays)
+    manifest = json.loads((root / "manifest.json").read_text())
+    manifest["catalogs"]["toy"]["files"]["1"].update(sha256=_sha(npz), bytes=npz.stat().st_size)
+    (root / "manifest.json").write_text(json.dumps(manifest))
+
+    select = _selection(tmp_path / "ok.csv", [("toy", 1, 7, "b", ""), ("toy", 1, 2, "p", "")])
+    assert _rows(_source(catalog, root, select=select)) == [1, 3]
+    # a row that is a position (2 is p's position in the render, b's catalog row is 7) is refused, naming both
+    wrong = _selection(tmp_path / "wrong.csv", [("toy", 1, 1, "b", "")])
+    with pytest.raises(ValueError, match=r"1 line\(s\) whose row differs.*b \(line 2 says row 1, the render records catalog row 7\)"):
+        _source(catalog, root, select=wrong)
+    # without a row column the eq_id alone decides
+    bare = _selection(tmp_path / "bare.csv", [("toy", 1, "b")], header=("catalog", "catalog_version", "eq_id"))
+    assert _rows(_source(catalog, root, select=bare)) == [1]
+
+
+@pytest.mark.parametrize("lines, message", [
+    ([("toy", 1, 0, "a", ""), ("toy", 1, 0, "a", "")], r"1 line\(s\) repeated: a \(lines 2 and 3\)"),
+    ([("toy", 1, 0, "zz", ""), ("toy", 1, 0, "yy", "")], r"2 line\(s\) not in the render: zz \(line 2\), yy \(line 3\)"),
+    ([("toy", 1, 0, "", "")], r"1 line\(s\) without an eq_id: line 2"),
+    ([("toy", 1, "zero", "a", "")], r"1 line\(s\) with a row that is not a number: a \(line 2: 'zero'\)"),
+    ([("toy", 2, 0, "a", "")], r"lists catalog 'toy' at version\(s\) \['2'\]; the render holds version 1"),
+    ([("other", 1, 0, "a", "")], r"lists no problem of catalog 'toy' \(version 1\), which this run reads; it lists 1 catalog\(s\): other"),
+])
+def test_a_selection_that_does_not_fit_the_render_is_refused(tmp_path, catalog, draws, lines, message):
+    with pytest.raises(ValueError, match=message):
+        _source(catalog, draws, select=_selection(tmp_path / "sel.csv", lines))
+
+
+def test_a_selection_must_be_pinned_complete_and_read_from_draws(tmp_path, catalog, draws):
+    select = _selection(tmp_path / "sel.csv", [("toy", 1, 0, "a", "")])
+    with pytest.raises(ValueError, match="differs from data_source.select.sha256"):
+        _source(catalog, draws, select={**select, "sha256": "0" * 64})
+    with pytest.raises(ValueError, match=r"both required.*\(missing: \['sha256'\]\)"):
+        _source(catalog, draws, select={"file": select["file"]})
+    with pytest.raises(ValueError, match=r"\(unknown: \['rows'\]\)"):
+        _source(catalog, draws, select={**select, "rows": [0]})
+    with pytest.raises(ValueError, match="is missing"):
+        _source(catalog, draws, select={**select, "file": str(tmp_path / "absent.csv")})
+    no_column = _selection(tmp_path / "cols.csv", [("toy", 0, "a")], header=("catalog", "row", "eq_id"))
+    with pytest.raises(ValueError, match=r"no column\(s\) \['catalog_version'\]; its header is \['catalog', 'row', 'eq_id'\]"):
+        _source(catalog, draws, select=no_column)
+    with pytest.raises(ValueError, match="needs data_source.draws"):
+        CatalogSource.from_catalog(str(catalog), sampling={"n_support": 6, "n_validation": 4}, select=select)
+    # a render problem's eq_id held twice in the render cannot be selected
+    root = tmp_path / "twice"
+    _render(root, catalog)
+    npz = root / "toy" / "repeat-1.npz"
+    with np.load(npz) as data:
+        arrays = {key: data[key] for key in data.files}
+    meta = json.loads(arrays.pop("_meta").tobytes().decode())
+    meta["problems"][1]["eq_id"] = "a"
+    np.savez(npz, _meta=np.frombuffer(json.dumps(meta).encode(), dtype=np.uint8), **arrays)
+    manifest = json.loads((root / "manifest.json").read_text())
+    manifest["catalogs"]["toy"]["files"]["1"].update(sha256=_sha(npz), bytes=npz.stat().st_size)
+    (root / "manifest.json").write_text(json.dumps(manifest))
+    with pytest.raises(ValueError, match=r"held by more than one problem of the render: a \(line 2; render rows \[0, 1\]\)"):
+        _source(catalog, root, select=select)
+
+
+def test_shards_and_a_resumed_run_count_positions_in_the_selection(tmp_path, catalog, draws):
+    select = _selection(tmp_path / "sel.csv", [("toy", 1, 1, "b", ""), ("toy", 1, 2, "d", ""), ("toy", 1, 3, "p", "")])
+    assert [_rows(_source(catalog, draws, select=select, shard=(i, 2))) for i in range(2)] == [[1, 3], [2]]
+    resumed = _source(catalog, draws, select=select)
+    resumed.load_state_dict({"row_index": 1})                           # one selected problem done: render row 1
+    assert resumed.size_hint() == 2 and _rows(resumed) == [2, 3]
+    assert _source(catalog, draws, select=select, target_size=1).size_hint() == 1
+
+
+def test_a_run_records_its_selection_and_continues_only_the_same_one(tmp_path, catalog, draws):
+    select = _selection(tmp_path / "sel.csv", [("toy", 1, 0, "a", ""), ("toy", 1, 2, "d", ""), ("toy", 1, 3, "p", "")])
+    output = tmp_path / "out" / "run.pkl"
+    config = _config(tmp_path, catalog, draws, output, select=select)
+    (benchmark,) = Benchmark.runs_from_config(config, limit_override=2)
+    benchmark.run(verbose=False, progress=False)
+    first = _load(output)
+    assert first["eval_row_index"] == [0, 2] and first["benchmark_eq_id"] == ["a", "d"]
+    assert first["__meta__"]["select"]["sha256"] == select["sha256"] and first["__meta__"]["select"]["n"] == 3
+    (again,) = Benchmark.runs_from_config(config)                      # the same selection: resumes at its third problem
+    again.run(verbose=False, progress=False)
+    done = _load(output)
+    assert done["eval_row_index"] == [0, 2, 3] and done["benchmark_eq_id"] == ["a", "d", "p"]
+    # the same file continued without the selection, or with another one (whose single problem the file's three rows
+    # would pass for), is refused before its first problem, unless the entry may differ
+    for other, now in (({}, "None"), ({"select": _selection(tmp_path / "other.csv", [("toy", 1, 1, "b", "")])}, "[0-9a-f]{64}")):
+        with pytest.raises(ValueError, match=f"its 3 rows were read with the selection {select['sha256']} and this run reads {now}"):
+            Benchmark.runs_from_config(_config(tmp_path, catalog, draws, output, **other))
+    (allowed,) = Benchmark.runs_from_config(_config(tmp_path, catalog, draws, output), allow_differing=("select.sha256",))
+    assert allowed.existing_results == 3
+
+
+def test_a_run_without_a_selection_reads_and_records_as_before(tmp_path, catalog, draws):
+    """No ``select``: every problem in render order, and no ``select`` entry in ``__meta__`` (its identity entry None)."""
+    from srbf.shards import _identity
+
+    output = tmp_path / "out" / "all.pkl"
+    (benchmark,) = Benchmark.runs_from_config(_config(tmp_path, catalog, draws, output))
+    benchmark.run(verbose=False, progress=False)
+    result = _load(output)
+    assert result["eval_row_index"] == [0, 1, 2, 3] and result["benchmark_eq_id"] == ["a", "b", "d", "p"]
+    assert "select" not in result["__meta__"] and _identity(result["__meta__"])["select.sha256"] is None
+
+
+def test_the_config_expands_the_root_in_the_selection_file(tmp_path, monkeypatch):
+    seen = {}
+    monkeypatch.setattr(CatalogSource, "from_catalog", classmethod(lambda cls, catalog, **kw: seen.update(kw) or "src"))
+    monkeypatch.setenv("SRBF_ROOT", str(tmp_path))
+    run_config.build_catalog_source({"catalog": "toy", "draws": {"root": "x"}, "select": {"file": "{{ROOT}}/s.csv", "sha256": "f"}},
+                                    target_size=None, skip=0)
+    assert seen["select"] == {"file": f"{tmp_path}/s.csv", "sha256": "f"}
+    run_config.build_catalog_source({"catalog": "toy"}, target_size=None, skip=0)
+    assert seen["select"] is None

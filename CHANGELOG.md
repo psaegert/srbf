@@ -8,6 +8,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A Flash-ANSR block's `refine:` mapping.** `refine:` names refiner settings in flash-ansr's own spelling (the
+  fields of its `RefineConfig`) and is passed to the worker as written, merged over the fields srbf's keys set
+  (`n_restarts`, `refiner_method`, `refine_scope`, ...), so a refiner option srbf has no key for reaches the worker.
+  A field named both ways is refused by name, and so is a `refine:` in the evaluation config; a name the
+  environment's flash-ansr does not know is refused by that flash-ansr when the worker loads the checkpoint. The
+  worker's run record now also keeps the refiner and generation settings as its flash-ansr resolved them
+  (`worker.refine`, `worker.generation`, defaults filled in), beside the configuration as written. A block without
+  `refine:` sends the refine settings it sent before; no shipped config names one. The judges' fingerprints do not
+  move. Of the 19 answer-path fingerprints, the two that reach the Flash-ANSR worker move (`flash_ansr_worker`, and
+  `subprocess:flash_ansr`, the same worker under the `subprocess` type: both reach the worker's `info`); the other
+  17 do not.
+- **`data_source.select`: some problems of a render.** With `draws`, `select: {file, sha256}` reads only the problems a
+  CSV file names (columns `catalog`, `catalog_version`, `eq_id`, and an optional `row` that is checked), found by their
+  `eq_id`: a render of a capped catalog holds its problems at other positions than their catalog rows, so a row number
+  is never read as a position. A run keeps the file's lines of its own catalog and version and reads them in render
+  order; shards, `target_size` and resume count positions in the selection, and each row keeps its render
+  `eval_row_index`. `__meta__['select']` records the file, its SHA-256, the catalog and version, the number of problems
+  and the SHA-256 of their `eq_id` values; `select.sha256` joins the run identity (`srbf.shards.RUN_IDENTITY`), so a
+  result file is continued and shards are merged only under the same selection, and a run that would continue a file
+  of another selection, or of none, is refused before its first problem. Every refusal names what it found: a missing
+  or altered file, a missing column, no `draws`, no line of the run's catalog, another version, an empty, repeated,
+  absent or ambiguous `eq_id`, a `row` that differs from the render's. A run without `select` reads and records as
+  before. The judges' fingerprints do not move (no module either judge reaches changed); the answer-path fingerprint of
+  every method moves, since every method's answer path reaches the data source.
+- **The best known front: a reference for the headline index.** `srbf.headline.best_known_front(members, l_lo=,
+  l_hi=, y_validation=, y_fit=)` builds a pseudo method on one problem from the methods' runs there
+  (`Run(budget, time, bits, fvu_val, fvu_fit)`, the oracle's among them where the problem has a true formula). It has a
+  measurement at every time at which a method has one, and its candidates at that time are the union of every method's
+  last measurement by then; it returns those times and the union's front area at each. `best_known_index` is its time
+  index, computed as a method's. It is relative, the best the methods have found together, and at every measurement of a
+  method at least as high as the method. `difference_over_problems(a, b)` averages paired per-problem differences,
+  paired by problem key, with the 95 % interval of `average_over_problems`; a method's gap to the best known front is
+  `difference_over_problems(best_known, method)`. The docs page "The headline index" gains "The best known front" and
+  "Reading the index": 1 is the corner of the box, and a method is read against other methods and the best known
+  front.
 - **Draw acceptance can run its longest problems first.** `scripts/accept_frozen_draws.py --longest-first JOURNAL...`
   (`accept_draws(..., longest_first=journal_seconds(journals))`) orders the plan by each problem's journaled oracle
   seconds in an earlier run, longest first (problems without a time lead, then catalog order), before it is cut into
@@ -227,6 +262,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **A Flash-ANSR worker is handed an `emission` only when its block names one.** The `flash_ansr_worker` adapter
+  used to add `emission: fittable` to the sampling options of every softmax block without the key; it now forwards
+  the key only when the block names it, and a block without it leaves the installed flash-ansr's own default in
+  force, which is `fittable` in flash-ansr 0.17 to 0.20, so a run on those versions samples as before. A
+  flash-ansr that no longer has the option, and refuses it by name, now loads. Every shipped config names its
+  emission, so every shipped run sends the options it sent before (a test checks each). The judges' fingerprints
+  do not move; of the 19 answer-path fingerprints, the `flash_ansr_worker` one moves (its path reaches
+  `srbf.config.flash_ansr_settings`) and the other 18 do not.
 - **A release after Release 2026-12 is tagged by its dev id.** `srbf.releases` keys and tags a release by the dev id
   its draws were accepted and rendered under (`RELEASES["2026-12.dev_2"]`, tag `2026-12.dev_2`) and names it by that
   id until it is published; a published release's name carries its public id (`PROTOCOLS`) and its folders are

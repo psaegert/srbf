@@ -293,6 +293,17 @@ class Benchmark:
             # rows read from other draws (or drawn afresh) are never continued with these
             from srbf.frozen_draws import check_resume
             check_resume(store.snapshot(), draws_identity())
+        select_identity = getattr(source, "select_identity", None)
+        if resumed_from is not None and callable(select_identity) and "select.sha256" not in allow_differing:
+            # rows of another selection, or of every problem, are never continued with these: checked here, before the
+            # size below would take a file that holds as many rows as this selection for a finished run
+            earlier_select = resumed_from.get("select")
+            before = earlier_select.get("sha256") if isinstance(earlier_select, dict) else None
+            now = (select_identity() or {}).get("sha256")
+            if before != now:
+                raise ValueError(f"{substitute_root_path(str(output_path))}: its {existing} rows were read with the "
+                                 f"selection {before} and this run reads {now} (data_source.select, select.sha256). Write "
+                                 f"to another output, run from scratch (--no-resume), or pass --allow-differing select.sha256")
 
         size_hint = getattr(source, "size_hint", None)
         pending = size_hint() if callable(size_hint) else None
@@ -445,6 +456,12 @@ class Benchmark:
             meta["draws"] = draws
             meta["inputs"] = {**(meta.get("inputs") or {}),
                               "catalog_draws": {"path": draws["path"], "size": draws["size"], "sha256": draws["sha256"]}}
+        # The problems of those draws the run reads, when a selection names them (data_source.select); a run that reads
+        # every problem records none.
+        select_fn = getattr(self.source, "select_identity", None)
+        select = select_fn() if callable(select_fn) else None
+        if select is not None:
+            meta["select"] = select
 
         # Fall back to the parameters `from_config` resolved when the caller leaves them unset.
         limit = limit if limit is not None else self.limit

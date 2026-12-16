@@ -68,6 +68,9 @@ def build_catalog_source(
           draws:                      # optional: read the catalog's frozen draws instead of drawing (srbf.frozen_draws)
             root: '{{ROOT}}/data/draws'
             repeat: 1
+          select:                     # optional, with draws only: read only the problems a file names (by eq_id)
+            file: '{{ROOT}}/selections/problems.csv'
+            sha256: <the file's sha256>   # srbf.data_sources.read_selection
 
     ``target_size`` / ``skip`` are the resume-aware bounds the runner computes; they override any
     ``data_source.target_size`` here. ``shard`` = (index, count) keeps every count-th problem
@@ -88,6 +91,7 @@ def build_catalog_source(
         tokenizer_oov=str(config.get("tokenizer_oov", "unk")),
         shard=shard,
         draws=_draws_config(config.get("draws")),
+        select=_select_config(config.get("select")),
     )
 
 
@@ -95,6 +99,13 @@ def _draws_config(value: Any) -> Any:
     """``data_source.draws`` with ``{{ROOT}}`` and ``~`` expanded in its root (other values pass to the reader's checks)."""
     if isinstance(value, Mapping) and isinstance(value.get("root"), str):
         return {**value, "root": os.path.expanduser(substitute_root_path(value["root"]))}
+    return value
+
+
+def _select_config(value: Any) -> Any:
+    """``data_source.select`` with ``{{ROOT}}`` and ``~`` expanded in its file (other values pass to the reader's checks)."""
+    if isinstance(value, Mapping) and isinstance(value.get("file"), str):
+        return {**value, "file": os.path.expanduser(substitute_root_path(value["file"]))}
     return value
 
 
@@ -198,11 +209,41 @@ def refuse_seed_keys(block: Mapping[str, Any], *, adapter_name: str) -> None:
                          f"(docs/models.md, Repeatability); remove {', '.join(found)}")
 
 
+#: The srbf-spelled key (in a Flash-ANSR block or its evaluation config) that sets each field of flash-ansr's
+#: ``RefineConfig``. A block's ``refine:`` mapping names the fields themselves.
+_FLASH_ANSR_REFINE_KEYS = {"n_restarts": "n_restarts", "refiner_method": "method", "refiner_p0_noise": "p0_noise",
+                           "refiner_p0_noise_kwargs": "p0_noise_kwargs", "refine_scope": "scope",
+                           "prune_constant_budget": "prune_constant_budget", "refine_typed_spans": "typed_spans",
+                           "constant_ladder": "constant_ladder", "numpy_errors": "numpy_errors"}
+
+
+def _refine_mapping(config: Mapping[str, Any], eval_cfg: Mapping[str, Any]) -> dict[str, Any]:
+    """A Flash-ANSR block's ``refine:`` mapping: fields of flash-ansr's ``RefineConfig`` in flash-ansr's own spelling,
+    forwarded to the worker as written, so a refiner option srbf has no key for reaches it unchanged. Empty for a block
+    without one. A field the block also sets through srbf's key is refused by name, and so is the mapping in the
+    evaluation config, where it would be read by nothing; a field the installed flash-ansr does not know is refused by
+    flash-ansr when the worker loads the checkpoint."""
+    where = "model_adapter (flash_ansr_worker)"
+    if "refine" in eval_cfg:
+        raise ValueError(f"{where}: `refine:` belongs in the model_adapter block itself, not in its evaluation config")
+    block = config.get("refine")
+    if block is None:
+        return {}
+    if not isinstance(block, Mapping):
+        raise ValueError(f"{where}: `refine:` must be a mapping of flash-ansr's RefineConfig fields, got {block!r}")
+    both = sorted(f"{key} and refine.{field}" for key, field in _FLASH_ANSR_REFINE_KEYS.items()
+                  if field in block and (key in config or key in eval_cfg))
+    if both:
+        raise ValueError(f"{where}: a refiner field is set twice ({'; '.join(both)}); name each field once")
+    return {str(field): value for field, value in block.items()}
+
+
 def flash_ansr_settings(config: Mapping[str, Any]) -> dict[str, Any]:
     """A Flash-ANSR worker's block resolved into Flash-ANSR's policy, as plain data and without importing flash-ansr.
 
     Returns ``model_path`` (``{{ROOT}}`` replaced), ``generation`` (``method`` and ``kwargs``, the overrides merged and
-    the emission format set), ``refine``, ``compute`` (the keys of flash-ansr's config objects), ``ranking`` (the
+    the emission format set where the block names one), ``refine`` (the block's ``refine:`` mapping over srbf's keys),
+    ``compute`` (the keys of flash-ansr's config objects), ``ranking`` (the
     ``ranking:`` block, checked for its keys but not resolved), ``ranking_where`` (where the block came from, for
     messages), ``complexity`` and ``device`` (the device the worker moves the model to). The ``flash_ansr_worker`` type
     hands them to the worker, whose own flash-ansr resolves them."""
@@ -219,7 +260,6 @@ def flash_ansr_settings(config: Mapping[str, Any]) -> dict[str, Any]:
     if "evaluation" in eval_cfg:
         eval_cfg = eval_cfg["evaluation"]
 
-    emission = str(config.get("emission", "fittable"))
     evaluation_overrides = config.get("evaluation_overrides")
     if evaluation_overrides is not None:
         if not isinstance(evaluation_overrides, Mapping):
@@ -256,10 +296,12 @@ def flash_ansr_settings(config: Mapping[str, Any]) -> dict[str, Any]:
         raise ValueError("generation_config.method: oracle: the oracle is an adapter of its own, model_adapter.type: "
                          "oracle (docs/models.md), which fits the ground truth without a checkpoint, a tokenizer or a "
                          "vocabulary")
-    if method == "softmax_sampling":
-        # The emission FORMAT is a sampling policy of the decoder (flash-ansr 0.17): 'fittable'
-        # (default) spells the typed literals and leaves every fittable constant to the refiner.
-        generation_kwargs.setdefault("emission", emission)
+    if method == "softmax_sampling" and "emission" in config:
+        # The emission FORMAT is a sampling policy of the decoder (flash-ansr 0.17 to 0.20; 'fittable' spells the typed
+        # literals and leaves every fittable constant to the refiner). Forwarded only when the block names it: a block
+        # without the key leaves the installed flash-ansr's own default in force ('fittable' in 0.17 to 0.20), and a
+        # flash-ansr that has no such option is never handed one.
+        generation_kwargs.setdefault("emission", str(config["emission"]))
 
     # The estimator's policy in flash-ansr's config objects (0.17): the refiner, the ranking (resolved
     # by flash-ansr, knob by knob for ITS mode), the compute. Keys keep srbf's spelling in the YAML.
@@ -284,6 +326,7 @@ def flash_ansr_settings(config: Mapping[str, Any]) -> dict[str, Any]:
         refine["constant_ladder"] = eval_cfg["constant_ladder"]
     if "numpy_errors" in eval_cfg:
         refine["numpy_errors"] = eval_cfg["numpy_errors"]
+    refine.update(_refine_mapping(config, eval_cfg))
 
     compute = {
         "device": eval_cfg.get("device", config.get("device", "cpu")),

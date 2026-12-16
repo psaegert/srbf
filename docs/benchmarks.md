@@ -379,6 +379,52 @@ Another way to share points is a frozen catalog file: draw the problems once wit
 `ProblemCatalog.save`, and give the file as `catalog`. Its SHA-256 is stored with each result as well, but it holds
 no noise vector, so every noise level draws its own noise.
 
+### `select`: some problems of a render
+
+`select` reads only the problems of a render that a file names, so an evaluation on a chosen set of problems reads
+the same data as a run on the whole render and pays only for the problems it names. It needs `draws`.
+
+```yaml
+data_source:
+  catalog: erbench-oeis
+  sampling: {n_support: 512, n_validation: 512, noise: 0.0}
+  draws: {root: "{{ROOT}}/data/draws/2026-12", repeat: 1}
+  select:
+    file: "{{ROOT}}/selections/problems.csv"   # one line per problem
+    sha256: "<the file's SHA-256>"             # required: a file with another hash is refused
+```
+
+The file is a CSV with the columns `catalog`, `catalog_version` and `eq_id`; other columns are ignored, except `row`.
+One file can list problems of many catalogs: a run keeps the lines of the catalog it reads, by the name and version
+the render's manifest gives it, and finds each line's problem by its `eq_id`. A line with a `row` names the problem's
+row in the catalog, which the render records with each problem, and the two must agree.
+
+| catalog | catalog_version | row | eq_id |
+|---|---|---|---|
+| erbench-oeis | 3 | 5 | A001105_alpha1 |
+| erbench-oeis | 3 | 21 | A022982_alpha0 |
+
+A problem is never found by its position in the render. A render of a catalog that has more problems than a run takes
+holds them at other positions than their catalog rows: Release 2026-12 keeps 1,024 problems of erbench-oeis, and the
+two above, catalog rows 5 and 21, are its first two, at positions 0 and 1. A row number read as a position names
+another problem, or none.
+
+The problems are read in render order. Shards (`--shard K/N`), `target_size` and a resumed run count positions in the
+selection, and each result row keeps its `eval_row_index`, the problem's position in the render, so results of a
+selection pair with results of the whole render. `__meta__` records the selection under `select`: the file, its
+SHA-256, the catalog and its version, the number of problems and the SHA-256 of their `eq_id` values in render order,
+one per line. A result file is continued, and shards are merged, only under the same selection (`select.sha256`);
+a run that continues a file written without one, or with another one, stops before its first problem.
+
+A run stops before its first problem, naming what it found, when:
+
+- `select` is not `{file, sha256}`, the file is missing, has another SHA-256 or lacks one of the three columns;
+- `draws` is not given;
+- the file lists no problem of the run's catalog, or lists it at another version than the render's;
+- a line of the catalog has no `eq_id`, repeats one, names one the render does not hold or holds more than once, or
+  has a `row` that is not a number, differs from the row the render records, or cannot be checked because the render
+  records none.
+
 ### `holdouts`
 
 A list of rules applied to every problem the catalog yields.

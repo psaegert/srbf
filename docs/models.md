@@ -180,8 +180,10 @@ The block takes the keys below and the keys of every worker (`env`, `timeout`, `
 | `device` | `cpu` | the device of the model |
 | `precision` | the environment's flash-ansr's default | the transformer's arithmetic at inference: `auto`, `bf16` or `fp32` (below) |
 | `refiner_workers` | `all` | processes that fit constants in parallel: an int (0: none), or `all`, the CPUs the worker may run on (its affinity mask). The worker always gives flash-ansr a number: flash-ansr 0.19's own default is every core of the machine, 0.20's the process's, so on a cluster node the two would differ. Every row records it (`refiner_workers`) |
-| `emission`, `refine_scope` | `fittable` | which constants the model spells itself and which the refiner fits |
+| `emission` | the environment's flash-ansr's own default (`fittable` where the option exists) | which constants the model spells itself. Sent to the worker only when the block names it, so a flash-ansr without the option is never handed one |
+| `refine_scope` | `fittable` | which constants the refiner fits |
 | `constant_ladder` | on | re-spell fitted constants as integers, fractions and multiples of \(\pi\) and \(e\), and let the ranking choose |
+| `refine` | none | a mapping of refiner settings in flash-ansr's own names (the fields of its `RefineConfig`), passed to the worker as written: the way to set a refiner option that has no key above. A field also set through one of srbf's keys is refused by name; a name the environment's flash-ansr does not know is refused when the worker loads the checkpoint |
 | `complexity` | `none` | condition the model on a target complexity: `none` or a number. `ground_truth` is refused: a worker never sees the ground truth |
 
 **Ranking.** `mode` is required and takes one of three values.
@@ -194,7 +196,9 @@ ranking: {mode: pareto, metrics: [fvu, n_nodes], tie_break: fvu}
 ```
 
 srbf refuses the loose ranking keys of older configs and passes the block on as written; the worker's flash-ansr
-resolves it and refuses keys it does not know. The resolved ranking is stored in every result file.
+resolves it and refuses keys it does not know. The resolved ranking is stored in every result file, and the run
+record keeps the refiner and generation settings as the worker's flash-ansr applied them (`worker.refine`,
+`worker.generation`), beside the configuration as written.
 
 **What the worker returns.** The model's answer and every candidate it fitted, best first, each an infix string in
 the problem's column names with its fitted constants at full precision. Each goes to the run as one of the problem's
