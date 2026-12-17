@@ -1,7 +1,9 @@
 """Global pytest fixtures and dependency shims for the srbf test suite."""
 from __future__ import annotations
 
+import os
 import shutil
+import signal
 import sys
 import types
 from pathlib import Path
@@ -79,3 +81,59 @@ def engine_defining_sqrt(tmp_path_factory):
 def engine_without_definitions(tmp_path_factory):
     """An engine whose config defines no function: ``sqrt`` is no head of it, and srbf writes ``rootn(u, 2)``."""
     return _small_engine_with(tmp_path_factory, defined=False)
+
+
+_PF_EXITING = 0x4   # include/linux/sched.h: the process has begun to exit
+
+
+def _proc(pid: int):
+    """The fields of ``/proc/<pid>/stat`` after the command name and the ``/proc/<pid>/status`` table, or None where
+    the entry is gone."""
+    try:
+        with open(f"/proc/{pid}/stat") as fh:
+            fields = fh.read().rsplit(")", 1)[1].split()
+        with open(f"/proc/{pid}/status") as fh:
+            status = dict(line.split(":", 1) for line in fh if ":" in line)
+    except OSError:
+        return None
+    return fields, status
+
+
+def _killed(pid: int, read=_proc) -> bool:
+    """Whether ``pid`` is done or dying: gone, a zombie ('Z'), being reaped ('X'), exiting, or holding SIGKILL
+    pending. A process a SIGKILL reached is one of these from the moment ``kill()`` returns, however long the scheduler
+    then takes to run its exit, so the check needs no wait. (Waiting up to 10 s for it to vanish failed on loaded
+    machines; a wait that read a pid again also misreported a process that read 'Z', then 'X'.) A process the kill
+    missed is none of them. ``read`` stands in for /proc in the tests of this check."""
+    entry = read(pid)
+    if entry is None:
+        return True
+    fields, status = entry
+    if fields[0] in ("Z", "X") or int(fields[6]) & _PF_EXITING:
+        return True
+    pending = int(status["SigPnd"], 16) | int(status["ShdPnd"], 16)
+    return bool(pending & (1 << (signal.SIGKILL - 1)))
+
+
+def _not_killed(pids) -> list[int]:
+    """The pids a kill missed, read once, at once; those are signalled now, so that no sleeper outlives a failed
+    test."""
+    left = [pid for pid in pids if not _killed(pid)]
+    for pid in left:
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except OSError:
+            pass
+    return left
+
+
+@pytest.fixture
+def killed():
+    """``killed(pid)``: whether a SIGKILL has reached ``pid`` (or it is gone), read at once, with no wait."""
+    return _killed
+
+
+@pytest.fixture
+def not_killed():
+    """``not_killed(pids)``: the pids a kill that has returned missed, read at once; they are killed on the spot."""
+    return _not_killed

@@ -619,49 +619,68 @@ class TestWorkerDescendants:
         return [int(line) for line in (tmp_path / "pids").read_text().split()]
 
     @staticmethod
-    def _gone(pid: int, within: float = 10.0) -> bool:
-        """Dead or a zombie waiting for whoever adopted it to reap it."""
-        end = time.monotonic() + within
-        while time.monotonic() < end:
-            try:
-                with open(f"/proc/{pid}/stat") as fh:
-                    if fh.read().rsplit(")", 1)[1].split()[0] == "Z":
-                        return True
-            except (FileNotFoundError, ProcessLookupError):
-                return True
-            except OSError:
-                try:
-                    os.kill(pid, 0)
-                except ProcessLookupError:
-                    return True
-            time.sleep(0.1)
-        return False
+    def _returned(seconds, failure, call, *args):
+        """``call(*args)``, waited for up to ``seconds`` on a daemon thread: a kill that missed leaves a survivor
+        holding the worker's socket, and the call then waits for it forever instead of failing."""
+        done = []
 
-    def test_a_dead_worker_whose_children_hold_the_socket_is_a_crash(self, engine, tmp_path) -> None:
+        def run():
+            try:
+                done.append((True, call(*args)))
+            except BaseException as error:                             # re-raised below, in the test's thread
+                done.append((False, error))
+
+        thread = threading.Thread(target=run, daemon=True)
+        thread.start()
+        thread.join(seconds)
+        assert done, failure
+        returned, value = done[0]
+        if not returned:
+            raise value
+        return value
+
+    @staticmethod
+    def _kill(pids) -> None:
+        """No sleeper outlives a failed run."""
+        for pid in pids:
+            try:
+                os.kill(pid, 9)
+            except ProcessLookupError:
+                pass
+
+    def test_a_dead_worker_whose_children_hold_the_socket_is_a_crash(self, engine, tmp_path, not_killed) -> None:
         adapter = self._adapter(engine, tmp_path, timeout=60, max_restarts=1)
         adapter.prepare()
         try:
             started = time.monotonic()
-            row = adapter.evaluate_sample(_sample(eq_id="orphans")).to_mapping()
+            row = self._returned(30, "the crash was never read: the worker's children outlived it",
+                                 adapter.evaluate_sample, _sample(eq_id="orphans")).to_mapping()
             assert time.monotonic() - started < 20                     # not the 60 s timeout, and not forever
             assert row["prediction_success"] is False
             assert row["error"].startswith("WorkerCrashed") and "returncode 5" in row["error"]
-            assert all(self._gone(pid) for pid in self._children(tmp_path))
+            assert not not_killed(self._children(tmp_path))             # killed as the crash was read: no wait
             assert adapter.evaluate_sample(_sample(eq_id="fine")).to_mapping()["prediction_success"] is True
+        except BaseException:
+            self._kill(self._children(tmp_path))
+            raise
         finally:
             adapter.close()
 
-    def test_close_takes_what_the_worker_started_along(self, engine, tmp_path) -> None:
+    def test_close_takes_what_the_worker_started_along(self, engine, tmp_path, killed, not_killed) -> None:
         adapter = self._adapter(engine, tmp_path)
         adapter.prepare()
         row = adapter.evaluate_sample(_sample(eq_id="leaves-child")).to_mapping()
         assert row["prediction_success"] is True
         (child,) = self._children(tmp_path)
-        assert not self._gone(child, within=0.5)                       # still running after the answer
-        adapter.close()
-        assert self._gone(child)
+        assert not killed(child)                                       # still running after the answer
+        try:
+            self._returned(30, "close() did not return: the worker's child outlived it", adapter.close)
+            assert not not_killed([child])                             # killed as close() returned: no wait
+        except BaseException:
+            self._kill([child])
+            raise
 
-    def test_close_takes_along_what_runs_in_a_group_of_its_own(self, engine, tmp_path) -> None:
+    def test_close_takes_along_what_runs_in_a_group_of_its_own(self, engine, tmp_path, not_killed) -> None:
         """A DSO fit runs in a process group of its own, so that it can be killed without its worker; closing the
         worker still takes the fit and what it forked along. (A survivor holds the worker's socket open, and closing
         the socket's reader then waits for it forever.)"""
@@ -672,11 +691,8 @@ class TestWorkerDescendants:
         child, grandchild = self._children(tmp_path)
         try:
             assert os.getpgid(grandchild) == child                   # the child's group, not the worker's
-            closer = threading.Thread(target=adapter.close, daemon=True)
-            closer.start()
-            closer.join(30)
-            assert not closer.is_alive(), "close() did not return: the child's group outlived the worker"
-            assert self._gone(child) and self._gone(grandchild)
+            self._returned(30, "close() did not return: the child's group outlived the worker", adapter.close)
+            assert not not_killed([child, grandchild])
         except BaseException:                                          # no sleeper outlives a failed run
             os.killpg(child, 9)
             raise
