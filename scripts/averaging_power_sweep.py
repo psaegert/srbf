@@ -398,20 +398,21 @@ def gate(rows: str) -> None:
 
 
 def timing(rows: str) -> None:
-    """Seconds per replicate (both schemes, every q) for each structure and the plasmode, seed 0, and the cost of
-    the study's cells at that rate. Prints no coverage."""
+    """Seconds per replicate (both schemes, every q) for each structure and the plasmode, seed 0, after one warm-up
+    call (structures and pools built once per process), and the cost of the study's cells at that rate. Prints no
+    coverage."""
     per: dict[str, float] = {}
     for kind in KINDS:
-        t = ("cond", kind, 1.0, 1.0, "equal", 0.0, 0, 4, 0, rows, False)
-        t0 = time.perf_counter()
+        t = ("cond", kind, 1.0, 1.0, "equal", 0.0, 0, 1, 0, rows, False)
         synthetic_task(t)
-        per[kind] = (time.perf_counter() - t0) / 4
-    t0 = time.perf_counter()
-    plasmode_task(("log10_fvu_val", "pop", 0, 3, 0, rows, False))
-    per["plasmode"] = (time.perf_counter() - t0) / 3
-    t0 = time.perf_counter()
-    plasmode_task(("symbolic_recovery", "pop", 0, 3, 0, rows, False))
-    per["plasmode-rate"] = (time.perf_counter() - t0) / 3
+        t0 = time.perf_counter()
+        synthetic_task(t[:7] + (8,) + t[8:])
+        per[kind] = (time.perf_counter() - t0) / 8
+    for name, metric in (("plasmode", "log10_fvu_val"), ("plasmode-rate", "symbolic_recovery")):
+        plasmode_task((metric, "pop", 0, 1, 0, rows, False))
+        t0 = time.perf_counter()
+        plasmode_task((metric, "pop", 0, 4, 0, rows, False))
+        per[name] = (time.perf_counter() - t0) / 4
     cells = {k: 2 * 25 for k in KINDS} | {"plasmode": 8, "plasmode-rate": 2}
     total = sum(per[k] * cells[k] * R_CELL for k in per)
     for k, v in per.items():
