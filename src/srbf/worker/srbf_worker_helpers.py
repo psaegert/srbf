@@ -38,7 +38,10 @@ NAMED_CONSTANTS = {"np.pi": "pi", "np.e": "e"}
 #: cannot read (a failure of the method). Written, not dropped: the user gets the expression with the literal.
 NON_FINITE = {'float("inf")': "inf", 'float("-inf")': "-inf", 'float("nan")': "nan"}
 _VARIABLE = re.compile(r"x[0-9]+")
-_FRACTION = re.compile(r"[+-]?[0-9]+/[0-9]+")
+#: SimpliPy's exact-fraction numeral (``split_fraction``, 0.16): a signed integer over an unsigned decimal numeral with a
+#: nonzero digit, read as one number: ``1/3``, ``-7/4``, ``1/1.01``, ``1/2e35`` (1/(2*10**35)), ``7/.5``. A zero or signed
+#: denominator, or a decimal numerator, is no numeral.
+_FRACTION = re.compile(r"[+-]?[0-9]+/((?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)")
 
 
 def _arity(token):
@@ -105,13 +108,18 @@ class Unwritable(ValueError):
         self.extra = dict(extra or {})
 
 
+def _is_fraction(token):
+    match = _FRACTION.fullmatch(token)
+    return bool(match) and any(c in "123456789" for c in re.split("[eE]", match.group(1))[0])
+
+
 def _is_number(token):
     if token in NON_FINITE:
         return True
     try:
         float(token)
     except ValueError:
-        return bool(_FRACTION.fullmatch(token))
+        return _is_fraction(token)
     return True
 
 

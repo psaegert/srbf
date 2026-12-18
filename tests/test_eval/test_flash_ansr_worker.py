@@ -189,6 +189,21 @@ def test_prefix_to_infix_names_a_token_it_does_not_know_and_brackets_fractions()
     assert helpers.respell_legacy_prefix(["pow2", "<constant>"], {}) == ["pow", "<constant>", "2"]
 
 
+def test_every_fraction_simplipy_reads_is_written_and_no_other():
+    """SimpliPy (0.16) reads a signed integer over a decimal numeral as one number: ``1/2e35`` is 1/(2*10**35). The
+    renderer writes each bracketed, as every fraction, so that the judge reads the same value, and names what SimpliPy
+    does not read as a number (a zero or signed denominator, a decimal numerator)."""
+    names = {"x1": "a"}
+    for token, value in [("1/2e35", 5e-36), ("1/8e27", 1.25e-28), ("-1/1.01", -1 / 1.01), ("7/.5", 14.0),
+                         ("7/5.", 1.4), ("1/2.5e-3", 400.0), ("+1/3", 1 / 3), ("-7/4", -1.75)]:
+        text = helpers.prefix_to_infix(["*", token, "x1"], names)
+        assert text == "((%s) * a)" % token
+        assert eval(text, {"a": 1.0}) == pytest.approx(value, rel=1e-15)   # noqa: S307 - the infix of a number
+    for token in ["1/0", "1/0.0", "1/0e5", "1/-3", "1/+3", "0.5/3", "1e2/3", "1/2e", "1/."]:
+        with pytest.raises(ValueError, match="unknown token %s" % re.escape(repr(token))):
+            helpers.prefix_to_infix(["*", token, "x1"], names)
+
+
 def test_a_non_finite_number_is_written_as_the_literal_the_engine_reads_back():
     """flash-ansr and SimpliPy spell a non-finite number ``float("inf")``, ``float("-inf")``, ``float("nan")`` (a
     fitted constant that overflowed); the renderer writes the literal the engine reads back to that number, so the

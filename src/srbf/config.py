@@ -296,11 +296,11 @@ def flash_ansr_settings(config: Mapping[str, Any]) -> dict[str, Any]:
         raise ValueError("generation_config.method: oracle: the oracle is an adapter of its own, model_adapter.type: "
                          "oracle (docs/models.md), which fits the ground truth without a checkpoint, a tokenizer or a "
                          "vocabulary")
-    if method == "softmax_sampling" and "emission" in config:
+    if method == "softmax_sampling" and config.get("emission") is not None:
         # The emission FORMAT is a sampling policy of the decoder (flash-ansr 0.17 to 0.20; 'fittable' spells the typed
         # literals and leaves every fittable constant to the refiner). Forwarded only when the block names it: a block
-        # without the key leaves the installed flash-ansr's own default in force ('fittable' in 0.17 to 0.20), and a
-        # flash-ansr that has no such option is never handed one.
+        # without the key, or with `emission: null` (which names none), leaves the installed flash-ansr's own default
+        # in force ('fittable' in 0.17 to 0.20), and a flash-ansr that has no such option is never handed one.
         generation_kwargs.setdefault("emission", str(config["emission"]))
 
     # The estimator's policy in flash-ansr's config objects (0.17): the refiner, the ranking (resolved
