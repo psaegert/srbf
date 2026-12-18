@@ -636,11 +636,17 @@ def _leave_an_orphan(pid_file):
 
 
 def _gone_within(pids, seconds=10):
-    """The pids still running after ``seconds``; those are signalled, so that no sleeper outlives a failed test."""
+    """The pids still running after ``seconds``; those are signalled, so that no sleeper outlives a failed test. A pid
+    seen gone once stays gone: a dead process does not come back, and its pid is not handed out again within seconds
+    (pids are allocated in turn up to pid_max). Reading it again could only misreport it: a process being reaped reads
+    'X' for a moment after it read 'Z'."""
     deadline = time.monotonic() + seconds
-    while any(not _gone(pid) for pid in pids) and time.monotonic() < deadline:
+    left = list(pids)
+    while True:
+        left = [pid for pid in left if not _gone(pid)]
+        if not left or time.monotonic() >= deadline:
+            break
         time.sleep(0.1)
-    left = [pid for pid in pids if not _gone(pid)]
     for pid in left:
         try:
             os.kill(pid, signal.SIGKILL)
@@ -649,12 +655,49 @@ def _gone_within(pids, seconds=10):
     return left
 
 
-def _gone(pid):
+def _state(pid):
+    """The state letter of ``/proc/<pid>/stat``, or None where the entry is gone."""
     try:
         with open("/proc/%d/stat" % pid) as f:
-            return f.read().rsplit(")", 1)[1].split()[0] == "Z"   # a zombie waiting for init is gone too
+            return f.read().rsplit(")", 1)[1].split()[0]
     except OSError:
-        return True
+        return None
+
+
+def _gone(pid):
+    """No entry, a zombie waiting for whoever adopted it ('Z'), or a process being reaped ('X': its reaper has taken
+    it and is releasing it; the entry disappears next)."""
+    return _state(pid) in (None, "Z", "X")
+
+
+def _readings(monkeypatch, *states):
+    """``_state`` answers ``states`` in turn (then None), and the wait between readings takes no time."""
+    answers = iter(states)
+    monkeypatch.setattr(sys.modules[__name__], "_state", lambda pid: next(answers, None))
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+
+
+def test_a_process_being_reaped_counts_as_gone(monkeypatch):
+    """A killed process reads 'Z' while it waits for its reaper, then 'X' for the moment the reaper releases it, then
+    nothing (CI 2026-12-18: an orphan read 'Z', then 'X', and the test reported it as having outlived the kill)."""
+    _readings(monkeypatch, "X")
+    assert _gone(999999)
+
+
+def test_gone_within_counts_a_process_once_it_is_seen_gone(monkeypatch):
+    """Seen gone once, a pid is not read again: no later reading can report it as left."""
+    _readings(monkeypatch, "S", "Z", "R")
+    assert _gone_within([999999], seconds=10) == []
+
+
+def test_gone_within_reports_a_process_that_is_still_running():
+    """The other side: a sleeper nobody killed is left after the wait (and killed by the helper)."""
+    sleeper = subprocess.Popen(["sleep", "60"])
+    try:
+        assert _gone_within([sleeper.pid], seconds=0.5) == [sleeper.pid]
+    finally:
+        sleeper.kill()
+        sleeper.wait()
 
 
 def test_a_fit_runs_in_a_child_process_and_its_answer_comes_back():
@@ -679,10 +722,7 @@ def test_a_child_past_its_time_is_killed_with_its_own_children(tmp_path):
         REAL_RUN_IN_CHILD(_sleep_with_a_grandchild, str(pid_file), timeout=2)
     assert time.monotonic() - started < 30
     grandchild = int(pid_file.read_text())
-    deadline = time.monotonic() + 10
-    while not _gone(grandchild) and time.monotonic() < deadline:
-        time.sleep(0.1)
-    assert _gone(grandchild)
+    assert not _gone_within([grandchild]), "the grandchild outlived the kill"
 
 
 def test_nothing_a_child_forks_while_it_is_killed_survives_it(tmp_path):
