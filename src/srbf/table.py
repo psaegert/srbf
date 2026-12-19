@@ -88,7 +88,9 @@ JUDGED_COLUMNS = [c for c in COLUMNS if c not in CATALOG_COLUMNS]
 #: Bumped whenever a row's content changes without a change to srbf's source (it is part of the cache key).
 TABLE_VERSION = 3   # 2: n_validation, constant targets, and empty rates where they are not defined; 3: gt_kind
 # A fresh pool counts as stalled when nothing is in flight and nothing finishes for stall_timeout; before its first file
-# has started it gets at least this long, since its workers may still be starting (over 3 s at load 16, 2026-11-17).
+# has started it gets at least this long, since its workers may still be starting (over 3 s at load 16, 2026-11-17). A
+# worker that has taken a file and is still loading its engine counts as in flight for this long too (stall_timeout at
+# least): a second worker's load outlasted a 3 s stall_timeout at load 12 (2026-12-18).
 POOL_START_GRACE = 60.0
 
 #: The rates read on the validation points: empty for a problem without them.
@@ -534,16 +536,18 @@ def _mark(progress_path: str | None, tag: str, index: int, path: str) -> None:
 
 
 def _judge_job(job: tuple[int, ResultTree, str, str, str | None]) -> tuple[int, list[list[Any]], str | None]:
-    """(job index, rows, error). The file is marked in flight while it is judged, so a file that does not finish can be
-    found and stopped. The worker's engine is loaded first (once per worker): its start is not the file's time."""
+    """(job index, rows, error). The file is marked taken (``T``) as its worker takes it, started (``S``) once the
+    worker's engine is loaded and done (``D``) at the end, so a file that does not finish can be found and stopped. The
+    worker's engine is loaded first (once per worker): its load keeps the file in flight but is not the file's time."""
     index, tree, path, engine_name, progress_path = job
     warnings.simplefilter("ignore")
+    _mark(progress_path, "T", index, path)
     try:
-        engine = _worker_engine(engine_name)
-    except Exception as e:  # noqa: BLE001 - reported for the file, as a failed judgement would be
-        return index, [], f"{path}: {type(e).__name__}: {e}"
-    _mark(progress_path, "S", index, path)
-    try:
+        try:
+            engine = _worker_engine(engine_name)
+        except Exception as e:  # noqa: BLE001 - reported for the file, as a failed judgement would be
+            return index, [], f"{path}: {type(e).__name__}: {e}"
+        _mark(progress_path, "S", index, path)
         try:
             rows = judge_result_file(path, method=tree.method, draw=tree.draw, engine=engine,
                                      first_index=tree.first_index)
@@ -554,21 +558,27 @@ def _judge_job(job: tuple[int, ResultTree, str, str, str | None]) -> tuple[int, 
         _mark(progress_path, "D", index, path)
 
 
-def _in_flight(progress_path: str | None) -> dict[int, tuple[float, str]]:
-    """The jobs started and not done: {job index: (start time, path)}."""
-    if not progress_path or not os.path.exists(progress_path):
-        return {}
+def _in_flight(progress_path: str | None) -> tuple[dict[int, tuple[float, str]], dict[int, float]]:
+    """The jobs in flight: ({job index: (start time, path)} for the files being judged, {job index: time taken} for
+    the files taken by a worker that is still loading its engine)."""
     running: dict[int, tuple[float, str]] = {}
+    loading: dict[int, float] = {}
+    if not progress_path or not os.path.exists(progress_path):
+        return running, loading
     for line in open(progress_path):
         parts = line.rstrip("\n").split(" ", 3)
         if len(parts) < 4:
             continue
-        tag, index, started, path = parts
-        if tag == "S":
-            running[int(index)] = (float(started), path)
+        tag, index, stamp, path = parts
+        if tag == "T":
+            loading[int(index)] = float(stamp)
+        elif tag == "S":
+            loading.pop(int(index), None)
+            running[int(index)] = (float(stamp), path)
         elif tag == "D":
+            loading.pop(int(index), None)
             running.pop(int(index), None)
-    return running
+    return running, loading
 
 
 @dataclass
@@ -603,7 +613,8 @@ def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-4-l
     ``stall_timeout`` seconds after it started is stopped with its pool and judged once more in a fresh one; a file
     that does not finish twice is left out and reported (``STALLED``, ``stalled``), and every other file is judged. A
     pool in which nothing is in flight and nothing finishes for ``stall_timeout`` (``POOL_START_GRACE`` at least, until
-    its first file has started) is stopped too, and its files are reported. A
+    its first file has started) is stopped too, and each of its files not judged is reported in ``errors``; a file
+    whose worker is still loading its engine is in flight for ``POOL_START_GRACE`` (``stall_timeout`` at least). A
     file that cannot be read or judged is reported in ``errors`` and left out (a result file that is still being
     written is the usual cause). ``progress_path`` (a temporary file when not given) records which files are in flight.
 
@@ -671,7 +682,10 @@ def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-4-l
                         i, rows, err = results.next(timeout=poll)  # type: ignore[attr-defined]
                     except PoolTimeout:
                         now = time.time()
-                        running = {i: v for i, v in _in_flight(progress).items() if i in remaining}
+                        judging, taken = _in_flight(progress)
+                        running = {i: v for i, v in judging.items() if i in remaining}
+                        load_limit = max(stall_timeout, POOL_START_GRACE)
+                        loading = [i for i, at in taken.items() if i in remaining and now - at <= load_limit]
                         begun = begun or bool(running)
                         late = [i for i, (started, _p) in running.items() if now - started > stall_timeout]
                         if late:
@@ -690,8 +704,10 @@ def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-4-l
                         # nothing in flight and nothing finishing; before a fresh pool has started any file its workers
                         # may still be starting (over 3 s on a busy machine), so it gets at least POOL_START_GRACE
                         quiet = stall_timeout if begun else max(stall_timeout, POOL_START_GRACE)
-                        if not running and now - last > quiet:
-                            say(f"STALLED after {judged}/{len(pending)} files: none finished for {stall_timeout:.0f}s and none in flight")
+                        if not running and not loading and now - last > quiet:
+                            say(f"STALLED after {judged}/{len(pending)} files: none finished for {quiet:.0f}s and none in flight")
+                            errors.extend(f"{jobs[i][1]}: not judged: the pool stalled (none finished for {quiet:.0f}s "
+                                          f"and none in flight)" for i in sorted(remaining))
                             failed |= remaining
                             remaining.clear()
                             stalled = True

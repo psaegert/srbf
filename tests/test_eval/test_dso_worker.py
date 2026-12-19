@@ -604,9 +604,10 @@ def _die():
 
 
 def _sleep_with_a_grandchild(pid_file):
+    """The grandchild sleeps well past the child, so a kill that misses it leaves it asleep, not ended by its own."""
     grandchild = os.fork()
     if grandchild == 0:
-        time.sleep(120)
+        time.sleep(600)
         os._exit(0)
     with open(pid_file, "w") as f:
         f.write(str(grandchild))
@@ -635,71 +636,6 @@ def _leave_an_orphan(pid_file):
     time.sleep(60)
 
 
-def _gone_within(pids, seconds=10):
-    """The pids still running after ``seconds``; those are signalled, so that no sleeper outlives a failed test. A pid
-    seen gone once stays gone: a dead process does not come back, and its pid is not handed out again within seconds
-    (pids are allocated in turn up to pid_max). Reading it again could only misreport it: a process being reaped reads
-    'X' for a moment after it read 'Z'."""
-    deadline = time.monotonic() + seconds
-    left = list(pids)
-    while True:
-        left = [pid for pid in left if not _gone(pid)]
-        if not left or time.monotonic() >= deadline:
-            break
-        time.sleep(0.1)
-    for pid in left:
-        try:
-            os.kill(pid, signal.SIGKILL)
-        except OSError:
-            pass
-    return left
-
-
-def _state(pid):
-    """The state letter of ``/proc/<pid>/stat``, or None where the entry is gone."""
-    try:
-        with open("/proc/%d/stat" % pid) as f:
-            return f.read().rsplit(")", 1)[1].split()[0]
-    except OSError:
-        return None
-
-
-def _gone(pid):
-    """No entry, a zombie waiting for whoever adopted it ('Z'), or a process being reaped ('X': its reaper has taken
-    it and is releasing it; the entry disappears next)."""
-    return _state(pid) in (None, "Z", "X")
-
-
-def _readings(monkeypatch, *states):
-    """``_state`` answers ``states`` in turn (then None), and the wait between readings takes no time."""
-    answers = iter(states)
-    monkeypatch.setattr(sys.modules[__name__], "_state", lambda pid: next(answers, None))
-    monkeypatch.setattr(time, "sleep", lambda s: None)
-
-
-def test_a_process_being_reaped_counts_as_gone(monkeypatch):
-    """A killed process reads 'Z' while it waits for its reaper, then 'X' for the moment the reaper releases it, then
-    nothing (CI 2026-12-18: an orphan read 'Z', then 'X', and the test reported it as having outlived the kill)."""
-    _readings(monkeypatch, "X")
-    assert _gone(999999)
-
-
-def test_gone_within_counts_a_process_once_it_is_seen_gone(monkeypatch):
-    """Seen gone once, a pid is not read again: no later reading can report it as left."""
-    _readings(monkeypatch, "S", "Z", "R")
-    assert _gone_within([999999], seconds=10) == []
-
-
-def test_gone_within_reports_a_process_that_is_still_running():
-    """The other side: a sleeper nobody killed is left after the wait (and killed by the helper)."""
-    sleeper = subprocess.Popen(["sleep", "60"])
-    try:
-        assert _gone_within([sleeper.pid], seconds=0.5) == [sleeper.pid]
-    finally:
-        sleeper.kill()
-        sleeper.wait()
-
-
 def test_a_fit_runs_in_a_child_process_and_its_answer_comes_back():
     out = REAL_RUN_IN_CHILD(_answer, "x", timeout=60)
     assert out["value"] == "x" and out["pid"] != os.getpid() and list(out["array"]) == [0.0, 1.0, 2.0]
@@ -715,17 +651,55 @@ def test_a_child_that_dies_fails_the_fit_with_the_signal():
         REAL_RUN_IN_CHILD(_die, timeout=60)
 
 
-def test_a_child_past_its_time_is_killed_with_its_own_children(tmp_path):
+def test_a_child_past_its_time_is_killed_with_its_own_children(tmp_path, not_killed):
+    """The grandchild is checked once, as run_in_child returns: killed, not merely gone within some time. A kill that
+    misses it fails the test however slow the machine; the grandchild outsleeps the child, so it cannot pass by ending
+    on its own."""
     pid_file = tmp_path / "grandchild.pid"
-    started = time.monotonic()
     with pytest.raises(RuntimeError, match="did not finish within 2 s"):
         REAL_RUN_IN_CHILD(_sleep_with_a_grandchild, str(pid_file), timeout=2)
-    assert time.monotonic() - started < 30
-    grandchild = int(pid_file.read_text())
-    assert not _gone_within([grandchild]), "the grandchild outlived the kill"
+    assert not not_killed([int(pid_file.read_text())]), "the grandchild outlived the kill"
 
 
-def test_nothing_a_child_forks_while_it_is_killed_survives_it(tmp_path):
+def test_the_killed_check_reads_a_kill_at_once(killed):
+    """The reap tests read ``killed`` once, without waiting, so it must be true of a process the moment SIGKILL reaches it
+    (pending, exiting, a zombie or gone, whatever the scheduler has run by then) and false of a live one."""
+    pid = os.fork()
+    if pid == 0:
+        time.sleep(600)
+        os._exit(0)
+    try:
+        assert not killed(pid)
+        os.kill(pid, signal.SIGKILL)
+        assert killed(pid)
+    finally:
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except OSError:
+            pass
+        os.waitpid(pid, 0)
+
+
+def _entry(state, flags=0, pending=0):
+    """A /proc reading of a process in ``state`` with ``flags`` and the signals ``pending`` (a mask)."""
+    return [state] + ["0"] * 5 + [str(flags)], {"SigPnd": "%016x" % pending, "ShdPnd": "0" * 16}
+
+
+@pytest.mark.parametrize("entry, dying", [
+    (None, True),                                                      # no entry: reaped
+    (_entry("Z"), True),                                               # a zombie waiting for its reaper
+    (_entry("X"), True),                                               # being reaped (CI 2026-12-18: read 'Z', then 'X')
+    (_entry("R", flags=0x4), True),                                    # PF_EXITING: its exit has begun
+    (_entry("S", pending=1 << (signal.SIGKILL - 1)), True),            # SIGKILL delivered, not yet run
+    (_entry("S"), False),                                              # asleep, nothing pending: the kill missed it
+    (_entry("R", pending=1 << (signal.SIGTERM - 1)), False),           # a pending SIGTERM is not a kill
+], ids=["gone", "zombie", "reaped", "exiting", "sigkill-pending", "sleeping", "sigterm-pending"])
+def test_the_killed_check_reads_each_state_of_a_dying_process(killed, entry, dying):
+    """Every state a SIGKILLed process passes through reads as killed; a process the kill missed does not."""
+    assert killed(999999, read=lambda pid: entry) is dying
+
+
+def test_nothing_a_child_forks_while_it_is_killed_survives_it(tmp_path, not_killed):
     """The kill reaches the fit's process group, which a fork joins atomically: a child that forks right up to its time
     cap leaves nothing running. (A list of descendants read from /proc while the child still runs, then killed, misses
     whatever it forks between the read and the kill.)"""
@@ -733,16 +707,16 @@ def test_nothing_a_child_forks_while_it_is_killed_survives_it(tmp_path):
     with pytest.raises(RuntimeError, match="did not finish within 1 s"):
         REAL_RUN_IN_CHILD(_fork_until_killed, str(pid_file), timeout=1)
     pids = [int(line) for line in pid_file.read_text().splitlines(keepends=True) if line.endswith("\n")]
-    left = _gone_within(pids)
+    left = not_killed(pids)
     assert pids and not left, "%d of %d grandchildren outlived the kill" % (len(left), len(pids))
 
 
-def test_the_orphan_of_an_exited_intermediate_is_killed_with_the_child(tmp_path):
+def test_the_orphan_of_an_exited_intermediate_is_killed_with_the_child(tmp_path, not_killed):
     """A descendant whose parent has exited is re-parented out of the child's tree, but stays in its process group."""
     pid_file = tmp_path / "orphan.pid"
     with pytest.raises(RuntimeError, match="did not finish within 2 s"):
         REAL_RUN_IN_CHILD(_leave_an_orphan, str(pid_file), timeout=2)
-    assert not _gone_within([int(pid_file.read_text())]), "the orphan outlived the kill"
+    assert not not_killed([int(pid_file.read_text())]), "the orphan outlived the kill"
 
 
 def test_the_worker_forks_every_fit_and_returns_the_childs_answer(fake_dso, monkeypatch):

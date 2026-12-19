@@ -465,6 +465,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`srbf table` no longer leaves out a file whose worker is still loading its engine, and names every file a stalled
+  pool leaves out.** A file counted as in flight only once its worker had loaded the SimpliPy engine. When one
+  worker's file finished while another worker was still loading, nothing was in flight; after `stall_timeout` the pool
+  counted as stalled and the files not yet judged were left out. They were counted in the log (`STALLED after j/n
+  files`) but not named in the report's `errors`. A worker now marks a file as taken before it loads the engine. The
+  file stays in flight while the engine loads, for up to `POOL_START_GRACE` (60 s, or `stall_timeout` if longer), and
+  its own time still starts once the engine is loaded. A pool that stalls names each file it leaves out in `errors`
+  (`<file>: not judged: the pool stalled ...`). With the default `stall_timeout` of 1800 s a load is unlikely to
+  outlast it; a test with a 3 s timeout did, at load 12. The table judge's and the candidate judge's fingerprints
+  move (both judges reach `srbf/table.py`), so cached table rows and judged candidate stores are judged again once;
+  no judgement changes. The 19 answer-path fingerprints do not move.
 - **Worker answers with a fraction over a decimal are written.** Since SimpliPy 0.16 an exact fraction's denominator
   may be a decimal numeral, read as one number: `1/2e35` is 1/(2*10**35), `1/1.01` and `7/.5` are numbers too. The
   workers' renderer (`srbf_worker_helpers`) took only an integer over an integer for a fraction, so a candidate with

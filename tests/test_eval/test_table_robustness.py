@@ -7,6 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
+from srbf import table
 from srbf.table import ResultTree, _judge_job, build_table, judge_dependencies
 
 ENGINE = "acj-4-llm_0.16"
@@ -96,6 +97,53 @@ def test_a_pool_that_is_slow_to_start_is_not_stalled(tmp_path):
                          log=said.append, _judge=_slow_start_judge)
     assert not report.stalled and report.errors == [] and report.rows == 2
     assert not any(m.startswith(("STALLED", "RETRY")) for m in said)
+
+
+def _slow_load_judge(job):
+    """The real job, except that for a file under a catalog named ``slow-load`` the worker's engine takes 15 s to load
+    (five times the tests' stall_timeout), and under ``hung-load`` it does not load at all. Module level, so the pool's
+    worker processes can import it."""
+    path = job[2]
+    load = table._worker_engine
+    if "slow-load" in path or "hung-load" in path:
+        def slow(name):
+            time.sleep(15 if "slow-load" in path else 600)
+            return load(name)
+        table._worker_engine = slow
+    try:
+        return table._judge_job(job)
+    finally:
+        table._worker_engine = load
+
+
+def test_a_worker_still_loading_its_engine_keeps_its_file_in_flight(tmp_path):
+    # one worker judges its file at once; the other loads its engine for 15 s with a stall timeout of 3 s. The loading
+    # worker's file is in flight: the pool is not stalled and both files are judged (2026-12-18, at load 12: a second
+    # worker's load outlasted the stall timeout, and its file was left out)
+    _write(tmp_path, "toy", "choices_000001.pkl", _snapshot(2))
+    _write(tmp_path, "slow-load", "choices_000001.pkl", _snapshot(3))
+    tree = ResultTree("m", 1, str(tmp_path / "tree"))
+    out, said = str(tmp_path / "t.csv"), []
+    report = build_table([tree], out, engine=ENGINE, workers=2, cache_dir=str(tmp_path / "cache"), stall_timeout=3,
+                         log=said.append, _judge=_slow_load_judge)
+    assert not report.stalled and report.errors == []
+    assert report.rows == 5 and len(_rows(out)) == 5
+    assert not any(m.startswith(("STALLED", "RETRY")) for m in said)
+
+
+def test_every_file_a_stalled_pool_leaves_out_is_named_in_the_errors(tmp_path, monkeypatch):
+    # a worker whose engine never loads: its file is in flight for POOL_START_GRACE (here 20 s), then the pool counts
+    # as stalled and the file is left out, named in the report's errors, not only counted in the log
+    monkeypatch.setattr(table, "POOL_START_GRACE", 20.0)
+    _write(tmp_path, "toy", "choices_000001.pkl", _snapshot(2))
+    hung = _write(tmp_path, "hung-load", "choices_000001.pkl", _snapshot(3))
+    tree = ResultTree("m", 1, str(tmp_path / "tree"))
+    out, said = str(tmp_path / "t.csv"), []
+    report = build_table([tree], out, engine=ENGINE, workers=2, cache_dir=str(tmp_path / "cache"), stall_timeout=3,
+                         log=said.append, _judge=_slow_load_judge)
+    assert report.stalled and report.rows == 2 and len(_rows(out)) == 2
+    assert len(report.errors) == 1 and report.errors[0].startswith(hung + ": not judged: the pool stalled")
+    assert any(m.startswith("STALLED after") for m in said)
 
 
 def test_the_rows_keep_the_files_order_whatever_order_they_finish_in(tmp_path):
