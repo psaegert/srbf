@@ -113,17 +113,18 @@ $$
 benchmarks are about equally spread, \(q = 1/2\) is the only power at which every benchmark adds the same share of the
 uncertainty. Below it the smallest benchmarks carry the noise: with every benchmark equal, a benchmark of one problem
 adds 3,007 times the variance of the largest. Above it the largest carry the estimate: with every problem equal, the
-largest benchmark weighs a fifth of the result. Within each problem type the same holds, so at \(q = 1/2\) the
-benchmarks of a type add equal shares; across types the shares differ, because each type weighs \(1/C\) by the ruling
-above, not by its size. srbf fixed the power by this argument before testing it. A benchmark four times larger counts
+largest benchmark weighs a fifth of the result. Within each problem type the same holds: at \(q = 1/2\) the
+benchmarks of a type add equal shares (a benchmark split across types in proportion to its share of problems in the
+type). Across types the shares differ, because each type weighs \(1/C\) by the ruling above, not by its size. srbf fixed the power by this argument before testing it. A benchmark four times larger counts
 twice as much. Survey design knows weights of the form \(n_b^q\) as power allocations
 ([Bankier 1988](https://doi.org/10.1080/00031305.1988.10475556)), with the power chosen for each survey; the argument
 for \(1/2\) is srbf's own.
 
 The argument assumes that a benchmark's spread does not trend with its size. If \(\sigma_b^2\) grows like
 \(n_b^{\beta}\), the equal-share power moves to \((1-\beta)/2\). On the public 2026-09 results (383 fits: each method at
-its largest complete budget, each mean metric) the slope \(\beta\) of log spread on log size has median 0.08 (quartiles
-−0.002 and 0.18), which puts the equal-share power at 0.46 (quartiles 0.41 and 0.50).
+its largest complete budget, each mean metric, over 8 to 22 problem sets) the slope \(\beta\) of a set's log spread
+on its log size has median 0.08 (quartiles −0.002 and 0.18), which puts the equal-share power at 0.46 (quartiles 0.41
+and 0.50).
 
 A test fixed before it was run then checked whether the intervals hold at \(q = 1/2\)
 ([The evidence](#the-evidence)). It ran srbf's own averaging at 21 powers from 0 to 1, with the four types (srbf's
@@ -150,9 +151,10 @@ The second prediction held: with every benchmark equal, the small benchmarks' fe
 the four types 13 cells fall clearly below the floor, the lowest at 91.10 %. The first failed narrowly. At \(q = 1/2\)
 the four-type average misses one criterion: 2 of its 210 cells fall below the floor by more than two of their own
 standard errors, at 92.80 % and 92.85 %, where 92.87 % would have passed. Both cells redraw only the problems and give
-the benchmarks very different spreads (lognormal, standard deviation 1 on the log scale); one has the next release's
-structure, the other one of mostly one to four problems per subset. The other two criteria hold: 9 cells below the
-floor, exactly the limit, and a true difference of zero significant 4.4 % and 5.0 % of the time in the two designs.
+the subsets very different spreads (each subset's standard deviation lognormal, with standard deviation 1 on the log
+scale); one has the next release's structure, the other a synthetic one in which four of five subsets hold one to four
+problems. The other two criteria hold: 9 cells below the floor, exactly the limit, and a true difference of zero
+significant 4.4 % and 5.0 % of the time in the two designs.
 Without types the square root passes all three, with every benchmark adding the same share of the uncertainty (112 of
 112). The four types, a quarter each, make the shares unequal again (76.5 of 112 at \(q = 1/2\), still their most even
 power), and that is where the intervals come up short.
@@ -161,8 +163,8 @@ srbf keeps \(q = 1/2\) (ruled on 2026-12-19). With the four types the intervals 
 larger power passes more easily, because it leans on the large benchmarks and their many problems; taking the power the
 test passes would choose by the test. The power rests on the argument, and the test reports how close its intervals
 come. On the public 2026-09 results, moving to 0.55 would barely change the outcome: the rankings agree with those at
-\(q = 1/2\) to a Kendall's \(\tau\) of at least 0.978, and at most one of 66 pairs of methods per metric changes
-significance.
+\(q = 1/2\) to a Kendall's \(\tau\) of at least 0.978 on each of 36 metrics, and of the 66 pairs of methods at most one
+per metric changes significance (7 metrics compared in pairs).
 
 ## Why a split benchmark shares its weight
 
