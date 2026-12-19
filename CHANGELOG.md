@@ -262,6 +262,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The docs give the square root its own argument and a test of it.** docs/averaging.md (Why the square root) derives
+  the power 1/2. With weights \(n_b^q\) a benchmark adds a share \(n_b^{2q-1}\sigma_b^2\) of the average's variance,
+  and that share is the same for every benchmark of equal spread only at \(q = 1/2\). On the public 2026-09 results the
+  equal-share power is 0.46 (median over 383 fits). A test fixed before it was run (`scripts/averaging_power_sweep.py`,
+  seed 20261217, 21 powers on 210 cells each) found that the four-type average narrowly misses one of its three
+  criteria at 1/2: 2 of 210 cells fall below the floor by more than two Monte Carlo standard errors, at 92.80 % and
+  92.85 %, where 92.87 % would pass. The average without types passes. srbf keeps 1/2 (ruled on 2026-12-19); choosing
+  the power the test passes would choose by the test. The page no longer says that the square root is "the most even
+  weighting whose intervals hold" or the standard power allocation of survey design: by its own table the earlier
+  sweep's 0.5 fell short of that sweep's criterion (a), and Bankier (1988) leaves the power open. No average changes.
 - **A canonical form keeps its fitted values adjustable.** srbf's fitter (`srbf.fit`) wrote the fitted values of a form
   fitted under `refine_scope='placeholders'` as fixed numbers when the form simplified after the fit: every literal of
   the realized form is a number, so no `<constant>` was left to keep. Every re-spelling of the constant ladder is fitted
