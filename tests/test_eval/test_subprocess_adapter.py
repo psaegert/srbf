@@ -6,6 +6,7 @@ import socket
 import subprocess
 import sys
 import textwrap
+import threading
 import time
 from pathlib import Path
 
@@ -202,6 +203,56 @@ class TestAdapterEndToEnd:
 
 
 class TestFailureHandling:
+    def test_only_the_runner_says_a_failure_is_srbfs(self, engine, tmp_path) -> None:
+        """A worker whose method answered but whose answer it cannot write down raises ``Unwritable``: the runner
+        records srbf's failure (``error_class: infra``) with the time and ``extra`` the exception carries. A class a
+        worker writes into the dict it returns is not read, whatever it says: the method's error stays the method's."""
+        worker = _write_worker(tmp_path, '''
+            from srbf_worker_helpers import Unwritable
+            def fit(x, y, *, x_val, variables, meta, options, state):
+                if meta["eq_id"] == "unwritable":
+                    raise Unwritable("cannot write it", fit_time=1.5, extra={"n_candidates_unwritable": 1})
+                return {"error": "no beam converged", "error_class": meta["eq_id"]}
+        ''')
+        adapter = SubprocessAdapter(worker=worker, simplipy_engine=engine, drop_unused_variables=False)
+        adapter.prepare()
+        try:
+            infra = adapter.evaluate_sample(_sample(eq_id="unwritable")).to_mapping()
+            assert infra["prediction_success"] is False and infra["error_class"] == "infra"
+            assert infra["error"] == "srbf_worker_helpers.Unwritable: cannot write it"
+            assert infra["fit_time"] == 1.5 and infra["n_candidates_unwritable"] == 1
+            for named in ("infra", "timeout"):
+                other = adapter.evaluate_sample(_sample(eq_id=named)).to_mapping()
+                assert other["error"] == "no beam converged" and other["error_class"] == "method"
+        finally:
+            adapter.close()
+
+    def test_an_answer_with_a_non_finite_number_is_the_methods_failure_not_srbfs(self, engine, tmp_path) -> None:
+        """A worker writes its answer as the Flash-ANSR workers do (``prefix_to_infix``, ``Unwritable`` where that
+        fails). An answer whose fitted constant overflowed is written and reaches the judge, which does not read it:
+        the method's failure (``error_class: method``), never srbf's (``infra``, which asks for the unit's rerun)."""
+        from srbf.benchmark import record_error_class
+
+        worker = _write_worker(tmp_path, '''
+            from srbf_worker_helpers import Unwritable, prefix_to_infix
+            def fit(x, y, *, x_val, variables, meta, options, state):
+                names = {"x%d" % (i + 1): name for i, name in enumerate(variables)}
+                try:
+                    return {"expression": prefix_to_infix(["*", 'float("inf")', "x1"], names), "fit_time": 0.5}
+                except ValueError as exc:
+                    raise Unwritable(str(exc), fit_time=0.5)
+        ''')
+        adapter = SubprocessAdapter(worker=worker, simplipy_engine=engine, drop_unused_variables=False)
+        adapter.prepare()
+        try:
+            record = adapter.evaluate_sample(_sample()).to_mapping()
+        finally:
+            adapter.close()
+        assert record["prediction_success"] is False and record["predicted_expression"] == "(inf * x1)"
+        assert record["error"].startswith('Failed to parse worker expression: the judge does not read float("inf")')
+        record_error_class(record)
+        assert record["error_class"] == "method"
+
     WORKER = '''
         import os, time
         def fit(x, y, *, x_val, variables, meta, options, state):
@@ -357,10 +408,33 @@ class TestConfig:
             run_config.build_model_adapter({"type": "subprocess", "simplipy_engine": "unused"})
 
 
+#: A child that burns 0.3 CPU s, counted on CPU and not on wall: the same work however loaded the machine is.
+_BURN_CPU = "import time\nend = time.process_time() + 0.3\nwhile time.process_time() < end:\n    pass\n"
+
+
+@pytest.mark.skipif(not os.path.isdir("/proc"), reason="needs /proc")
+def test_the_tree_keeps_the_cpu_of_the_children_it_reaped() -> None:
+    """A child's CPU stays in its parent's count once the parent has reaped it (cutime, cstime), so a worker whose
+    pool ends inside a hang window keeps the pool's work in that window. Checked on CPU alone, without a window: a
+    machine's load cannot fail it, and dropping the reaped children's CPU fails it by the child's whole 0.3 CPU s."""
+    from srbf.subprocess_adapter import tree_cpu_seconds
+
+    before = tree_cpu_seconds(os.getpid())
+    subprocess.run([sys.executable, "-c", _BURN_CPU], check=True)       # waits for the child, so it is reaped
+    assert tree_cpu_seconds(os.getpid()) - before >= 0.25
+
+
 class TestHangPolicy:
     """A worker that shows no CPU activity for a minute while a problem is in flight is hung;
     the problem is retried once in a fresh worker, a second hang fails it, and every hang is logged apart for
-    statistics. The window is 2 s here instead of 60 s; everything else is the production path."""
+    statistics. The window is 2 s here instead of 60 s, and the CPU a window must hold shrinks with it: production's
+    strictest setting is 1 CPU s per 60 s (``hang_idle_cpu_s`` 1.0, the shortest window a shipped config sets), so 2/60
+    CPU s here. Everything else is the production path. (1 CPU s in a 2 s window would ask a busy tree for half a core,
+    which a test process does not get on a loaded machine: a busy tree was called hung there.) An idle worker reads
+    0.0 CPU s a window, and the pool test's worker whose children's CPU went uncounted 0.00-0.02 CPU s, the clock's
+    tick; test_the_tree_keeps_the_cpu_of_the_children_it_reaped checks that count on CPU alone."""
+
+    IDLE_CPU_S = 2.0 / 60.0
 
     WORKER = '''
         import os, time
@@ -396,7 +470,8 @@ class TestHangPolicy:
     def _adapter(self, engine, tmp_path):
         worker = _write_worker(tmp_path, self.WORKER.format(mark=str(tmp_path / "hung-once")))
         return SubprocessAdapter(worker=worker, simplipy_engine=engine, drop_unused_variables=False, timeout=600,
-                                 hang_after_idle_s=2.0, hang_log=str(tmp_path / "hangs.jsonl"))
+                                 hang_after_idle_s=2.0, hang_idle_cpu_s=self.IDLE_CPU_S,
+                                 hang_log=str(tmp_path / "hangs.jsonl"))
 
     def _log(self, tmp_path):
         path = tmp_path / "hangs.jsonl"
@@ -412,7 +487,7 @@ class TestHangPolicy:
             assert row["worker_hangs"] == 2 and "WorkerHang" in row["error"]
             events = self._log(tmp_path)
             assert [e["outcome"] for e in events] == ["retry", "failed"] and all(e["kind"] == "idle" for e in events)
-            assert all(e["eq_id"] == "sleeps" and e["window_cpu_s"] < 1.0 for e in events)
+            assert all(e["eq_id"] == "sleeps" and e["window_cpu_s"] < self.IDLE_CPU_S for e in events)
             assert adapter._restarts == 0                                   # hangs never spend the crash budget
             after = adapter.evaluate_sample(_sample(eq_id="fine")).to_mapping()
             assert after["prediction_success"] is True and after["worker_hangs"] == 0
@@ -457,7 +532,8 @@ class TestHangPolicy:
 
     def test_work_done_in_processes_that_end_is_not_a_hang(self, engine, tmp_path) -> None:
         """A fit whose work runs in processes that start and end inside one window, the worker waiting for them: they
-        are reaped, their CPU moves into the worker's count, and the window holds it (2.4 CPU s), so it is not idle."""
+        are reaped, their CPU moves into the worker's count, and the window holds it (2.4 CPU s on a free core), so it
+        is not idle; uncounted, the window would read the worker's own 0.00-0.02 CPU s and call it hung."""
         adapter = self._adapter(engine, tmp_path)
         adapter.prepare()
         try:
@@ -517,6 +593,20 @@ class TestWorkerDescendants:
                     fh.write(f"{{child}}\\n")
                 if eq == "orphans":
                     os._exit(5)                      # the worker dies; its child lives on
+            if eq == "group-child":                  # a child in a process group of its own, as a DSO fit runs
+                child = os.fork()
+                if child == 0:
+                    os.setpgid(0, 0)
+                    grandchild = os.fork()
+                    if grandchild == 0:
+                        time.sleep(3600)
+                        os._exit(0)
+                    with open(PIDS, "a") as fh:
+                        fh.write(f"{{os.getpid()}}\\n{{grandchild}}\\n")
+                    time.sleep(3600)
+                    os._exit(0)
+                while not os.path.exists(PIDS) or len(open(PIDS).read().split()) < 2:
+                    time.sleep(0.01)
             return {{"expression": "2*x1 - 0.5*x2 + 1"}}
     '''
 
@@ -529,47 +619,83 @@ class TestWorkerDescendants:
         return [int(line) for line in (tmp_path / "pids").read_text().split()]
 
     @staticmethod
-    def _gone(pid: int, within: float = 10.0) -> bool:
-        """Dead or a zombie waiting for whoever adopted it to reap it."""
-        end = time.monotonic() + within
-        while time.monotonic() < end:
-            try:
-                with open(f"/proc/{pid}/stat") as fh:
-                    if fh.read().rsplit(")", 1)[1].split()[0] == "Z":
-                        return True
-            except (FileNotFoundError, ProcessLookupError):
-                return True
-            except OSError:
-                try:
-                    os.kill(pid, 0)
-                except ProcessLookupError:
-                    return True
-            time.sleep(0.1)
-        return False
+    def _returned(seconds, failure, call, *args):
+        """``call(*args)``, waited for up to ``seconds`` on a daemon thread: a kill that missed leaves a survivor
+        holding the worker's socket, and the call then waits for it forever instead of failing."""
+        done = []
 
-    def test_a_dead_worker_whose_children_hold_the_socket_is_a_crash(self, engine, tmp_path) -> None:
+        def run():
+            try:
+                done.append((True, call(*args)))
+            except BaseException as error:                             # re-raised below, in the test's thread
+                done.append((False, error))
+
+        thread = threading.Thread(target=run, daemon=True)
+        thread.start()
+        thread.join(seconds)
+        assert done, failure
+        returned, value = done[0]
+        if not returned:
+            raise value
+        return value
+
+    @staticmethod
+    def _kill(pids) -> None:
+        """No sleeper outlives a failed run."""
+        for pid in pids:
+            try:
+                os.kill(pid, 9)
+            except ProcessLookupError:
+                pass
+
+    def test_a_dead_worker_whose_children_hold_the_socket_is_a_crash(self, engine, tmp_path, not_killed) -> None:
         adapter = self._adapter(engine, tmp_path, timeout=60, max_restarts=1)
         adapter.prepare()
         try:
             started = time.monotonic()
-            row = adapter.evaluate_sample(_sample(eq_id="orphans")).to_mapping()
+            row = self._returned(30, "the crash was never read: the worker's children outlived it",
+                                 adapter.evaluate_sample, _sample(eq_id="orphans")).to_mapping()
             assert time.monotonic() - started < 20                     # not the 60 s timeout, and not forever
             assert row["prediction_success"] is False
             assert row["error"].startswith("WorkerCrashed") and "returncode 5" in row["error"]
-            assert all(self._gone(pid) for pid in self._children(tmp_path))
+            assert not not_killed(self._children(tmp_path))             # killed as the crash was read: no wait
             assert adapter.evaluate_sample(_sample(eq_id="fine")).to_mapping()["prediction_success"] is True
+        except BaseException:
+            self._kill(self._children(tmp_path))
+            raise
         finally:
             adapter.close()
 
-    def test_close_takes_what_the_worker_started_along(self, engine, tmp_path) -> None:
+    def test_close_takes_what_the_worker_started_along(self, engine, tmp_path, killed, not_killed) -> None:
         adapter = self._adapter(engine, tmp_path)
         adapter.prepare()
         row = adapter.evaluate_sample(_sample(eq_id="leaves-child")).to_mapping()
         assert row["prediction_success"] is True
         (child,) = self._children(tmp_path)
-        assert not self._gone(child, within=0.5)                       # still running after the answer
-        adapter.close()
-        assert self._gone(child)
+        assert not killed(child)                                       # still running after the answer
+        try:
+            self._returned(30, "close() did not return: the worker's child outlived it", adapter.close)
+            assert not not_killed([child])                             # killed as close() returned: no wait
+        except BaseException:
+            self._kill([child])
+            raise
+
+    def test_close_takes_along_what_runs_in_a_group_of_its_own(self, engine, tmp_path, not_killed) -> None:
+        """A DSO fit runs in a process group of its own, so that it can be killed without its worker; closing the
+        worker still takes the fit and what it forked along. (A survivor holds the worker's socket open, and closing
+        the socket's reader then waits for it forever.)"""
+        adapter = self._adapter(engine, tmp_path)
+        adapter.prepare()
+        row = adapter.evaluate_sample(_sample(eq_id="group-child")).to_mapping()
+        assert row["prediction_success"] is True
+        child, grandchild = self._children(tmp_path)
+        try:
+            assert os.getpgid(grandchild) == child                   # the child's group, not the worker's
+            self._returned(30, "close() did not return: the child's group outlived the worker", adapter.close)
+            assert not not_killed([child, grandchild])
+        except BaseException:                                          # no sleeper outlives a failed run
+            os.killpg(child, 9)
+            raise
 
 
 class TestWhatAWorkerSees:

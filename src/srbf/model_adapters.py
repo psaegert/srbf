@@ -6,7 +6,6 @@ import time
 import traceback
 import warnings
 import functools
-import hashlib
 import re
 from typing import Any, Callable, Iterable, Mapping, TYPE_CHECKING
 
@@ -20,18 +19,13 @@ from srbf.spelling import engine_spelling, written_arity
 from srbf.variable_renaming import (
     E2E_FIRST_INDEX, NESYMRES_FIRST_INDEX, rename_variable_tokens, rename_variables_in_infix, skeleton_variable_names)
 from srbf.metrics.numeric import fvu as _fvu
+from srbf.model_pins import DEFAULT_PINS, check_model, resolve_pin
 
 PySRRegressor: type[Any] | None  # pragma: no cover - assigned lazily
 PySRRegressor = None
 
 E2ERegressor: type[Any] | None  # pragma: no cover - assigned lazily
 E2ERegressor = None
-
-#: SHA-256 of E2E's published checkpoint, ``model1.pt`` of facebookresearch/symbolicregression
-#: (https://dl.fbaipublicfiles.com/symbolicregression/model1.pt, 374,775,977 bytes). The file is E2E's pickled model,
-#: not a state dict: torch loads it only with ``weights_only=False``, which runs code from the file, so
-#: :class:`E2EAdapter` loads a checkpoint only when its hash is the one it was given (this one by default).
-E2E_MODEL_SHA256 = "169569a0648ae1a4f1ac2bbb376fa5ebb70ebce4bfcf23d6666323596990ff91"
 
 _torch_module: Any | None  # pragma: no cover - assigned lazily
 _torch_module = None
@@ -287,10 +281,14 @@ class E2EAdapter(EvaluationModelAdapter):
         rescale: bool = True,
         max_generated_output_len: int = 200,
         debug: bool = False,
-        model_sha256: str = E2E_MODEL_SHA256,
+        model: Any = None,
     ) -> None:
         self.model_path = model_path
-        self.model_sha256 = model_sha256
+        # E2E's checkpoint is its pickled model, not a state dict: torch loads it only with weights_only=False, which
+        # runs code from the file, so the adapter loads a checkpoint only once it is the pinned one (srbf.model_pins;
+        # by default E2E's published model1.pt, srbf/models.json `e2e/model1`).
+        self.model_pin = resolve_pin(model, default=DEFAULT_PINS["e2e"])
+        self.checkpoint: dict[str, Any] | None = None   # the pin and the hashes checked, once prepared
         self.simplipy_engine = simplipy_engine
         self.device = device
         self.candidates_per_bag = candidates_per_bag
@@ -312,13 +310,9 @@ class E2EAdapter(EvaluationModelAdapter):
         Estimator = _require_e2e_regressor()
 
         # The checkpoint is E2E's pickled model, which torch loads only with weights_only=False: unpickling runs code
-        # from the file. It is loaded only when it is the file whose SHA-256 the adapter was given.
-        digest = _sha256_file(self.model_path)
-        if digest != self.model_sha256:
-            raise ValueError(
-                f"E2E checkpoint {self.model_path} has SHA-256 {digest}, expected {self.model_sha256} "
-                f"(model_sha256; the default is E2E's published model1.pt): it is not loaded, since loading it runs "
-                f"code from the file")
+        # from the file. It is loaded only when it is the pinned file.
+        assert self.model_pin is not None
+        self.checkpoint = self.model_pin.record(check_model(self.model_pin, self.model_path))
         model = torch_mod.load(self.model_path, map_location=torch_mod.device(self.device), weights_only=False)
         model.to(self.device)
 
@@ -444,10 +438,13 @@ class NeSymReSAdapter(EvaluationModelAdapter):
         beam_width: int | None = None,
         remove_padding: bool = False,
         debug: bool = False,
+        checkpoint: Mapping[str, Any] | None = None,
     ) -> None:
         if not _HAVE_NESYMRES:  # pragma: no cover - defensive guard
             raise ImportError("The 'nesymres' package is required for NeSymReSAdapter")
         self.model = model
+        # the pin the checkpoint was checked against before it was loaded, with the hashes read (srbf.model_pins)
+        self.checkpoint = None if checkpoint is None else dict(checkpoint)
         self.fitfunc = fitfunc
         self.simplipy_engine = simplipy_engine
         self.device = device
@@ -667,15 +664,6 @@ def _first_non_none(value: Any) -> Any:
                 return item
         return None
     return value
-
-
-def _sha256_file(path: str) -> str:
-    """The SHA-256 of the file at ``path``, read in 1 MiB blocks."""
-    digest = hashlib.sha256()
-    with open(path, "rb") as handle:
-        for block in iter(functools.partial(handle.read, 1 << 20), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def _require_torch() -> Any:

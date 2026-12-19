@@ -293,6 +293,17 @@ class Benchmark:
             # rows read from other draws (or drawn afresh) are never continued with these
             from srbf.frozen_draws import check_resume
             check_resume(store.snapshot(), draws_identity())
+        select_identity = getattr(source, "select_identity", None)
+        if resumed_from is not None and callable(select_identity) and "select.sha256" not in allow_differing:
+            # rows of another selection, or of every problem, are never continued with these: checked here, before the
+            # size below would take a file that holds as many rows as this selection for a finished run
+            earlier_select = resumed_from.get("select")
+            before = earlier_select.get("sha256") if isinstance(earlier_select, dict) else None
+            now = (select_identity() or {}).get("sha256")
+            if before != now:
+                raise ValueError(f"{substitute_root_path(str(output_path))}: its {existing} rows were read with the "
+                                 f"selection {before} and this run reads {now} (data_source.select, select.sha256). Write "
+                                 f"to another output, run from scratch (--no-resume), or pass --allow-differing select.sha256")
 
         size_hint = getattr(source, "size_hint", None)
         pending = size_hint() if callable(size_hint) else None
@@ -342,10 +353,11 @@ class Benchmark:
         by :func:`srbf.sweep.resolve_sweeps`, and each resolved single-run config is built via
         :meth:`from_config` (so resume/limit/completed math + model-LAST ordering apply per run). The
         adapter is still built lazily inside ``from_config``, so a completed run never loads its model.
-        ``sweep_filter`` keeps only runs whose axis labels match (e.g. ``{"ladder": 256}``).
+        ``sweep_filter`` keeps only runs whose axis labels match (e.g. ``{"ladder": 256}``); a filter that matches
+        no run raises :class:`srbf.sweep.SweepFilterError` naming the labels the runs carry, never returns ``[]``.
         """
         from srbf import config as run_config
-        from srbf.sweep import resolve_sweeps
+        from srbf.sweep import SweepFilterError, filter_matches, resolve_sweeps, unmatched_filter_message
 
         raw = run_config.load_run_config(config)
 
@@ -358,9 +370,11 @@ class Benchmark:
             base = [(None, dict(raw))]
 
         benchmarks: list[Benchmark] = []
+        seen_labels: list[Mapping[str, Any]] = []
         for exp_name, exp_cfg in base:
             for resolved, labels in resolve_sweeps(exp_cfg):
-                if sweep_filter and not all(str(labels.get(k)) == str(v) for k, v in sweep_filter.items()):
+                seen_labels.append(labels)
+                if not filter_matches(labels, sweep_filter):
                     continue
                 bench = cls.from_config(
                     resolved,
@@ -380,6 +394,8 @@ class Benchmark:
                 bench.label = run_label
                 bench.config_path = str(config) if isinstance(config, (str, os.PathLike)) else None
                 benchmarks.append(bench)
+        if sweep_filter and not benchmarks:
+            raise SweepFilterError(unmatched_filter_message(sweep_filter, seen_labels))
         return benchmarks
 
     def _leave_empty_shard_file(self, meta: Optional[Mapping[str, Any]]) -> None:
@@ -440,6 +456,12 @@ class Benchmark:
             meta["draws"] = draws
             meta["inputs"] = {**(meta.get("inputs") or {}),
                               "catalog_draws": {"path": draws["path"], "size": draws["size"], "sha256": draws["sha256"]}}
+        # The problems of those draws the run reads, when a selection names them (data_source.select); a run that reads
+        # every problem records none.
+        select_fn = getattr(self.source, "select_identity", None)
+        select = select_fn() if callable(select_fn) else None
+        if select is not None:
+            meta["select"] = select
 
         # Fall back to the parameters `from_config` resolved when the caller leaves them unset.
         limit = limit if limit is not None else self.limit
@@ -569,7 +591,8 @@ class Benchmark:
                              f"to another output, run from scratch (--no-resume), or pass --allow-differing KEY for "
                              f"each entry that may differ")
         meta["runs"] = [*(earlier.get("runs") or []),
-                        {"rows": self.existing_results, "identity": before, "timestamp": earlier.get("timestamp")}]
+                        {"rows": self.existing_results, "identity": before, "timestamp": earlier.get("timestamp"),
+                         "system": earlier.get("system")}]
 
     def _set_up(self, meta: dict[str, Any]) -> None:
         """Everything before the first timed problem, recorded in ``meta``: the adapter's ``prepare``, the warm-up, what
@@ -605,6 +628,11 @@ class Benchmark:
         worker_info = getattr(self.model_adapter, "worker_info", None)
         if callable(worker_info):
             meta["worker"] = worker_info() or None
+        # The checkpoint's pin and the SHA-256 of each file as the adapter checked it before the model was loaded
+        # (srbf.model_pins); absent when the method loaded no pinned checkpoint.
+        checkpoint = getattr(self.model_adapter, "checkpoint", None)
+        if checkpoint is not None:
+            meta["checkpoint"] = checkpoint
         meta["setup"] = self._setup_meta()
 
         prepare_source = getattr(self.source, "prepare", None)
@@ -747,8 +775,13 @@ class _ProgressTracker:
         self.placeholder_count = stats["placeholders"]
         self.valid_count = stats["valid"]
         self.placeholder_reasons: Counter[str] = Counter(stats.get("placeholder_reasons", {}))
+        self.candidates_dropped = int(stats.get("candidates_dropped", 0))
+        self.rows_with_dropped_candidates = int(stats.get("rows_with_dropped_candidates", 0))
 
     def record(self, record: Mapping[str, Any]) -> None:
+        dropped = int(record.get("candidates_dropped") or 0)
+        self.candidates_dropped += dropped
+        self.rows_with_dropped_candidates += bool(dropped)
         if record.get("placeholder"):
             reason = str(record.get("placeholder_reason") or "unspecified")
             self.placeholder_count += 1
@@ -776,6 +809,9 @@ class _ProgressTracker:
         ]
         if pending is not None:
             parts.append(f"remaining={pending}")
+        if self.candidates_dropped:
+            # never silent: candidates the method ended with that its worker could not write (the rows say why)
+            parts.append(f"candidates_dropped={self.candidates_dropped} in {self.rows_with_dropped_candidates} rows")
         if self.placeholder_reasons:
             breakdown = ", ".join(
                 f"{reason}:{count}" for reason, count in sorted(self.placeholder_reasons.items())

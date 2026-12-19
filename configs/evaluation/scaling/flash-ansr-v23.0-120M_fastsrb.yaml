@@ -1,0 +1,39 @@
+# Flash-ANSR v23.0-120M, the model of the ICML 2026 paper, on FastSRB along its draw budget: 1 to 32,768 draws, x8
+# per rung (32,768 draws took a median 111 s per problem on the reference machine). The paper's stack, flash-ansr 0.4.5,
+# SimpliPy 0.2.12 and the checkpoint's engine dev_7-3 (srbf/worker/models/flash_ansr_v23_worker.py, docs/models.md),
+# runs in an environment of its own, which holds the engine for a node without a network:
+#   scripts/envs/build_flash_ansr_v23_env.sh {{ROOT}}/envs/flash-ansr-0.4.5
+# The constant fits run in one process per CPU the worker may run on (refiner_workers: all), each on one thread.
+run:
+  data_source:
+    catalog: fastsrb
+    sampling:
+      n_support: 512
+      n_validation: 512
+      noise: 0.0
+      problems_per_expression: 1
+  model_adapter:
+    type: subprocess
+    worker: flash_ansr_v23
+    python: '{{ROOT}}/envs/flash-ansr-0.4.5/bin/python'
+    config_provenance: author_blessed
+    simplipy_engine: acj-4-llm_0.15
+    model: psaegert/flash-ansr-v23.0-120M
+    env: {PYTHONPATH: '', XDG_CACHE_HOME: '{{ROOT}}/envs/flash-ansr-0.4.5/cache', HF_HOME: '{{ROOT}}/envs/flash-ansr-0.4.5/cache/huggingface',
+      HF_HUB_OFFLINE: '1', OMP_NUM_THREADS: '1'}
+    options:
+      model_path: '{{ROOT}}/models/psaegert/flash-ansr-v23.0-120M'
+      refiner_workers: all
+      choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
+      device: cuda
+    startup_timeout: 1800             # the first start loads the checkpoint
+    hang_after_idle_s: 600            # a fit whose process tree idles 10 min is killed and retried once
+    hang_overdue_factor: 30           # as is one past 30x the run's median fit (after 10 fits, never under 2 min)
+    hang_overdue_floor_s: 120
+    worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v23.0-120M/fastsrb/choices_000001.worker.log', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v23.0-120M/fastsrb/choices_000008.worker.log', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v23.0-120M/fastsrb/choices_000064.worker.log', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v23.0-120M/fastsrb/choices_000512.worker.log', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v23.0-120M/fastsrb/choices_004096.worker.log', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v23.0-120M/fastsrb/choices_032768.worker.log']}
+    hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v23.0-120M/fastsrb/choices_000001.hangs.jsonl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v23.0-120M/fastsrb/choices_000008.hangs.jsonl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v23.0-120M/fastsrb/choices_000064.hangs.jsonl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v23.0-120M/fastsrb/choices_000512.hangs.jsonl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v23.0-120M/fastsrb/choices_004096.hangs.jsonl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v23.0-120M/fastsrb/choices_032768.hangs.jsonl']}
+  runner:
+    limit: null
+    save_every: 16
+    resume: true
+    output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v23.0-120M/fastsrb/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v23.0-120M/fastsrb/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v23.0-120M/fastsrb/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v23.0-120M/fastsrb/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v23.0-120M/fastsrb/choices_004096.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v23.0-120M/fastsrb/choices_032768.pkl']}

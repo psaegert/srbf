@@ -8,7 +8,8 @@ ground-truth expression + a resume-stable ``eval_row_index``.
 
 With ``draws`` (``data_source.draws``), the problems are read from a frozen-draws render instead
 (`srbf.frozen_draws.FrozenDrawsSource`): nothing is drawn, every reader of the render sees the same data, and each
-record carries the draws' identity (``draws_sha256``, ``draws_repeat``).
+record carries the draws' identity (``draws_sha256``, ``draws_repeat``). With ``select`` (``data_source.select``) as
+well, only the problems a selection file names are read (:func:`read_selection`).
 
 This replaces the old `SkeletonDatasetSource` + `FastSRBSource`. The data layer (symbolic_data) now
 owns ALL sampling -- on-the-fly generation, fixed-set iteration, noise, decontamination, and the
@@ -18,7 +19,11 @@ support sampler, or carries a pinned-skeleton-list drift guard: the frozen ``v23
 """
 from __future__ import annotations
 
+import csv
+import hashlib
 import itertools
+import json
+from pathlib import Path
 from typing import Any, Iterator, Mapping, Sequence
 
 import numpy as np
@@ -28,6 +33,130 @@ from symbolic_data.token_ops import normalize_skeleton
 from srbf.core import EvaluationDataSource, EvaluationSample
 from srbf.shards import shard_share
 from srbf.sample_metadata import build_base_metadata
+
+#: The keys of ``data_source.select``, both required: the selection file and its SHA-256.
+SELECT_KEYS = ("file", "sha256")
+#: The columns a selection file must have; any other column is ignored, except ``row``, which is checked.
+SELECT_COLUMNS = ("catalog", "catalog_version", "eq_id")
+
+
+class SelectionError(ValueError):
+    """A ``data_source.select`` that cannot be read as asked: the run stops before its first problem."""
+
+
+def _some(items: Sequence[str], k: int = 5) -> str:
+    """The first ``k`` of ``items``, and how many more there are."""
+    head = ", ".join(items[:k])
+    return head if len(items) <= k else f"{head}, and {len(items) - k} more"
+
+
+def read_selection(spec: Any, frozen: Any) -> tuple[list[int], dict[str, Any]]:
+    """The rows of the frozen-draws render ``frozen`` that ``data_source.select`` names, in render order, and what a
+    result records about the selection.
+
+    ``spec`` is ``{file, sha256}``: a CSV file with the columns ``catalog``, ``catalog_version`` and ``eq_id`` (other
+    columns are ignored, except ``row``), pinned by its SHA-256. The run keeps the file's lines of the catalog it reads,
+    by the name and version the render's manifest gives the catalog, and finds each line's problem in the render by its
+    ``eq_id``. A line with a ``row`` also names the problem's row in the catalog, which the render records with each
+    problem, and the two must agree. A problem is never found by its position in the render: a render of a catalog
+    capped to fewer problems than the catalog has holds them at other positions than their catalog rows.
+
+    Raises :class:`SelectionError`, naming what it found, when the spec is not ``{file, sha256}``, the file is missing
+    or has another SHA-256 or lacks a column, the file lists no problem of this catalog or lists it at another version,
+    or a line's ``eq_id`` is empty, repeated, not in the render or held by more than one of its problems, or its
+    ``row`` is not a row number or differs from the row the render records (or the render records none).
+
+    The record is ``{file, sha256, catalog, catalog_version, n, eq_ids_sha256}``: ``n`` problems, and the SHA-256 of
+    their ``eq_id`` values in render order, one per line."""
+    from srbf.frozen_draws import MANIFEST, sha256_file
+
+    if not isinstance(spec, Mapping):
+        raise SelectionError(f"data_source.select is a mapping {{file, sha256}}, not {spec!r}")
+    unknown = sorted(str(key) for key in spec if key not in SELECT_KEYS)
+    missing = [key for key in SELECT_KEYS if not spec.get(key)]
+    if unknown or missing:
+        raise SelectionError(f"data_source.select takes {{file, sha256}}, both required; it has {sorted(map(str, spec))}"
+                             + (f" (unknown: {unknown})" if unknown else "") + (f" (missing: {missing})" if missing else ""))
+    path = Path(str(spec["file"]))
+    if not path.is_file():
+        raise SelectionError(f"data_source.select.file {path} is missing")
+    sha256 = sha256_file(path)
+    if sha256 != str(spec["sha256"]).strip().lower():
+        raise SelectionError(f"{path}: sha256 {sha256} differs from data_source.select.sha256 {spec['sha256']}")
+    with path.open(newline="", encoding="utf-8") as handle:
+        reader = csv.DictReader(handle)
+        header = list(reader.fieldnames or [])
+        absent = [column for column in SELECT_COLUMNS if column not in header]
+        if absent:
+            raise SelectionError(f"{path} has no column(s) {absent}; its header is {header}")
+        lines = []
+        for line in reader:
+            lines.append((reader.line_num, {key: (value or "").strip() for key, value in line.items() if key is not None}))
+
+    manifest_path = Path(frozen.root) / MANIFEST
+    if sha256_file(manifest_path) != frozen.manifest_sha256:
+        raise SelectionError(f"{manifest_path} changed after the draws were opened")
+    name = frozen.catalog_name
+    version = json.loads(manifest_path.read_text(encoding="utf-8"))["catalogs"][name].get("version")
+    if version is None:
+        raise SelectionError(f"{manifest_path} gives catalog {name!r} no version, so no selection line can name it")
+    version = str(version)
+    mine = [(number, line) for number, line in lines if line["catalog"] == name]
+    if not mine:
+        listed = sorted({line["catalog"] for _, line in lines})
+        raise SelectionError(f"{path} lists no problem of catalog {name!r} (version {version}), which this run reads; it "
+                             f"lists {len(listed)} catalog(s): {_some(listed)}")
+    versions = sorted({line["catalog_version"] for _, line in mine} - {version})
+    if versions:
+        raise SelectionError(f"{path} lists catalog {name!r} at version(s) {versions}; the render holds version {version}")
+
+    at: dict[str, list[int]] = {}
+    for index, record in enumerate(frozen.records):
+        at.setdefault(str(record.get("eq_id")), []).append(index)
+    found: dict[str, list[str]] = {"without an eq_id": [], "repeated": [], "not in the render": [],
+                                   "held by more than one problem of the render": [], "with a row that is not a number": [],
+                                   "whose row differs from the render's": [], "with a row the render does not record": []}
+    first_line: dict[str, int] = {}
+    chosen: list[int] = []
+    for number, line in mine:
+        eq_id = line["eq_id"]
+        if not eq_id:
+            found["without an eq_id"].append(f"line {number}")
+            continue
+        if eq_id in first_line:
+            found["repeated"].append(f"{eq_id} (lines {first_line[eq_id]} and {number})")
+            continue
+        first_line[eq_id] = number
+        hits = at.get(eq_id, [])
+        if len(hits) != 1:
+            found["not in the render" if not hits else "held by more than one problem of the render"].append(
+                f"{eq_id} (line {number}{f'; render rows {hits}' if hits else ''})")
+            continue
+        index = hits[0]
+        row = line.get("row", "")
+        if row:
+            recorded = frozen.records[index].get("row")
+            try:
+                differs = int(row) != int(recorded) if recorded is not None else None
+            except ValueError:
+                found["with a row that is not a number"].append(f"{eq_id} (line {number}: {row!r})")
+                continue
+            if differs is None:
+                found["with a row the render does not record"].append(f"{eq_id} (line {number})")
+                continue
+            if differs:
+                found["whose row differs from the render's"].append(
+                    f"{eq_id} (line {number} says row {row}, the render records catalog row {recorded})")
+                continue
+        chosen.append(index)
+    wrong = [(label, items) for label, items in found.items() if items]
+    if wrong:
+        raise SelectionError(f"{path}, catalog {name!r}: " + "; ".join(
+            f"{len(items)} line(s) {label}: {_some(items)}" for label, items in wrong))
+    indices = sorted(chosen)
+    eq_ids = "\n".join(str(frozen.records[index].get("eq_id")) for index in indices)
+    return indices, {"file": str(path), "sha256": sha256, "catalog": name, "catalog_version": version,
+                     "n": len(indices), "eq_ids_sha256": hashlib.sha256(eq_ids.encode("utf-8")).hexdigest()}
 
 
 class CatalogSource(EvaluationDataSource):
@@ -43,6 +172,8 @@ class CatalogSource(EvaluationDataSource):
         tokenizer_oov: str = "unk",
         resume_state: Mapping[str, Any] | None = None,
         shard: tuple[int, int] | None = None,
+        selected_rows: Sequence[int] | None = None,
+        select_identity: Mapping[str, Any] | None = None,
     ) -> None:
         self.problem_source = problem_source
         self.tokenizer = tokenizer
@@ -57,6 +188,10 @@ class CatalogSource(EvaluationDataSource):
                 raise ValueError(f"shard needs 0 <= index < count, got {shard!r}")
             shard = (index, count)
         self._shard = shard
+        # The rows `data_source.select` names (read_selection), in render order, or None for every row; `shard`, `skip`
+        # and `target_size` then count the selected rows. The record of the selection goes into the result's __meta__.
+        self._selected = None if selected_rows is None else [int(index) for index in selected_rows]
+        self._select = dict(select_identity) if select_identity is not None else None
         self._engine: Any | None = None
         self._draws: dict[str, Any] | None = None
         self._produced = 0
@@ -73,18 +208,26 @@ class CatalogSource(EvaluationDataSource):
         simplipy_engine: Any | None = None,
         tokenizer: Any | None = None,
         draws: Mapping[str, Any] | None = None,
+        select: Mapping[str, Any] | None = None,
         **kwargs: Any,
     ) -> "CatalogSource":
         """Build a `ProblemSource` from a catalog ref/config (+ usage policy) and wrap it.
 
         ``draws`` (``{root, repeat, manifest_sha256}``) reads the catalog's frozen draws from a render instead, after
-        checking that the render holds this catalog and repeat and agrees with ``sampling``; it never draws."""
+        checking that the render holds this catalog and repeat and agrees with ``sampling``; it never draws. ``select``
+        (``{file, sha256}``, with ``draws`` only) then reads only the problems the file names (:func:`read_selection`)."""
+        if select is not None and draws is None:
+            raise SelectionError("data_source.select needs data_source.draws: a selection names the problems of a render "
+                                 "by their eq_id")
         if draws is not None:
             from srbf.frozen_draws import FrozenDrawsSource, parse_draws_config
 
             spec = parse_draws_config(draws)
             frozen = FrozenDrawsSource(spec["root"], catalog=catalog, repeat=spec["repeat"], sampling=sampling,
                                        holdouts=holdouts, manifest_sha256=spec["manifest_sha256"])
+            if select is not None:
+                selected, identity = read_selection(select, frozen)
+                return cls(frozen, tokenizer=tokenizer, selected_rows=selected, select_identity=identity, **kwargs)
             return cls(frozen, tokenizer=tokenizer, **kwargs)
         from symbolic_data import ProblemSource
 
@@ -102,8 +245,13 @@ class CatalogSource(EvaluationDataSource):
         identity = getattr(self.problem_source, "identity", None)
         return identity() if callable(identity) else None
 
+    def select_identity(self) -> dict[str, Any] | None:
+        """The selection this source reads (``data_source.select``, :func:`read_selection`'s record), or None when it
+        reads every problem."""
+        return dict(self._select) if self._select is not None else None
+
     def size_hint(self) -> int | None:
-        hint = self.problem_source.size_hint()
+        hint = self.problem_source.size_hint() if self._selected is None else len(self._selected)
         if hint is None:
             return self._target_size  # unbounded generative source; only `target_size` bounds it
         kept = int(hint) if self._shard is None else shard_share(int(hint), *self._shard)
@@ -130,6 +278,13 @@ class CatalogSource(EvaluationDataSource):
             return self._shard is None or index % self._shard[1] == self._shard[0]
 
         rows = getattr(self.problem_source, "rows", None)
+        if self._selected is not None:
+            # a selection (frozen draws only): shard and skip count positions in it; each row keeps its render row
+            if not callable(rows):
+                raise SelectionError("data_source.select needs a source that reads its rows by index (frozen draws)")
+            selected = self._selected
+            yield from rows(itertools.islice((selected[p] for p in range(len(selected)) if mine(p)), self._skip, None))
+            return
         if callable(rows):
             wanted = itertools.islice((i for i in range(int(self.problem_source.size_hint())) if mine(i)), self._skip, None)
             yield from rows(wanted)

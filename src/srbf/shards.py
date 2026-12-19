@@ -137,7 +137,9 @@ def _combine(paths: Sequence[str], *, allow_partial: bool,
     # alone: they go with its identity, not into the merged file's own entries.
     base_meta = {k: v for k, v in loaded[0][2].items() if k not in ("shard", "runs")}
     base_meta["shards"] = {"count": count, "merged": sorted(indices), "partial": bool(missing),
-                           "sources": [Path(p).name for _, _, _, p in sorted(loaded, key=lambda item: item[0])]}
+                           "sources": [Path(p).name for _, _, _, p in sorted(loaded, key=lambda item: item[0])],
+                           # where each shard ran (``system``: host, processor), in the order of ``sources``
+                           "systems": [meta.get("system") for _, _, meta, _ in sorted(loaded, key=lambda item: item[0])]}
     if allow_differing or any(meta.get("runs") for _, _, meta, _ in loaded):
         base_meta["shard_identities"] = [{"index": index, "path": Path(p).name, "identity": _identity(meta),
                                           "runs": list(meta.get("runs") or [])}
@@ -149,15 +151,15 @@ def _combine(paths: Sequence[str], *, allow_partial: bool,
 
 #: The ``__meta__`` entries that make shard files one run: srbf's version and commit (with its uncommitted diff), the
 #: versions of the libraries that decide an answer (in srbf's process and, for an out-of-process method, in its
-#: worker, with the worker's engine, the hash of its weights and the hash of its source file), the config's hash, the frozen draws, the experiment
-#: and the protocol. A shard written without one of them (an older srbf, a method that does not use the library or
+#: worker, with the worker's engine, the hash of its weights and the hash of its source file), the config's hash, the frozen draws and the
+#: selection of their problems (``data_source.select``), the experiment and the protocol. A shard written without one of them (an older srbf, a method that does not use the library or
 #: reports no weights) compares as None. Where a shard runs (``system``), when
 #: (``timestamp``), how long its setup took (``setup``) and its ``shard`` entry may differ.
 RUN_IDENTITY: tuple[tuple[str, ...], ...] = (
     ("env", "srbf"), ("git", "commit"), ("git", "tracked_diff_sha"),
     ("env", "simplipy"), ("env", "symbolic_data"),
     ("worker", "simplipy"), ("worker", "flash_ansr"), ("worker", "simplipy_engine"), ("worker", "model_sha256"),
-    ("worker", "worker_sha256"), ("config_sha",), ("draws", "sha256"), ("experiment",), ("protocol_dev",),
+    ("worker", "worker_sha256"), ("config_sha",), ("draws", "sha256"), ("select", "sha256"), ("experiment",), ("protocol_dev",),
 )
 
 

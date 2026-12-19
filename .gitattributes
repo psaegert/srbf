@@ -1,0 +1,2 @@
+# Written by scripts/make_scaling_configs.py: one experiment per catalog of a release, rerun the script to change them
+configs/evaluation/release-*/** linguist-generated=true

@@ -16,10 +16,7 @@ Operon has them) and the budget, a count of evaluations. See docs/models.md.
 * ``threads`` (int or ``"all"``, 1): the threads the search and its noise estimate run on -- a resource, not a
   search setting, so it leaves the configuration's provenance alone. 1 is the author's and pyoperon's own default;
   ``"all"`` is every CPU this process may run on (the benchmark's runs, owner 2026-09-30: every method gets the whole
-  reference machine). With more than one thread the evaluation budget is counted in parallel, so a run is not
-  reproducible exactly; the noise estimate is (its forest is seeded; only the summing order of its trees changes).
-* ``seed`` (int, 0): mixed with a hash of the problem's data into the run's seed, so a problem's fit is
-  reproducible and two draws of a law (fresh data) get different seeds.
+  reference machine). With more than one thread the evaluation budget is counted in parallel.
 * ``config`` (dict, none): settings that replace the author configuration's, ``allowed_symbols`` included. For
   side experiments only, such as reproducing a published configuration; a config that sets it is
   ``harness_tuned``, and published results never set it.
@@ -36,7 +33,6 @@ keeps the front with Operon's own measures.
 member at six digits inside its fit; that stays timed). Writing the answer and the front at full precision in srbf's
 names comes after the clock.
 """
-import hashlib
 import os
 import time
 
@@ -104,22 +100,12 @@ def _require_operon():
     return SymbolicRegressor
 
 
-def run_seed(x, y, seed=0):
-    """A problem's seed: its data's hash mixed with the configured seed, in [0, 2**31)."""
-    h = hashlib.sha256()
-    h.update(np.ascontiguousarray(x, dtype=np.float64).tobytes())
-    h.update(np.ascontiguousarray(y, dtype=np.float64).tobytes())
-    h.update(str(int(seed)).encode())
-    return int.from_bytes(h.digest()[:4], "little") & 0x7FFFFFFF
-
-
-def noise_level(x, y, seed, n_jobs=1):
+def noise_level(x, y, n_jobs=1):
     """The author's noise estimate for MDL: the in-sample RMSE of a random forest on the training data
-    (``compute_sigma`` in his wrapper; seeded here, where his is not, so the run is reproducible). ``n_jobs`` only
-    spreads the trees over threads: the seeded forest is the same, summed in another order."""
+    (``compute_sigma`` in his wrapper, unseeded as there). ``n_jobs`` only spreads the trees over threads."""
     from sklearn.ensemble import RandomForestRegressor
 
-    forest = RandomForestRegressor(random_state=seed, n_jobs=int(n_jobs)).fit(x, y)
+    forest = RandomForestRegressor(n_jobs=int(n_jobs)).fit(x, y)
     return float(np.sqrt(np.mean((y - forest.predict(x)) ** 2)))
 
 
@@ -152,16 +138,15 @@ def resolve_threads(value):
     return value
 
 
-def create_model(*, max_evaluations, uncertainty, random_state, config=None, threads=1):
+def create_model(*, max_evaluations, uncertainty, config=None, threads=1):
     SymbolicRegressor = _require_operon()
     params = {**AUTHOR_CONFIG, "allowed_symbols": ALLOWED_SYMBOLS, "n_threads": int(threads), **(config or {})}
     params["generations"] = generation_limit(max_evaluations, config)
-    return SymbolicRegressor(**params, max_evaluations=int(max_evaluations), uncertainty=[float(uncertainty)],
-                             random_state=int(random_state))
+    return SymbolicRegressor(**params, max_evaluations=int(max_evaluations), uncertainty=[float(uncertainty)])
 
 
 def load(options):
-    return {"max_evaluations": int(options.get("max_evaluations", 1_000_000)), "seed": int(options.get("seed", 0)),
+    return {"max_evaluations": int(options.get("max_evaluations", 1_000_000)),
             "threads": resolve_threads(options.get("threads", 1)),
             "config": dict(options.get("config") or {})}
 
@@ -178,17 +163,16 @@ def info(state):
 def fit(x, y, *, x_val, variables, meta, options, state):
     X = np.asarray(x, dtype=float)
     Y = np.asarray(y, dtype=float).ravel()
-    seed = run_seed(X, Y, state["seed"])
     threads = state.get("threads", 1)
     started = time.perf_counter()
-    sigma = noise_level(X, Y, seed, n_jobs=threads)
-    model = create_model(max_evaluations=state["max_evaluations"], uncertainty=sigma, random_state=seed,
+    sigma = noise_level(X, Y, n_jobs=threads)
+    model = create_model(max_evaluations=state["max_evaluations"], uncertainty=sigma,
                          config=state.get("config"), threads=threads)
     model.fit(X, Y)
     fit_time = time.perf_counter() - started   # the noise estimate and the search; writing the models as text is not timed
     names = list(variables)
     expression = rootn_spelling(model.get_model_string(model.model_, 40, names))
-    extra = {"sigma": sigma, "seed": seed, "max_evaluations": state["max_evaluations"], "threads": threads}
+    extra = {"sigma": sigma, "max_evaluations": state["max_evaluations"], "threads": threads}
     stats = dict(getattr(model, "stats_", {}) or {})
     for key in ("generations", "evaluation_count", "residual_evaluations", "jacobian_evaluations", "model_length",
                 "model_complexity"):

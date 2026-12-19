@@ -244,23 +244,29 @@ def test_build_flash_ansr_worker_generation_overrides(tmp_path, monkeypatch):
     adapter = _worker(monkeypatch, model_path=str(tmp_path), evaluation_config=str(eval_path),
                       generation_overrides={"kwargs": {"draws": 2}})
 
-    assert adapter.options["generation"] == {"method": "softmax_sampling",
-                                             "kwargs": {"draws": 2, "max_len": 16, "emission": "fittable"}}
+    # the block names no emission, so none is sent (the worker's flash-ansr keeps its own default)
+    assert adapter.options["generation"] == {"method": "softmax_sampling", "kwargs": {"draws": 2, "max_len": 16}}
     # the ranking block reaches the worker as written; the worker's flash-ansr resolves it when it loads the model
     assert adapter.options["ranking"] == {"mode": "weighted", "weights": {"n_nodes": 0.2, "n_constants": 0.01}}
 
 
-def test_build_flash_ansr_worker_passes_its_seed(monkeypatch):
-    """A block's `seed:` reaches the worker as the in-process adapter used it, from either place it may be given."""
+def test_a_block_that_would_seed_its_method_is_refused(monkeypatch):
+    """srbf seeds no method: a seed key anywhere in a block (the block, its options, a side experiment's config) is
+    refused, for every adapter type but the two that name why they take one."""
     inline_cfg = {"n_restarts": 2, "refiner_method": "curve_fit_lm", "refiner_p0_noise": "normal",
                   "ranking": {"mode": "mdl"}, "generation_config": {"method": "softmax_sampling", "kwargs": {"draws": 4}}}
     block = {"model_path": "./m", "evaluation_config": inline_cfg}
-    assert _worker(monkeypatch, **block, seed="5").options["seed"] == 5
-    assert _worker(monkeypatch, **block, options={"seed": 5}).options["seed"] == 5
-    assert _worker(monkeypatch, **block, seed=5, options={"seed": 5}).options["seed"] == 5
     assert "seed" not in _worker(monkeypatch, **block).options
-    with pytest.raises(ValueError, match="disagree"):
-        _worker(monkeypatch, **block, seed=5, options={"seed": 6})
+    for extra, where in (({"seed": 5}, "model_adapter.seed"), ({"options": {"seed": 5}}, "model_adapter.options.seed"),
+                         ({"options": {"config": {"random_state": 1}}}, "model_adapter.options.config.random_state")):
+        with pytest.raises(ValueError, match=f"srbf seeds no method.*remove {where}$"):
+            _worker(monkeypatch, **block, **extra)
+    for kind in ("subprocess", "pysr", "e2e", "nesymres"):
+        with pytest.raises(ValueError, match="srbf seeds no method"):
+            run_config.build_model_adapter({"type": kind, "options": {"random_seed": 3}})
+    from srbf.config import SEEDED_ADAPTER_TYPES, seed_key_paths
+    assert set(SEEDED_ADAPTER_TYPES) == {"oracle", "lample_charton"}
+    assert seed_key_paths({"a": [{"seed": 1}], "random_state": 0}) == ["model_adapter.a[0].seed", "model_adapter.random_state"]
 
 
 def test_build_flash_ansr_worker_inline_evaluation_config(monkeypatch):
@@ -539,9 +545,16 @@ def test_runs_from_config_expands_named_sweep(monkeypatch):
     assert len(benches) == 2                                  # zipped on "L", not a 2x2 grid
     assert [c["problems_per_expression"] for c in captured] == [10, 5]   # matched to the rung
 
-    # --sweep-filter selects one rung (label value = first-declared member of the axis)
-    one = Benchmark.runs_from_config(cfg, sweep_filter={"L": 5})
-    assert len(one) == 1 and one[0].label == {"L": 5}
+    # --sweep-filter selects one rung, named by its budget (draws), not by the first-declared member of the axis
+    one = Benchmark.runs_from_config(cfg, sweep_filter={"L": 256})
+    assert len(one) == 1 and one[0].label == {"L": 256}
+    # a filter that matches no rung is an error naming the rungs, never zero runs
+    from srbf.sweep import SweepFilterError
+    with pytest.raises(SweepFilterError, match=r"--sweep-filter L=5 matches no rung; the rungs are L=16, 256"):
+        Benchmark.runs_from_config(cfg, sweep_filter={"L": 5})
+    with pytest.raises(SweepFilterError, match="ladder=16 matches no rung"):
+        Benchmark.runs_from_config(cfg, sweep_filter={"ladder": 16})       # an axis the config does not have
+    assert len(Benchmark.runs_from_config(cfg, sweep_filter=None)) == 2   # no filter: every rung
 
 
 def test_runs_from_config_expands_experiments(monkeypatch):
@@ -562,10 +575,11 @@ def test_runs_from_config_expands_experiments(monkeypatch):
 
 
 def test_build_flash_ansr_worker_defaults_follow_the_doctrine(monkeypatch):
-    # The default: fittable emission + fittable refine scope unless a config says otherwise.
+    # The default: fittable refine scope unless a config says otherwise; the emission format is the installed
+    # flash-ansr's own default unless the block names one, so none is sent.
     adapter = _worker(monkeypatch, model_path="/nowhere", evaluation_config={
         "n_restarts": 1, "refiner_p0_noise": "normal", "ranking": {"mode": "mdl"},
         "generation_config": {"method": "softmax_sampling", "kwargs": {}}})
-    assert adapter.options["generation"]["kwargs"]["emission"] == "fittable"
+    assert "emission" not in adapter.options["generation"]["kwargs"]
     assert adapter.options["ranking"] == {"mode": "mdl"}       # flash-ansr's two-part code (mdl without a fixed weight)
     assert adapter.options["refine"]["scope"] == "fittable"

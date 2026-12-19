@@ -75,7 +75,7 @@ git clone https://github.com/psaegert/srbf && cd srbf && pip install . && export
 scripts/envs/build_flash_ansr_env.sh envs/flash-ansr-0.19.1
 envs/flash-ansr-0.19.1/bin/hf download psaegert/flash-ansr-v25.0-T8-3M --revision d1324395d53191833e4b5927d3e5322aea902ade \
     --local-dir models/psaegert/flash-ansr-v25.0-T8-3M
-srbf run -c configs/evaluation/scaling/flash-ansr-v25.0-T8-3M_srbf.yaml --experiment nguyen --sweep-filter ladder=32 -v
+srbf run -c configs/evaluation/scaling/flash-ansr-v25.0-T8-3M_srbf.yaml --experiment nguyen --sweep-filter ladder=64 -v
 ```
 
 ## Documentation

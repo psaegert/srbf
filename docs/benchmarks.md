@@ -199,6 +199,14 @@ measured problems are all in the data part, so a run on the formula render alone
 day after it; `scripts/check_release_complete.py --release 2026-12 DIR DIR` checks that two folders hold the release's
 renders and every one of its problems, by type.
 
+Release 2026-12 was published before protocol ids (below) and is tagged by its month. A later release is tagged by
+the dev id its draws were accepted and rendered under (`2026-12.dev_2`), so two releases never share a tag, and is
+named by that id until it is published. Until then its record names no folder. At publication its public id,
+release day and folders are set together, and its draws are uploaded to `draws/<public id>` (a part to
+`draws/<public id>-<part>`); the publish refuses a release before that. No render belongs to two releases. A
+render is its manifest, which records the versions it was rendered with, so a re-render under other versions
+is another render even where every array is identical.
+
 Each render's draws are in its folder of the Hugging Face dataset repositories that host its catalogs, each catalog's
 draws under that catalog's license:
 [psaegert/symbolic-data-assets](https://huggingface.co/datasets/psaegert/symbolic-data-assets) (86 formula catalogs,
@@ -219,6 +227,48 @@ it ran under (`protocol_dev` in its provenance). Once a dev id has proven stable
 `YYYY-MM.x`, cited as "Protocol YYYY-MM.x" (`srbf.releases.PROTOCOLS`): x counts the protocols published from that month,
 so it is usually 1. Results are published only for runs under a published protocol. Release 2026-12 is
 2026-12.dev_1, its formula render and its data part alike; it has no public id yet.
+
+**What a protocol freezes.** On the day a dev id is tagged, `scripts/freeze_paths.py` writes its frozen set into
+`srbf.frozen_paths`. The set holds one fingerprint for each method srbf ships, one for each of the two judges, and one for
+each repository file the runs depend on. A method's fingerprint (`srbf.answer_path`) covers the code that turns a problem
+into its stored answer: the runner, the adapter srbf builds for the method's `model_adapter.type`, the registry entry of
+that type, and the worker script with the runner that loads it. It is hashed definition by definition, so a method added
+later leaves every other method's fingerprint as it was. The set also pins the draws of every release (the SHA-256 of
+each render's manifest and acceptance document). The repository files are the environment locks and build scripts, the
+shipped configs, the timing-ladder scripts and the patches srbf applies to methods' code. A config is frozen by its rungs:
+a rung added to a sweep keeps every frozen rung and passes, while a changed rung, a dropped one, or any other changed key
+fails. Under a frozen dev id, a test fails when anything else in the set moves, and a release (or a published protocol)
+without its frozen set fails as well. A method, a lock or a rung added later joins the set (`--add`). A change to a frozen
+entry is written with `--update` in the pull request that makes it, so the diff names the methods whose results it touches.
+The script writes no set while the runner's or the in-process methods' lock is missing, or while a shipped config names a
+method no fingerprint covers (a `package.module:function` type, a worker given by path). A fingerprint covers srbf's code; the libraries srbf calls
+(numpy, SimpliPy, symbolic-data) are held by version in the locks, and by behaviour in the request replay
+(`srbf.request_replay`). For each method srbf runs in a worker, the replay builds the adapter from the method's first
+shipped rung, as `srbf run` builds it, with a recording worker in place of the method. It runs three fixed problems
+through it and hashes what the worker received (points, targets, column names, the problem's metadata, the method's
+options), what srbf stored from the recorder's fixed answer (the answer as read and spelled, predictions, FVUs), and
+the candidates as the run's candidate judge stored them (as written and as read, price, FVUs, status, reason); floats
+to 12 significant digits, the fit and judge times left out. The fixed answer has a fraction, powers, a unary inside a
+unary, a division and a negative constant, so it reaches the reading and pricing rules a SimpliPy release can change. A change in how srbf hands a method its
+problem or reads and judges its answer moves that method's replay digest, whether the change is in srbf's code or in a
+library's. The replay takes about 4 s per method and runs wherever the test runs.
+
+The answer replay (`srbf.answer_replay`, `scripts/answer_replay.py`) runs the methods themselves. From a release's run
+configs it writes replay configs for a fixed subset of experiments, each at its first rung on its first four problems,
+with the release's draws, environments and options, and the results and logs in a directory of their own. The subset
+is picked once per release by a rule (`answer_replay.py pick`: of the catalog names sorted, 15 spread evenly from the
+formula part and 15 from the data part) and committed (`configs/answer_replay/2026-12.txt`), so every candidate
+replays the same 30 experiments; the frozen set holds the list's bytes. `srbf run` runs them, and the
+replay keeps each row's answer: as the method wrote it, as srbf read it, whether there is one, and its error class. On
+the tag day two runs of the same code on the release's reference partition give the set's `answers` group: per method
+the digest of its answers, or `unrepeatable` when the two runs disagree. A method frozen as unrepeatable is held by its
+fingerprint and its request replay only. The frozen set names these methods (`srbf.frozen_paths.UNREPEATABLE`), and
+`scripts/freeze_paths.py` and `answer_replay.py probe` print them. A later candidate replays the same configs on the same partition, and
+`answer_replay.py check` fails when a repeatable method's answers moved or a frozen method is missing; given the
+answers of the run that froze them, it names the rows that moved. Every result file names the processor and GPU it ran
+on (`system`), and the replay reports them per method: a numerical library can pick its kernels by processor, so a
+method's answers can depend on the machine. The test that checks the frozen set leaves this group alone, since a replay
+takes the methods' environments and a cluster.
 
 
 ```bash
@@ -261,6 +311,16 @@ checked. `scripts/accept_frozen_draws.py` (`srbf.draw_acceptance`) chooses the a
 symbolic-data renders with. Every problem is an independent task: `--shard K/N` judges every N-th problem of the plan
 with a journal of its own, one line per attempt, from which a restarted shard resumes, in the middle of a problem if
 it stopped there, and `--merge` writes the document from the shards' journals.
+
+A problem's attempts run one after another, so the longest problem (a formula-inherent one runs all `max_trials`
+attempts, each up to the cap) bounds the run's wall time. Every N-th problem in catalog order hands each shard
+whatever long problems fall to it; `--longest-first JOURNAL...` orders the plan by each problem's seconds in an
+earlier run's journals, longest first, before it is split, so each shard gets an even share of the long problems and
+starts them first. The order changes when an attempt is judged, never what it yields: attempt k of a problem draws
+from that problem's own seed, restart r from `(seed, r)`, and nothing is seeded by shard, worker or position, so the
+document is the same in any layout. The one exception is the time cap. An attempt that reaches it stops at whatever
+restart the machine's CPU seconds allow, so two runs (on other machines, under another load, or laid out otherwise)
+can stop it at different restarts. It is the one part of a verdict that does not repeat.
 
 The document gives every checked problem one of two outcomes: `accepted`, or `formula_inherent` when no attempt within
 `max_trials` was accepted, with the kind of each failed attempt (`failures`). No outcome drops a problem. That
@@ -318,6 +378,52 @@ comparison verifies that both sides read the same file ([Paired comparisons](pai
 Another way to share points is a frozen catalog file: draw the problems once with symbolic-data, save them with
 `ProblemCatalog.save`, and give the file as `catalog`. Its SHA-256 is stored with each result as well, but it holds
 no noise vector, so every noise level draws its own noise.
+
+### `select`: some problems of a render
+
+`select` reads only the problems of a render that a file names, so an evaluation on a chosen set of problems reads
+the same data as a run on the whole render and pays only for the problems it names. It needs `draws`.
+
+```yaml
+data_source:
+  catalog: erbench-oeis
+  sampling: {n_support: 512, n_validation: 512, noise: 0.0}
+  draws: {root: "{{ROOT}}/data/draws/2026-12", repeat: 1}
+  select:
+    file: "{{ROOT}}/selections/problems.csv"   # one line per problem
+    sha256: "<the file's SHA-256>"             # required: a file with another hash is refused
+```
+
+The file is a CSV with the columns `catalog`, `catalog_version` and `eq_id`; other columns are ignored, except `row`.
+One file can list problems of many catalogs: a run keeps the lines of the catalog it reads, by the name and version
+the render's manifest gives it, and finds each line's problem by its `eq_id`. A line with a `row` names the problem's
+row in the catalog, which the render records with each problem, and the two must agree.
+
+| catalog | catalog_version | row | eq_id |
+|---|---|---|---|
+| erbench-oeis | 3 | 5 | A001105_alpha1 |
+| erbench-oeis | 3 | 21 | A022982_alpha0 |
+
+A problem is never found by its position in the render. A render of a catalog that has more problems than a run takes
+holds them at other positions than their catalog rows: Release 2026-12 keeps 1,024 problems of erbench-oeis, and the
+two above, catalog rows 5 and 21, are its first two, at positions 0 and 1. A row number read as a position names
+another problem, or none.
+
+The problems are read in render order. Shards (`--shard K/N`), `target_size` and a resumed run count positions in the
+selection, and each result row keeps its `eval_row_index`, the problem's position in the render, so results of a
+selection pair with results of the whole render. `__meta__` records the selection under `select`: the file, its
+SHA-256, the catalog and its version, the number of problems and the SHA-256 of their `eq_id` values in render order,
+one per line. A result file is continued, and shards are merged, only under the same selection (`select.sha256`);
+a run that continues a file written without one, or with another one, stops before its first problem.
+
+A run stops before its first problem, naming what it found, when:
+
+- `select` is not `{file, sha256}`, the file is missing, has another SHA-256 or lacks one of the three columns;
+- `draws` is not given;
+- the file lists no problem of the run's catalog, or lists it at another version than the render's;
+- a line of the catalog has no `eq_id`, repeats one, names one the render does not hold or holds more than once, or
+  has a `row` that is not a number, differs from the row the render records, or cannot be checked because the render
+  records none.
 
 ### `holdouts`
 

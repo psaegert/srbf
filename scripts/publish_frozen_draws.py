@@ -46,7 +46,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from srbf.releases import RELEASES, Release, part_record, release_record
+from srbf.releases import MONTH_TAGGED, RELEASES, Release, part_record, release_record
 
 MANIFEST = "manifest.json"
 ATTEMPTS = "attempts.json"
@@ -176,12 +176,19 @@ class Target:
 
     @classmethod
     def of(cls, release: Release, part: str | None = None) -> "Target":
-        if part is None:
+        found = None if part is None else next((p for p in release.parts if p.name == part), None)
+        if part is not None and found is None:
+            raise Refused(f"{release.name} has no part {part!r} (parts: {[p.name for p in release.parts]})")
+        hosts = release.hosts if found is None else found.hosts      # a part is uploaded to its own folders
+        missing = [what for what, has in (("public id", release.tag in MONTH_TAGGED or release.protocol),
+                                          ("release day", release.frozen), ("folders", hosts)) if not has]
+        if missing:
+            label = release.name if part is None else f"{release.name}, {part} part"
+            raise Refused(f"{label} is not published: it has no {', no '.join(missing)} yet (srbf.releases); "
+                          f"its draws are uploaded at publication")
+        if found is None:
             return cls(release, None, release.name, release.manifest_sha256, release.attempts_sha256, release.catalogs,
                        release.problems, release.rendered_with, release.hosts)
-        found = next((p for p in release.parts if p.name == part), None)
-        if found is None:
-            raise Refused(f"{release.name} has no part {part!r} (parts: {[p.name for p in release.parts]})")
         return cls(release, part, f"{release.name}, {part} part", found.manifest_sha256, found.attempts_sha256,
                    found.catalogs, found.problems, found.rendered_with, found.hosts)
 
@@ -356,7 +363,7 @@ one draw every method is evaluated on. A draw of a data problem holds at most 51
 split as its catalog records (each problem's `meta` names the split it follows); a problem without held-out rows is
 scored on its fitting rows. Data are not noised. These problems are not
 checked by the acceptance (a problem's draw is attempt 1), so the part has no acceptance document. The release's
-formula problems are in its first render, folder `draws/{release.tag}`; the two renders together hold the release's
+formula problems are in its first render, folder `{release.folder}`; the two renders together hold the release's
 {release.total_problems:,} problems."""
     text = f"""# {target.label}: frozen draws
 

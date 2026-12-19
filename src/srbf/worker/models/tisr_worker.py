@@ -17,8 +17,7 @@ sets for every method:
   division and powers itself and stops the whole search when any other function throws, so the worker gives it
   ``asin acos acosh atanh`` as total functions (NaN outside their domain, as the benchmark evaluates them),
   ``neg`` as ``-x`` and ``rootn`` with the benchmark's semantics (an integer index, NaN otherwise);
-* the budget, a count of generations (``n_gens``);
-* the seed.
+* the budget, a count of generations (``n_gens``).
 
 Output only: TiSR's progress printing and hall-of-fame display are off.
 
@@ -48,18 +47,17 @@ two-part code srbf ranks Flash-ANSR's candidates with), and records the problem 
 carries the hall of fame in ``hall_of_fame``, in TiSR's export order (lowest ``ms_processed_e`` first), each member with
 its expression, TiSR's measures and its ``string_deviation``.
 
-TiSR's runs are not reproducible from the seed: two fits of the same data with the same seed can return different
-halls of fame. TiSR picks parents by rank and crowding (src/selection.jl, ``parent_selection``), and an expression
-that has not been through a population selection yet, as all of an island's first ones, carries rank and crowding
-values that were never set (src/individual.jl, ``Individual(node::Node) = new(node)``), so the search reads whatever
-that memory held. TiSR is used as it is; the worker does not patch it.
+srbf passes no seed: Julia's generator starts from fresh entropy in every process. A seed would not make TiSR repeat
+either: two fits of the same data from the same seed can return different halls of fame. TiSR picks parents by rank and
+crowding (src/selection.jl, ``parent_selection``), and an expression that has not been through a population selection
+yet, as all of an island's first ones, carries rank and crowding values that were never set (src/individual.jl,
+``Individual(node::Node) = new(node)``), so the search reads whatever that memory held. TiSR is used as it is; the
+worker does not patch it.
 
 ``options`` (from the config's ``model_adapter`` block):
 
 * ``generations`` (int, 512): the budget, TiSR's ``n_gens``, the compute axis of the scaling sweeps. A generation
   breeds, fits and evaluates about 50 new expressions on each of the 20 islands.
-* ``seed`` (int, 0): mixed with a hash of the problem's data into the seed TiSR's random number generator starts
-  from (it does not make a run reproducible, see above).
 * ``time_guard`` (float, 3,600): TiSR's ``t_lim`` in seconds, the guard.
 * ``warmup`` (bool, true): a small throwaway fit in :func:`setup`, before the clock, so that compiling TiSR is no
   part of the first problem's time. It is skipped when srbf's own warm-up problem follows (``runner.warmup: true``):
@@ -82,11 +80,10 @@ that memory held. TiSR is used as it is; the worker does not patch it.
 Each member is written from TiSR's expression tree in the benchmark's syntax and the names srbf handed over, every
 constant at full precision (TiSR's own printer rounds to 15 digits), and its string is evaluated against TiSR's own
 values of the member on the data (``string_deviation``, relative to the values' scale). ``extra`` also records the
-seed, the budget and the generations run, why TiSR stopped, the generation TiSR had reached at its progress
+budget and the generations run, why TiSR stopped, the generation TiSR had reached at its progress
 checkpoints (about every 5 s: ``progress``) and the worker's CPU time for the search (``cpu_seconds``; on a busy
 machine it is closer than the wall clock to what an idle one takes); ``fit_time`` is TiSR's own time for the search.
 """
-import hashlib
 import math
 import os
 import sys
@@ -145,7 +142,6 @@ end
 JULIA_MODULE = r"""
 module SrbfTiSR
 using TiSR
-using Random
 using LinearAlgebra
 using PythonCall
 import Pkg
@@ -169,11 +165,10 @@ function _tokens!(out, node)
 end
 
 # One search: the data matrix with y as its last column, TiSR's Options from `make` (with the problem's own values of
-# any per-problem settings), the seed, the loop. The hall of fame comes back in TiSR's export order (convert_to_dict's
+# any per-problem settings), the loop. The hall of fame comes back in TiSR's export order (convert_to_dict's
 # default: sortperm by :ms_processed_e, which is stable), each member with TiSR's own values of it on the data.
-function run(X, y, make, n_gens, t_lim, seed, values...)
+function run(X, y, make, n_gens, t_lim, values...)
     data_matr = hcat(Matrix{Float64}(X), Vector{Float64}(y))
-    Random.seed!(seed)
     started = time()
     ops, data = make(data_matr, n_gens, Float64(t_lim), values...)
     hall_of_fame, population, prog_dict, stop_msg = generational_loop(data, ops)
@@ -295,15 +290,6 @@ def options_source(config, keys=(), threads=1):
         sections.append("%s = %s(; %s)" % (section, fn, ", ".join(words)))
     return ("(data_matr, n_gens, t_lim%s) -> Options(data_matr; binops = (%s,), unaops = (%s,), %s)"
             % ("".join(", " + arguments[key] for key in keys), ", ".join(binops), ", ".join(unaops), ", ".join(sections)))
-
-
-def run_seed(x, y, seed=0):
-    """A problem's seed: its data's hash mixed with the configured seed, in [0, 2**31)."""
-    h = hashlib.sha256()
-    h.update(np.ascontiguousarray(x, dtype=np.float64).tobytes())
-    h.update(np.ascontiguousarray(y, dtype=np.float64).tobytes())
-    h.update(str(int(seed)).encode())
-    return int.from_bytes(h.digest()[:4], "little") & 0x7FFFFFFF
 
 
 # -- writing TiSR's tree in the benchmark's syntax ----------------------------------------------------------------
@@ -435,7 +421,7 @@ def _require_julia(threads=1):
 
 
 def load(options):
-    state = {"generations": int(options.get("generations", DEFAULT_GENERATIONS)), "seed": int(options.get("seed", 0)),
+    state = {"generations": int(options.get("generations", DEFAULT_GENERATIONS)),
              "time_guard": float(options.get("time_guard", 3600.0)), "config": dict(options.get("config") or {}),
              "config_by_problem": {str(k): dict(v) for k, v in (options.get("config_by_problem") or {}).items()},
              "threads": resolve_threads(options.get("threads", 1))}
@@ -490,14 +476,13 @@ def fit(x, y, *, x_val, variables, meta, options, state):
         cut = {"inputs_used": list(range(MAX_INPUTS)), "inputs_cut_by": "srbf"}
     X = np.ascontiguousarray(X)
     Y = np.ascontiguousarray(np.asarray(y, dtype=np.float64).ravel())
-    seed = run_seed(X, Y, state["seed"])
     values = problem_values(state["config"], state["config_by_problem"], state["keys"], str((meta or {}).get("benchmark_eq_id")))
-    extra = {"seed": seed, "generations": state["generations"], "threads": state.get("threads", 1), **cut}
+    extra = {"generations": state["generations"], "threads": state.get("threads", 1), **cut}
     if state["keys"]:
         extra["problem_settings"] = {"%s.%s" % key: value for key, value in zip(state["keys"], values)}
 
     cpu = time.process_time()
-    report = state["run"](X, Y, state["make"], state["generations"], state["time_guard"], seed, *values)
+    report = state["run"](X, Y, state["make"], state["generations"], state["time_guard"], *values)
     extra["cpu_seconds"] = time.process_time() - cpu
     members = list(report["members"])
     extra.update(generations_run=int(report["generations"]), stop=str(report["stop"]),

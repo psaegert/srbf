@@ -23,6 +23,8 @@ if [ -e "$PREFIX" ]; then
 fi
 
 "$CONDA" create --yes --prefix "$PREFIX" --file "$HERE/dso-conda-linux-64.txt"
+diff <(grep '^http' "$HERE/dso-conda-linux-64.txt" | sed 's/#.*//' | sort) \
+     <("$CONDA" list -p "$PREFIX" --explicit | grep '^http' | sed 's/#.*//' | sort)
 PY="$PREFIX/bin/python"
 "$PY" -m pip install --no-input "pip==24.0" "setuptools==68.0.0" "wheel==0.42.0"
 # numpy and Cython first: DSO's setup.py imports both to build its extension
@@ -34,6 +36,7 @@ git -C "$PREFIX/src/deep-symbolic-optimization" checkout --quiet "$DSO_COMMIT"
 "$PY" -m pip install --no-input --no-deps --no-build-isolation -e "$PREFIX/src/deep-symbolic-optimization/dso"
 
 "$PY" -m pip check
+"$PY" "$HERE/check_lock.py" "$HERE/dso-requirements.txt" --source dso --conda
 "$PY" - <<'EOF'
 import numpy as np
 import tensorflow as tf

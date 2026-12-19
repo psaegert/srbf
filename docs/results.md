@@ -21,7 +21,7 @@ and the key `__meta__` holds the provenance.
 ```python
 import pandas as pd
 
-snapshot = pd.read_pickle("results/evaluation/scaling/flash-ansr-v25.0-T8-3M/nguyen/choices_000032.pkl")
+snapshot = pd.read_pickle("results/evaluation/scaling/flash-ansr-v25.0-T8-3M/nguyen/choices_000064.pkl")
 meta = snapshot["__meta__"]                     # what ran; leave it in, comparisons check it
 frame = pd.DataFrame({key: snapshot[key] for key in ("benchmark_eq_id", "predicted_expression", "fit_time")})
 ```
@@ -86,7 +86,7 @@ are left out of every summary, for every method alike.
 | `draws` | with frozen draws: the catalog, its file's SHA-256, the repeat, the draws file's path and SHA-256, the manifest's SHA-256, the render's settings, the noise level and the acceptance the attempts were chosen by |
 | `system` | hostname, platform, CPU count and GPU |
 | `worker` | what a worker's `info()` returned (its versions, engine and weights), its interpreter (`python`, `python_version`), the SHA-256 of its source file (`worker_sha256`) and the version of every package installed in its interpreter (`packages`; `packages_error` names a listing that failed) |
-| `ranking`, `inference_precision` | the resolved ranking of a Flash-ANSR run and the arithmetic its transformer ran in |
+| `ranking`, `inference_precision` | the resolved ranking of a Flash-ANSR run and the arithmetic its transformer ran in (the worker's own record of it, with `inference_fused_qk_norm`, is under `worker`) |
 | `setup` | the setup before the clock ([Fairness](fairness.md#setup-before-the-clock)): `warmup` (whether the warm-up problem ran), `build_time` and `prepare_time` (seconds spent building and preparing the adapter), and `events`, one record per start of the method: `reason` (`start`, `restart`, `restart after a hang`), a worker's `load_time` and `setup_time`, and the warm-up's `warmup_time`, `warmup_fit_time` and `warmup_error` |
 | `shard`, `shards` | for a shard file, its index and count; for a merged file, what was merged |
 | `shard_identities` | for a file merged from shards that differ (`srbf merge --allow-differing`) or that were continued, each shard's identity and its `runs` |

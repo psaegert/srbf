@@ -250,6 +250,106 @@ def test_the_time_range_is_a_protocol_constant():
     assert hl.time_index([1], [1.0], [0.6], t_min=1e-6, t_max=1e3) == pytest.approx(0.6 * 3 / 9)
 
 
+# ---- the best known front ----------------------------------------------------------------------------------------
+VARIED = [1.0, 2.0, 4.0]
+PROBLEM = dict(l_lo=L_LO, l_hi=L_HI, y_validation=VARIED, y_fit=VARIED)
+
+
+def _run(budget, time, u, v):
+    """A run with candidates at (u, v), measured on the validation points (the fitting FVUs are never read)."""
+    return hl.Run(budget, time, _bits(u), _fvu(v), np.full(len(u), np.inf))
+
+
+def _random_runs(rng, k):
+    times = np.sort(10.0 ** rng.uniform(-4, 4, k))
+    return [_run(i + 1, t, rng.uniform(0, 1, 3), rng.uniform(0, 1, 3)) for i, t in enumerate(times)]
+
+
+def _area(run):
+    return hl.problem_front_area(run.bits, run.fvu_val, run.fvu_fit, l_lo=L_LO, l_hi=L_HI, y_validation=VARIED,
+                                 y_fit=VARIED)
+
+
+def test_with_one_member_the_best_known_front_is_that_method():
+    rng = np.random.default_rng(4)
+    for _ in range(30):
+        runs = _random_runs(rng, int(rng.integers(1, 6)))
+        times, areas = hl.best_known_front({"m": runs}, **PROBLEM)
+        assert list(times) == [r.time for r in runs] and list(areas) == [_area(r) for r in runs]
+        assert hl.best_known_index({"m": runs}, **PROBLEM) == hl.time_index(
+            [r.budget for r in runs], [r.time for r in runs], [_area(r) for r in runs])
+
+
+def test_its_candidates_are_every_members_last_measurement():
+    x = [_run(1, 1.0, [0.2], [0.6]), _run(2, 8.0, [0.5], [0.1])]
+    y = [_run(1, 3.0, [0.1], [0.8])]
+    times, areas = hl.best_known_front({"x": x, "y": y}, **PROBLEM)
+    assert list(times) == [1.0, 3.0, 8.0]       # a measurement at every member's measurement
+    assert list(areas) == [hl.dominated_area([0.2], [0.6]),               # y has nothing by 1 s
+                           hl.dominated_area([0.2, 0.1], [0.6, 0.8]),     # x's 1 s run and y's 3 s run
+                           hl.dominated_area([0.5, 0.1], [0.1, 0.8])]     # x's 8 s run replaces its 1 s run
+    assert hl.best_known_index({"x": x, "y": y}, **PROBLEM) == hl.time_index([1, 2, 3], times, areas)
+
+
+def test_it_is_at_least_every_member_at_its_measurements_and_more_members_never_lower_it():
+    rng = np.random.default_rng(5)
+    for _ in range(50):
+        members = {f"m{i}": _random_runs(rng, int(rng.integers(1, 5))) for i in range(int(rng.integers(1, 5)))}
+        times, areas = hl.best_known_front(members, **PROBLEM)
+        at = dict(zip(times, areas))
+        for runs in members.values():
+            for r in runs:
+                assert at[r.time] >= _area(r)
+        more = dict(members, extra=_random_runs(rng, 3))
+        times_more, areas_more = hl.best_known_front(more, **PROBLEM)
+        at_more = dict(zip(times_more, areas_more))
+        assert all(at_more[t] >= a for t, a in at.items())
+
+
+def test_between_two_measurements_of_a_method_its_curve_can_pass_above_the_best_known_front():
+    """x reaches 0.20 at 1 s and 0.60 at 8 s; y measures at 3 s with a candidate x's 1 s run dominates. The best known
+    front holds x's 1 s candidates until 8 s, while x's index interpolates towards its 8 s result."""
+    x = [_run(1, 1.0, [0.2], [0.75]), _run(2, 8.0, [0.25], [0.2])]
+    y = [_run(1, 3.0, [0.5], [0.9])]
+    assert [_area(r) for r in x + y] == pytest.approx([0.20, 0.60, 0.05])
+    times, areas = hl.best_known_front({"x": x, "y": y}, **PROBLEM)
+    assert list(times) == [1.0, 3.0, 8.0] and areas == pytest.approx([0.20, 0.20, 0.60])
+    x_index = hl.time_index([1, 2], [1.0, 8.0], [_area(r) for r in x])
+    assert x_index == pytest.approx(hl.time_index([1, 2], [1.0, 8.0], [0.20, 0.60]))
+    assert hl.best_known_index({"x": x}, **PROBLEM) == x_index
+    assert hl.best_known_index({"x": x, "y": y}, **PROBLEM) < x_index
+
+
+def test_a_failed_measurement_replaces_the_one_before():
+    x = [_run(1, 1.0, [0.2], [0.6]), hl.Run(2, 8.0)]
+    times, areas = hl.best_known_front({"x": x}, **PROBLEM)
+    assert list(areas) == [hl.dominated_area([0.2], [0.6]), 0.0]
+
+
+def test_a_members_budget_that_does_not_count_adds_nothing():
+    x = [_run(1, 0.5, [0.0], [0.0]), _run(2, 0.3, [0.2], [0.6]), _run(4, 1.0, [0.5], [0.1])]   # budget 1 is out of order
+    times, areas = hl.best_known_front({"x": x}, **PROBLEM)
+    assert list(times) == [0.3, 1.0] and max(areas) < 1.0
+
+
+def test_the_best_known_front_without_members_or_box():
+    assert [list(x) for x in hl.best_known_front({}, **PROBLEM)] == [[], []]
+    assert [list(x) for x in hl.best_known_front({"x": []}, **PROBLEM)] == [[], []]
+    assert hl.best_known_index({}, **PROBLEM) == 0.0
+    narrow = dict(PROBLEM, l_lo=30.0, l_hi=26.0)
+    assert list(hl.best_known_front({"x": [_run(1, 1.0, [0.2], [0.6])]}, **narrow)[1]) == [0.0]
+
+
+def test_the_best_known_front_is_undefined_where_the_front_area_is():
+    x = [_run(1, 1.0, [0.2], [0.6])]
+    constant = dict(PROBLEM, y_validation=[3.0, 3.0, 3.0])
+    assert hl.best_known_front({"x": x}, **constant) is None
+    assert hl.best_known_index({"x": x}, **constant) is None
+    fit_only = dict(PROBLEM, y_validation=None)          # measured on the fitting points
+    run = hl.Run(1, 1.0, _bits([0.2]), [np.inf], _fvu([0.6]))
+    assert list(hl.best_known_front({"x": [run]}, **fit_only)[1]) == [hl.dominated_area([0.2], [0.6])]
+
+
 # ---- over problems -----------------------------------------------------------------------------------------------
 def test_the_average_is_the_random_effects_mean_over_problem_sets():
     values = {"a": [0.2, 0.5], "b": [0.1, 0.3, np.float64(0.7)]}      # one run per problem
@@ -301,3 +401,21 @@ def test_a_problem_without_validation_points_is_measured_on_the_fitting_points()
     assert hl.front_area_split(None, [2.0, 2.0]) is None
     assert hl.problem_front_area(bits, [np.nan], fvu_fit, **box, y_validation=None, y_fit=[2.0, 2.0]) is None
     assert hl.problem_front_area([], [], [], **box, y_validation=None, y_fit=[1.0, 2.0]) == 0.0   # a failed run
+
+
+def test_the_paired_difference_pairs_problems_by_key():
+    a = {"s": {"p1": 0.5, "p2": 0.3}, "t": {"p3": 0.2}}
+    b = {"s": {"p2": 0.1, "p1": 0.4}, "t": {"p3": 0.15}}       # another order: paired by key, not by position
+    got = hl.difference_over_problems(a, b)
+    want = hl.average_over_problems({"s": [0.5 - 0.4, 0.3 - 0.1], "t": [0.2 - 0.15]})
+    assert (got.value, got.lo, got.hi) == pytest.approx((want.value, want.lo, want.hi))
+    assert got.n_problems == 3
+
+
+def test_an_unpaired_or_undefined_problem_counts_in_the_weight_only():
+    a = {"s": {"p1": 0.5, "p2": None, "p3": 0.4}, "t": {"p4": 0.2}}
+    b = {"s": {"p1": 0.4, "p2": 0.3, "p5": 0.1}, "t": {"p4": float("nan")}}
+    got = hl.difference_over_problems(a, b)
+    assert got == hl.average_over_problems({"s": [0.5 - 0.4, None, None, None], "t": [None]})
+    assert hl.difference_over_problems({"s": {"p1": 0.5}}, {"s": {"p2": 0.5}}) is None
+    assert hl.difference_over_problems({}, {}) is None

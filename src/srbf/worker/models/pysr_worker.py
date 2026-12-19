@@ -9,6 +9,12 @@ Runs in whichever interpreter has ``pysr`` (and its Julia backend); imports pysr
 * ``warmup`` (True): pay the one-off Julia compilation on a throwaway fit in ``setup``, before the
   clock, so the first timed fit starts warm. It is skipped when srbf's own warm-up problem follows
   (``runner.warmup: true``): that is a fit at the run's own options, which compiles the same code.
+* ``threads`` (int or ``"all"``, ``"all"``): the threads Julia starts with, a resource, not a setting of the method.
+  PySR searches its populations on Julia's threads (its default ``parallelism``, multithreading). ``"all"`` is every
+  CPU this process may run on (its affinity mask, which a job's allocation or a ``taskset`` sets), so one config gives
+  a whole machine its cores and a packed lane its own. The worker sets Julia's threads itself before PySR imports
+  juliacall (PySR's own default, Julia's ``auto``, is left to Julia's reading of the machine), checks the count Julia
+  started with, and records it in every row (``extra["julia_threads"]``).
 
 The result carries PySR's own predictions (``y_pred``/``y_pred_val`` from ``predict``), the best
 equation as ``expression`` (in the variable names srbf handed over), PySR's hall of fame (its
@@ -20,7 +26,10 @@ equation's string, its sympy form and a compiled function), which the worker can
 changing PySR. The predictions the worker asks of PySR for srbf (``predict`` on the support and validation
 points) and the copies of the equations' strings come after the clock.
 """
+import os
+import sys
 import time
+import warnings
 
 import numpy as np
 
@@ -102,8 +111,44 @@ def warmup_fit(options):
         pass
 
 
+def resolve_threads(value):
+    """The ``threads`` option as a count: an int >= 1, or ``"all"`` = the CPUs this process may run on."""
+    if value == "all":
+        try:
+            return len(os.sched_getaffinity(0))
+        except AttributeError:  # pragma: no cover - no affinity mask on this platform
+            return os.cpu_count() or 1
+    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+        raise ValueError("threads must be an int >= 1 or 'all', got %r" % (value,))
+    return value
+
+
+def start_julia(threads):
+    """Start Julia, through PySR's import of juliacall, with ``threads`` threads; return the count it started with."""
+    if "juliacall" in sys.modules:
+        raise RuntimeError("juliacall was imported before the PySR worker set Julia's threads")
+    for key in ("PYTHON_JULIACALL_THREADS", "JULIA_NUM_THREADS"):
+        preset = os.environ.get(key, "auto")
+        if preset not in ("auto", str(int(threads))):
+            raise ValueError("%s=%s in the worker's environment, but its threads option gives %d: set the threads "
+                             "option, not the variable" % (key, preset, int(threads)))
+    os.environ["PYTHON_JULIACALL_THREADS"] = str(int(threads))
+    os.environ["JULIA_NUM_THREADS"] = str(int(threads))
+    with warnings.catch_warnings():
+        # PySR warns when the variable is not "auto"; the worker sets it on purpose
+        warnings.filterwarnings("ignore", message="PYTHON_JULIACALL_THREADS environment variable")
+        _require_pysr()
+    from pysr.julia_import import jl
+
+    started = int(jl.seval("Threads.nthreads()"))
+    if started != int(threads):
+        raise RuntimeError("Julia started with %d threads, not %d" % (started, int(threads)))
+    return started
+
+
 def load(options):
-    return {"model": create_model(**_model_kwargs(options))}
+    julia_threads = start_julia(resolve_threads(options.get("threads", "all")))
+    return {"model": create_model(**_model_kwargs(options)), "julia_threads": julia_threads}
 
 
 def setup(state, options, *, warmup):
@@ -118,7 +163,7 @@ def info(state):
         version = getattr(pysr, "__version__", "?")
     except Exception:  # noqa: BLE001
         version = "?"
-    return {"worker": "pysr", "pysr": version}
+    return {"worker": "pysr", "pysr": version, "julia_threads": state.get("julia_threads")}
 
 
 def fit(x, y, *, x_val, variables, meta, options, state):
@@ -139,7 +184,7 @@ def fit(x, y, *, x_val, variables, meta, options, state):
     fit_time = time.perf_counter() - started   # PySR's fit; the predictions for srbf and copying its strings are not timed
     y_pred = np.asarray(model.predict(X), dtype=float).ravel()
     y_pred_val = np.asarray(model.predict(X_val), dtype=float).ravel() if X_val.shape[0] else []
-    extra = {}
+    extra = {"julia_threads": state["julia_threads"]}
     candidates = None
     try:
         hof = model.equations_

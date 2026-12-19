@@ -246,9 +246,23 @@ def _run_input_files(run: Any) -> dict[str, str]:
     return files
 
 
+def cpu_model(cpuinfo: str = "/proc/cpuinfo") -> str | None:
+    """The processor's model name (Linux's ``/proc/cpuinfo``, else what :func:`platform.processor` says; None when
+    neither names it). The libraries a method calls can pick their kernels by processor, so it can decide answers."""
+    try:
+        with open(cpuinfo) as handle:
+            for line in handle:
+                key, _, value = line.partition(":")
+                if key.strip() == "model name" and value.strip():
+                    return value.strip()
+    except OSError:
+        pass
+    return platform.processor() or None
+
+
 def system_provenance() -> dict:
     info: dict[str, Any] = {"hostname": socket.gethostname(), "platform": platform.platform(),
-                            "cpu_count": os.cpu_count()}
+                            "cpu_count": os.cpu_count(), "cpu_model": cpu_model()}
     try:
         out = subprocess.run(
             ["nvidia-smi", "--query-gpu=name,driver_version", "--format=csv,noheader"],

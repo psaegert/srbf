@@ -1,4 +1,6 @@
 
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -124,6 +126,7 @@ def _patch_pysr_factory(monkeypatch):
         return model
 
     monkeypatch.setattr(pysr_worker, "create_model", fake_create)
+    monkeypatch.setattr(pysr_worker, "start_julia", lambda threads: threads)   # no Julia here
     return created
 
 
@@ -158,6 +161,64 @@ def test_pysr_worker_warmup_can_be_disabled_and_leaves_it_to_srbfs_warmup_proble
     assert len(created) == 2 and all(model.n_fits == 0 for model in created)   # two timed models, no warmup fit
 
 
+def test_pysr_workers_julia_threads_are_the_cpus_it_may_run_on(monkeypatch):
+    """``threads: "all"`` (the default) is the affinity mask's CPUs, not the machine's: a job's allocation or a lane's
+    taskset, so one config gives a whole machine its cores and a packed lane its own. Every row records the count."""
+    import numpy as np
+    from srbf.worker.models import pysr_worker
+    started = []
+    monkeypatch.setattr(pysr_worker, "create_model", lambda **kwargs: _FittedPySRModel())
+    monkeypatch.setattr(pysr_worker, "start_julia", lambda threads: started.append(threads) or threads)
+    monkeypatch.setattr(pysr_worker.os, "sched_getaffinity", lambda pid: {3, 4, 5}, raising=False)
+    state = pysr_worker.load({"niterations": 1})
+    assert started == [3] and state["julia_threads"] == 3
+    X = np.arange(12.0).reshape(-1, 2)
+    out = pysr_worker.fit(X.tolist(), list(X[:, 0]), x_val=[], variables=["v1", "v2"], meta={}, options={}, state=state)
+    assert out["extra"]["julia_threads"] == 3
+    assert pysr_worker.load({"threads": 2})["julia_threads"] == 2 and started[-1] == 2
+    for bad in (0, -1, True, "auto", 2.0):
+        with pytest.raises(ValueError, match="threads must be"):
+            pysr_worker.resolve_threads(bad)
+
+
+def _fake_pysr(monkeypatch, julia_threads):
+    """``pysr`` as the worker imports it: ``PySRRegressor`` and ``pysr.julia_import.jl``, whose ``seval`` answers Julia's
+    ``Threads.nthreads()`` with an int."""
+    import sys
+    import types
+    package, julia_import = types.ModuleType("pysr"), types.ModuleType("pysr.julia_import")
+    package.PySRRegressor = object
+    package.julia_import = julia_import
+    julia_import.jl = types.SimpleNamespace(seval=lambda code: julia_threads if code == "Threads.nthreads()" else None)
+    monkeypatch.setitem(sys.modules, "pysr", package)
+    monkeypatch.setitem(sys.modules, "pysr.julia_import", julia_import)
+    monkeypatch.delitem(sys.modules, "juliacall", raising=False)
+    for key in ("PYTHON_JULIACALL_THREADS", "JULIA_NUM_THREADS"):
+        monkeypatch.delenv(key, raising=False)
+
+
+def test_pysr_worker_sets_julias_threads_before_juliacall_and_checks_them(monkeypatch):
+    import os
+    import sys
+    from srbf.worker.models import pysr_worker
+    _fake_pysr(monkeypatch, 6)
+    assert pysr_worker.start_julia(6) == 6
+    assert os.environ["PYTHON_JULIACALL_THREADS"] == "6" and os.environ["JULIA_NUM_THREADS"] == "6"
+    _fake_pysr(monkeypatch, 64)                       # Julia took the machine's count, not the worker's
+    with pytest.raises(RuntimeError, match="Julia started with 64 threads, not 6"):
+        pysr_worker.start_julia(6)
+    _fake_pysr(monkeypatch, 6)
+    monkeypatch.setenv("PYTHON_JULIACALL_THREADS", "6")        # a preset that agrees is kept
+    assert pysr_worker.start_julia(6) == 6
+    monkeypatch.setenv("JULIA_NUM_THREADS", "16")             # one that does not is refused, never overridden
+    with pytest.raises(ValueError, match="JULIA_NUM_THREADS=16 in the worker's environment, but its threads option gives 6"):
+        pysr_worker.start_julia(6)
+    _fake_pysr(monkeypatch, 6)
+    monkeypatch.setitem(sys.modules, "juliacall", object())   # too late to set the threads
+    with pytest.raises(RuntimeError, match="juliacall was imported before"):
+        pysr_worker.start_julia(6)
+
+
 class _FittedPySRModel:
     """PySRRegressor after fit, as far as the worker reads it: ``equations_`` (a DataFrame with the columns
     ``complexity``, ``loss``, ``score``, ``equation``, ...), ``get_best()`` (one of its rows) and ``predict``."""
@@ -187,7 +248,8 @@ def test_pysr_worker_returns_the_hall_of_fame_as_candidates():
     model = _FittedPySRModel()
     X = np.arange(12.0).reshape(-1, 2)
     out = pysr_worker.fit(X.tolist(), list(2.0 * X[:, 0] - 0.5 * X[:, 1] + 1.0), x_val=[[1.0, 2.0]], variables=["v1", "v2"],
-                          meta={}, options={}, state={"model": model})
+                          meta={}, options={}, state={"model": model, "julia_threads": 4})
+    assert out["extra"]["julia_threads"] == 4
     assert out["expression"] == "((v1 * 2.0) - (v2 * 0.5)) + 1.0" and model.variable_names == ["v1", "v2"]
     assert out["candidates"] == list(model.equations_["equation"]) and out["expression"] in out["candidates"]
     assert [e["equation"] for e in out["extra"]["equations"]] == out["candidates"]
@@ -211,29 +273,99 @@ def test_pysr_config_builds_a_worker_backed_adapter(monkeypatch):
 
 
 class TestEmissionConfig:
-    """The promptable emission format is a sampling POLICY (flash-ansr 0.17): the builder puts the
-    adapter config's `emission` into the softmax generation config the worker hands flash-ansr, 'fittable' by default."""
+    """The emission format (a sampling option of flash-ansr 0.17 to 0.20's decoder) reaches the worker only when the
+    block names it: a block without the key leaves the installed flash-ansr's own default in force ('fittable' in 0.17
+    to 0.20), and a flash-ansr that has no such option is never handed one."""
 
     @staticmethod
-    def _generation_kwargs(monkeypatch, config_extra: dict) -> dict:
+    def _generation(monkeypatch, config_extra: dict, method: str = "softmax_sampling", kwargs=None) -> dict:
         import srbf.config as cfg_mod
         monkeypatch.setattr(cfg_mod, "resolve_simplipy_engine", lambda cfg, adapter_name: object())
         config = {"type": "flash_ansr_worker", "python": "/env/bin/python", "model_path": "/nowhere", "evaluation_config": {
             "n_restarts": 2, "refiner_p0_noise": "normal", "ranking": {"mode": "mdl"},
-            "generation_config": {"method": "softmax_sampling", "kwargs": {"draws": 4}}}}
+            "generation_config": {"method": method, "kwargs": dict(kwargs or {"draws": 4})}}}
         config.update(config_extra)
-        return cfg_mod.build_model_adapter(config).options["generation"]["kwargs"]
+        return cfg_mod.build_model_adapter(config).options["generation"]
 
-    def test_emission_default_is_the_application_mode(self, monkeypatch) -> None:
-        # The default: the model predicts the typed literals, the refiner fits
-        # the placeholders -- <mask_fittable> is the default emission.
-        assert self._generation_kwargs(monkeypatch, {})["emission"] == "fittable"
+    def test_a_block_naming_emission_fittable_sends_exactly_the_kwargs_it_sent_before(self, monkeypatch) -> None:
+        assert self._generation(monkeypatch, {"emission": "fittable"}) == {
+            "method": "softmax_sampling", "kwargs": {"draws": 4, "emission": "fittable"}}
+
+    def test_a_block_without_emission_sends_no_emission_key(self, monkeypatch) -> None:
+        assert self._generation(monkeypatch, {}) == {"method": "softmax_sampling", "kwargs": {"draws": 4}}
+
+    def test_a_block_with_emission_null_sends_no_emission_key(self, monkeypatch) -> None:
+        # `emission: null` names no format: nothing is sent, never the string 'None' (which flash-ansr would refuse)
+        assert self._generation(monkeypatch, {"emission": None}) == {"method": "softmax_sampling", "kwargs": {"draws": 4}}
 
     def test_emission_constants_is_still_selectable(self, monkeypatch) -> None:
-        assert self._generation_kwargs(monkeypatch, {"emission": "constants"})["emission"] == "constants"
+        assert self._generation(monkeypatch, {"emission": "constants"})["kwargs"]["emission"] == "constants"
 
     def test_emission_skeleton_is_stored(self, monkeypatch) -> None:
-        assert self._generation_kwargs(monkeypatch, {"emission": "skeleton"})["emission"] == "skeleton"
+        assert self._generation(monkeypatch, {"emission": "skeleton"})["kwargs"]["emission"] == "skeleton"
+
+    def test_an_emission_in_the_sampling_kwargs_is_passed_as_written(self, monkeypatch) -> None:
+        # the generation config's own key is the config's word, with or without the block's
+        kwargs = {"draws": 4, "emission": "constants"}
+        assert self._generation(monkeypatch, {}, kwargs=kwargs)["kwargs"] == kwargs
+        assert self._generation(monkeypatch, {"emission": "fittable"}, kwargs=kwargs)["kwargs"] == kwargs
+
+    def test_prior_sampling_is_never_handed_an_emission(self, monkeypatch) -> None:
+        assert self._generation(monkeypatch, {"emission": "fittable"}, method="prior_sampling") == {
+            "method": "prior_sampling", "kwargs": {"draws": 4}}
+
+
+def _shipped_flash_ansr_worker_blocks():
+    """Every flash_ansr_worker block of the shipped configs, each run of each experiment resolved (sweeps expanded)."""
+    import yaml
+
+    from srbf.config import select_experiment
+    from srbf.sweep import resolve_sweeps
+
+    blocks = []
+    for path in sorted((Path(__file__).resolve().parents[2] / "configs").glob("**/*.yaml")):
+        text = path.read_text(encoding="utf-8")
+        if "flash_ansr_worker" not in text:
+            continue
+        config = yaml.load(text, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader)) or {}
+        names = list(config.get("experiments") or [None])
+        for name in names:
+            for resolved, labels in resolve_sweeps(select_experiment(config, name) if name else config):
+                block = resolved.get("run", resolved).get("model_adapter") or {}
+                if block.get("type") == "flash_ansr_worker":
+                    blocks.append((f"{path.name}:{name}:{labels}", block))
+    return blocks
+
+
+def test_every_shipped_sampling_block_names_its_emission_so_its_kwargs_are_unchanged():
+    """Before, a softmax block without the key was handed emission='fittable'; now it is handed none. Every shipped
+    block names its emission, so every shipped run sends the kwargs it sent before."""
+    from srbf.config import flash_ansr_settings
+
+    blocks = _shipped_flash_ansr_worker_blocks()
+    assert blocks, "no shipped flash_ansr_worker block found"
+    sampling = 0
+    for where, block in blocks:
+        generation = flash_ansr_settings(block)["generation"]
+        if generation["method"] != "softmax_sampling":
+            assert "emission" not in generation["kwargs"], where
+            continue
+        sampling += 1
+        assert "emission" in block, f"{where}: a softmax block without emission now sends none"
+        assert generation["kwargs"]["emission"] == str(block["emission"]), where
+    assert sampling > 0
+
+
+def test_no_shipped_block_names_a_refine_mapping_so_its_refine_is_unchanged():
+    """A block's `refine:` mapping is merged over the refiner fields srbf's keys set. No shipped block names one, so every
+    shipped run's refine settings come from srbf's keys alone, as they did before the mapping existed."""
+    from srbf.config import _FLASH_ANSR_REFINE_KEYS, flash_ansr_settings
+
+    blocks = _shipped_flash_ansr_worker_blocks()
+    assert blocks, "no shipped flash_ansr_worker block found"
+    for where, block in blocks:
+        assert "refine" not in block, f"{where}: names a refine mapping"
+        assert set(flash_ansr_settings(block)["refine"]) <= set(_FLASH_ANSR_REFINE_KEYS.values()), where
 
 
 class TestRefineScopeConfig:
@@ -563,6 +695,7 @@ def test_pysr_worker_times_the_search_and_not_the_predictions(monkeypatch):
 
     from srbf.worker.models import pysr_worker
     monkeypatch.setattr(pysr_worker, "create_model", lambda **kwargs: _SlowPredictPySRModel(1, 10))
+    monkeypatch.setattr(pysr_worker, "start_julia", lambda threads: threads)
     options = {"niterations": 1}
     state = pysr_worker.load(options)
     X = np.random.default_rng(0).uniform(size=(16, 2))

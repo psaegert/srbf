@@ -9,7 +9,7 @@ from symbolic_data import LampleChartonCatalog
 from srbf.core import EvaluationSample
 from srbf import config as run_config
 import srbf.model_adapters as model_adapters
-from srbf.model_adapters import (E2E_MODEL_SHA256, BruteForceAdapter, E2EAdapter, LampleChartonAdapter,
+from srbf.model_adapters import (BruteForceAdapter, E2EAdapter, LampleChartonAdapter,
                                  NeSymReSAdapter, _evaluate_refiner_baseline)
 
 
@@ -238,6 +238,10 @@ def test_e2e_adapter_does_not_time_a_failed_fit() -> None:
     _failed(adapter.evaluate_sample(_toy_sample()).values)
 
 
+#: SHA-256 of model1.pt as facebookresearch/symbolicregression publishes it (374,775,977 bytes).
+PUBLISHED_MODEL1 = "169569a0648ae1a4f1ac2bbb376fa5ebb70ebce4bfcf23d6666323596990ff91"
+
+
 class _E2EStub:
     """E2E's regressor without its package (no CI leg installs it): keeps the model it is handed."""
 
@@ -254,9 +258,10 @@ def test_e2e_loads_a_pickled_checkpoint_whose_hash_it_was_given(monkeypatch, tmp
     path = tmp_path / "model1.pt"
     torch.save(torch.nn.Linear(2, 1), path)
     sha = hashlib.sha256(path.read_bytes()).hexdigest()
-    adapter = E2EAdapter(model_path=str(path), simplipy_engine=object(), model_sha256=sha)
+    adapter = E2EAdapter(model_path=str(path), simplipy_engine=object(), model={"files": {"model1.pt": sha}})
     adapter.prepare()
     assert isinstance(adapter._estimator.model, torch.nn.Linear)
+    assert adapter.checkpoint == {"name": "inline", "source": None, "revision": None, "files": {"model1.pt": sha}}
 
 
 def test_e2e_refuses_a_checkpoint_that_is_not_the_pinned_file(monkeypatch, tmp_path) -> None:
@@ -276,20 +281,22 @@ def test_e2e_refuses_a_checkpoint_that_is_not_the_pinned_file(monkeypatch, tmp_p
     path = tmp_path / "model1.pt"
     path.write_bytes(b"not E2E's checkpoint")
     adapter = E2EAdapter(model_path=str(path), simplipy_engine=object())
-    with pytest.raises(ValueError, match="SHA-256 [0-9a-f]{64}, expected " + E2E_MODEL_SHA256):
+    with pytest.raises(ValueError, match="model1.pt: SHA-256 [0-9a-f]{64}, pinned " + PUBLISHED_MODEL1):
         adapter.prepare()
     assert not loads
 
 
 def test_e2e_config_pins_the_published_checkpoint(monkeypatch) -> None:
-    # The default is the SHA-256 of model1.pt as facebookresearch/symbolicregression publishes it; a config may name
-    # another file's hash explicitly.
+    # The default pin is model1.pt as facebookresearch/symbolicregression publishes it (srbf/models.json e2e/model1);
+    # a config may name another pin, inline or of the table. The key of 0.23's development, model_sha256, is refused.
     monkeypatch.setattr(run_config, "resolve_simplipy_engine", lambda cfg, adapter_name: object())
     default = run_config.build_model_adapter({"type": "e2e", "model_path": "m.pt"})
-    given = run_config.build_model_adapter({"type": "e2e", "model_path": "m.pt", "model_sha256": "ab" * 32})
-    assert default.model_sha256 == E2E_MODEL_SHA256 == (
-        "169569a0648ae1a4f1ac2bbb376fa5ebb70ebce4bfcf23d6666323596990ff91")
-    assert given.model_sha256 == "ab" * 32
+    given = run_config.build_model_adapter({"type": "e2e", "model_path": "m.pt",
+                                            "model": {"files": {"model1.pt": "ab" * 32}}})
+    assert default.model_pin.name == "e2e/model1" and default.model_pin.files == {"model1.pt": PUBLISHED_MODEL1}
+    assert given.model_pin.files == {"model1.pt": "ab" * 32}
+    with pytest.raises(ValueError, match="'model_sha256' is not a key of this adapter"):
+        run_config.build_model_adapter({"type": "e2e", "model_path": "m.pt", "model_sha256": "ab" * 32})
 
 
 def test_nesymres_adapter_does_not_time_a_failed_fit() -> None:

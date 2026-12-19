@@ -10,6 +10,11 @@ Neither number needs a true formula, so both are defined for every problem, incl
 none. Both depend only on the method's own formulas and on constants of the problem, so adding a method to a comparison
 never changes another method's value. [In the package](#in-the-package) says where the code is.
 
+Next to the methods stands one reference, the [best known front](#the-best-known-front): a pseudo method whose
+candidates at each time are the latest candidates of all methods together. The scale runs from 0 to 1, and 1 is the
+corner of the box, which no method reaches; a method is read against the best known front and against other methods
+([Reading the index](#reading-the-index)).
+
 ## What a run hands in
 
 A **run** is one method at one budget on one problem. Every problem is run once per budget, and the index assumes
@@ -197,6 +202,46 @@ differences stay the same; a higher edge would deny a faster future method its c
 number. 1000 s is where the ladders end: the protocol
 asks every method's ladder to reach it, or to end where the method itself stops.
 
+## The best known front
+
+The best front a problem allows is unknown. A problem with a true formula has one known candidate, that formula, and
+no known front; a data problem has neither. The **best known front** is the reference built instead, from the methods'
+own runs: a pseudo method, scored like a method.
+
+- **Its measurements.** It has a measurement at every time at which a method has one, so its times are those of all
+  the methods together, an irregular grid.
+- **Its candidates.** At each of those times \(t\), its candidates are the union of the candidates of every method's
+  last measurement at or before \(t\): the largest of the method's budgets that count
+  ([Which budgets count](#which-budgets-count)) to have finished by \(t\). A failed run adds none, and a method
+  without a measurement by \(t\) adds nothing. On a problem with a true formula, the oracle
+  ([Models](models.md#the-oracle)), srbf's fitter given the true formula, is one of the methods.
+- **Its front area and index.** At each of its times, the front area of the union, measured as a run's
+  ([The front area](#the-front-area)); between its times, interpolated in \(\tau\), and averaged over the time range,
+  exactly as a method's index ([The curve and its mean](#the-curve-and-its-mean)).
+
+The best known front is relative: it is the best the methods of a comparison have found together by each time, not
+the best the problem allows, and it rises when a method that finds better formulas joins. At each measurement of a
+method it is at least as high as the method, because it holds the method's candidates. Between two measurements of a
+method, the method's curve rises towards its next result while the best known front holds the candidates found so far;
+where another method measures in between, the method's curve can pass above it there.
+
+## Reading the index
+
+An index of 1 is the corner of the box over the whole time range: a formula as short as the mean written as a
+number that reproduces the validation targets to 26 bits, from 1 ms on. No method reaches it, and the scale is not
+built to be reached: below about 1 ms not even the true formula's constants can be fitted
+([The time range](#the-time-range)), a formula reaches the left edge only if it costs no more than the mean written as
+a number, and noise in the targets keeps the FVU above \(\varepsilon\). What the fixed scale gives is that its axes
+are logarithmic and the same for every method and release: a tenfold drop in error moves a formula the same distance
+along its axis at an FVU of \(10^{-2}\) as at \(10^{-12}\), so good methods stay apart instead of crowding against
+a ceiling.
+
+A method is therefore read against other methods and against the best known front, not against 1:
+
+- **two methods**: the difference of their values, problem by problem, averaged over problems with its 95 % interval
+  ([Over problems](#over-problems));
+- **a method and the best known front**: the same paired difference, the method's gap to the best known front.
+
 ## Over problems
 
 A problem's value is its run's value, one run per problem. The problems are averaged over problem sets by the
@@ -206,6 +251,12 @@ same as for every per-problem value, with its 95 % interval for these problem se
 1. **The index of each method**: its time indices averaged over problems, shown over the method's publication date.
 2. **The front area over time**: for each budget, the front areas averaged over problems the same way, shown at the
    budget's time \(t_b\).
+
+The best known front is averaged the same way: its index, and its front area at each of its times. Comparisons are
+paired: two values on the same problems give one difference per problem that has both, and the differences are
+averaged over problem sets as the values are, with their 95 % interval; a problem only one side has a value on is left
+out of the mean and still counts in its set's weight. A method's gap to the best known front is the paired difference
+of the best known front and the method.
 
 ## Limits
 
@@ -222,7 +273,8 @@ MDL columns use. It prices a candidate as written: the expression the method ret
 with nothing simplified (the data flow is in [Metrics](metrics.md#formula-length-predicted_mdl-ground_truth_mdl-mdl_ratio)):
 
 ```python
-from srbf.headline import average_over_problems, box_edges, budget_time, problem_front_area, time_index
+from srbf.headline import (Run, average_over_problems, best_known_index, box_edges, budget_time,
+                            difference_over_problems, problem_front_area, time_index)
 
 # per problem: the box, from the support targets
 l_lo, l_hi = box_edges(y_support, engine)
@@ -240,6 +292,15 @@ index = time_index(budgets, budget_times, areas)
 # over problems: problem set -> each problem's value (its index, or its front area at one budget)
 result = average_over_problems({"feynman": [0.41, 0.12, 0.27], "nguyen": [0.63, 0.58]})
 print(result.value, result.lo, result.hi)
+
+# per problem: every method's runs (budget, budget time, candidates), the oracle's among them where there is a true
+# formula; the best known front's index
+runs = {"pysr": [Run(budget, t_b, bits, fvu_val, fvu_fit), ...], "oracle": [...]}
+best = best_known_index(runs, l_lo=l_lo, l_hi=l_hi, y_validation=y_validation, y_fit=y_support)
+
+# paired over problems: problem set -> {problem: value}; a method's gap to the best known front
+gap = difference_over_problems(best_by_problem, pysr_by_problem)
+print(gap.value, gap.lo, gap.hi)
 ```
 
 A run's candidates and srbf's judgement of them come from its candidate store: `srbf.candidates.iter_candidates`
@@ -248,7 +309,8 @@ whether the run answered ([Candidates](adapters.md#candidates)).
 
 `front_area_split` names the points a problem's front area is measured on (`"val"`, `"fit"`, or None where it is
 undefined), and `front_area` is the area of candidates in a box. `front_coordinates` gives the candidates' \((u, v)\),
-`dominated_area` the area of points already in the unit box,
+`dominated_area` the area of points already in the unit box, `best_known_front` the best known front's times and
+front areas on a problem,
 `kept_budgets` the budgets that count, and `mean_prefix`, `lower_edge_bits` and `upper_edge_bits` the edges one at a
 time.
 

@@ -29,12 +29,12 @@ from simplipy import SimpliPyEngine
 from srbf.data_sources import CatalogSource
 from srbf.model_adapters import (
     BruteForceAdapter,
-    E2E_MODEL_SHA256,
     E2EAdapter,
     LampleChartonAdapter,
     NeSymReSAdapter,
     OracleAdapter,
 )
+from srbf.model_pins import DEFAULT_PINS, check_model, resolve_pin
 from srbf.subprocess_adapter import BUILTIN_WORKERS, SubprocessAdapter
 from srbf.paths import load_config, substitute_root_path
 
@@ -68,6 +68,9 @@ def build_catalog_source(
           draws:                      # optional: read the catalog's frozen draws instead of drawing (srbf.frozen_draws)
             root: '{{ROOT}}/data/draws'
             repeat: 1
+          select:                     # optional, with draws only: read only the problems a file names (by eq_id)
+            file: '{{ROOT}}/selections/problems.csv'
+            sha256: <the file's sha256>   # srbf.data_sources.read_selection
 
     ``target_size`` / ``skip`` are the resume-aware bounds the runner computes; they override any
     ``data_source.target_size`` here. ``shard`` = (index, count) keeps every count-th problem
@@ -88,6 +91,7 @@ def build_catalog_source(
         tokenizer_oov=str(config.get("tokenizer_oov", "unk")),
         shard=shard,
         draws=_draws_config(config.get("draws")),
+        select=_select_config(config.get("select")),
     )
 
 
@@ -95,6 +99,13 @@ def _draws_config(value: Any) -> Any:
     """``data_source.draws`` with ``{{ROOT}}`` and ``~`` expanded in its root (other values pass to the reader's checks)."""
     if isinstance(value, Mapping) and isinstance(value.get("root"), str):
         return {**value, "root": os.path.expanduser(substitute_root_path(value["root"]))}
+    return value
+
+
+def _select_config(value: Any) -> Any:
+    """``data_source.select`` with ``{{ROOT}}`` and ``~`` expanded in its file (other values pass to the reader's checks)."""
+    if isinstance(value, Mapping) and isinstance(value.get("file"), str):
+        return {**value, "file": os.path.expanduser(substitute_root_path(value["file"]))}
     return value
 
 
@@ -157,14 +168,82 @@ def build_model_adapter(config: Mapping[str, Any]) -> Any:
     if builder is None:
         raise ValueError(f"Unsupported model adapter type: {declared.lower()}; the built-in types are "
                          f"{', '.join(sorted(_ADAPTER_REGISTRY))}, and 'package.module:function' names a builder of your own")
+    if declared.lower() not in SEEDED_ADAPTER_TYPES:
+        refuse_seed_keys(config, adapter_name=declared.lower())
     return builder(config)
+
+
+#: Keys that would seed a method. srbf seeds no method: each runs on its library's own default, as a user of the
+#: library gets it (docs/models.md, Repeatability).
+SEED_KEYS = frozenset({"seed", "random_state", "random_seed"})
+
+#: The adapter types whose block may carry a seed, and why.
+SEEDED_ADAPTER_TYPES = {
+    "oracle": "the ground truth with its constants refitted; the frozen draws' acceptance (srbf.draw_acceptance) "
+              "fits it from seeded starting values to check the data, and no protocol config gives it a seed",
+    "lample_charton": "a sampling reference that no protocol config runs",
+}
+
+
+def seed_key_paths(block: Any, where: str = "model_adapter") -> list[str]:
+    """Every place in a ``model_adapter`` block (its options, a side experiment's ``config``, anything nested) that
+    holds one of :data:`SEED_KEYS`, as a dotted path."""
+    if isinstance(block, Mapping):
+        found = []
+        for key, value in block.items():
+            path = f"{where}.{key}"
+            if str(key) in SEED_KEYS:
+                found.append(path)
+            found.extend(seed_key_paths(value, path))
+        return found
+    if isinstance(block, (list, tuple)):
+        return [path for index, item in enumerate(block) for path in seed_key_paths(item, f"{where}[{index}]")]
+    return []
+
+
+def refuse_seed_keys(block: Mapping[str, Any], *, adapter_name: str) -> None:
+    """Refuse a block that would seed its method: srbf seeds no method, and a config cannot make it."""
+    found = seed_key_paths(block)
+    if found:
+        raise ValueError(f"{adapter_name}: srbf seeds no method, each runs on its library's own default "
+                         f"(docs/models.md, Repeatability); remove {', '.join(found)}")
+
+
+#: The srbf-spelled key (in a Flash-ANSR block or its evaluation config) that sets each field of flash-ansr's
+#: ``RefineConfig``. A block's ``refine:`` mapping names the fields themselves.
+_FLASH_ANSR_REFINE_KEYS = {"n_restarts": "n_restarts", "refiner_method": "method", "refiner_p0_noise": "p0_noise",
+                           "refiner_p0_noise_kwargs": "p0_noise_kwargs", "refine_scope": "scope",
+                           "prune_constant_budget": "prune_constant_budget", "refine_typed_spans": "typed_spans",
+                           "constant_ladder": "constant_ladder", "numpy_errors": "numpy_errors"}
+
+
+def _refine_mapping(config: Mapping[str, Any], eval_cfg: Mapping[str, Any]) -> dict[str, Any]:
+    """A Flash-ANSR block's ``refine:`` mapping: fields of flash-ansr's ``RefineConfig`` in flash-ansr's own spelling,
+    forwarded to the worker as written, so a refiner option srbf has no key for reaches it unchanged. Empty for a block
+    without one. A field the block also sets through srbf's key is refused by name, and so is the mapping in the
+    evaluation config, where it would be read by nothing; a field the installed flash-ansr does not know is refused by
+    flash-ansr when the worker loads the checkpoint."""
+    where = "model_adapter (flash_ansr_worker)"
+    if "refine" in eval_cfg:
+        raise ValueError(f"{where}: `refine:` belongs in the model_adapter block itself, not in its evaluation config")
+    block = config.get("refine")
+    if block is None:
+        return {}
+    if not isinstance(block, Mapping):
+        raise ValueError(f"{where}: `refine:` must be a mapping of flash-ansr's RefineConfig fields, got {block!r}")
+    both = sorted(f"{key} and refine.{field}" for key, field in _FLASH_ANSR_REFINE_KEYS.items()
+                  if field in block and (key in config or key in eval_cfg))
+    if both:
+        raise ValueError(f"{where}: a refiner field is set twice ({'; '.join(both)}); name each field once")
+    return {str(field): value for field, value in block.items()}
 
 
 def flash_ansr_settings(config: Mapping[str, Any]) -> dict[str, Any]:
     """A Flash-ANSR worker's block resolved into Flash-ANSR's policy, as plain data and without importing flash-ansr.
 
     Returns ``model_path`` (``{{ROOT}}`` replaced), ``generation`` (``method`` and ``kwargs``, the overrides merged and
-    the emission format set), ``refine``, ``compute`` (the keys of flash-ansr's config objects), ``ranking`` (the
+    the emission format set where the block names one), ``refine`` (the block's ``refine:`` mapping over srbf's keys),
+    ``compute`` (the keys of flash-ansr's config objects), ``ranking`` (the
     ``ranking:`` block, checked for its keys but not resolved), ``ranking_where`` (where the block came from, for
     messages), ``complexity`` and ``device`` (the device the worker moves the model to). The ``flash_ansr_worker`` type
     hands them to the worker, whose own flash-ansr resolves them."""
@@ -181,7 +260,6 @@ def flash_ansr_settings(config: Mapping[str, Any]) -> dict[str, Any]:
     if "evaluation" in eval_cfg:
         eval_cfg = eval_cfg["evaluation"]
 
-    emission = str(config.get("emission", "fittable"))
     evaluation_overrides = config.get("evaluation_overrides")
     if evaluation_overrides is not None:
         if not isinstance(evaluation_overrides, Mapping):
@@ -218,10 +296,12 @@ def flash_ansr_settings(config: Mapping[str, Any]) -> dict[str, Any]:
         raise ValueError("generation_config.method: oracle: the oracle is an adapter of its own, model_adapter.type: "
                          "oracle (docs/models.md), which fits the ground truth without a checkpoint, a tokenizer or a "
                          "vocabulary")
-    if method == "softmax_sampling":
-        # The emission FORMAT is a sampling policy of the decoder (flash-ansr 0.17): 'fittable'
-        # (default) spells the typed literals and leaves every fittable constant to the refiner.
-        generation_kwargs.setdefault("emission", emission)
+    if method == "softmax_sampling" and config.get("emission") is not None:
+        # The emission FORMAT is a sampling policy of the decoder (flash-ansr 0.17 to 0.20; 'fittable' spells the typed
+        # literals and leaves every fittable constant to the refiner). Forwarded only when the block names it: a block
+        # without the key, or with `emission: null` (which names none), leaves the installed flash-ansr's own default
+        # in force ('fittable' in 0.17 to 0.20), and a flash-ansr that has no such option is never handed one.
+        generation_kwargs.setdefault("emission", str(config["emission"]))
 
     # The estimator's policy in flash-ansr's config objects (0.17): the refiner, the ranking (resolved
     # by flash-ansr, knob by knob for ITS mode), the compute. Keys keep srbf's spelling in the YAML.
@@ -246,9 +326,12 @@ def flash_ansr_settings(config: Mapping[str, Any]) -> dict[str, Any]:
         refine["constant_ladder"] = eval_cfg["constant_ladder"]
     if "numpy_errors" in eval_cfg:
         refine["numpy_errors"] = eval_cfg["numpy_errors"]
+    refine.update(_refine_mapping(config, eval_cfg))
 
     compute = {
         "device": eval_cfg.get("device", config.get("device", "cpu")),
+        # The constant fits' processes: an int, or "all" (and unset) = the CPUs the worker may run on, which the worker
+        # resolves in its own process; never the library's default (flash-ansr 0.19: every core of the machine).
         "workers": config.get("refiner_workers", eval_cfg.get("refiner_workers")),
         # A persistent fork pool (forked pre-CUDA) lets the model overlap generation(N+1) with constant
         # refinement(N) inside its own per-problem inference. Self-degrades to fully-serial inference if
@@ -306,18 +389,11 @@ def _build_flash_ansr_worker_adapter(config: Mapping[str, Any]) -> SubprocessAda
         "device": settings["device"],
         **common["options"],
     }
-    # `seed:` seeds every fit's draws and constant fits (flash-ansr's `fit(seed=)`); the worker reads it from its
-    # options, where `options: {seed: N}` also puts it. Taken from either place, refused when the two disagree.
-    if config.get("seed") is not None:
-        seed = coerce_int(config["seed"], "model_adapter.seed")
-        given = common["options"].get("seed")
-        if given is not None and coerce_int(given, "model_adapter.options.seed") != seed:
-            raise ValueError(f"flash_ansr_worker: model_adapter.seed ({seed}) and model_adapter.options.seed ({given}) "
-                             "disagree; give the seed once")
-        common["options"]["seed"] = seed
     return SubprocessAdapter(
         worker="flash_ansr",
         simplipy_engine=resolve_simplipy_engine(config, adapter_name="flash_ansr_worker"),
+        model_pin=resolve_pin(config.get("model")),
+        model_location=settings["model_path"],
         **common,
     )
 
@@ -368,10 +444,18 @@ def _build_subprocess_adapter(config: Mapping[str, Any]) -> SubprocessAdapter:
         raise ValueError(
             "subprocess adapter requires 'worker': a worker script path or a built-in name "
             f"({', '.join(sorted(BUILTIN_WORKERS))})")
+    common = _subprocess_common_kwargs(config)
+    pin = resolve_pin(config.get("model"))
+    location = common["options"].get("model_path")
+    if pin is not None and location is None:
+        raise ValueError("subprocess: 'model' pins the checkpoint the worker reads from options.model_path, and the "
+                         "block gives no options.model_path")
     return SubprocessAdapter(
         worker=_resolve_worker_ref(worker),
         simplipy_engine=resolve_simplipy_engine(config, adapter_name="subprocess"),
-        **_subprocess_common_kwargs(config),
+        model_pin=pin,
+        model_location=None if location is None else str(location),
+        **common,
     )
 
 
@@ -406,8 +490,6 @@ def _build_pysr_adapter(config: Mapping[str, Any]) -> SubprocessAdapter:
 
 
 def _build_nesymres_adapter(config: Mapping[str, Any]) -> NeSymReSAdapter:
-    from srbf.compat.nesymres import load_nesymres
-
     eq_setting_path = config.get("eq_setting_path")
     config_path = config.get("config_path")
     weights_path = config.get("weights_path")
@@ -419,10 +501,19 @@ def _build_nesymres_adapter(config: Mapping[str, Any]) -> NeSymReSAdapter:
     n_restarts = coerce_optional_int(config.get("n_restarts"), "model_adapter.n_restarts")
     device = str(config.get("device", "cpu"))
 
+    paths = {"eq_setting_path": substitute_root_path(str(eq_setting_path)),
+             "config_path": substitute_root_path(str(config_path)),
+             "weights_path": substitute_root_path(str(weights_path))}
+    # The checkpoint is checked against its pin before it is loaded (srbf.model_pins; by default NeSymReS's published
+    # 100M, srbf/models.json `nesymres/100M`): loading it unpickles the file, and a file that differs moves the answers.
+    pin = resolve_pin(config.get("model"), default=DEFAULT_PINS["nesymres"])
+    assert pin is not None
+    checkpoint = pin.record(check_model(pin, list(paths.values())))
+
+    from srbf.compat.nesymres import load_nesymres
+
     model, fitfunc = load_nesymres(
-        eq_setting_path=substitute_root_path(str(eq_setting_path)),
-        config_path=substitute_root_path(str(config_path)),
-        weights_path=substitute_root_path(str(weights_path)),
+        **paths,
         beam_size=beam_width,
         n_restarts=n_restarts,
         device=device,
@@ -436,6 +527,7 @@ def _build_nesymres_adapter(config: Mapping[str, Any]) -> NeSymReSAdapter:
         simplipy_engine=simplipy_engine,
         device=device,
         beam_width=beam_width,     # `remove_padding` is accepted and ignored: every method sees every column
+        checkpoint=checkpoint,
     )
 
 
@@ -445,6 +537,10 @@ def _build_e2e_adapter(config: Mapping[str, Any]) -> E2EAdapter:
     model_path = config.get("model_path")
     if model_path is None:
         raise ValueError("e2e adapter requires model_path")
+    if "model_sha256" in config:
+        raise ValueError("e2e: 'model_sha256' is not a key of this adapter; the checkpoint's pin is 'model': a pin of "
+                         "srbf/models.json (default e2e/model1, the published model1.pt) or an inline pin "
+                         "{files: {model1.pt: <sha256>}}")
 
     candidates_per_bag = coerce_int(config.get("candidates_per_bag", 1), "model_adapter.candidates_per_bag")
     max_input_points = coerce_int(config.get("max_input_points", 200), "model_adapter.max_input_points")
@@ -469,7 +565,7 @@ def _build_e2e_adapter(config: Mapping[str, Any]) -> E2EAdapter:
         n_trees_to_refine=n_trees_to_refine,
         rescale=rescale,
         max_generated_output_len=max_generated_output_len,
-        model_sha256=str(config.get("model_sha256", E2E_MODEL_SHA256)),
+        model=config.get("model"),
     )
 
 

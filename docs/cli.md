@@ -14,7 +14,7 @@ Evaluate a config: every experiment and every sweep rung it defines, one after t
 |---|---|
 | `-c`, `--config` | the config file (required) |
 | `--experiment` | run one experiment of the config |
-| `--sweep-filter` | run the rungs whose axis labels match, `AXIS=VALUE`; several as `AXIS=VALUE,AXIS=VALUE`, all of which must match |
+| `--sweep-filter` | run the rungs whose axis labels match, `AXIS=VALUE`; several as `AXIS=VALUE,AXIS=VALUE`, all of which must match. A ladder rung is labelled by its budget (`ladder=64` for 64 draws, [Running](running.md)); a filter that matches no rung, or a pair without `=`, exits non-zero and lists the rungs; an empty filter selects every rung |
 | `--shard` | `K/N`: evaluate every N-th problem starting at K (from 0) and write `<output>.shard-K-of-N.<ext>` |
 | `-n`, `--limit` | the number of problems, including those already in a resumed file |
 | `-o`, `--output-file` | the result file, overriding `runner.output` |
@@ -35,7 +35,7 @@ step failed.
 | `-c`, `--config` | the config file (required) |
 | `--experiment` | the experiment to check; by default the first |
 | `--all` | check every experiment |
-| `--sweep-filter` | the rung to check, as for `run`; by default the first |
+| `--sweep-filter` | the rung to check, as for `run` (a filter that matches no rung fails the check); by default the first |
 | `-n`, `--problems` | problems to fit per experiment; by default 2 |
 
 ## `srbf status`
@@ -46,7 +46,7 @@ Report how far every run of a config is, from its result files. No model and no 
 |---|---|
 | `-c`, `--config` | the config file (required) |
 | `--experiment` | report one experiment |
-| `--sweep-filter` | report the rungs whose axis labels match, as for `run` |
+| `--sweep-filter` | report the rungs whose axis labels match, as for `run`; a filter that matches no rung exits non-zero |
 | `--shard` | `K/N`: report the shard files of that shard |
 
 Each run is `done`, `started` or `not started`, with the problems on disk out of its total. The

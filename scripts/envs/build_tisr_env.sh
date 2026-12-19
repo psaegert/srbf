@@ -46,7 +46,8 @@ grep -q "git-tree-sha1 = \"$TISR_TREE\"" "$HERE/tisr/Manifest.toml"
 
 echo ">>> Python $PYTHON_VERSION environment"
 "$UV" venv --quiet --python "$PYTHON_VERSION" "$PREFIX"
-"$UV" pip install --quiet --python "$PREFIX/bin/python" -r "$HERE/tisr/requirements.txt"
+"$UV" pip install --quiet --python "$PREFIX/bin/python" --no-deps -r "$HERE/tisr/requirements.txt"
+"$PREFIX/bin/python" "$HERE/check_lock.py" "$HERE/tisr/requirements.txt"
 
 echo ">>> Julia $JULIA_VERSION"
 TARBALL="$PREFIX/julia-$JULIA_VERSION-linux-x86_64.tar.gz"

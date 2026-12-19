@@ -9,11 +9,11 @@ The configuration is the one RILS-ROLS's first author committed for running it a
 SRBench submission, cavalab/srbench srbench_2025 commit bf17345, experiment/methods/rils-rols/regressor.py):
 ``max_complexity=50, sample_size=0`` (the sample size chosen by the method; on up to 10,000 points it takes them
 all), the size penalty at its default 0.001, without the hyperparameter grid that the benchmark's maintainers
-later searched around it. His ``verbose=True`` only prints progress and is off. srbf sets only what it sets for
-every method: the budget, a count of fitness evaluations, and the seed; the wall-clock limit is his paper's hour, a
-guard that the ladder never reaches. RILS-ROLS's operators are fixed in its C++ core and cannot be set: ``+ - * /``,
-``sin cos exp`` and the natural ``log``, ``sqrt`` and the square, all among the benchmark's operators. See
-docs/models.md.
+later searched around it. His ``verbose=True`` only prints progress and is off. srbf sets only what it sets for every
+method: the budget, a count of fitness evaluations; the wall-clock limit is his paper's hour, a guard that the ladder
+never reaches. srbf passes no seed, so every fit runs on the package's default, ``random_state=0``. RILS-ROLS's
+operators are fixed in its C++ core and cannot be set: ``+ - * /``, ``sin cos exp`` and the natural ``log``, ``sqrt``
+and the square, all among the benchmark's operators. See docs/models.md.
 
 ``options`` (from the config's ``model_adapter`` block):
 
@@ -21,8 +21,6 @@ docs/models.md.
   RILS-ROLS counts one call per fitness evaluation of a whole expression, those of its local search included, and
   stops at the first check after the budget is spent (a call or two over it). It has no other stopping rule: a fit
   spends its whole budget, also after it has fit the data exactly.
-* ``seed`` (int, 0): mixed with a hash of the problem's data into the run's ``random_state``, so a problem's fit is
-  reproducible and two draws of a law (fresh data) get different seeds.
 * ``threads`` (int or ``"all"``, 1): accepted so that every method's benchmark config can give it the whole machine
   (``threads: all``, owner 2026-09-30); RILS-ROLS has no parallelism (its C++ core runs on one thread, without
   OpenMP), so a fit runs on one thread whatever it says, and ``extra["threads"]`` records 1. The worker caps no
@@ -55,7 +53,6 @@ RILS-ROLS ends with one model and returns it alone, without ``candidates``: in s
 the problem's only candidate.
 """
 import ctypes
-import hashlib
 import multiprocessing
 import os
 import signal
@@ -75,10 +72,10 @@ TIME_GUARD = 3600
 MAX_INPUTS = 200
 
 # The first author's benchmark configuration (SRBench submission, cavalab/srbench bf17345) on top of the
-# package's defaults, written out in full so that no default can change the method silently. The budget, the time
-# guard and the seed are set per fit.
+# package's defaults, written out in full so that no default can change the method silently. The budget and the time
+# guard are set per fit; random_state stays at the package's default (0).
 AUTHOR_CONFIG = {"max_complexity": 50, "sample_size": 0, "complexity_penalty": 0.001, "verbose": False}
-SET_PER_FIT = ("max_fit_calls", "max_time", "random_state")
+SET_PER_FIT = ("max_fit_calls", "max_time")
 
 # Seconds the worker waits beyond the guard for a fit's child before it stops it.
 GRACE_SECONDS = 600
@@ -101,16 +98,7 @@ def _require_rilsrols():
     return RILSROLSRegressor
 
 
-def run_seed(x, y, seed=0):
-    """A problem's seed: its data's hash mixed with the configured seed, in [0, 2**31)."""
-    h = hashlib.sha256()
-    h.update(np.ascontiguousarray(x, dtype=np.float64).tobytes())
-    h.update(np.ascontiguousarray(y, dtype=np.float64).tobytes())
-    h.update(str(int(seed)).encode())
-    return int.from_bytes(h.digest()[:4], "little") & 0x7FFFFFFF
-
-
-def build_params(max_fit_calls, seed, config=None):
+def build_params(max_fit_calls, config=None):
     config = dict(config or {})
     unknown = sorted(set(config) - set(AUTHOR_CONFIG))
     fixed = sorted(set(config) & set(SET_PER_FIT))
@@ -118,8 +106,7 @@ def build_params(max_fit_calls, seed, config=None):
         raise ValueError("config may replace %s; not %s" % (", ".join(sorted(AUTHOR_CONFIG)), ", ".join(unknown + fixed)))
     if not 0 < int(max_fit_calls) < 2 ** 31:
         raise ValueError("max_fit_calls must be in [1, 2**31), got %r" % max_fit_calls)
-    return {**AUTHOR_CONFIG, **config, "max_fit_calls": int(max_fit_calls), "max_time": TIME_GUARD,
-            "random_state": int(seed)}
+    return {**AUTHOR_CONFIG, **config, "max_fit_calls": int(max_fit_calls), "max_time": TIME_GUARD}
 
 
 # -- the answer in the benchmark's syntax -------------------------------------------------------------------------
@@ -249,7 +236,7 @@ def run_method(X, Y, names, params, wait):
 def check_full_precision():
     """Fit ``y = 6.674e-11 * x`` and require the constant back in full: the environment carries the patch."""
     X = np.linspace(1.0, 2.0, 32).reshape(-1, 1)
-    report = run_method(X, _CHECK_CONSTANT * X[:, 0], ["v1"], build_params(200, 1), wait=120)
+    report = run_method(X, _CHECK_CONSTANT * X[:, 0], ["v1"], build_params(200), wait=120)
     if "error" in report:
         raise RuntimeError("the check fit failed: %s" % report["error"])
     import sympy
@@ -274,9 +261,9 @@ def resolve_threads(value):
 
 def load(options):
     resolve_threads(options.get("threads", 1))      # validated; RILS-ROLS has no parallelism to give it to
-    state = {"max_fit_calls": int(options.get("max_fit_calls", 1_000_000)), "seed": int(options.get("seed", 0)),
+    state = {"max_fit_calls": int(options.get("max_fit_calls", 1_000_000)),
              "config": dict(options.get("config") or {})}
-    build_params(state["max_fit_calls"], 0, state["config"])      # a bad option fails at start, not per problem
+    build_params(state["max_fit_calls"], state["config"])      # a bad option fails at start, not per problem
     _require_rilsrols()   # imported once here, so every fit's child inherits it
     import sympy  # noqa: F401 - likewise
     check_full_precision()
@@ -297,9 +284,8 @@ def fit(x, y, *, x_val, variables, meta, options, state):
     X = np.ascontiguousarray(np.asarray(x, dtype=np.float64))
     Y = np.ascontiguousarray(np.asarray(y, dtype=np.float64).ravel())
     names = list(variables)
-    seed = run_seed(X, Y, state["seed"])
-    params = build_params(state["max_fit_calls"], seed, state.get("config"))
-    extra = {"seed": seed, "max_fit_calls": state["max_fit_calls"], "threads": 1}
+    params = build_params(state["max_fit_calls"], state.get("config"))
+    extra = {"max_fit_calls": state["max_fit_calls"], "threads": 1}
     if X.ndim == 2 and X.shape[1] > MAX_INPUTS:
         extra["n_inputs_used"] = MAX_INPUTS          # its own choice of columns, not named
     report = run_method(X, Y, names, params, wait=params["max_time"] + GRACE_SECONDS)
