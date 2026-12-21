@@ -295,8 +295,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     time error on either side. `srbf.aggregate.problem_weights` gives each problem its weight in
     `average(kind="mean")`.
   - **Unknown time errors are reported as unknown.** Timing cells of one problem pool as the average's strata of one
-    problem do; a cell left with a single timed problem (its unit has one) at a budget that moves the index has no
-    spread of its own, and the interval is (-inf, inf) rather than one that counts no time error.
+    problem do; a cell left with a single timed problem that stands for others (its unit has one, among more problems)
+    at a budget that moves the index has no spread of its own, and the interval is (-inf, inf) rather than one that
+    counts no time error. A benchmark of one problem, timed, is measured in full: no time error, and no unknown.
   - **A budget without a successful timed fit** has no time; srbf has no rule for it yet, so the index is refused with
     an error naming the method (`Measurements.method`) and the budget.
   - **Typed problems lacking one of the four types are refused** by every headline average, as `srbf analyze` refuses

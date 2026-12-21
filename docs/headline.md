@@ -339,9 +339,11 @@ would come out at 4/5 of the delta method's. Each cell's terms are therefore mul
 share \(s^2 / m\) exactly where the cell is a stratum, and is 1 where every problem of the cell is timed. \(v\) and
 the factor are the same for every timing problem of a cell, so the added terms still sum to zero. Cells of one timed problem are pooled as the average pools strata of one problem: the catalogs of a unit with one
 timed problem each form one cell together, and a single one joins the unit's largest other cell. A cell can hold one
-timed problem only where its unit has one, and then the spread of its times, and with it the error of the budget time,
-is unknown, not zero: where such a cell is timed at a budget that moves the index (\(G_b \neq 0\)), the interval is
-\((-\infty, \infty)\), as every srbf average reports an unknown variance.
+timed problem only where its unit has one. If that problem stands for others (the cell has more problems), the spread
+of its times, and with it the error of the budget time, is unknown, not zero: where such a cell is timed at a budget
+that moves the index (\(G_b \neq 0\)), the interval is \((-\infty, \infty)\), as every srbf average reports an
+unknown variance. A benchmark of one problem, timed, is measured in full: its time carries no sampling error, and its
+pseudo-value is its index.
 
 The derivative \(\partial I_p / \partial \tau_b\) is exact: the curve is piecewise linear, and moving a budget's time
 moves its corner. With \(R = 6\) the width of the time range, an interior budget \(k\) inside the range has derivative

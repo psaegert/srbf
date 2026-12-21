@@ -617,8 +617,9 @@ def _linearised(m: Measurements, order: Mapping[str, Sequence[Any]], among: set[
     sqrt(m (n - 1) / ((m - 1) n)), n the cell's problems with an index, makes the cell's share of the variance the delta
     method's, s^2 / m, exactly where the cell is a stratum, and is 1 where every problem of the cell is timed. a and v
     are constant within a cell, so weighted by ``w`` the corrections sum to 0 at every budget, and the average of z is
-    the average of the indices. Also returns whether the budget times' error is unknown: a cell of one timed problem at
-    a budget that moves the index (G_b != 0) has no spread of its own, and its error is unknown rather than 0."""
+    the average of the indices. Also returns whether the budget times' error is unknown: a cell whose one timed problem
+    stands for others (n > 1) at a budget that moves the index (G_b != 0) has no spread of its own, and its error is
+    unknown rather than 0. A cell of one problem, timed, is measured in full: no sampling error, its z is its index."""
     tau, v, logt = _timing(m, order, among, design)
     t = 10.0 ** tau
     index: dict[_Key, float] = {}
@@ -648,9 +649,9 @@ def _linearised(m: Measurements, order: Mapping[str, Sequence[Any]], among: set[
         for unit, members in by_unit.items():
             for cell in _time_cells(members):
                 m_c = len(cell)
-                unknown = unknown or (m_c == 1 and big_g[j] != 0.0)
-                mean = math.fsum(v[j][k] * float(logt[k][j]) for k in cell) / math.fsum(v[j][k] for k in cell)
                 n_c = sum(population[(unit, catalog)] for catalog in {cell_of[k][1] for k in cell})
+                unknown = unknown or (m_c == 1 and n_c > 1 and big_g[j] != 0.0)
+                mean = math.fsum(v[j][k] * float(logt[k][j]) for k in cell) / math.fsum(v[j][k] for k in cell)
                 a = math.sqrt(m_c * (n_c - 1) / ((m_c - 1) * n_c)) if m_c > 1 else 1.0
                 at.update((k, mean) for k in cell)
                 by.update((k, a) for k in cell)
@@ -685,9 +686,9 @@ def index_over_problems(m: Measurements, *, benchmarks: Mapping[str, str] | None
     the same strata and degrees of freedom. A timing problem's share is its time's deviation from the mean time of its
     timing cell (its catalog's timing problems within its unit, the cells of one problem pooled as the average pools
     strata of one problem), because the timing subset is drawn catalog by catalog: the differences between the
-    catalogs' mean times are not sampled and are no error. Where a cell holds a single timed problem at a budget that
-    moves the index, the times' spread within it is unknown, and so is the interval: (-inf, inf), as srbf.aggregate
-    gives for an unknown variance. The corrections sum to 0, so the value is the average of the indices. The budgets
+    catalogs' mean times are not sampled and are no error. Where a cell's single timed problem stands for others at a
+    budget that moves the index, the times' spread within it is unknown, and so is the interval: (-inf, inf), as
+    srbf.aggregate gives for an unknown variance. A cell of one problem, timed, is measured in full and adds no error. The corrections sum to 0, so the value is the average of the indices. The budgets
     that count (:func:`kept_budgets`) are held fixed: budgets whose times nearly tie can swap order between samples,
     which the interval does not see.
 

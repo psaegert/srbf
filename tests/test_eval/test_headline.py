@@ -730,6 +730,30 @@ def test_a_cell_of_one_timed_problem_leaves_the_interval_unknown():
     assert (diff.lo, diff.hi) == (-math.inf, math.inf)
 
 
+def test_a_benchmark_of_one_problem_timed_in_full_has_no_time_error():
+    """A cell of one problem whose problem is timed is measured in full: no sampling error, so the interval stays
+    finite. The release suite has such benchmarks (catalogs under 10 problems are timed in full); counted as unknown,
+    they made every index interval (-inf, inf). Its time still enters the budget time, so it moves the value."""
+    areas = {"a": {i: [0.2 + 0.03 * i] for i in range(20)}, "s": {0: [0.9]}}
+    timed = {"a": {0: [1.0], 1: [3.0], 2: [0.3]}}
+    got = {t: hl.index_over_problems(hl.Measurements([1], areas, {**timed, "s": {0: [t]}}), **UNPLACED)
+           for t in (50.0, 0.05)}
+    for r in got.values():
+        assert math.isfinite(r.lo) and math.isfinite(r.hi) and r.hi > r.lo
+    assert got[50.0].value != pytest.approx(got[0.05].value)
+    # also where that benchmark is the only unit of its type
+    kinds = {"a": "synthetic", "s": "measured"}
+    types = {c: {i: kinds[c] for i in areas[c]} for c in areas}
+    typed = hl.index_over_problems(hl.Measurements([1], areas, {**timed, "s": {0: [50.0]}}), benchmarks=None,
+                                   subsets=None, types=types, partial=True)
+    assert math.isfinite(typed.lo) and math.isfinite(typed.hi) and typed.hi > typed.lo
+    # a one-problem benchmark that holds the only timed problem of its unit, but the unit has more problems: unknown
+    two = {"a": areas["a"], "s": {0: [0.9], 1: [0.8]}}
+    lone = hl.index_over_problems(hl.Measurements([1], two, {**timed, "s": {0: [50.0]}}),
+                                  benchmarks={"a": "A", "s": "S"}, subsets=None, types=None)
+    assert (lone.lo, lone.hi) == (-math.inf, math.inf)
+
+
 def test_a_budget_without_a_successful_timed_fit_names_the_budget_and_the_method():
     """srbf has no rule yet for a budget whose timing fits all failed (docs/headline.md, A budget's time): the index is
     refused, and the message says which method and which budget."""
