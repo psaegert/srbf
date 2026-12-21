@@ -332,8 +332,12 @@ z_p = I_p(\hat\tau) + [p \text{ is a timing problem}]\; \frac{v_p}{w_p} \sum_b G
 $$
 
 Centred on \(\hat\tau_b\), two catalogs whose times lie two decades apart would count that gap as error, and the
-interval would grow with it. \(v\) is the same for every timing problem of a unit, so the added terms still sum to
-zero. Cells of one timed problem are pooled as the average pools strata of one problem: the catalogs of a unit with one
+interval would grow with it. Centred on its own mean, a cell of \(m\) timed problems keeps \(m - 1\) degrees of
+freedom, which the average's strata, of \(n\) problems each, do not see: with \(m = 5\) of \(n = 200\) its variance
+would come out at 4/5 of the delta method's. Each cell's terms are therefore multiplied by
+\(\sqrt{m (n - 1) / ((m - 1) n)}\), \(n\) the cell's problems with an index, which gives the cell the delta method's
+share \(s^2 / m\) exactly where the cell is a stratum, and is 1 where every problem of the cell is timed. \(v\) and
+the factor are the same for every timing problem of a cell, so the added terms still sum to zero. Cells of one timed problem are pooled as the average pools strata of one problem: the catalogs of a unit with one
 timed problem each form one cell together, and a single one joins the unit's largest other cell. A cell can hold one
 timed problem only where its unit has one, and then the spread of its times, and with it the error of the budget time,
 is unknown, not zero: where such a cell is timed at a budget that moves the index (\(G_b \neq 0\)), the interval is
@@ -369,6 +373,11 @@ an index on, so the two are compared on the same problems throughout.
 - The interval of the index holds fixed which budgets count ([Which budgets count](#which-budgets-count)), as decided
   from the estimated budget times. Two budgets whose times nearly tie could swap order in another sample, and the
   interval does not see that.
+- The interval's degrees of freedom are those of the problems' strata. The budget times rest on fewer: a cell of
+  \(m\) timed problems carries \(m - 1\). Where a few small cells carry most of the time error, the interval is too
+  narrow: with 5 cells of 5 timed problems among 1,000, the standard error is right on average (0.97 of the true
+  spread, the shortfall that of a standard deviation estimated on 20 degrees of freedom), and the interval uses
+  \(t = 1.96\) where 20 degrees of freedom call for 2.09; it held its value in 92.0 % of 300 draws.
 - The best known front's interval does not count the error of the budget times yet. Its times are those of all the
   methods, each with its own error, and its index is averaged as a plain per-problem value. A method's gap to the
   best known front, `difference_over_problems(best, method)`, therefore counts no time error on either side: neither

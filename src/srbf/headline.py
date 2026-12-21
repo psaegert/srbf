@@ -609,13 +609,16 @@ def _time_cells(members: Mapping[str, Sequence[_Key]]) -> list[list[_Key]]:
 def _linearised(m: Measurements, order: Mapping[str, Sequence[Any]], among: set[_Key], w: Mapping[_Key, float],
                 design: Mapping[str, Any], t_min: float, t_max: float) -> tuple[dict[_Key, float], bool]:
     """Each problem of ``among``'s pseudo-value, its index at the estimated budget times plus its share of the budget
-    times' error, z_p = I_p + (v_p / w_p) sum_b G_b (log10 t_pb - c_pb), with G_b = sum_p w_p dI_p / dtau_b and c_pb the
-    v-weighted mean log10 time of the timed problems in p's timing cell at budget b (:func:`_time_cells`). The timing
-    subset is drawn per cell, so only the spread within the cells is sampling error; centred on tau_b, the differences
-    between the cells' mean times would count as error too. v is constant within a unit, so weighted by ``w`` the
-    corrections sum to 0 at every budget, and the average of z is the average of the indices. Also returns whether the
-    budget times' error is unknown: a cell of one timed problem at a budget that moves the index (G_b != 0) has no
-    spread of its own, and its error is unknown rather than 0."""
+    times' error, z_p = I_p + (v_p / w_p) sum_b G_b a_pb (log10 t_pb - c_pb), with G_b = sum_p w_p dI_p / dtau_b and c_pb
+    the v-weighted mean log10 time of the timed problems in p's timing cell at budget b (:func:`_time_cells`). The
+    timing subset is drawn per cell, so only the spread within the cells is sampling error; centred on tau_b, the
+    differences between the cells' mean times would count as error too. Centred on its own mean, a cell of m timed
+    problems keeps m - 1 degrees of freedom, which the average's strata of n problems do not see: a_pb =
+    sqrt(m (n - 1) / ((m - 1) n)), n the cell's problems with an index, makes the cell's share of the variance the delta
+    method's, s^2 / m, exactly where the cell is a stratum, and is 1 where every problem of the cell is timed. a and v
+    are constant within a cell, so weighted by ``w`` the corrections sum to 0 at every budget, and the average of z is
+    the average of the indices. Also returns whether the budget times' error is unknown: a cell of one timed problem at
+    a budget that moves the index (G_b != 0) has no spread of its own, and its error is unknown rather than 0."""
     tau, v, logt = _timing(m, order, among, design)
     t = 10.0 ** tau
     index: dict[_Key, float] = {}
@@ -629,7 +632,11 @@ def _linearised(m: Measurements, order: Mapping[str, Sequence[Any]], among: set[
     keys = sorted(among, key=repr)
     big_g = [math.fsum(w[key] * float(grads[key][j]) for key in keys) for j in range(len(m.budgets))]
     cell_of = _cell_of(order, design)
+    population: dict[tuple[Any, str], int] = {}
+    for key in keys:
+        population[cell_of[key]] = population.get(cell_of[key], 0) + 1
     centre: list[dict[_Key, float]] = []
+    scale: list[dict[_Key, float]] = []
     unknown = False
     for j in range(len(m.budgets)):
         by_unit: dict[Any, dict[str, list[_Key]]] = {}
@@ -637,15 +644,22 @@ def _linearised(m: Measurements, order: Mapping[str, Sequence[Any]], among: set[
             unit, catalog = cell_of[key]
             by_unit.setdefault(unit, {}).setdefault(catalog, []).append(key)
         at: dict[_Key, float] = {}
-        for members in by_unit.values():
+        by: dict[_Key, float] = {}
+        for unit, members in by_unit.items():
             for cell in _time_cells(members):
-                unknown = unknown or (len(cell) == 1 and big_g[j] != 0.0)
+                m_c = len(cell)
+                unknown = unknown or (m_c == 1 and big_g[j] != 0.0)
                 mean = math.fsum(v[j][k] * float(logt[k][j]) for k in cell) / math.fsum(v[j][k] for k in cell)
+                n_c = sum(population[(unit, catalog)] for catalog in {cell_of[k][1] for k in cell})
+                a = math.sqrt(m_c * (n_c - 1) / ((m_c - 1) * n_c)) if m_c > 1 else 1.0
                 at.update((k, mean) for k in cell)
+                by.update((k, a) for k in cell)
         centre.append(at)
+        scale.append(by)
     z: dict[_Key, float] = {}
     for key in keys:
-        z[key] = index[key] + math.fsum(big_g[j] * v[j][key] / w[key] * (float(logt[key][j]) - centre[j][key])
+        z[key] = index[key] + math.fsum(big_g[j] * v[j][key] / w[key] * scale[j][key]
+                                        * (float(logt[key][j]) - centre[j][key])
                                         for j in range(len(m.budgets)) if key in v[j] and big_g[j] != 0.0)
     return z, unknown
 

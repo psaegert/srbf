@@ -666,6 +666,23 @@ def test_the_time_error_shrinks_with_the_timed_problems_not_with_all():
     assert se > 1.9 * by_timed * math.sqrt(100 / 400)          # scaling with all 400 would halve it
 
 
+def test_a_small_timing_cell_counts_the_degree_of_freedom_its_own_mean_uses():
+    """5 catalogs of 200 problems, 5 timed in each, the areas equal: the index's only error is the budget time's, a
+    weighted mean of 5 cell means of 5 times. Centred on its own mean a cell keeps 4 degrees of freedom, so its share
+    of the variance is V_c^2 s_c^2 / m_c with s_c^2 = sum e^2 / (m_c - 1): without the cell's factor
+    sqrt(m (n - 1) / ((m - 1) n)) the stratified variance over the 200 problems would see sum e^2 / m_c and fall short by
+    (m_c - 1) / m_c = 0.8."""
+    spread = {c: [s * k for s in (-0.4, -0.1, 0.0, 0.2, 0.3)] for k, c in enumerate("abcde", start=1)}
+    m, meta = _suite({c: 200 for c in "abcde"}, {c: [10.0 ** (0.2 * k + e) for e in spread[c]]
+                                                 for k, c in enumerate("abcde")}, area=0.6)
+    got = hl.index_over_problems(m, **meta)
+    g = 0.6 / 6
+    delta = g * math.sqrt(sum((1 / 5) ** 2 * (sum(e * e for e in es) - sum(es) ** 2 / 5) / 4 / 5
+                              for es in spread.values()))
+    t = (got.hi - got.lo) / 2 / delta
+    assert 1.96 < t < 1.97            # the delta method's standard error, on the strata's degrees of freedom (995)
+
+
 def test_differences_between_the_catalogs_mean_times_are_no_error():
     """The timing subset is drawn catalog by catalog, a fixed number from each, so the catalogs' mean times are not
     sampled: two catalogs whose times lie 2 decades apart give the same interval as two whose times coincide, when the

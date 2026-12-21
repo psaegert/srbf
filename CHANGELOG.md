@@ -283,8 +283,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     z_p = I_p + (v_p / w_p) sum_b G_b (log10 t_pb - c_pb), with G_b the average's derivative with respect to budget
     b's log10 time (`time_index_gradient`, exact for the piecewise-linear curve) and c_pb the mean log10 time of the
     timed problems in p's timing cell (its catalog's timing problems within its unit; the timing subset is drawn per
-    catalog, so the catalogs' mean times are not sampled and their differences are no error). The pseudo-values go
-    through the same average, strata and degrees of freedom. The corrections sum to 0, so the index does not move. On
+    catalog, so the catalogs' mean times are not sampled and their differences are no error). A cell's terms carry the
+    factor sqrt(m (n - 1) / ((m - 1) n)), m its timed problems and n its problems with an index: centred on its own
+    mean, a cell keeps m - 1 degrees of freedom, and without the factor a cell of 5 among 200 gives 4/5 of the delta
+    method's variance. The pseudo-values go through the same average, strata and degrees of freedom; those degrees of
+    freedom overstate the times' where a few small cells carry the time error (docs/headline.md, Limits). The corrections sum to 0, so the index does not move. On
     100 problems with one budget, area 60 % and a run time of 0.1 s or 10 s, the old interval has width 0 and covers the
     true 30 % in 7.96 % of samples; the new one covers it in 94.3 %, with the delta method's half-width exactly.
     `index_difference(a, b, ...)` pairs two methods' pseudo-values, each with its own times. Which budgets count is
