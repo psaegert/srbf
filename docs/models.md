@@ -688,8 +688,8 @@ installed Hydra, OmegaConf and ANTLR packages import on current Python; run it a
 model itself is untouched. The build checks the environment against the lock (`scripts/envs/check_lock.py`) and imports
 NeSymReS, and stops at any step that fails. Then put the checkpoint into `$SRBF_ROOT/models/nesymres/`: the weights,
 `100M.ckpt`, from the authors' [Hugging Face repository](https://huggingface.co/TommasoBendinelli/NeuralSymbolicRegressionThatScales),
-which the upstream README links to (the README at the pinned commit still names an older download link that no longer
-works), and `config.yaml` and `eq_setting.json` from the clone:
+which the upstream README links to (the README at the pinned commit names an older download link, which does not
+work), and `config.yaml` and `eq_setting.json` from the clone:
 
 ```bash
 mkdir -p "$SRBF_ROOT/models/nesymres"
