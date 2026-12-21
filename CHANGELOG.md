@@ -438,6 +438,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The NeSymReS weights download from the authors' Hugging Face repository.** docs/models.md said the authors'
+  download link was unavailable as of 2026-12. The link that failed is the one in the README at the commit srbf pins
+  (2021); the authors have since published the weights on Hugging Face, and the current upstream README links there.
+  Their `100M.ckpt` is the file srbf pins (same SHA-256, 317,003,151 bytes). The install steps now download it from
+  that repository at a fixed revision; the pin and its check are unchanged.
+
 - **`srbf table` no longer leaves out a file whose worker is still loading its engine, and names every file a stalled
   pool leaves out.** A file counted as in flight only once its worker had loaded the SimpliPy engine. When one
   worker's file finished while another worker was still loading, nothing was in flight; after `stall_timeout` the pool
