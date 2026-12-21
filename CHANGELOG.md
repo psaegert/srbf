@@ -529,6 +529,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   still stalls the pool `stall_timeout` after its done mark. The table judge's and the candidate judge's fingerprints
   move (both judges reach `srbf/table.py`), so cached table rows and judged candidate stores are judged again once; no
   judgement changes. The 19 answer-path fingerprints do not move.
+- **`srbf table` labels each row with its own problem's subset and type.** A run's rows are those of the problems it
+  read (`eval_row_index`), and a render that samples its catalog holds them at other rows than the catalog's:
+  erbench-oeis renders 1,024 of its 10,497 problems, erbench-syneq 1,024 of 15,903. The table took a row's subset and
+  problem type from the catalog's problem at the row's position, which for a sampled catalog with more than one
+  subset or type is another problem's. A row now finds its problem by the eq_id its run recorded (`benchmark_eq_id`),
+  in a new `eq_id` column after `row`, among the catalog's problems (`srbf.suites.catalog_problem_ids`); a problem the
+  catalog does not list keeps the catalog's name for its subset, as a row beyond the catalog's problems did. In
+  Release 2026-12's config no problem was mislabelled: only erbench-oeis and erbench-syneq sample, each with one type
+  and one subset (179 renders, 14,261 rows: 0 subsets and 0 types differ between the two ways of reading them).
+  `build_table` takes the ids as `problem_ids` and refuses a catalog labelled per problem without them;
+  `srbf.suites.catalog_problem_ids` refuses a catalog that lists an eq_id twice. The cached rows gain the column
+  (`TABLE_VERSION` 4), and a cache entry whose rows are not the judged columns wide is a miss, so a cache carried
+  across this change with `scripts/rekey_table_cache.py` is judged again rather than read. The table judge's and the
+  candidate judge's fingerprints move (both reach `srbf/table.py`); the 19 answer-path fingerprints do not.
 - **Worker answers with a fraction over a decimal are written.** Since SimpliPy 0.16 an exact fraction's denominator
   may be a decimal numeral, read as one number: `1/2e35` is 1/(2*10**35), `1/1.01` and `7/.5` are numbers too. The
   workers' renderer (`srbf_worker_helpers`) took only an integer over an integer for a fraction, so a candidate with

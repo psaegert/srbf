@@ -102,16 +102,16 @@ PROBLEM_TYPES_FIELD = "problem_types"
 
 
 @functools.lru_cache(maxsize=None)
-def _read_catalog(ref: str) -> tuple[Mapping[str, Any], tuple[Any, ...], tuple[Any, ...]]:
-    """A catalog's metadata block and the subset and the problem type field of each of its problems, in row order;
-    read once per process."""
+def _read_catalog(ref: str) -> tuple[Mapping[str, Any], tuple[Any, ...], tuple[Any, ...], tuple[Any, ...]]:
+    """A catalog's metadata block and the subset field, the problem type field and the eq_id of each of its problems,
+    in row order; read once per process."""
     from symbolic_data import load_catalog
 
     from srbf.paths import substitute_root_path
 
     catalog = load_catalog(os.path.expanduser(substitute_root_path(ref)))
     return (types.MappingProxyType(dict(catalog.meta or {})), tuple(_problem_subsets(catalog)),
-            tuple(_problem_fields(catalog, PROBLEM_TYPE_FIELD)))
+            tuple(_problem_fields(catalog, PROBLEM_TYPE_FIELD)), tuple(_problem_ids(catalog)))
 
 
 def _read_metadata(ref: str) -> Mapping[str, Any]:
@@ -130,6 +130,15 @@ def _problem_fields(catalog: Any, field: str) -> list[Any]:
         return [(getattr(p, "meta", None) or {}).get(field) for p in getattr(catalog, "problems", None) or []]
     entries = getattr(catalog, "entries", None)
     return [(getattr(e, "meta", None) or {}).get(field) for e in entries.values()] if isinstance(entries, Mapping) else []
+
+
+def _problem_ids(catalog: Any) -> list[Any]:
+    """The eq_id of each problem of a loaded catalog, in row order (:func:`_problem_fields`): a frozen catalog's
+    problems', a declarative catalog's entry keys. A run records it for each of its rows (``benchmark_eq_id``)."""
+    if getattr(catalog, "frozen", False):
+        return [getattr(p, "eq_id", None) for p in getattr(catalog, "problems", None) or []]
+    entries = getattr(catalog, "entries", None)
+    return list(entries) if isinstance(entries, Mapping) else []
 
 
 def _metadata(catalog: Any) -> Mapping[str, Any]:
@@ -156,6 +165,13 @@ def _type_fields(catalog: Any) -> tuple[Any, ...]:
     return tuple(_problem_fields(catalog, PROBLEM_TYPE_FIELD))
 
 
+def _id_fields(catalog: Any) -> tuple[Any, ...]:
+    """The eq_id of each problem of ``catalog`` (as :func:`_subset_fields`)."""
+    if isinstance(catalog, str):
+        return _read_catalog(catalog)[3]
+    return tuple(_problem_ids(catalog))
+
+
 def _named_type(value: Any, catalog: Any) -> str | None:
     """A problem's type: one of :data:`srbf.aggregate.PROBLEM_TYPES`, or None where the problem names none."""
     from srbf.aggregate import PROBLEM_TYPES
@@ -168,7 +184,8 @@ def _named_type(value: Any, catalog: Any) -> str | None:
 
 
 def catalog_type_rows(catalog: Any) -> list[str | None]:
-    """The problem type of each problem of ``catalog``, in row order (a run's ``eval_row_index``): the problem's
+    """The problem type of each problem of ``catalog``, in row order (the catalog's rows: a render that reads only some
+    of them holds its problems at other rows, which their eq_ids find, :func:`catalog_problem_ids`): the problem's
     ``problem_type`` field, None where it names none. A catalog that lists no problems (a generative one) has none,
     unless its metadata's ``problem_types`` counts name one type, which every row then has (:func:`catalog_default_type`).
     Raises when the catalog cannot be read, or when a field is not one of the four types."""
@@ -253,10 +270,10 @@ def catalog_benchmark(catalog: Any) -> str | None:
 
 
 def catalog_subset_rows(catalog: Any, name: str | None = None) -> list[str]:
-    """The subset of each problem of ``catalog``, in row order (a run's ``eval_row_index``): the problem's ``subset``
-    field, else the catalog's name (``name``, by default the reference itself). A generative catalog lists no problems
-    (every row is then in the subset named after it). Raises when the catalog cannot be read, or when a field is not a
-    non-empty string without "/"."""
+    """The subset of each problem of ``catalog``, in row order (the catalog's rows, :func:`catalog_type_rows`): the
+    problem's ``subset`` field, else the catalog's name (``name``, by default the reference itself). A generative
+    catalog lists no problems (every row is then in the subset named after it). Raises when the catalog cannot be read,
+    or when a field is not a non-empty string without "/"."""
     label = name if name is not None else str(catalog)
     return [_named_subset(v, catalog, label) for v in _subset_fields(catalog)]
 
@@ -331,7 +348,30 @@ def catalog_subsets(catalogs: Mapping[str, Any] | Iterable[str], *,
     return out
 
 
+def catalog_problem_ids(catalogs: Mapping[str, Any] | Iterable[str]) -> dict[str, list[str] | None]:
+    """{catalog: the eq_id of each of its problems, in row order} for ``catalogs`` (as :func:`catalog_benchmarks` takes
+    them): how a run's row finds its problem among its catalog's, and so its subset and type, by the eq_id the run
+    recorded (``benchmark_eq_id``). A run's ``eval_row_index`` is the row of the problems it read, which a render that
+    samples its catalog holds at other rows than the catalog's. A catalog that lists no problems (a generative one)
+    maps to an empty list, one that cannot be read to None (:func:`catalog_structure` reports it). Raises when a
+    catalog lists an eq_id twice, or a problem without one: its rows could not be told apart."""
+    refs = dict(catalogs) if isinstance(catalogs, Mapping) else {name: name for name in catalogs}
+    out: dict[str, list[str] | None] = {}
+    for name, ref in refs.items():
+        try:
+            ids = _id_fields(ref)
+        except Exception:  # noqa: BLE001 - an unreadable catalog is reported where its labels are read
+            out[name] = None
+            continue
+        if any(i is None for i in ids) or len(set(ids)) != len(ids):
+            raise ValueError(f"catalog {name!r}: {sum(i is None for i in ids)} problem(s) without an eq_id and "
+                             f"{len(ids) - len(set(ids))} repeated one(s); its rows cannot be told apart")
+        out[name] = [str(i) for i in ids]
+    return out
+
+
 __all__ = ["BENCHMARK_FIELD", "PROBLEM_TYPE_FIELD", "PROBLEM_TYPES_FIELD", "SRBF_CATALOGS", "SUBSET_FIELD", "SUITES",
-           "catalog_benchmark", "catalog_benchmarks", "catalog_default_type", "catalog_problem_types", "catalog_structure",
-           "catalog_subset_rows", "catalog_subsets", "catalog_type_rows", "expand_suite", "suite_catalogs",
+           "catalog_benchmark", "catalog_benchmarks", "catalog_default_type", "catalog_problem_ids",
+           "catalog_problem_types", "catalog_structure", "catalog_subset_rows", "catalog_subsets", "catalog_type_rows",
+           "expand_suite", "suite_catalogs",
            "UnreadableCatalogs", "UntypedCatalogs"]
