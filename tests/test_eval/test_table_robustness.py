@@ -116,6 +116,36 @@ def _slow_load_judge(job):
         table._worker_engine = load
 
 
+def _late_answer_judge(job):
+    """The real job, except for a file under a catalog named ``late-answer`` or ``lost-answer``: its worker waits until
+    every other file is done and the pool has been quiet for longer than the tests' stall_timeout (its engine still
+    loading, so it is in flight), judges the file (marked done) and then holds its answer back, 1.5 s for
+    ``late-answer`` and 60 s for ``lost-answer``, as a busy machine can between a worker's done mark and its answer
+    reaching the pool. Module level, so the pool's worker processes can import it."""
+    index, _tree, path, _engine, progress = job
+    if "late-answer" not in path and "lost-answer" not in path:
+        return _judge_job(job)
+    load = table._worker_engine
+
+    def after_the_others(name):
+        while True:
+            with open(progress) as fh:
+                marks = [line.split(" ") for line in fh]
+            if any(len(m) > 2 and m[0] == "D" and m[1].isdigit() and int(m[1]) != index for m in marks):
+                break
+            time.sleep(0.05)
+        time.sleep(4)                                      # quiet for longer than stall_timeout=3 since that answer
+        return load(name)
+
+    table._worker_engine = after_the_others
+    try:
+        answer = _judge_job(job)
+    finally:
+        table._worker_engine = load
+    time.sleep(1.5 if "late-answer" in path else 60)
+    return answer
+
+
 def test_a_worker_still_loading_its_engine_keeps_its_file_in_flight(tmp_path):
     # one worker judges its file at once; the other loads its engine for 15 s with a stall timeout of 3 s. The loading
     # worker's file is in flight: the pool is not stalled and both files are judged (2026-12-18, at load 12: a second
@@ -129,6 +159,35 @@ def test_a_worker_still_loading_its_engine_keeps_its_file_in_flight(tmp_path):
     assert not report.stalled and report.errors == []
     assert report.rows == 5 and len(_rows(out)) == 5
     assert not any(m.startswith(("STALLED", "RETRY")) for m in said)
+
+
+def test_a_file_marked_done_whose_answer_is_on_its_way_keeps_the_pool_alive(tmp_path):
+    # the late file's done mark is written 4 s after the last answer (stall_timeout 3 s) and its answer reaches the pool
+    # 1.5 s later; in between it is neither loading nor being judged. Its done mark is a finish: the pool is not stalled
+    # and both files are judged (2026-12-21, CI: a 3 s stall_timeout fired in that window and the file was left out)
+    _write(tmp_path, "toy", "choices_000001.pkl", _snapshot(2))
+    _write(tmp_path, "late-answer", "choices_000001.pkl", _snapshot(3))
+    tree = ResultTree("m", 1, str(tmp_path / "tree"))
+    out, said = str(tmp_path / "t.csv"), []
+    report = build_table([tree], out, engine=ENGINE, workers=2, cache_dir=str(tmp_path / "cache"), stall_timeout=3,
+                         log=said.append, _judge=_late_answer_judge)
+    assert not report.stalled and report.errors == []
+    assert report.rows == 5 and len(_rows(out)) == 5
+    assert not any(m.startswith(("STALLED", "RETRY")) for m in said)
+
+
+def test_a_file_marked_done_whose_answer_does_not_come_stalls_the_pool(tmp_path):
+    # the done mark counts as a finish, not as in flight: an answer that does not reach the pool stalls it
+    # stall_timeout after the mark (here 60 s before the answer would come), and the file is named in the errors
+    _write(tmp_path, "toy", "choices_000001.pkl", _snapshot(2))
+    lost = _write(tmp_path, "lost-answer", "choices_000001.pkl", _snapshot(3))
+    tree = ResultTree("m", 1, str(tmp_path / "tree"))
+    out, said = str(tmp_path / "t.csv"), []
+    report = build_table([tree], out, engine=ENGINE, workers=2, cache_dir=str(tmp_path / "cache"), stall_timeout=3,
+                         log=said.append, _judge=_late_answer_judge)
+    assert report.stalled and report.rows == 2 and len(_rows(out)) == 2
+    assert len(report.errors) == 1 and report.errors[0].startswith(lost + ": not judged: the pool stalled")
+    assert any(m.startswith("STALLED after") for m in said)
 
 
 def test_every_file_a_stalled_pool_leaves_out_is_named_in_the_errors(tmp_path, monkeypatch):
