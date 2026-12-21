@@ -8,6 +8,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The timing order (`srbf.timing_order`, `scripts/build_timing_order.py`).** The order of the suite's problems
+  whose prefixes a budget is timed on, drawn once per release from a recorded seed of the order (it seeds no
+  method). Per problem type, every problem gets the key U / w, U uniform on (0, 1] and w its weight in the srbf
+  average (`srbf.aggregate.problem_weights`), and the type's order sorts the keys: sequential Poisson sampling
+  (Ohlsson 1998), whose first m problems are a sample with inclusion probabilities lambda(m) = min(1, c w), capped
+  iteratively to sum to m (`inclusion`). The four types take turns in alphabetical order, a type that runs out
+  leaving its turns to the others, so the prefixes 16, 128, 1,024 and 8,192 hold 4, 32, 256 and 2,048 problems of
+  each type until the small types are exhausted, and every prefix contains every smaller one. The manifest records
+  per type each problem's catalog, row, subset, weight, key and lambda at every prefix, the counts per prefix and
+  each catalog's benchmark and size. `check_order` is its gate: it refuses a manifest that is not exactly the
+  order of its problems and seed (each check named: the format, every problem once, every type present, each type's
+  count in every prefix, the keys, the lambdas, the weights and, given the metadata, the weights against
+  `problem_weights`). The script reads the catalogs of a run config strictly (an unreadable catalog or an untyped
+  problem is refused), never overwrites an existing manifest and checks one with `--check`. A problem's row is the
+  run's (`eval_row_index`); a render that samples its catalog (erbench-oeis, erbench-syneq) holds its problems at
+  other rows than the catalog's, so each problem takes the subset and type of the catalog row its render record names
+  (`labels_of_rows`). Nothing reads the order yet: the timing measurement and the headline's time move to it in the
+  following changes. The keys are U / w, not Rosén's Pareto keys: those depend on the sample size and would break the
+  nesting.
 - **A Flash-ANSR block's `refine:` mapping.** `refine:` names refiner settings in flash-ansr's own spelling (the
   fields of its `RefineConfig`) and is passed to the worker as written, merged over the fields srbf's keys set
   (`n_restarts`, `refiner_method`, `refine_scope`, ...), so a refiner option srbf has no key for reaches the worker.
