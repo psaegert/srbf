@@ -379,7 +379,7 @@ an index on, so the two are compared on the same problems throughout.
   \(m\) timed problems carries \(m - 1\). Where a few small cells carry most of the time error, the interval is too
   narrow: with 5 cells of 5 timed problems among 1,000, the standard error is right on average (0.97 of the true
   spread, the shortfall that of a standard deviation estimated on 20 degrees of freedom), and the interval uses
-  \(t = 1.96\) where 20 degrees of freedom call for 2.09; it held its value in 92.0 % of 300 draws.
+  \(t = 1.96\) where 20 degrees of freedom call for 2.09; it held its value in 276 of 300 draws (92.0 %).
 - The best known front's interval does not count the error of the budget times yet. Its times are those of all the
   methods, each with its own error, and its index is averaged as a plain per-problem value. A method's gap to the
   best known front, `difference_over_problems(best, method)`, therefore counts no time error on either side: neither
