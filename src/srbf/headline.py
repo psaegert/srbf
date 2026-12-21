@@ -31,13 +31,15 @@ at the budget's time. docs/headline.md has the definitions, the reasons and the 
 """
 from __future__ import annotations
 
+import dataclasses
 import math
 from collections.abc import Mapping, Sequence
 from typing import Any, NamedTuple
 
 import numpy as np
 
-from srbf.aggregate import Q_DESIGN, SPLIT_DEFAULT, Average, average, problem_weights
+from srbf.aggregate import (Q_DESIGN, SPLIT_DEFAULT, UNTYPED, Average, average, check_types, problem_weights,
+                            type_counts)
 from srbf.metrics.numeric import LOG10_FVU_FLOOR, target_has_no_variance
 from srbf.pricing import price_bits
 
@@ -406,7 +408,7 @@ _Key = tuple[str, Any]
 def average_over_problems(problems: Mapping[str, Sequence[float | Sequence[float] | None]], *,
                           benchmarks: Mapping[str, str] | None, subsets: Mapping[str, Sequence[str | None]] | None,
                           types: Mapping[str, Sequence[str | None]] | None, q: float = Q_DESIGN,
-                          split: str = SPLIT_DEFAULT) -> Average | None:
+                          split: str = SPLIT_DEFAULT, partial: bool = False) -> Average | None:
     """The average over problems of a per-problem value (a time index, or the front area at one budget), weighted as
     every srbf average is: ``problems[catalog]`` lists the value of each problem of the catalog, the value of its run;
     ``benchmarks`` ({catalog: benchmark}), ``subsets`` ({catalog: [subset of each problem]}) and ``types`` ({catalog:
@@ -416,7 +418,11 @@ def average_over_problems(problems: Mapping[str, Sequence[float | Sequence[float
     benchmarks. The metadata are required, None only where it means what :func:`srbf.aggregate.average` makes of it (a
     catalog its own benchmark, its own subset, every problem untyped). A problem given as a sequence of several runs'
     values counts with their mean; a problem whose value is undefined (None) is left out of the mean, while its
-    benchmark's weight counts all its problems. None when no problem has a value."""
+    benchmark's weight counts all its problems. Typed problems that lack one of the four types are refused
+    (:class:`srbf.aggregate.IncompleteTypes`) unless ``partial``: the average would count the types present equally and
+    still read as the four-type average. None when no problem has a value."""
+    if types is not None:
+        check_types(type_counts({c: list(types.get(c) or [None] * len(v)) for c, v in problems.items()}), partial)
     runs = {name: [np.ravel(np.asarray(x, dtype=np.float64)).tolist() for x in values] for name, values in problems.items()}
     return average(runs, "mean", benchmarks=benchmarks, subsets=subsets, q=q, types=types, split=split)
 
@@ -447,6 +453,13 @@ def _design(order: Mapping[str, Sequence[Any]], benchmarks: Mapping[str, str] | 
     return {"benchmarks": benchmarks, "subsets": listed(subsets), "types": listed(types), "q": q, "split": split}
 
 
+def _check_design_types(design: Mapping[str, Any], partial: bool) -> None:
+    """Refuse (:class:`srbf.aggregate.IncompleteTypes`) typed problems that lack one of the four types, unless
+    ``partial``."""
+    if design["types"] is not None:
+        check_types(type_counts(design["types"]), partial)
+
+
 def _rows(order: Mapping[str, Sequence[Any]], values: Mapping[_Key, float]) -> dict[str, list[float | None]]:
     return {c: [values.get((c, k)) for k in keys] for c, keys in order.items()}
 
@@ -463,14 +476,16 @@ def _weights(order: Mapping[str, Sequence[Any]], valued: set[_Key], design: Mapp
 def difference_over_problems(a: Mapping[str, Mapping[Any, float | None]],
                              b: Mapping[str, Mapping[Any, float | None]], *,
                              benchmarks: Mapping[str, str] | None, subsets: Labels | None, types: Labels | None,
-                             q: float = Q_DESIGN, split: str = SPLIT_DEFAULT) -> Average | None:
+                             q: float = Q_DESIGN, split: str = SPLIT_DEFAULT, partial: bool = False) -> Average | None:
     """The paired difference a - b averaged over problems, with its 95 % interval: ``a[catalog][problem]`` and
     ``b[catalog][problem]`` are two values on the same problems (two methods' front areas at a time, say), paired by
     the problem's key. Each problem both have a value on gives one difference, and the differences are averaged as
     :func:`average_over_problems` averages values, with the metadata keyed by problem: ``subsets`` and ``types`` are
     {catalog: {problem: label}}. A problem only one side has, or that either leaves undefined (None), is left out of
     the mean and counts in its benchmark's weight. Two methods' indices are compared by :func:`index_difference`, which
-    counts the budget times' error too. None when no problem pairs up."""
+    counts the budget times' error too; neither this nor :func:`best_known_index` counts it, so a method's gap to the
+    best known front counts no time error on either side. Typed problems lacking a type are refused as
+    :func:`average_over_problems` refuses them, unless ``partial``. None when no problem pairs up."""
     order = _order(a, b)
     diffs: dict[_Key, float] = {}
     for c, keys in order.items():
@@ -480,7 +495,8 @@ def difference_over_problems(a: Mapping[str, Mapping[Any, float | None]],
                 diffs[(c, k)] = float(va) - float(vb)      # type: ignore[arg-type]
     if not diffs:
         return None
-    return average_over_problems(_rows(order, diffs), **_design(order, benchmarks, subsets, types, q, split))
+    return average_over_problems(_rows(order, diffs), **_design(order, benchmarks, subsets, types, q, split),
+                                 partial=partial)
 
 
 # ---- the index over problems -----------------------------------------------------------------------------------------
@@ -489,10 +505,11 @@ class Measurements(NamedTuple):
     budgets. ``areas[catalog][problem]``: the problem's front area at each budget, in the order of ``budgets``
     (every one None where the front area is undefined, :func:`problem_front_area`); every problem of the suite has an
     entry. ``times[catalog][problem]``: on a problem of the timing subset, its calibrated time in seconds at each budget,
-    None where the fit failed (returned no prediction)."""
+    None where the fit failed (returned no prediction). ``method``: the method's name, for messages."""
     budgets: Sequence[float]
     areas: Mapping[str, Mapping[Any, Sequence[float | None]]]
     times: Mapping[str, Mapping[Any, Sequence[float | None]]]
+    method: str = ""
 
 
 def _has_index(areas: Sequence[float | None]) -> bool:
@@ -532,7 +549,10 @@ def _timing(m: Measurements, order: Mapping[str, Sequence[Any]], among: set[_Key
     for j in range(n):
         timed = {key for key, lt in logt.items() if not math.isnan(lt[j])}
         if not timed:
-            raise ValueError(f"budget {m.budgets[j]!r} has no time: no timing problem with an index has a timed fit")
+            who = f"method {m.method!r}" if m.method else "an unnamed method (Measurements.method names it)"
+            raise ValueError(f"{who}: budget {m.budgets[j]!r} has no time: none of its timing problems with an index "
+                             f"has a successful fit, and srbf has no rule for such a budget yet, so the method's index "
+                             f"is not computed (docs/headline.md, A budget's time)")
         v = _weights(order, timed, design)
         keys = sorted(v, key=repr)
         tau[j] = _log_budget_time([seconds[key][j] for key in keys], [v[key] for key in keys])
@@ -541,23 +561,61 @@ def _timing(m: Measurements, order: Mapping[str, Sequence[Any]], among: set[_Key
 
 
 def budget_times(m: Measurements, *, benchmarks: Mapping[str, str] | None, subsets: Labels | None,
-                 types: Labels | None, q: float = Q_DESIGN, split: str = SPLIT_DEFAULT) -> np.ndarray:
+                 types: Labels | None, q: float = Q_DESIGN, split: str = SPLIT_DEFAULT, partial: bool = False
+                 ) -> np.ndarray:
     """Each budget's time in seconds, in the order of ``m.budgets``: the geometric mean of the calibrated times of the
     timing problems (:func:`budget_time`), each weighing its benchmark's weight in the whole suite (``m.areas``, placed by
     the metadata as in :func:`difference_over_problems`) shared equally by the benchmark's timing problems. A benchmark
     with no timing problem is left out and the benchmarks of its type share the type's weight; a type with none is left
     out and the types present share the whole. A failed fit does not enter the time, and neither does a problem whose
-    index is undefined (:func:`index_over_problems`). Raises ValueError for a budget without any time."""
+    index is undefined (:func:`index_over_problems`). Raises ValueError for a budget without any time, naming the
+    budget and ``m.method``; typed problems lacking a type are refused as :func:`average_over_problems` refuses them,
+    unless ``partial``."""
     order = _order(m.areas)
-    tau, _, _ = _timing(m, order, _indexed(m), _design(order, benchmarks, subsets, types, q, split))
+    design = _design(order, benchmarks, subsets, types, q, split)
+    _check_design_types(design, partial)
+    tau, _, _ = _timing(m, order, _indexed(m), design)
     return 10.0 ** tau
 
 
+def _cell_of(order: Mapping[str, Sequence[Any]], design: Mapping[str, Any]) -> dict[_Key, tuple[Any, str]]:
+    """Each problem's timing cell: (its unit, the benchmark and problem type the average weighs it in; its catalog). The
+    timing subset is drawn per catalog, so a catalog's part of a unit is a cell."""
+    bench = design["benchmarks"] or {}
+    types = design["types"]
+    out: dict[_Key, tuple[Any, str]] = {}
+    for c, keys in order.items():
+        kinds = types.get(c) if types is not None else None
+        for i, k in enumerate(keys):
+            out[(c, k)] = ((bench.get(c, c), (kinds[i] if kinds is not None else None) or UNTYPED), c)
+    return out
+
+
+def _time_cells(members: Mapping[str, Sequence[_Key]]) -> list[list[_Key]]:
+    """A unit's timing cells at one budget from its timed problems by catalog (``members``), as
+    :func:`srbf.aggregate.strata` forms strata: each catalog with two or more, and the catalogs with one together as one
+    more cell, which joins the unit's largest other cell when it is a single problem. A cell of one problem is left
+    only where the unit has a single timed problem."""
+    cells = [list(v) for v in members.values() if len(v) >= 2]
+    singles = [k for v in members.values() if len(v) == 1 for k in v]
+    if singles:
+        if len(singles) >= 2 or not cells:
+            cells.append(singles)
+        else:
+            max(cells, key=len).extend(singles)
+    return cells
+
+
 def _linearised(m: Measurements, order: Mapping[str, Sequence[Any]], among: set[_Key], w: Mapping[_Key, float],
-                design: Mapping[str, Any], t_min: float, t_max: float) -> dict[_Key, float]:
-    """Each problem of ``among``'s pseudo-value: its index at the estimated budget times plus its share of the budget
-    times' error, z_p = I_p + (v_p / w_p) sum_b G_b (log10 t_pb - tau_b), with G_b = sum_p w_p dI_p / dtau_b. Weighted
-    by ``w`` the corrections sum to 0 at every budget, so the average of z is the average of the indices."""
+                design: Mapping[str, Any], t_min: float, t_max: float) -> tuple[dict[_Key, float], bool]:
+    """Each problem of ``among``'s pseudo-value, its index at the estimated budget times plus its share of the budget
+    times' error, z_p = I_p + (v_p / w_p) sum_b G_b (log10 t_pb - c_pb), with G_b = sum_p w_p dI_p / dtau_b and c_pb the
+    v-weighted mean log10 time of the timed problems in p's timing cell at budget b (:func:`_time_cells`). The timing
+    subset is drawn per cell, so only the spread within the cells is sampling error; centred on tau_b, the differences
+    between the cells' mean times would count as error too. v is constant within a unit, so weighted by ``w`` the
+    corrections sum to 0 at every budget, and the average of z is the average of the indices. Also returns whether the
+    budget times' error is unknown: a cell of one timed problem at a budget that moves the index (G_b != 0) has no
+    spread of its own, and its error is unknown rather than 0."""
     tau, v, logt = _timing(m, order, among, design)
     t = 10.0 ** tau
     index: dict[_Key, float] = {}
@@ -570,16 +628,36 @@ def _linearised(m: Measurements, order: Mapping[str, Sequence[Any]], among: set[
         index[key], grads[key] = value, grad
     keys = sorted(among, key=repr)
     big_g = [math.fsum(w[key] * float(grads[key][j]) for key in keys) for j in range(len(m.budgets))]
+    cell_of = _cell_of(order, design)
+    centre: list[dict[_Key, float]] = []
+    unknown = False
+    for j in range(len(m.budgets)):
+        by_unit: dict[Any, dict[str, list[_Key]]] = {}
+        for key in sorted(v[j], key=repr):
+            unit, catalog = cell_of[key]
+            by_unit.setdefault(unit, {}).setdefault(catalog, []).append(key)
+        at: dict[_Key, float] = {}
+        for members in by_unit.values():
+            for cell in _time_cells(members):
+                unknown = unknown or (len(cell) == 1 and big_g[j] != 0.0)
+                mean = math.fsum(v[j][k] * float(logt[k][j]) for k in cell) / math.fsum(v[j][k] for k in cell)
+                at.update((k, mean) for k in cell)
+        centre.append(at)
     z: dict[_Key, float] = {}
     for key in keys:
-        z[key] = index[key] + math.fsum(big_g[j] * v[j][key] / w[key] * (float(logt[key][j]) - float(tau[j]))
+        z[key] = index[key] + math.fsum(big_g[j] * v[j][key] / w[key] * (float(logt[key][j]) - centre[j][key])
                                         for j in range(len(m.budgets)) if key in v[j] and big_g[j] != 0.0)
-    return z
+    return z, unknown
+
+
+def _unbounded(result: Average | None) -> Average | None:
+    """``result`` with the interval of an unknown variance, (-inf, inf), as :mod:`srbf.aggregate` gives one."""
+    return None if result is None else dataclasses.replace(result, lo=-math.inf, hi=math.inf)
 
 
 def index_over_problems(m: Measurements, *, benchmarks: Mapping[str, str] | None, subsets: Labels | None,
                         types: Labels | None, q: float = Q_DESIGN, split: str = SPLIT_DEFAULT, t_min: float = T_MIN,
-                        t_max: float = T_MAX) -> Average | None:
+                        t_max: float = T_MAX, partial: bool = False) -> Average | None:
     """A method's index: its time indices (:func:`time_index`) at its budgets' times (:func:`budget_times`) averaged over
     the suite's problems as :func:`average_over_problems` averages (metadata keyed by problem as in
     :func:`difference_over_problems`), with a 95 % interval that counts both samples behind the value: the problems,
@@ -590,40 +668,52 @@ def index_over_problems(m: Measurements, *, benchmarks: Mapping[str, str] | None
     expectation), G_b the average's derivative with respect to budget b's log10 time (:func:`time_index_gradient`), and
     tau_b is itself a weighted mean over the timing problems. Each problem's index is replaced by a pseudo-value that
     adds its share of that error (:func:`_linearised`), and the pseudo-values are averaged by the same average, with
-    the same strata and degrees of freedom. The corrections sum to 0, so the value is the average of the indices. The
-    budgets that count (:func:`kept_budgets`) are held fixed: budgets whose times nearly tie can swap order between
-    samples, which the interval does not see.
+    the same strata and degrees of freedom. A timing problem's share is its time's deviation from the mean time of its
+    timing cell (its catalog's timing problems within its unit, the cells of one problem pooled as the average pools
+    strata of one problem), because the timing subset is drawn catalog by catalog: the differences between the
+    catalogs' mean times are not sampled and are no error. Where a cell holds a single timed problem at a budget that
+    moves the index, the times' spread within it is unknown, and so is the interval: (-inf, inf), as srbf.aggregate
+    gives for an unknown variance. The corrections sum to 0, so the value is the average of the indices. The budgets
+    that count (:func:`kept_budgets`) are held fixed: budgets whose times nearly tie can swap order between samples,
+    which the interval does not see.
 
     A problem whose index is undefined (its front area is, the same for every method) is left out of the mean and
     counts in its benchmark's weight; its times do not enter the budget times either, so the timing problems are the
-    timing subset's problems with an index. None when no problem has an index."""
+    timing subset's problems with an index. A budget without any successful timed fit raises ValueError naming the
+    budget and ``m.method``: srbf has no rule for it yet. Typed problems lacking a type are refused as
+    :func:`average_over_problems` refuses them, unless ``partial``. None when no problem has an index."""
     order = _order(m.areas)
     among = _indexed(m)
     if not among:
         return None
     design = _design(order, benchmarks, subsets, types, q, split)
-    z = _linearised(m, order, among, _weights(order, among, design), design, t_min, t_max)
-    return average_over_problems(_rows(order, z), **design)
+    _check_design_types(design, partial)
+    z, unknown = _linearised(m, order, among, _weights(order, among, design), design, t_min, t_max)
+    result = average_over_problems(_rows(order, z), **design, partial=partial)
+    return _unbounded(result) if unknown else result
 
 
 def index_difference(a: Measurements, b: Measurements, *, benchmarks: Mapping[str, str] | None,
                      subsets: Labels | None, types: Labels | None, q: float = Q_DESIGN, split: str = SPLIT_DEFAULT,
-                     t_min: float = T_MIN, t_max: float = T_MAX) -> Average | None:
+                     t_min: float = T_MIN, t_max: float = T_MAX, partial: bool = False) -> Average | None:
     """The paired difference of two methods' indices, a - b, averaged over problems with its 95 % interval: on each
     problem both have an index on, the difference of their pseudo-values (:func:`index_over_problems`), each method's
     from its own budget times and its own timing problems, averaged as :func:`difference_over_problems` averages. Both
     methods' budget times are taken over the timing problems both have an index on, so the two are compared on the same
-    problems throughout; a problem only one has an index on counts in its benchmark's weight only. None when no problem
+    problems throughout; a problem only one has an index on counts in its benchmark's weight only. The interval is
+    (-inf, inf) where either method's budget times' error is unknown (:func:`index_over_problems`). None when no problem
     pairs up."""
     order = _order(a.areas, b.areas)
     paired = _indexed(a) & _indexed(b)
     if not paired:
         return None
     design = _design(order, benchmarks, subsets, types, q, split)
+    _check_design_types(design, partial)
     w = _weights(order, paired, design)
-    za = _linearised(a, order, paired, w, design, t_min, t_max)
-    zb = _linearised(b, order, paired, w, design, t_min, t_max)
-    return average_over_problems(_rows(order, {key: za[key] - zb[key] for key in paired}), **design)
+    za, unknown_a = _linearised(a, order, paired, w, design, t_min, t_max)
+    zb, unknown_b = _linearised(b, order, paired, w, design, t_min, t_max)
+    result = average_over_problems(_rows(order, {key: za[key] - zb[key] for key in paired}), **design, partial=partial)
+    return _unbounded(result) if unknown_a or unknown_b else result
 
 
 __all__ = [

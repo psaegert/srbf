@@ -448,7 +448,7 @@ TWO_TYPES_META = dict(benchmarks={"syn": "Synthetic", "mea": "Measured"},
 
 
 def test_the_average_weighs_by_benchmark_and_type():
-    got = hl.average_over_problems(TWO_TYPES, **TWO_TYPES_META)
+    got = hl.average_over_problems(TWO_TYPES, **TWO_TYPES_META, partial=True)
     assert got.value == pytest.approx(0.5)
     unweighted = sum(sum(v) for v in TWO_TYPES.values()) / 10
     assert unweighted == pytest.approx(0.32) and abs(got.value - unweighted) > 0.1
@@ -461,9 +461,10 @@ def test_the_paired_difference_weighs_by_benchmark_and_type():
     zero = {c: {i: 0.0 for i in range(len(v))} for c, v in TWO_TYPES.items()}
     meta = dict(benchmarks=TWO_TYPES_META["benchmarks"], subsets=None,
                 types={c: dict(enumerate(t)) for c, t in TWO_TYPES_META["types"].items()})
-    got = hl.difference_over_problems(a, zero, **meta)
+    got = hl.difference_over_problems(a, zero, **meta, partial=True)
     assert (got.value, got.lo, got.hi) == pytest.approx(tuple(getattr(hl.average_over_problems(TWO_TYPES,
-                                                                                               **TWO_TYPES_META), x)
+                                                                                               **TWO_TYPES_META,
+                                                                                               partial=True), x)
                                                               for x in ("value", "lo", "hi")))
 
 
@@ -494,11 +495,11 @@ def test_a_benchmark_without_timing_problems_leaves_its_weight_to_its_type():
     kinds = {"a": "synthetic", "b": "synthetic", "c": "measured"}
     # b has no timing problem: a holds the synthetic half alone, c the measured half
     m, meta = _suite({"a": 100, "b": 4, "c": 9}, {"a": [0.01], "c": [100.0]}, kinds)
-    (t,) = hl.budget_times(m, **meta)
+    (t,) = hl.budget_times(m, **meta, partial=True)
     assert math.log10(t) == pytest.approx((-2 + 2) / 2)
     # the measured type has none: the synthetic benchmarks hold the whole weight, by their suite sizes
     m, meta = _suite({"a": 100, "b": 4, "c": 9}, {"a": [0.01], "b": [100.0]}, kinds)
-    (t,) = hl.budget_times(m, **meta)
+    (t,) = hl.budget_times(m, **meta, partial=True)
     assert math.log10(t) == pytest.approx((10 * -2 + 2 * 2) / 12)
 
 
@@ -573,7 +574,7 @@ def test_the_index_derivative_matches_central_finite_differences():
 
 # ---- the index over problems and its interval --------------------------------------------------------------------
 def _messy():
-    """A method on 6 catalogs of 3 benchmarks and 3 types, with subsets, undefined problems, failed timing fits, a
+    """A method on 6 catalogs of 3 benchmarks and the 4 types, with subsets, undefined problems, failed timing fits, a
     budget out of order and budgets beyond both edges of the time range."""
     rng = np.random.default_rng(5)
     budgets = [1, 2, 8, 64, 512]
@@ -589,12 +590,14 @@ def _messy():
             undefined = p == 1 and c in (1, 4)
             areas[cat][key] = [None] * 5 if undefined else list(np.sort(rng.uniform(0, 1, 5)))
             subsets[cat][key] = "first" if p % 3 else "second"
-            types[cat][key] = ("synthetic", "scientific", "measured")[c % 3]
+            types[cat][key] = ag.PROBLEM_TYPES[c % 4]
             if p % 2 == 0 or undefined:
                 spread = 10 ** rng.uniform(-0.4, 0.4)
                 row = [s * spread * (300.0 if j == 4 and c == 5 else 1.0) for j, s in enumerate(scale)]
                 row[1] = row[2] * 1.3 if c == 0 else row[1]          # budget 2 out of order on cat0
-                times[cat][key] = [None if (p == 2 and j == 3) else x for j, x in enumerate(row)]
+                # a failed fit at budget 64 wherever its catalog keeps two timed problems (a cell of one would
+                # leave the interval unknown, tested on its own)
+                times[cat][key] = [None if (p == 2 and j == 3 and c > 0) else x for j, x in enumerate(row)]
     return hl.Measurements(budgets, areas, times), dict(benchmarks=benchmarks, subsets=subsets, types=types)
 
 
@@ -623,7 +626,7 @@ def test_the_correction_leaves_the_value_unchanged():
     assert got.hi - got.lo > plain.hi - plain.lo       # the budget times' error widens it
 
 
-def test_the_interval_covers_the_reviewers_counterexample():
+def test_the_interval_covers_a_suite_of_fast_and_slow_runs():
     """100 problems, one budget, front area 0.6 each, a runtime of 0.1 s or 10 s with probability 1/2: the budget time
     is 1 s in expectation and the index 0.6 * 3 / 6 = 0.3. Every problem's index moves with the one budget time, so
     the indices have no spread and the plain interval has width 0: it covers 0.3 only when exactly 50 runs are fast,
@@ -641,6 +644,111 @@ def test_the_interval_covers_the_reviewers_counterexample():
     assert plain == pytest.approx(math.comb(100, 50) / 2 ** 100)        # 7.96 %: the gate fails without the correction
 
 
+def test_one_timing_cell_gives_the_delta_methods_half_width_exactly():
+    """The fast-and-slow suite with 50 fast runs: every problem is timed, so the index's error is G (tau_hat - tau),
+    G = -0.6 / 6 = -0.1, and tau_hat a mean of 100 log times of standard deviation sqrt(100 / 99). The half-width is
+    t_{0.975, 99} |G| sd / sqrt(m), to rounding: the interval is the delta method's, not merely some widening of it."""
+    m, meta = _suite({"c": 100}, {"c": [0.1] * 50 + [10.0] * 50}, area=0.6)
+    got = hl.index_over_problems(m, **meta)
+    assert got.value == pytest.approx(0.3, abs=1e-12)
+    assert (got.hi - got.lo) / 2 == pytest.approx(ag.t_ppf(0.975, 99) * 0.1 * math.sqrt(100 / 99) / 10, rel=1e-9)
+
+
+def test_the_time_error_shrinks_with_the_timed_problems_not_with_all():
+    """400 problems of which 100 are timed (one in four): the budget time is a mean over the 100, so its error, and the
+    index's, scale as 1 / sqrt(100), not 1 / sqrt(400). The standard error is |G| sd / sqrt(m) to within the
+    stratified variance's (n - 1) terms."""
+    m, meta = _suite({"c": 400}, {"c": [0.1] * 50 + [10.0] * 50}, area=0.6)
+    got = hl.index_over_problems(m, **meta)
+    se = (got.hi - got.lo) / 2 / ag.t_ppf(0.975, 399)
+    by_timed = 0.1 * math.sqrt(100 / 99) / math.sqrt(100)
+    assert se == pytest.approx(by_timed, rel=0.01)
+    assert se > 1.9 * by_timed * math.sqrt(100 / 400)          # scaling with all 400 would halve it
+
+
+def test_differences_between_the_catalogs_mean_times_are_no_error():
+    """The timing subset is drawn catalog by catalog, a fixed number from each, so the catalogs' mean times are not
+    sampled: two catalogs whose times lie 2 decades apart give the same interval as two whose times coincide, when the
+    times within each catalog spread alike. Centred on the suite's mean time instead, the gap would widen it."""
+    spread = [-0.3, 0.3, -0.1, 0.1, 0.2, -0.2]
+
+    def at(gap):
+        timed = {c: [10.0 ** (sign * gap / 2 + e) for e in spread] for c, sign in (("a", -1), ("b", 1))}
+        m, meta = _suite({"a": 60, "b": 60}, timed, area=0.6)
+        return hl.index_over_problems(m, **meta)
+
+    same, apart = at(0.0), at(2.0)
+    assert apart.value == pytest.approx(same.value, abs=1e-12)
+    assert (apart.lo, apart.hi) == pytest.approx((same.lo, same.hi), abs=1e-12)
+    assert same.hi - same.lo > 0
+
+
+def test_a_cell_of_one_timed_problem_leaves_the_interval_unknown():
+    """One timed problem has no spread, so the budget time's error is unknown, not 0: the interval is (-inf, inf), as
+    srbf.aggregate gives for an unknown variance. Cells of one problem pool as strata of one problem do: two catalogs of
+    one benchmark with one timed problem each form one cell, and a single one joins its unit's largest other cell."""
+    m, meta = _suite({"a": 20}, {"a": [1.0]}, area=0.5)
+    lone = hl.index_over_problems(m, **meta)
+    assert lone.value == pytest.approx(0.5 * 3 / 6) and (lone.lo, lone.hi) == (-math.inf, math.inf)
+    one_bench = dict(benchmarks={"a": "B", "b": "B", "c": "B"}, subsets=None, types=None)
+    areas = {c: {i: [0.5] for i in range(10)} for c in "abc"}
+    pooled = hl.Measurements([1], areas, {"a": {0: [1.0]}, "b": {0: [10.0]}})
+    joined = hl.Measurements([1], areas, {"a": {0: [1.0]}, "b": {0: [10.0], 1: [3.0], 2: [0.3]}})
+    for m in (pooled, joined):
+        got = hl.index_over_problems(m, **one_bench)
+        assert math.isfinite(got.lo) and math.isfinite(got.hi) and got.hi > got.lo
+    # a second benchmark with a single timed problem: unknown again
+    alone = hl.Measurements([1], {**areas, "d": {i: [0.5] for i in range(10)}}, {**joined.times, "d": {0: [2.0]}})
+    got = hl.index_over_problems(alone, benchmarks={**one_bench["benchmarks"], "d": "D"}, subsets=None, types=None)
+    assert (got.lo, got.hi) == (-math.inf, math.inf)
+    # at a budget that does not move the index (its area is the one before it, so the curve is flat whatever its time)
+    # a lone cell costs nothing
+    late = hl.Measurements([1, 2], {"a": {i: [0.5, 0.5] for i in range(20)}},
+                           {"a": {0: [1.0, 50.0], 1: [2.0, None], 2: [0.5, None]}})
+    got = hl.index_over_problems(late, **UNPLACED)
+    assert math.isfinite(got.lo) and math.isfinite(got.hi)
+    diff = hl.index_difference(hl.Measurements([1], {"a": {i: [0.5] for i in range(20)}}, {"a": {0: [1.0]}}),
+                               hl.Measurements([1], {"a": {i: [0.4] for i in range(20)}},
+                                               {"a": {0: [1.0], 1: [2.0]}}), **UNPLACED)
+    assert (diff.lo, diff.hi) == (-math.inf, math.inf)
+
+
+def test_a_budget_without_a_successful_timed_fit_names_the_budget_and_the_method():
+    """srbf has no rule yet for a budget whose timing fits all failed (docs/headline.md, A budget's time): the index is
+    refused, and the message says which method and which budget."""
+    areas = {"a": {i: [0.3, 0.5] for i in range(4)}}
+    m = hl.Measurements([1, 8], areas, {"a": {0: [0.1, None], 1: [0.2, None]}}, method="pysr")
+    with pytest.raises(ValueError, match="method 'pysr': budget 8 has no time"):
+        hl.index_over_problems(m, **UNPLACED)
+    with pytest.raises(ValueError, match="an unnamed method .*budget 8 has no time"):
+        hl.budget_times(m._replace(method=""), **UNPLACED)
+
+
+def test_typed_problems_lacking_a_type_are_refused_unless_partial():
+    """Every headline average counts the problem types present equally; over problems that lack one of the four it
+    would still read as the four-type average. Refused, as srbf analyze refuses it, unless partial=True."""
+    three = {c: ag.PROBLEM_TYPES[i] for i, c in enumerate("abc")}
+    areas = {c: {i: [0.2 + 0.1 * i] for i in range(3)} for c in "abc"}
+    times = {c: {0: [0.5], 1: [2.0]} for c in "abc"}
+    m = hl.Measurements([1], areas, times)
+    keyed = dict(benchmarks=None, subsets=None, types={c: {i: t for i in range(3)} for c, t in three.items()})
+    listed = dict(benchmarks=None, subsets=None, types={c: [t] * 3 for c, t in three.items()})
+    values = {c: [0.2, 0.3, 0.4] for c in "abc"}
+    scalar = {c: {i: v for i, v in enumerate(vs)} for c, vs in values.items()}
+    calls = (lambda **k: hl.average_over_problems(values, **listed, **k),
+             lambda **k: hl.difference_over_problems(scalar, scalar, **keyed, **k),
+             lambda **k: hl.budget_times(m, **keyed, **k),
+             lambda **k: hl.index_over_problems(m, **keyed, **k),
+             lambda **k: hl.index_difference(m, m, **keyed, **k))
+    for call in calls:
+        with pytest.raises(ag.IncompleteTypes, match="no measured problems"):
+            call()
+        assert call(partial=True) is not None
+    assert hl.index_over_problems(m, **UNPLACED) is not None           # untyped problems are not refused
+    from srbf.analysis import IncompleteTypes
+    assert IncompleteTypes is ag.IncompleteTypes                         # srbf analyze refuses with the same class
+
+
 def test_an_undefined_index_keeps_its_times_out():
     """A problem whose index is undefined (constant targets, the same for every method) is left out of the mean, and
     its times stay out of the budget times: the timing problems are the timing subset's problems with an index."""
@@ -652,6 +760,15 @@ def test_an_undefined_index_keeps_its_times_out():
                                                           else v) for k, v in ps.items()} for c, ps in m.times.items()})
     assert list(hl.budget_times(m, **meta)) == list(hl.budget_times(without, **meta)) == list(hl.budget_times(slower, **meta))
     assert hl.index_over_problems(m, **meta) == hl.index_over_problems(without, **meta)
+
+
+def test_the_messy_suite_has_a_known_interval():
+    """_messy has failed fits and undefined problems but no timing cell of one problem: its intervals are finite, so
+    the tests that compare their widths compare numbers."""
+    m, meta = _messy()
+    got = hl.index_over_problems(m, **meta)
+    assert math.isfinite(got.lo) and math.isfinite(got.hi)
+    assert any(x is None for ps in m.times.values() for row in ps.values() for x in row)
 
 
 def test_a_method_against_itself_differs_by_nothing():

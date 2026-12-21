@@ -165,6 +165,9 @@ than the subset's:
 - **Failures.** A fit that fails, that is, returns no prediction, does not enter the time, as everywhere in srbf
   ([How time is measured](fairness.md#how-time-is-measured)); the benchmark's other timing problems carry its weight.
   A problem whose index is undefined ([Over problems](#over-problems)) does not enter it either.
+- **A budget without a time.** Where every timing fit of a budget failed, the budget has no time, and srbf has no rule
+  for it yet: the method's index is not computed, and `srbf.headline` raises an error that names the method and the
+  budget. A rule for such a budget awaits a decision.
 
 In formulas, with \(m_u\) the timing problems of unit \(u\) (a benchmark, or its part of one type) that have a time at
 budget \(b\), and \(W_u\) the unit's weight among the units with such a problem,
@@ -286,6 +289,10 @@ problems give one difference per problem that has both, and the differences are 
 weight. A method's gap to the best known front is the paired difference of the best known front and the method. The
 best known front is averaged the same way: its index, and its front area at each of its times.
 
+Every headline average counts the problem types present equally, so over problems that lack one of the four types it
+would still read as the four-type average. Such an average is refused (`srbf.aggregate.IncompleteTypes`, the error
+`srbf analyze` gives), unless it is asked for with `partial=True`, as an average over the types the problems hold.
+
 ### The interval of the index
 
 Every problem's index depends on the budget times, and the budget times are estimates: averages over the timing
@@ -310,7 +317,27 @@ $$
 and the pseudo-values are averaged by the same average, with the same strata, variances and degrees of freedom. The
 added terms sum to zero under the weights, because \(\hat\tau_b\) is the \(v\)-weighted mean of the
 \(\log_{10} t_{p,b}\). The index itself is therefore unchanged; only its interval widens. In the example every
-\(z_p\) is 40 % or 20 %, and the interval covers 30 % with probability 94.3 %.
+\(z_p\) is 40 % or 20 %, and the interval covers 30 % with probability 94.3 %; its half-width is
+\(t_{0.975,\,99}\,|G|\,s/\sqrt{m}\) exactly, the delta method's, with \(s\) the standard deviation of the
+\(m = 100\) log times.
+
+**Centred within the timing cells.** The formula above centres each time on the budget time \(\hat\tau_b\). The
+timing subset, though, is drawn catalog by catalog, a fixed number of problems from each, so the catalogs' mean times
+are not sampled: only the spread within a catalog is. Each time is therefore centred on the \(v\)-weighted mean
+\(c_{p,b}\) of the timed problems in its **timing cell**, the timing problems of its catalog within its unit
+(benchmark and problem type):
+
+$$
+z_p = I_p(\hat\tau) + [p \text{ is a timing problem}]\; \frac{v_p}{w_p} \sum_b G_b \left(\log_{10} t_{p,b} - c_{p,b}\right).
+$$
+
+Centred on \(\hat\tau_b\), two catalogs whose times lie two decades apart would count that gap as error, and the
+interval would grow with it. \(v\) is the same for every timing problem of a unit, so the added terms still sum to
+zero. Cells of one timed problem are pooled as the average pools strata of one problem: the catalogs of a unit with one
+timed problem each form one cell together, and a single one joins the unit's largest other cell. A cell can hold one
+timed problem only where its unit has one, and then the spread of its times, and with it the error of the budget time,
+is unknown, not zero: where such a cell is timed at a budget that moves the index (\(G_b \neq 0\)), the interval is
+\((-\infty, \infty)\), as every srbf average reports an unknown variance.
 
 The derivative \(\partial I_p / \partial \tau_b\) is exact: the curve is piecewise linear, and moving a budget's time
 moves its corner. With \(R = 6\) the width of the time range, an interior budget \(k\) inside the range has derivative
@@ -343,7 +370,9 @@ an index on, so the two are compared on the same problems throughout.
   from the estimated budget times. Two budgets whose times nearly tie could swap order in another sample, and the
   interval does not see that.
 - The best known front's interval does not count the error of the budget times yet. Its times are those of all the
-  methods, each with its own error, and its index is averaged as a plain per-problem value.
+  methods, each with its own error, and its index is averaged as a plain per-problem value. A method's gap to the
+  best known front, `difference_over_problems(best, method)`, therefore counts no time error on either side: neither
+  the best known front's nor the method's.
 - \(L_{\mathrm{hi}}\) is a worst case over all datasets with the targets' variance; see
   [the right edge](#the-right-edge-writing-the-targets-out).
 

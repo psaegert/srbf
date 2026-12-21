@@ -32,7 +32,9 @@ from typing import Any, Iterable, Mapping, Sequence
 import numpy as np
 import pandas as pd
 
-from srbf.aggregate import PROBLEM_TYPES, Q_DESIGN, SPLIT_DEFAULT, UNTYPED, Average, average, problem_value
+from srbf.aggregate import (PROBLEM_TYPES, Q_DESIGN, SPLIT_DEFAULT, UNTYPED, Average, average, check_types, problem_value,
+                            type_counts)
+from srbf.aggregate import IncompleteTypes  # noqa: F401  (srbf analyze's refusal, importable from here as before)
 from srbf.result_processing import derive_metrics
 from srbf.table import RATE_COLUMNS
 
@@ -255,34 +257,10 @@ SENSITIVITY = (Weighting("four types, square root, a split benchmark's parts on 
                Weighting("four types, each problem equal within a type", q=1.0))
 
 
-class IncompleteTypes(ValueError):
-    """An average that counts the four problem types equally, asked of runs whose problems lack one of the types.
-
-    srbf weighs each type present the same (docs/averaging.md), so on such runs the average counts the types they hold
-    and still reads as the four-type average. Release 2026-12's formula render alone held no measured problem, and an
-    average over runs on it covered three types without a word. Pass ``partial=True`` to average over the types the
-    runs hold; the outputs name them."""
-
-
 def _type_counts(found: Mapping[str, tuple[list[list[Any]], list[str | None], list[str | None]]]) -> dict[str, int]:
     """The problems of each type among ``found`` (:func:`_problems_subsets_types` per catalog), the problems without a
     type under :data:`srbf.aggregate.UNTYPED`."""
-    counts: dict[str, int] = {}
-    for _, _, kinds in found.values():
-        for kind in kinds:
-            counts[kind or UNTYPED] = counts.get(kind or UNTYPED, 0) + 1
-    return counts
-
-
-def _check_types(counts: Mapping[str, int], partial: bool) -> None:
-    """Refuse (:class:`IncompleteTypes`) a four-type average over problems that are typed and lack a type."""
-    held = [t for t in PROBLEM_TYPES if counts.get(t)]
-    missing = [t for t in PROBLEM_TYPES if not counts.get(t)]
-    if held and missing and not partial:
-        raise IncompleteTypes(
-            f"the runs hold {', '.join(f'{counts[t]:,} {t}' for t in held)} problems and no {' and no '.join(missing)} "
-            f"problems; an average that counts the four problem types equally is not defined on them. Run the missing "
-            f"types, or pass partial=True (srbf analyze --partial-types) to average over the {len(held)} types they hold")
+    return type_counts({cat: kinds for cat, (_, _, kinds) in found.items()})
 
 
 def type_coverage(counts: Mapping[str, int]) -> str:
@@ -319,7 +297,7 @@ def _summary(runs: Sequence[RunResult], metric: Metric, *, engine: Any, operator
     wt = weighting or Weighting(HEADLINE.label, q=q)
     found = _found(runs, metric, engine=engine, operator_arity=operator_arity)
     if wt.typed:
-        _check_types(_type_counts(found), partial)
+        check_types(_type_counts(found), partial)
     subsets = {cat: subs for cat, (_, subs, _) in found.items() if any(subs)}
     types = {cat: kinds for cat, (_, _, kinds) in found.items()} if wt.typed else None
     return average({cat: p for cat, (p, _, _) in found.items()}, metric_kind(metric), benchmarks=_benchmark_of(runs),

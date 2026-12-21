@@ -45,6 +45,37 @@ SPLIT_RULES = ("total", "part")
 SPLIT_DEFAULT = "total"
 
 
+class IncompleteTypes(ValueError):
+    """An average that counts the four problem types equally, asked of problems that lack one of the types.
+
+    srbf weighs each type present the same (docs/averaging.md), so on such problems the average counts the types they
+    hold and still reads as the four-type average. Release 2026-12's formula render alone held no measured problem, and
+    an average over runs on it covered three types without a word. Pass ``partial=True`` to average over the types the
+    problems hold; the outputs name them."""
+
+
+def type_counts(types: Mapping[str, Sequence[str | None]]) -> dict[str, int]:
+    """The problems of each type in ``types`` ({catalog: [type of each problem]}), the problems without a type under
+    :data:`UNTYPED`."""
+    counts: dict[str, int] = {}
+    for kinds in types.values():
+        for kind in kinds:
+            counts[kind or UNTYPED] = counts.get(kind or UNTYPED, 0) + 1
+    return counts
+
+
+def check_types(counts: Mapping[str, int], partial: bool = False) -> None:
+    """Refuse (:class:`IncompleteTypes`) a four-type average over problems that are typed and lack a type, unless
+    ``partial``; ``counts`` the problems of each type (:func:`type_counts`)."""
+    held = [t for t in PROBLEM_TYPES if counts.get(t)]
+    missing = [t for t in PROBLEM_TYPES if not counts.get(t)]
+    if held and missing and not partial:
+        raise IncompleteTypes(
+            f"the runs hold {', '.join(f'{counts[t]:,} {t}' for t in held)} problems and no {' and no '.join(missing)} "
+            f"problems; an average that counts the four problem types equally is not defined on them. Run the missing "
+            f"types, or pass partial=True (srbf analyze --partial-types) to average over the {len(held)} types they hold")
+
+
 # ---- the t distribution: regularised incomplete beta by its continued fraction ----------------------------------------
 def _betacf(a: float, b: float, x: float) -> float:
     qab, qap, qam = a + b, a + 1.0, a - 1.0

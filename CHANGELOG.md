@@ -280,13 +280,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     it is a correction, not a new rule.
   - **The interval.** `index_over_problems(Measurements(budgets, areas, times), ...)` averages a method's time indices
     and widens the interval by two-phase linearisation: each problem's index is replaced by the pseudo-value
-    z_p = I_p + (v_p / w_p) sum_b G_b (log10 t_pb - tau_b), with G_b the average's derivative with respect to budget
-    b's log10 time (`time_index_gradient`, exact for the piecewise-linear curve), and the pseudo-values go through the
-    same average, strata and degrees of freedom. The corrections sum to 0, so the index does not move. On 100 problems
-    with one budget, area 60 % and a run time of 0.1 s or 10 s, the old interval has width 0 and covers the true 30 %
-    in 7.96 % of samples; the new one covers it in 94.3 %. `index_difference(a, b, ...)` pairs two methods' pseudo-values,
-    each with its own times. Which budgets count is held fixed; the best known front's interval does not count the time
-    error yet. `srbf.aggregate.problem_weights` gives each problem its weight in `average(kind="mean")`.
+    z_p = I_p + (v_p / w_p) sum_b G_b (log10 t_pb - c_pb), with G_b the average's derivative with respect to budget
+    b's log10 time (`time_index_gradient`, exact for the piecewise-linear curve) and c_pb the mean log10 time of the
+    timed problems in p's timing cell (its catalog's timing problems within its unit; the timing subset is drawn per
+    catalog, so the catalogs' mean times are not sampled and their differences are no error). The pseudo-values go
+    through the same average, strata and degrees of freedom. The corrections sum to 0, so the index does not move. On
+    100 problems with one budget, area 60 % and a run time of 0.1 s or 10 s, the old interval has width 0 and covers the
+    true 30 % in 7.96 % of samples; the new one covers it in 94.3 %, with the delta method's half-width exactly.
+    `index_difference(a, b, ...)` pairs two methods' pseudo-values, each with its own times. Which budgets count is
+    held fixed; the best known front's interval does not count the time error yet, so a method's gap to it counts no
+    time error on either side. `srbf.aggregate.problem_weights` gives each problem its weight in
+    `average(kind="mean")`.
+  - **Unknown time errors are reported as unknown.** Timing cells of one problem pool as the average's strata of one
+    problem do; a cell left with a single timed problem (its unit has one) at a budget that moves the index has no
+    spread of its own, and the interval is (-inf, inf) rather than one that counts no time error.
+  - **A budget without a successful timed fit** has no time; srbf has no rule for it yet, so the index is refused with
+    an error naming the method (`Measurements.method`) and the budget.
+  - **Typed problems lacking one of the four types are refused** by every headline average, as `srbf analyze` refuses
+    them (`IncompleteTypes`, now defined in `srbf.aggregate` and still importable from `srbf.analysis`), unless
+    `partial=True`.
   - Both judges' fingerprints move: they reach `srbf.headline` and, through it, `srbf.aggregate`. Stored results are
     re-judged when read. No answer path moves.
 
