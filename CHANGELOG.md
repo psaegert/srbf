@@ -499,6 +499,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   outlast it; a test with a 3 s timeout did, at load 12. The table judge's and the candidate judge's fingerprints
   move (both judges reach `srbf/table.py`), so cached table rows and judged candidate stores are judged again once;
   no judgement changes. The 19 answer-path fingerprints do not move.
+- **`srbf table` does not count a pool as stalled while a finished file's answer is on its way.** A worker marks a
+  file done before its answer reaches the pool, and on a busy machine the answer can take a while. In between, the
+  file was neither loading nor being judged; when the last answer had come more than `stall_timeout` earlier, the
+  pool counted as stalled and the finished file was left out (a CI run with a 3 s `stall_timeout` did this 15 s after
+  the other file's answer). A done mark now counts as a finish, as an answer does. A file whose answer never comes
+  still stalls the pool `stall_timeout` after its done mark. The table judge's and the candidate judge's fingerprints
+  move (both judges reach `srbf/table.py`), so cached table rows and judged candidate stores are judged again once; no
+  judgement changes. The 19 answer-path fingerprints do not move.
 - **Worker answers with a fraction over a decimal are written.** Since SimpliPy 0.16 an exact fraction's denominator
   may be a decimal numeral, read as one number: `1/2e35` is 1/(2*10**35), `1/1.01` and `7/.5` are numbers too. The
   workers' renderer (`srbf_worker_helpers`) took only an integer over an integer for a fraction, so a candidate with

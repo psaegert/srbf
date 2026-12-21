@@ -558,13 +558,15 @@ def _judge_job(job: tuple[int, ResultTree, str, str, str | None]) -> tuple[int, 
         _mark(progress_path, "D", index, path)
 
 
-def _in_flight(progress_path: str | None) -> tuple[dict[int, tuple[float, str]], dict[int, float]]:
-    """The jobs in flight: ({job index: (start time, path)} for the files being judged, {job index: time taken} for
-    the files taken by a worker that is still loading its engine)."""
+def _in_flight(progress_path: str | None) -> tuple[dict[int, tuple[float, str]], dict[int, float], dict[int, float]]:
+    """The jobs in flight and the jobs done: ({job index: (start time, path)} for the files being judged, {job index:
+    time taken} for the files taken by a worker that is still loading its engine, {job index: time done} for the files
+    whose worker is done with them; such a file's answer may not have reached the pool yet)."""
     running: dict[int, tuple[float, str]] = {}
     loading: dict[int, float] = {}
+    done: dict[int, float] = {}
     if not progress_path or not os.path.exists(progress_path):
-        return running, loading
+        return running, loading, done
     for line in open(progress_path):
         parts = line.rstrip("\n").split(" ", 3)
         if len(parts) < 4:
@@ -578,7 +580,8 @@ def _in_flight(progress_path: str | None) -> tuple[dict[int, tuple[float, str]],
         elif tag == "D":
             loading.pop(int(index), None)
             running.pop(int(index), None)
-    return running, loading
+            done[int(index)] = float(stamp)
+    return running, loading, done
 
 
 @dataclass
@@ -614,7 +617,8 @@ def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-4-l
     that does not finish twice is left out and reported (``STALLED``, ``stalled``), and every other file is judged. A
     pool in which nothing is in flight and nothing finishes for ``stall_timeout`` (``POOL_START_GRACE`` at least, until
     its first file has started) is stopped too, and each of its files not judged is reported in ``errors``; a file
-    whose worker is still loading its engine is in flight for ``POOL_START_GRACE`` (``stall_timeout`` at least). A
+    whose worker is still loading its engine is in flight for ``POOL_START_GRACE`` (``stall_timeout`` at least), and a
+    file finishes when its worker is done with it, before its answer reaches the pool. A
     file that cannot be read or judged is reported in ``errors`` and left out (a result file that is still being
     written is the usual cause). ``progress_path`` (a temporary file when not given) records which files are in flight.
 
@@ -682,7 +686,13 @@ def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-4-l
                         i, rows, err = results.next(timeout=poll)  # type: ignore[attr-defined]
                     except PoolTimeout:
                         now = time.time()
-                        judging, taken = _in_flight(progress)
+                        judging, taken, done = _in_flight(progress)
+                        # a file whose worker is done with it has finished, though on a busy machine its answer can
+                        # take a while to reach the pool: its done mark counts as the answer would (the progress file
+                        # starts empty for every pool, so each mark in it is this pool's)
+                        finished = [at for i, at in done.items() if i in remaining]
+                        if finished:
+                            last, begun = max(last, *finished), True
                         running = {i: v for i, v in judging.items() if i in remaining}
                         load_limit = max(stall_timeout, POOL_START_GRACE)
                         loading = [i for i, at in taken.items() if i in remaining and now - at <= load_limit]
