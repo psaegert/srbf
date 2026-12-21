@@ -262,6 +262,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The headline index is weighted as every srbf average, and its interval counts the budget times' error** (ruled
+  2026-12-21). `srbf.headline.average_over_problems` and `difference_over_problems` take each problem's benchmark,
+  subset and problem type (`benchmarks=`, `subsets=`, `types=`, required keywords; `q=` and `split=` as in
+  `srbf.aggregate.average`) and average through `srbf.aggregate.average`: each benchmark weighs the square root of its
+  number of problems, the four problem types a quarter each, a benchmark split across types in proportion. Before,
+  every catalog was a benchmark of its own and the types were ignored. `difference_over_problems` takes its metadata
+  keyed by problem (`{catalog: {problem: label}}`).
+  - **The budget time.** `budget_time(times, weights)` is a weighted geometric mean (the weights are required).
+    `budget_times(measurements, ...)` gives each budget's time over the timing subset, each timing problem carrying its
+    benchmark's weight in the whole suite, shared equally by the benchmark's timing problems. A benchmark with no
+    timing problem is left out and its type's other benchmarks share the type's weight; a type with none is left out
+    and the types present share the whole. A problem whose index is undefined does not enter the time.
+  - **Failed fits leave the budget time.** This corrects docs/headline.md, which since 2026-11-26 said "failed runs
+    included". That sentence contradicted the rule srbf's times have followed since 2026-09-18, that failures do not
+    count towards the time (docs/fairness.md, "How time is measured"). The page and `budget_times` now follow the rule;
+    it is a correction, not a new rule.
+  - **The interval.** `index_over_problems(Measurements(budgets, areas, times), ...)` averages a method's time indices
+    and widens the interval by two-phase linearisation: each problem's index is replaced by the pseudo-value
+    z_p = I_p + (v_p / w_p) sum_b G_b (log10 t_pb - tau_b), with G_b the average's derivative with respect to budget
+    b's log10 time (`time_index_gradient`, exact for the piecewise-linear curve), and the pseudo-values go through the
+    same average, strata and degrees of freedom. The corrections sum to 0, so the index does not move. On 100 problems
+    with one budget, area 60 % and a run time of 0.1 s or 10 s, the old interval has width 0 and covers the true 30 %
+    in 7.96 % of samples; the new one covers it in 94.3 %. `index_difference(a, b, ...)` pairs two methods' pseudo-values,
+    each with its own times. Which budgets count is held fixed; the best known front's interval does not count the time
+    error yet. `srbf.aggregate.problem_weights` gives each problem its weight in `average(kind="mean")`.
+  - Both judges' fingerprints move: they reach `srbf.headline` and, through it, `srbf.aggregate`. Stored results are
+    re-judged when read. No answer path moves.
+
 - **The docs give the square root its own argument and a test of it.** docs/averaging.md (Why the square root) derives
   the power 1/2. With weights \(n_b^q\) a benchmark adds a share \(n_b^{2q-1}\sigma_b^2\) of the average's variance,
   and that share is the same for every benchmark of equal spread only at \(q = 1/2\). On the public 2026-09 results the

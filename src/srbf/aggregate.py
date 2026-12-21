@@ -720,3 +720,54 @@ def _average_nested(nested: Mapping[str, Mapping[str, Sequence[Sequence[object]]
     return Average(back(c.mu), back(c.lo), back(c.hi), int(sum(s.n for g in groups for s in g)), len(groups),
                    {b: w for (b, _), w in zip(names, c.weights)}, sum(len(g) for g in groups),
                    {b: dict(zip(subs, ws)) for (b, subs), ws in zip(names, c.subset_weights)}, q)
+
+
+def problem_weights(problems: Mapping[str, Sequence[Sequence[object]]], *, benchmarks: Mapping[str, str] | None = None,
+                    subsets: Mapping[str, Sequence[str | None]] | None = None, q: float = Q_DESIGN,
+                    types: Mapping[str, Sequence[str | None]] | None = None,
+                    split: str = SPLIT_DEFAULT) -> dict[str, list[float]]:
+    """Each problem's weight in :func:`average` of kind ``"mean"`` over the same arguments: {catalog: [weight of each
+    problem]}, 0 for a problem without a value, so that the average's value is sum weight * value (the problems' values
+    by :func:`problem_value`). The weights are the average's own, step for step: a benchmark weighs
+    :func:`design_weights` of its problems with a run (with two or more problem types, a unit (benchmark, type)
+    :func:`type_weights`), only benchmarks (units) with a value count, and their problems with a value share the
+    weight equally. For estimators built on top of the average, such as the headline index's linearised interval
+    (:mod:`srbf.headline`), which need to know how much each problem counts."""
+    tagged = {c: [(c, i, runs) for i, runs in enumerate(values)] for c, values in problems.items()}
+    out = {c: [0.0] * len(values) for c, values in problems.items()}
+
+    def valued(rows: Iterable[tuple[str, int, Sequence[object]]]) -> list[tuple[str, int, Sequence[object]]]:
+        return [r for r in rows if len(r[2]) and problem_value(r[2], "mean") is not None]
+
+    if types is not None:
+        typed = nest_typed(tagged, benchmarks, subsets, types)
+        if len({t for parts in typed.values() for (_, t), rows in parts.items() if any(len(r[2]) for r in rows)}) > 1:
+            size: dict[tuple[str, str], float] = {}
+            members: dict[tuple[str, str], list[tuple[str, int, Sequence[object]]]] = {}
+            total: dict[str, float] = {}
+            for bench, parts in typed.items():
+                for (_, t), rows in parts.items():
+                    z = float(sum(1 for r in rows if len(r[2])))
+                    size[(bench, t)] = size.get((bench, t), 0.0) + z
+                    members.setdefault((bench, t), []).extend(valued(rows))
+                    total[bench] = total.get(bench, 0.0) + z
+            kept = [key for key in size if members[key]]
+            for (bench, t), wu in zip(kept, type_weights([(b, t, size[(b, t)], total[b]) for b, t in kept], q, split)):
+                for c, i, _ in members[(bench, t)]:
+                    out[c][i] = wu / len(members[(bench, t)])
+            return out
+        nested = _untyped(typed)
+    else:
+        nested = nest(tagged, benchmarks, subsets)
+    sizes: list[float] = []
+    groups: list[list[tuple[str, int, Sequence[object]]]] = []
+    for subs in nested.values():
+        rows = [r for part in subs.values() for r in part]
+        vals = valued(rows)
+        if vals:
+            sizes.append(float(sum(1 for r in rows if len(r[2]))))
+            groups.append(vals)
+    for vals, wb in zip(groups, design_weights(sizes, q) if sizes else []):
+        for c, i, _ in vals:
+            out[c][i] = wb / len(vals)
+    return out

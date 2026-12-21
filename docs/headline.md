@@ -148,9 +148,32 @@ curve on a logarithmic time axis ([Liu et al. 2021](https://arxiv.org/abs/2201.0
 
 ### A budget's time
 
-The time \(t_b\) of budget \(b\) is the geometric mean of its calibrated per-problem times in seconds on the reference
-machine: every method gets the whole machine, and the time is what a user pays, failed runs included. On a logarithmic
-time axis the geometric mean is the problems' average position, the usual summary of benchmark times
+The time \(t_b\) of budget \(b\) is a geometric mean of calibrated per-problem times in seconds on the reference
+machine. Every method gets the whole machine, so the time is what a user pays. Times are not measured on every problem
+but on a fixed part of the suite, the **timing subset**: 262 problems, stratified by catalog
+([How time is measured](fairness.md#how-time-is-measured)). Three rules make the budget's time the suite's time rather
+than the subset's:
+
+- **Weights.** A timing problem stands for its benchmark. It carries the benchmark's weight in the whole suite (the
+  square root of the benchmark's number of problems, the four problem types a quarter each, a benchmark split across
+  types shared among its parts by their problems: [How results are averaged](averaging.md#the-weights)), and the
+  benchmark's timing problems share that weight equally. Without the weights, the subset's own make-up would set the
+  time, and a catalog of 20 problems would count as much as one of 2,000.
+- **Benchmarks without a timing problem.** Such a benchmark is left out, and the benchmarks of its type share the
+  type's weight; a type without any timing problem is left out, and the types present share the whole. It is the rule
+  every srbf average applies to a benchmark without a value.
+- **Failures.** A fit that fails, that is, returns no prediction, does not enter the time, as everywhere in srbf
+  ([How time is measured](fairness.md#how-time-is-measured)); the benchmark's other timing problems carry its weight.
+  A problem whose index is undefined ([Over problems](#over-problems)) does not enter it either.
+
+In formulas, with \(m_u\) the timing problems of unit \(u\) (a benchmark, or its part of one type) that have a time at
+budget \(b\), and \(W_u\) the unit's weight among the units with such a problem,
+
+$$
+\log_{10} t_b = \sum_{s} v_s \log_{10} t_{s,b}, \qquad v_s = \frac{W_{u(s)}}{m_{u(s)}} .
+$$
+
+On a logarithmic time axis the geometric mean is the problems' average position, the usual summary of benchmark times
 ([Fleming and Wallace 1986](https://doi.org/10.1145/5666.5673)), and the arithmetic mean would sit later than it. The
 index changes linearly when the whole curve moves along that axis within the time range, so where the problems'
 times differ by a common factor at every budget, the geometric mean gives the problems' average index.
@@ -244,25 +267,83 @@ A method is therefore read against other methods and against the best known fron
 
 ## Over problems
 
-A problem's value is its run's value, one run per problem. The problems are averaged over problem sets by the
-average of [How results are averaged](averaging.md) (each set weighing the square root of its number of problems), the
-same as for every per-problem value, with its 95 % interval for these problem sets. Values are reported in %. Two headlines are built this way:
+A problem's value is its run's value, one run per problem. The problems are averaged as every srbf result is
+([How results are averaged](averaging.md)): each benchmark weighs the square root of its number of problems, the four
+problem types weigh a quarter each, a benchmark split across types shares its weight among its parts by their
+problems, and within a benchmark every problem weighs the same. The interval is the 95 % interval for these
+benchmarks, from the variation of the problems within each benchmark's subsets. Values are reported in %. Two
+headlines are built this way:
 
 1. **The index of each method**: its time indices averaged over problems, shown over the method's publication date.
+   Its interval also counts the error of the budget times ([The interval of the index](#the-interval-of-the-index)).
 2. **The front area over time**: for each budget, the front areas averaged over problems the same way, shown at the
-   budget's time \(t_b\).
+   budget's time \(t_b\). The interval is the front area's; the time is the point's position on the axis.
 
-The best known front is averaged the same way: its index, and its front area at each of its times. Comparisons are
-paired: two values on the same problems give one difference per problem that has both, and the differences are
-averaged over problem sets as the values are, with their 95 % interval; a problem only one side has a value on is left
-out of the mean and still counts in its set's weight. A method's gap to the best known front is the paired difference
-of the best known front and the method.
+A problem whose front area is undefined (its targets have no variance, the same for every method) has no index: it is
+left out of the mean and still counts in its benchmark's weight. Comparisons are paired: two values on the same
+problems give one difference per problem that has both, and the differences are averaged as the values are, with their
+95 % interval; a problem only one side has a value on is left out of the mean and still counts in its benchmark's
+weight. A method's gap to the best known front is the paired difference of the best known front and the method. The
+best known front is averaged the same way: its index, and its front area at each of its times.
+
+### The interval of the index
+
+Every problem's index depends on the budget times, and the budget times are estimates: averages over the timing
+subset, whose times vary from problem to problem. The interval must count that error too. Take 100 problems with one
+budget, a front area of 60 % on each, and a run time of 0.1 s or 10 s, each with probability one half. In expectation
+the budget time is 1 s and the index is 30 %. In a sample, the budget time is the geometric mean of the 100 times, and
+every problem's index moves with it by the same amount. The indices do not vary across problems, so an interval that
+counts only their spread has width 0. It covers 30 % only when exactly 50 runs are fast, which happens with
+probability 7.96 %.
+
+The interval counts the time error by linearisation ([Woodruff 1971](#sources)), as for an estimator from two-phase
+sampling ([Särndal et al. 1992](#sources), ch. 9). With \(\tau_b = \log_{10} t_b\), the index is
+\(\bar I = \sum_p w_p I_p(\tau)\), and to first order an error in the budget times moves it by
+\(\sum_b G_b\,(\hat\tau_b - \tau_b)\), where \(G_b = \sum_p w_p\, \partial I_p / \partial \tau_b\). The estimate
+\(\hat\tau_b = \sum_s v_s \log_{10} t_{s,b}\) is itself an average over the timing problems. So each problem's index is
+replaced by a pseudo-value
+
+$$
+z_p = I_p(\hat\tau) + [p \text{ is a timing problem}]\; \frac{v_p}{w_p} \sum_b G_b \left(\log_{10} t_{p,b} - \hat\tau_b\right),
+$$
+
+and the pseudo-values are averaged by the same average, with the same strata, variances and degrees of freedom. The
+added terms sum to zero under the weights, because \(\hat\tau_b\) is the \(v\)-weighted mean of the
+\(\log_{10} t_{p,b}\). The index itself is therefore unchanged; only its interval widens. In the example every
+\(z_p\) is 40 % or 20 %, and the interval covers 30 % with probability 94.3 %.
+
+The derivative \(\partial I_p / \partial \tau_b\) is exact: the curve is piecewise linear, and moving a budget's time
+moves its corner. With \(R = 6\) the width of the time range, an interior budget \(k\) inside the range has derivative
+\((A_{k-1} - A_{k+1}) / (2R)\). The first budget, where the curve steps up from 0, has \(-(A_1 + A_2) / (2R)\), or
+\(-A_1 / R\) when it is the only one. The last budget has \((A_{K-1} - A_K) / (2R)\). A budget beyond an edge of the
+range counts only with the part of the curve inside it, and a budget that does not count has derivative 0.
+
+**Why two phases.** The problems are one sample of what their benchmarks stand for. The timing problems are a second,
+smaller sample within it, because times come from the fixed 262-problem timing subset
+([How time is measured](fairness.md#how-time-is-measured)), not from every problem. The factor \(v_p / w_p\) compares a
+timing problem's weight among the timing problems with its weight among all problems, and so scales the subset's share
+of the time error up to the suite.
+
+**Why linearisation, not the bootstrap.** A bootstrap that redraws the problems within each subset and recomputes the
+budget times would see the time error too. Within small strata, though, it is biased low: drawing \(n\) problems with
+replacement gives their mean \((n - 1)/n\) times the variance the stratified estimate gives, half of it for the many
+subsets of two problems ([Rao and Wu 1988](#sources)). Linearisation keeps the variance that every other srbf interval
+uses, with the same strata and degrees of freedom, so the index's interval reads like the others.
+
+**Differences.** Two methods are compared by the paired differences \(z^A_p - z^B_p\), each method's correction from
+its own budget times and timing problems. Both methods' budget times are taken over the timing problems that both have
+an index on, so the two are compared on the same problems throughout.
 
 ## Limits
 
 - A budget's time is one geometric mean over the problems, so the interpolation switches at the same time on every
   problem. This misses the link between a problem's time and its result: a method that stops early when it succeeds
   is undervalued.
+- The interval of the index holds fixed which budgets count ([Which budgets count](#which-budgets-count)), as decided
+  from the estimated budget times. Two budgets whose times nearly tie could swap order in another sample, and the
+  interval does not see that.
+- The best known front's interval does not count the error of the budget times yet. Its times are those of all the
+  methods, each with its own error, and its index is averaged as a plain per-problem value.
 - \(L_{\mathrm{hi}}\) is a worst case over all datasets with the targets' variance; see
   [the right edge](#the-right-edge-writing-the-targets-out).
 
@@ -273,8 +354,9 @@ MDL columns use. It prices a candidate as written: the expression the method ret
 with nothing simplified (the data flow is in [Metrics](metrics.md#formula-length-predicted_mdl-ground_truth_mdl-mdl_ratio)):
 
 ```python
-from srbf.headline import (Run, average_over_problems, best_known_index, box_edges, budget_time,
-                            difference_over_problems, problem_front_area, time_index)
+from srbf.headline import (Measurements, Run, average_over_problems, best_known_index, box_edges, budget_times,
+                            difference_over_problems, index_difference, index_over_problems, problem_front_area,
+                            time_index)
 
 # per problem: the box, from the support targets
 l_lo, l_hi = box_edges(y_support, engine)
@@ -283,24 +365,31 @@ l_lo, l_hi = box_edges(y_support, engine)
 # count, the fitting ones on a problem without validation points; None where the targets have no variance
 area = problem_front_area(bits, fvu_val, fvu_fit, l_lo=l_lo, l_hi=l_hi, y_validation=y_validation, y_fit=y_support)
 
-# per budget of a method: the geometric mean of its calibrated per-problem times
-t_b = budget_time(per_problem_seconds)
+# a method on the suite: its budgets, every problem's front area at each budget, and on the timing subset each
+# problem's calibrated seconds at each budget (None for a failed fit); problems keyed by catalog and key, every
+# problem of the suite in areas (one shown here)
+pysr = Measurements(budgets=[1, 8, 64], areas={"feynman": {"I.6.2": [0.31, 0.42, 0.47]}},
+                    times={"feynman": {"I.6.2": [0.04, 0.3, None]}})
+# where each problem stands: its catalog's benchmark, its subset and its problem type
+placed = dict(benchmarks={"feynman": "Feynman"}, subsets={"feynman": {"I.6.2": "I"}},
+              types={"feynman": {"I.6.2": "scientific"}})
 
-# per problem: the method's budgets, their times and the runs' front areas
-index = time_index(budgets, budget_times, areas)
-
-# over problems: problem set -> each problem's value (its index, or its front area at one budget)
-result = average_over_problems({"feynman": [0.41, 0.12, 0.27], "nguyen": [0.63, 0.58]})
+t = budget_times(pysr, **placed)                  # each budget's time: weighted geometric mean, failures left out
+index = time_index(pysr.budgets, t, pysr.areas["feynman"]["I.6.2"])          # one problem's index
+result = index_over_problems(pysr, **placed)      # the method's index; its interval counts the times' error
 print(result.value, result.lo, result.hi)
+gap = index_difference(pysr, other, **placed)     # two methods, paired by problem
 
 # per problem: every method's runs (budget, budget time, candidates), the oracle's among them where there is a true
 # formula; the best known front's index
 runs = {"pysr": [Run(budget, t_b, bits, fvu_val, fvu_fit), ...], "oracle": [...]}
 best = best_known_index(runs, l_lo=l_lo, l_hi=l_hi, y_validation=y_validation, y_fit=y_support)
 
-# paired over problems: problem set -> {problem: value}; a method's gap to the best known front
-gap = difference_over_problems(best_by_problem, pysr_by_problem)
-print(gap.value, gap.lo, gap.hi)
+# any other per-problem value, averaged or paired with the same weights: catalog -> each problem's value (metadata as
+# lists in the problems' order), or catalog -> {problem: value} (metadata keyed by problem)
+areas_at_8 = average_over_problems({"feynman": [0.42]}, benchmarks={"feynman": "Feynman"},
+                                   subsets={"feynman": ["I"]}, types={"feynman": ["scientific"]})
+gap_to_best = difference_over_problems(best_by_problem, pysr_by_problem, **placed)
 ```
 
 A run's candidates and srbf's judgement of them come from its candidate store: `srbf.candidates.iter_candidates`
@@ -311,8 +400,10 @@ whether the run answered ([Candidates](adapters.md#candidates)).
 undefined), and `front_area` is the area of candidates in a box. `front_coordinates` gives the candidates' \((u, v)\),
 `dominated_area` the area of points already in the unit box, `best_known_front` the best known front's times and
 front areas on a problem,
-`kept_budgets` the budgets that count, and `mean_prefix`, `lower_edge_bits` and `upper_edge_bits` the edges one at a
-time.
+`kept_budgets` the budgets that count, `budget_time` the weighted geometric mean of given times and weights,
+`time_index_gradient` the derivative of a problem's index with respect to each budget's log10 time, and
+`mean_prefix`, `lower_edge_bits` and `upper_edge_bits` the edges one at a time. Each problem's weight in the average
+is `srbf.aggregate.problem_weights`, the average's own weights.
 
 ## Sources
 
@@ -333,3 +424,9 @@ time.
 - López-Ibáñez, M. and Stützle, T. (2014). Automatically improving the anytime behaviour of optimisation algorithms.
   *European Journal of Operational Research* 235(3), 569–582.
   [doi:10.1016/j.ejor.2013.10.043](https://doi.org/10.1016/j.ejor.2013.10.043)
+- Rao, J. N. K. and Wu, C. F. J. (1988). Resampling inference with complex survey data. *Journal of the American
+  Statistical Association* 83(401), 231–241.
+- Särndal, C.-E., Swensson, B. and Wretman, J. (1992). *Model Assisted Survey Sampling*. Springer, New York. Ch. 9
+  (two-phase sampling).
+- Woodruff, R. S. (1971). A simple method for approximating the variance of a complicated estimate. *Journal of the
+  American Statistical Association* 66(334), 411–414.
