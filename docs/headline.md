@@ -163,7 +163,8 @@ order in which a problem comes early in proportion to its weight in the srbf ave
 - **The budget's time.** The mean of the types' times at the types' weights, a quarter each.
 - **Failures.** A fit that fails, that is, returns no prediction, does not enter the time, as everywhere in srbf
   ([How time is measured](fairness.md#how-time-is-measured)); the type's answered fits carry its weight. A problem
-  whose index is undefined ([Over problems](#over-problems)) does not enter it either.
+  whose index is undefined for every method ([Over problems](#over-problems)) is not in the order, so no budget is
+  timed on it.
 - **A type with fewer than 4 answered fits** is left out, and the other types share the weight. The budget's time and
   the index then carry the note "timed on *k* of 4 types".
 - **A budget without a time.** Where no type has 4 answered fits, the budget has no time and the method no index. Its
@@ -298,12 +299,12 @@ would still read as the four-type average. Such an average is refused (`srbf.agg
 ### The interval of the index
 
 Every problem's index depends on the budget times, and the budget times are estimates: averages over the problems a
-budget was timed on, whose times vary from problem to problem. The interval must count that error too. Take 100 problems with one
-budget, a front area of 60 % on each, and a run time of 0.1 s or 10 s, each with probability one half. In expectation
-the budget time is 1 s and the index is 30 %. In a sample, the budget time is the geometric mean of the 100 times, and
-every problem's index moves with it by the same amount. The indices do not vary across problems, so an interval that
-counts only their spread has width 0. It covers 30 % only when exactly 50 runs are fast, which happens with
-probability 7.96 %.
+budget was timed on, whose times vary from problem to problem. The interval must count that error too. Take 100
+problems with one budget, a front area of 60 % on each, and a run time of 0.1 s or 10 s, each with probability one
+half. In expectation the budget time is 1 s and the index is 30 %. In a sample, the budget time is the geometric mean
+of the 100 times, and every problem's index moves with it by the same amount. The indices do not vary across problems,
+so an interval that counts only their spread has width 0. It covers 30 % only when exactly 50 runs are fast, which
+happens with probability 7.96 %.
 
 The interval counts the time error by linearisation ([Woodruff 1971](#sources)), as for an estimator from two-phase
 sampling ([Särndal et al. 1992](#sources), ch. 9). With \(\tau_b = \log_{10} t_b\), the index is
@@ -390,15 +391,15 @@ only 65.7 % and 88.3 %.
 - \(L_{\mathrm{hi}}\) is a worst case over all datasets with the targets' variance; see
   [the right edge](#the-right-edge-writing-the-targets-out).
 - The budget times are read off the timing order with a stopping rule: every budget is timed on its first 16
-  problems, and moves on to the first 128, 1,024, 8,192 or all of them while the time measured on the current prefix
-  falls in a faster band (under 64 s, 8 s, 1 s, 1/8 s). A budget near a band edge whose first problems happen to run slowly stops
-  early, and one whose first problems run fast is timed again on more, so the measured time leans toward slow times,
-  never toward fast ones. The lean falls on methods whose run times vary a lot near a band edge. Replayed on earlier
-  timing records of 30 methods at 320 budgets, it moved 14 budget times by more than 1 % and 5 by more than 5 %, the
-  largest by +19 %, and no method's index by more than 0.006 points. Deciding each budget's band from the next faster
-  budget's time instead leans less (at most +4.5 %), but it times fewer problems wherever a method's time grows more
-  slowly than its budget, and its error is the larger one at 46 of the 320 budgets against 14; the stopping rule
-  above is kept.
+problems, and moves on to the first 128, 1,024, 8,192 or all of them while the time measured on the current prefix
+falls in a faster band (under 64 s, 8 s, 1 s, 1/8 s). A budget near a band edge whose first problems happen to run
+slowly stops early, and one whose first problems run fast is timed again on more, so the measured time leans toward
+slow times, never toward fast ones. The lean falls on methods whose run times vary a lot near a band edge. Replayed on
+earlier timing records of 30 methods at 320 budgets, it moved 14 budget times by more than 1 % and 5 by more than 5 %,
+the largest by +19 %, and no method's index by more than 0.006 points. Deciding each budget's band from the next
+faster budget's time instead leans less (at most +4.5 %), but it times fewer problems wherever a method's time grows
+more slowly than its budget, and its error is the larger one at 46 of the 320 budgets against 14; the stopping rule
+above is kept.
 
 ## In the package
 
@@ -459,7 +460,9 @@ is `srbf.aggregate.problem_weights`, the average's own weights.
 
 The timing order is `srbf.timing_order`, built and checked with `scripts/build_timing_order.py`. It is one frozen
 order of the suite's problems per problem type, by the key U / w (sequential Poisson sampling, Ohlsson 1998),
-with the four types interleaved so that the prefixes 16, 128, 1,024 and 8,192 nest. `build_order` draws it from
+with the four types interleaved so that the prefixes 16, 128, 1,024 and 8,192 nest. The script reads every problem's
+targets from the frozen draws and leaves out the problems without an index; the manifest lists them per catalog
+(`without_index`), and they still count in their benchmark's weight, as in the index. `build_order` draws the order from
 the problems and a recorded seed, `check_order` refuses a manifest that is not exactly that order, `prefix` and
 `type_prefix` read problems off it, and `inclusion` gives each problem's inclusion probability at a prefix. The
 budget times above are read off it.

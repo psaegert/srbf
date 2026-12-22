@@ -10,6 +10,7 @@ import numpy as np
 import pytest
 
 from srbf import timing_order as to
+from srbf.aggregate import problem_weights
 
 # the release suite's problems per type (2026-12): the interleaving must give the counts the design note states
 RELEASE_COUNTS = {"handcrafted": 696, "measured": 314, "scientific": 3087, "synthetic": 10164}
@@ -136,6 +137,49 @@ def test_weights_are_srbf_design_weights_with_equal_type_shares(suite, manifest)
     assert sum(shares.values()) == pytest.approx(1.0, abs=1e-12)
     assert all(s == pytest.approx(0.25, abs=1e-12) for s in shares.values())
     assert to.check_order(manifest, weights_from=suite) == []
+
+
+def _without(suite, share=0.1):
+    rng = random.Random(5)
+    return {c: [i for i in range(n) if rng.random() < share] for c, n in suite["sizes"].items()}
+
+
+def test_a_problem_without_an_index_is_not_in_the_order_and_counts_in_its_benchmark(suite):
+    """The weights are the index's own: srbf.headline gives a problem whose front area is undefined no weight and keeps
+    it in the size its benchmark's weight is taken from."""
+    without = _without(suite)
+    problems = to.suite_problems(**suite, without_index=without)
+    order = to.build_order(problems, seed=7)
+    gone = {(c, i) for c, rows in without.items() for i in rows}
+    assert len(gone) > 20 and {(p.catalog, p.row) for p in problems if p.weight == 0} == gone
+    listed = set(to.prefix(order, order["suite_size"]))
+    assert listed.isdisjoint(gone) and len(listed) == order["suite_size"] == sum(suite["sizes"].values()) - len(gone)
+    assert {c: e["without_index"] for c, e in order["catalogs"].items()} == without
+    assert {c: e["size"] for c, e in order["catalogs"].items()} == suite["sizes"]
+    assert to.check_order(order, weights_from={**suite, "without_index": without}) == []
+    areas = {c: {i: None if i in without[c] else 1.0 for i in range(n)} for c, n in suite["sizes"].items()}
+    design = {"benchmarks": suite["benchmarks"], "types": {c: [t] * suite["sizes"][c] for c, t in suite["types"].items()},
+              "subsets": {c: s for c, s in suite["subsets"].items() if s is not None}}
+    own = problem_weights({c: [[v] for v in rows.values()] for c, rows in areas.items()}, **design)
+    assert all(p.weight == own[p.catalog][p.row] for p in problems)
+
+
+def test_a_catalog_whose_problems_all_lack_an_index_stays_named(suite):
+    c = next(c for c, n in suite["sizes"].items() if n > 1)
+    order = to.build_order(to.suite_problems(**suite, without_index={c: range(suite["sizes"][c])}), seed=7)
+    assert order["catalogs"][c]["without_index"] == list(range(suite["sizes"][c]))
+    assert all(name != c for name, _ in to.prefix(order, order["suite_size"])) and to.check_order(order) == []
+    with pytest.raises(ValueError, match="without an index"):
+        to.suite_problems(**suite, without_index={c: [suite["sizes"][c]]})
+
+
+def test_the_gate_refuses_an_order_that_leaves_out_another_problem(suite, manifest):
+    """Both ways: a problem with an index that the order leaves out, and one without that it holds."""
+    c = next(c for c, n in suite["sizes"].items() if n > 1)
+    fewer = to.build_order(to.suite_problems(**suite, without_index={c: [1]}), seed=7)
+    assert to.check_order(fewer) == []
+    assert any("1 problem(s) with an index are not in the order" in p for p in to.check_order(fewer, weights_from=suite))
+    assert any("problem_weights" in p for p in to.check_order(manifest, weights_from={**suite, "without_index": {c: [1]}}))
 
 
 def test_suite_problems_refuses_untyped_or_unknown_types(suite):

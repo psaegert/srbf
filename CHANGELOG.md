@@ -92,11 +92,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   problem is refused), never overwrites an existing manifest and checks one with `--check`. A problem's row is the
   run's (`eval_row_index`); a render that samples its catalog (erbench-oeis, erbench-syneq) holds its problems at
   other rows than the catalog's, so each problem takes the subset and type of the catalog row its render record names
-  (`labels_of_rows`). The keys are U / w, not Rosén's Pareto keys: those depend on the sample size and would break the
-  nesting. The seed is fixed before the first build by a stated rule, never chosen by looking at orders: the first 4
-  bytes, big-endian, of the SHA-256 of "srbf timing order " followed by the release's name (below 2^53, so every JSON
-  reader reads it exactly). Release 2026-12's seed is 3717154459. The order is built once and never redrawn; a
-  rebuild with another seed is a new release of the order, with its reason stated here.
+  (`labels_of_rows`). A problem without an index, whose targets have the same value on every point it is scored on, is
+  left out and named in the manifest (`without_index` per catalog): no method has an index there, so its time would
+  enter no average, while the ladder would count its fit towards the 4 a type needs. Its benchmark's weight still
+  counts it, as the index's does. The script reads the targets from the frozen draws and refuses a config without them.
+  The keys are U / w, not Rosén's Pareto keys: those depend on the sample size and would break the nesting. The seed is
+  fixed before the first build by a stated rule, never chosen by looking at orders: the first 4 bytes, big-endian, of
+  the SHA-256 of "srbf timing order " followed by the release's name (below 2^53, so every JSON reader reads it
+  exactly). Release 2026-12's seed is 3717154459. The order is built once and never redrawn; a rebuild with another
+  seed is a new release of the order, with its reason stated here.
 - **The timing ladder times a budget on the timing order (`scripts/run_timing_ladder.py --order FILE`).** A slow budget
   is timed on few problems and a fast one on many. `srbf.timing_order.next_step` is the rule: a budget starts on the
   first 16 problems of the order and moves on to 128, 1,024, 8,192 and all problems while its time is below 64 s, 8 s,

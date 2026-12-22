@@ -5,7 +5,9 @@
 
 The config names every catalog of the suite (one experiment per catalog, as the release configs do); each catalog's
 size, benchmark, subsets and problem types are read from it and its metadata, strictly (a catalog that cannot be read,
-or a problem without a type, is refused: the order must not guess). The seed is the order's own, recorded in the
+or a problem without a type, is refused: the order must not guess). The frozen draws give each problem's targets: a
+problem whose index is undefined for every method (srbf.headline.front_area_split) is left out of the order, and the
+manifest names it. The seed is the order's own, recorded in the
 manifest; it seeds no method. An existing file is never overwritten: it is checked instead, and the build fails if it
 is not the order this config and seed give.
 
@@ -28,11 +30,14 @@ from pathlib import Path
 from typing import Any, Callable
 
 
-def run_rows(experiment_cfg: dict[str, Any], name: str) -> tuple[int, list[int] | None]:
-    """How many problems a run of the experiment reads and, for frozen draws, the catalog row of each (its record's
-    ``row``; None when the run reads the catalog itself, row i being catalog row i). A selection
-    (``data_source.select``) is refused: the order lists every problem of a catalog's draws."""
+def run_rows(experiment_cfg: dict[str, Any], name: str) -> tuple[list[int], list[int]]:
+    """The catalog row of each problem a run of the experiment reads (its record's ``row``), and the positions of the
+    problems without an index: no method has a front area where the targets it is measured on do not vary
+    (:func:`srbf.headline.front_area_split`). Both come from the frozen draws, which the order needs: a run without
+    them draws its targets anew. A selection (``data_source.select``) is refused, as the order covers every problem of a
+    catalog's draws."""
     from srbf.config import build_catalog_source
+    from srbf.headline import front_area_split
 
     source = build_catalog_source(experiment_cfg["data_source"], target_size=None, skip=0)
     if source.select_identity() is not None:
@@ -42,7 +47,11 @@ def run_rows(experiment_cfg: dict[str, Any], name: str) -> tuple[int, list[int] 
     if size is None:
         sys.exit(f"experiment {name!r}: its catalog reports no size; the timing order needs a finite suite")
     records = getattr(source.problem_source, "records", None)
-    return int(size), None if records is None else [int(r["row"]) for r in records]
+    if records is None:
+        sys.exit(f"experiment {name!r} reads no frozen draws (data_source.draws); the timing order is drawn over them")
+    without = [i for i, sample in enumerate(source.samples(range(int(size))))
+               if front_area_split(sample.y_validation, sample.y_support) is None]
+    return [int(r["row"]) for r in records], without
 
 
 def suite_metadata(config: str, *, say: Callable[[str], Any] = print) -> dict[str, Any]:
@@ -55,19 +64,22 @@ def suite_metadata(config: str, *, say: Callable[[str], Any] = print) -> dict[st
 
     cfg = load_run_config(config)
     experiments = list(cfg["experiments"])
-    sizes, rows = {}, {}
+    rows, without = {}, {}
     for e in experiments:
-        sizes[e], rows[e] = run_rows(select_experiment(cfg, e), e)
+        rows[e], without[e] = run_rows(select_experiment(cfg, e), e)
+    sizes = {e: len(r) for e, r in rows.items()}
     refs = {e: (select_experiment(cfg, e).get("data_source") or {}).get("catalog", e) for e in experiments}
     benchmarks, subsets = catalog_structure(refs, strict=True)
     types = catalog_problem_types(refs, strict=True)
     types = {e: to.labels_of_rows(types.get(e), rows[e], sizes[e], catalog=e, what="problem types") for e in experiments}
     subsets = {e: to.labels_of_rows(subsets.get(e), rows[e], sizes[e], catalog=e, what="subsets") for e in experiments}
-    drawn = [e for e in experiments if rows[e] is not None]
-    sampled = sorted(e for e in drawn if rows[e] != list(range(sizes[e])))
-    say(f"{len(experiments)} catalogs, {len(drawn)} read from frozen draws; {len(sampled)} of these read other rows "
-        f"than their catalog's first ones, labelled by the catalog row each reads: {', '.join(sampled) or 'none'}")
-    return {"sizes": sizes, "benchmarks": benchmarks, "subsets": subsets, "types": types}
+    sampled = sorted(e for e in experiments if rows[e] != list(range(sizes[e])))
+    say(f"{len(experiments)} catalogs of frozen draws; {len(sampled)} read other rows than their catalog's first ones, "
+        f"labelled by the catalog row each reads: {', '.join(sampled) or 'none'}")
+    gone = {e: len(w) for e, w in without.items() if w}
+    say(f"{sum(gone.values())} problems have no index and are left out: "
+        + (", ".join(f"{e} {n}" for e, n in sorted(gone.items())) or "none"))
+    return {"sizes": sizes, "benchmarks": benchmarks, "subsets": subsets, "types": types, "without_index": without}
 
 
 def main() -> int:
