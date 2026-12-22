@@ -25,6 +25,7 @@
 set -euo pipefail
 
 PREFIX=${1:?usage: build_tisr_env.sh <prefix>}
+PREFIX=$(realpath -m "$PREFIX")
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 UV=${UV:-$(command -v uv || true)}
 PYTHON_VERSION=3.12.13
