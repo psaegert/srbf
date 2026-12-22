@@ -122,8 +122,10 @@ column read.
 The expression is parsed by the judge's SimpliPy engine. It reads
 
 - `+ - * /`, parentheses, and powers written as `**`, `^` or `pow(a, b)`,
-- the functions `abs inv neg sin cos tan asin acos atan sinh cosh tanh asinh acosh atanh exp log`,
-  `rootn(a, n)` for the n-th root, and `sqrt(a)`,
+- the functions of one argument `abs inv neg exp log sqrt sin cos tan cot sec csc asin acos atan acot asec acsc`,
+  `sinh cosh tanh asinh acosh atanh floor ceil erf erfc harmonic`,
+- the functions of two arguments `rootn(a, n)` for the n-th root, `logn(b, a)` for the logarithm of `a` to the base `b`,
+  `max min mod atan2`, and the Bessel functions `besselj bessely besseli besselk` with the order first, `besselj(0, x)`,
 - numbers such as `2`, `-0.5` and `1e-3`, and the constants `pi` and `e`,
 - the variable names it handed you.
 
@@ -137,7 +139,7 @@ srbf then evaluates the expression on the support and validation points and judg
 other method's prediction. The stored prediction names the columns `x1, x2, ...` by position, whatever the
 catalog called them. An expression that cannot be parsed or evaluated is a failed prediction with
 the reason in `error`: a function outside the list is named in it, as in `the judge does not read
-erf`. `srbf check` shows this for real problems before you start a long run.
+gamma`. `srbf check` shows this for real problems before you start a long run.
 
 If your method writes prefix notation, `import srbf_worker_helpers` inside the worker (srbf puts it
 on the path) gives you `prefix_to_infix(tokens, names)` and
