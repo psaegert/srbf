@@ -50,6 +50,10 @@ explorer's time axis is rebuilt from the timing result files with
 `python scripts/site_timing.py --manifest configs/timing/timing_subset.json --subset <key>=<results dir> --out timing.json`;
 a rung is placed on the axis only once every catalog has all of its problems.
 
+The reference machine is no virtual machine. On one of those, almost idle, a process that did nothing but compute was
+credited with only 92 % of the wall time as CPU time. Times measured there, wall or CPU, are not comparable with those
+of the reference machine.
+
 Recovery metrics do not depend on the machine: a config gives the same numbers, up to sampling
 noise, wherever it runs.
 

@@ -509,6 +509,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   test starts every shipped worker through srbf's runner with a stand-in for the method's library
   (`tests/test_eval/test_worker_start.py`); a worker without a stand-in fails it.
 
+- **The CPU cap of a draw's acceptance stops an attempt at the cap, not before it.** The cap's signal comes from the
+  profiling timer, which counts whole scheduler ticks and runs ahead of the CPU time spent when the core is shared: a
+  3 s cap stopped at 2.87 to 2.92 s on a machine with three times more work than cores. The signal now reads the exact
+  CPU time and sets the timer again for what is left (3.001 to 3.002 s there). The release's attempts are not affected
+  in any way that matters: of its 30,689 attempts stopped at the 1,000 s cap, on cores of their own, the earliest
+  stopped at 998.8 s. Verdicts already recorded stay as they are. The docs now say that CPU seconds and times measured
+  on a virtual machine may not compare with those of another machine.
+
 - **The NeSymReS weights download from the authors' Hugging Face repository.** docs/models.md said the authors'
   download link was unavailable as of 2026-12. The link that failed is the one in the README at the commit srbf pins
   (2021); the authors have since published the weights on Hugging Face, and the current upstream README links there.

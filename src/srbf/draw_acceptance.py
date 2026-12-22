@@ -124,10 +124,12 @@ class AttemptTimeout(BaseException):
 
 @contextmanager
 def cpu_time_cap(seconds: float | None) -> Iterator[None]:
-    """Raise :class:`AttemptTimeout` in the block once the process has spent ``seconds`` of CPU time in it (the
-    profiling timer: user and system time of the whole process, on this machine). None: no cap. The timer and the
-    previous signal handler are restored on every way out; no thread or process is started. The main thread only (the
-    signal is delivered there)."""
+    """Raise :class:`AttemptTimeout` in the block once the process has spent ``seconds`` of CPU time in it (user and
+    system time of the whole process, on this machine, as :func:`time.process_time` reads it). None: no cap. The signal
+    comes from the profiling timer, which counts whole scheduler ticks: on a core shared with other processes it runs a
+    few percent ahead of the CPU time spent, so a signal that comes early sets the timer again for what is left. The
+    timer and the previous signal handler are restored on every way out; no thread or process is started. The main
+    thread only (the signal is delivered there)."""
     if seconds is None:
         yield
         return
@@ -136,11 +138,17 @@ def cpu_time_cap(seconds: float | None) -> Iterator[None]:
     armed = [True]
 
     def expire(signum: int, frame: Any) -> None:
-        if armed[0]:
-            armed[0] = False
-            raise AttemptTimeout()
+        if not armed[0]:
+            return
+        left = end - time.process_time()
+        if left > 0:
+            signal.setitimer(signal.ITIMER_PROF, max(left, 1e-6))
+            return
+        armed[0] = False
+        raise AttemptTimeout()
 
     previous = signal.signal(signal.SIGPROF, expire)
+    end = time.process_time() + float(seconds)
     signal.setitimer(signal.ITIMER_PROF, max(float(seconds), 1e-6))
     try:
         yield

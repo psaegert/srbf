@@ -322,6 +322,11 @@ document is the same in any layout. The one exception is the time cap. An attemp
 restart the machine's CPU seconds allow, so two runs (on other machines, under another load, or laid out otherwise)
 can stop it at different restarts. It is the one part of a verdict that does not repeat.
 
+CPU seconds do not compare across every kind of host. On one virtual machine, almost idle, a process that did nothing
+but compute was credited with 92 % of the wall time as CPU time (0.280 s of 0.304 s, 2.771 s of 3.004 s, 9.23 s of
+10.00 s). The cap counts CPU seconds, so an attempt that reaches it takes about 8 % longer by the clock there. Run the
+acceptance on machines where a computing process gets CPU time as fast as the clock runs.
+
 The document gives every checked problem one of two outcomes: `accepted`, or `formula_inherent` when no attempt within
 `max_trials` was accepted, with the kind of each failed attempt (`failures`). No outcome drops a problem. That
 includes a problem none of whose attempts passed (a) because its targets are the same number on every point of a
