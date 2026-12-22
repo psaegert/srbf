@@ -8,8 +8,9 @@ carries a label for who chose it, and the labels are shown wherever methods are 
 
 - **The same expressions, sampled the same way.** Every method is evaluated on the same expressions from the same
   catalogs, with points drawn from the same distributions, and comparisons pair the methods expression by
-  expression ([Paired comparisons](paired.md)). The points themselves are drawn afresh in every run
-  ([Concepts](concepts.md)). Holdout rules belong to the data source, so they apply to the data and
+  expression ([Paired comparisons](paired.md)). The configs of a release go further: every method reads the same
+  frozen points ([Benchmarks](benchmarks.md#draws-the-same-data-for-every-method)). A run without frozen draws, such as
+  one of `suite: srbf`, draws its own points. Holdout rules belong to the data source, so they apply to the data and
   never to one method.
 - **The same scoring.** Metrics are derived from stored predictions by one code path. A method
   that returns no prediction has failed the problem on every success metric, for every method alike
@@ -20,8 +21,9 @@ carries a label for who chose it, and the labels are shown wherever methods are 
   process and again after every worker restart. Everything after the problem's data arrives counts
   toward fit time. The same rule applies to every method ([Setup before the clock](#setup-before-the-clock)).
 - **The same comparison rules.** Methods are compared at equal budgets or at equal time, expression by
-  expression, with exact tests on the expressions they disagree on; several methods at once are compared by
-  their ranks, with a critical difference that accounts for how many methods there are
+  expression. The published rankings test the difference of every pair of methods and correct for the number of pairs
+  with Holm's method ([How results are averaged](averaging.md#comparing-two-methods)). For your own results, srbf also
+  has an exact test for two methods and a rank analysis with critical differences for many
   ([Paired comparisons](paired.md)).
 
 ## How time is measured
@@ -144,10 +146,11 @@ read as `harness_tuned`: an unlabeled configuration was chosen by whoever assemb
 
 The configs in the repository are labeled as follows, and a test keeps them that way:
 
-- **DSO:** uDSR\* is `author_blessed`: the configuration its authors published with the method and ran on SRBench
-  (the uDSR paper's Table 3), for the parts the public release has. Its library defaults differ: plain policy
-  gradient instead of priority queue training, and GP-meld off. DSR is `upstream_default`: the regression
-  configuration DSO ships, with the constant token its authors advise for data with constants.
+- **DSO:** uDSR\* is `author_blessed`: the configuration its authors published with the method and ran on SRBench (the
+  uDSR paper's Table 3, with the entropy weight of the released configs, [Models](models.md#dso)), for the parts the
+  public release has. Its library defaults differ: plain policy gradient instead of priority queue training, and
+  GP-meld off. DSR is `upstream_default`: the regression configuration DSO ships, with the constant token its authors
+  advise for data with constants.
 - **PySR, NeSymReS, E2E:** `upstream_default`.
 - **Operon:** `author_blessed`: the configuration its first author published for running it as a benchmark
   baseline, without its hyperparameter search. Its library defaults differ: one objective and no local
@@ -169,12 +172,17 @@ The configs in the repository are labeled as follows, and a test keeps them that
 - **The prior reference:** `author_blessed`, like the Flash-ANSR entries whose configuration it
   shares. It samples expressions from Flash-ANSR's training prior without a model and passes them
   through the same refinement and ranking.
-- **The oracle:** `author_blessed` on the same grounds. It passes the problem's ground truth through
-  the same refinement and ranking, so it is a ceiling for the fitting stage, not a competitor.
-- **GP-GOMEA:** `author_blessed`: the configuration its first author committed for running it as a
-  benchmark baseline (SRBench 2021), without the hyperparameter grid that the benchmark's maintainers
-  searched around it. Its library defaults differ: they run the interleaved multistart scheme, which
-  the author turned off for benchmarking, and stop after 60 seconds.
+- **The oracle:** `author_blessed` on the same grounds. It passes the problem's ground truth through the same
+  refinement and ranking, so it is a ceiling for the fitting stage, not a competitor. The oracle also accepted the
+  release's frozen draws: a problem keeps the first set of points on which the oracle recovers its formula
+  ([Benchmarks](benchmarks.md#draws-the-same-data-for-every-method)). Its fitter (`srbf.fit`) works like Flash-ANSR's,
+  so the points are ones on which this kind of fitter succeeds once it is given the right formula. Whether that favors
+  Flash-ANSR has not been measured. Every row records the attempt its points come from (`draws_attempt`), so the
+  results on the problems that kept their first attempt can be compared with the results on all.
+- **GP-GOMEA:** `author_blessed`: the configuration its first author committed for running it as a benchmark baseline
+  (SRBench 2021), without the grid of hyperparameter settings that the same author's file holds beside it
+  ([Models](models.md#gp-gomea)). Its library defaults differ: they run the interleaved multistart scheme, which the
+  author turned off for benchmarking, and stop after 60 seconds.
 - **QLattice:** `author_blessed`: the configuration its authors submitted to SRBench, their own loop for 200
   epochs with models ranked by feyn's `wide_parsimony` criterion. The library's `auto_run` defaults differ: 10
   epochs and the Bayesian information criterion.
@@ -203,6 +211,22 @@ catalog's holdout and reports the coverage per catalog. The check fails closed: 
 cannot be probed is reported as unverified, not as covered, and the exit code is 0 only when every
 problem is verified as held out; a miss and an unverified problem both give exit code 1. See the
 [command reference](cli.md#srbf-decontamination).
+
+**The published T8 models.** Their training catalog (`catalog_train.yaml`, beside each checkpoint) belongs to an older
+SimpliPy, and srbf cannot load the engine it names. It also names the held-out catalogs without a version, which loads
+newer versions than the models were trained against. Write a copy that names srbf's engine, an engine mode it has, and
+version 1 of every catalog, and check that:
+
+```bash
+sed -e 's/^simplipy_engine: .*/simplipy_engine: acj-4-llm_0.15/' -e 's/^- f64$/- strict/' \
+    -e '/^holdout_pools:/,/^[a-z]*:$/ s/^- \(.*\)/- \1@1/' \
+    "$SRBF_ROOT/models/psaegert/flash-ansr-v25.0-T8-3M/catalog_train.yaml" > catalog_check.yaml
+srbf decontamination -t catalog_check.yaml -b nguyen@1 fastsrb@1 -v
+```
+
+The check then asks the question with srbf's canonical forms instead of the ones the model was trained with. A formula
+the two write differently can come out as a miss although training held it out. It takes minutes, because it loads every
+held-out catalog. For Nguyen and FastSRB it finds all 132 problems held out.
 
 ## Comparisons state their labels
 
