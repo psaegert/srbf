@@ -991,6 +991,8 @@ def test_the_judge_fingerprint_names_the_candidate_judge_and_not_the_table():
     table_sources = {p.name for p in judge_dependencies(root)[0]}
     candidate_sources = {p.name for p in judge_dependencies(root, entry="srbf.candidates")[0]}
     assert "candidates.py" not in table_sources and {"candidates.py", "pricing.py", "numeric.py"} <= candidate_sources
+    # nor do the averages, the index and its times: a change of the statistics over the rows judges no row again
+    assert not {"aggregate.py", "headline.py", "timing_order.py"} & (table_sources | candidate_sources)
     assert len(cand.candidate_judge_fingerprint()) == 16
     json.dumps(cand.judge_identity("acj-4-llm_0.15"))
 

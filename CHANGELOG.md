@@ -372,6 +372,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **A change of the averages or the index judges no result again.** The table judge took one short function from
+  `srbf.headline` (`front_area_split`, the points a front area is measured on), and with it the whole module, the averages
+  and the timing order became part of both judges. A change to an interval therefore moved both judges' fingerprints, and
+  every result file and candidate store counted as judged by another judge. The function now stands in
+  `srbf.metrics.numeric` beside the FVU; `srbf.headline` still offers it. Both judges' fingerprints move once with this
+  change, and what they compute stays. No answer-path fingerprint moves.
 - **`max_restarts` is 100 unless a config sets it (before: 1).** It is the number of crashes or timeouts in a row after
   which a run gives the worker up and records every remaining problem as `error_class: infra`, and with it the run as to
   be run again. With 1, two hard problems next to each other were enough. The shipped release and scaling configs already

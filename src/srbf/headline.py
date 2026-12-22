@@ -40,7 +40,7 @@ import numpy as np
 
 from srbf.aggregate import (Q_DESIGN, SPLIT_DEFAULT, UNTYPED, Average, average, check_types, problem_weights,
                             type_counts)
-from srbf.metrics.numeric import LOG10_FVU_FLOOR, target_has_no_variance
+from srbf.metrics.numeric import FRONT_AREA_SPLITS, LOG10_FVU_FLOOR, front_area_split
 from srbf.pricing import price_bits
 
 #: The float64 machine epsilon, 2^-52: the floor of an FVU, and the FVU at which the box's right edge is priced.
@@ -51,9 +51,6 @@ BITS_PER_TARGET = 0.5 * math.log2(1.0 / EPS)
 #: The time range of the index in reference-machine seconds, a protocol constant: 1 ms to 1000 s.
 T_MIN = 1e-3
 T_MAX = 1e3
-#: The points a front area is measured on (:func:`front_area_split`): the validation points, or the fitting points of a
-#: problem without validation points.
-FRONT_AREA_SPLITS = ("val", "fit")
 
 
 # ---- the box -----------------------------------------------------------------------------------------------------
@@ -171,18 +168,6 @@ def front_area(bits: Any, fvu: Any, *, l_lo: float, l_hi: float) -> float:
     if l_hi <= l_lo:
         return 0.0
     return dominated_area(*front_coordinates(bits, fvu, l_lo=l_lo, l_hi=l_hi))
-
-
-def front_area_split(y_validation: Any, y_fit: Any) -> str | None:
-    """The points a problem's front area is measured on, from its targets: ``"val"``, the validation points;
-    ``"fit"``, the fitting points, for a problem without validation points (a measured dataset its authors give no test
-    split for; ruled 2026-12-02); None where the FVU on those points is undefined, the targets having the same value on
-    every point. A validation split whose targets have no variance does not fall back to the fitting points: its front
-    area is undefined, as its validation FVU is."""
-    n_validation = 0 if y_validation is None else np.asarray(y_validation).size
-    if n_validation:
-        return None if target_has_no_variance(y_validation) else "val"
-    return None if target_has_no_variance(y_fit) else "fit"
 
 
 def problem_front_area(bits: Any, fvu_val: Any, fvu_fit: Any, *, l_lo: float, l_hi: float, y_validation: Any,

@@ -257,7 +257,7 @@ def judge_result_file(path: str, *, method: str, draw: int = 1, engine: Any, fir
     """
     import numpy as np  # noqa: F401 - the snapshots hold numpy arrays
 
-    from srbf.headline import front_area_split
+    from srbf.metrics.numeric import front_area_split
     from srbf.metrics.symbolic import total_nestedness
     from srbf.result_processing import WORST_VALUE
 
