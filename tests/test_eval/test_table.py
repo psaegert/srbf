@@ -225,8 +225,9 @@ def test_every_row_names_its_catalogs_benchmark_and_the_cache_does_not_hold_it(t
 
 def test_every_row_names_its_problems_subset_and_the_cache_does_not_hold_it(tmp_path):
     """The subset column sits next to the benchmark: each row's problem's subset from the subsets mapping (the problem
-    found by its eq_id), the catalog's name for a catalog it does not name or a problem it does not list, and an empty
-    cell for a catalog that could not be read. A changed mapping judges no file again."""
+    found by its eq_id), the catalog's name for a catalog it does not name, and an empty cell for a problem it does not
+    list (test_a_row_whose_eq_id_names_none_of_its_catalogs_problems_is_not_labelled) or a catalog that could not be
+    read. A changed mapping judges no file again."""
     for catalog in ("srsd", "nguyen", "gone"):
         _write(tmp_path, catalog, "choices_000001.pkl", _snapshot([["+", "x1", "x2"], ["*", "x1", "x2"], ["x1"]]))
     tree = ResultTree("m", 1, str(tmp_path / "tree"))
@@ -236,7 +237,7 @@ def test_every_row_names_its_problems_subset_and_the_cache_does_not_hold_it(tmp_
     header, *rows = _read(out)
     assert header == COLUMNS and header[header.index("benchmark") + 1] == "subset"
     got = {(r[COLUMNS.index("catalog")], int(r[COLUMNS.index("row")])): r[COLUMNS.index("subset")] for r in rows}
-    assert got == {("srsd", 0): "easy", ("srsd", 1): "hard", ("srsd", 2): "srsd",
+    assert got == {("srsd", 0): "easy", ("srsd", 1): "hard", ("srsd", 2): "",
                    ("nguyen", 0): "nguyen", ("nguyen", 1): "nguyen", ("nguyen", 2): "nguyen",
                    ("gone", 0): "", ("gone", 1): "", ("gone", 2): ""}
     again = build_table([tree], out, engine=ENGINE, workers=1, cache_dir=cache, log=None)
@@ -270,6 +271,60 @@ def test_a_row_of_a_sampled_render_takes_the_subset_and_type_of_its_own_problem(
     assert got == {k: labels[r["row"]] for k, r in enumerate(records)}      # each its record's catalog row's labels
     assert all(got[k] != labels[k] for k in got)               # the labels at its render row are another problem's
     assert [r[header.index("eq_id")] for r in rows] == [r["eq_id"] for r in records]
+
+
+def test_a_row_whose_eq_id_names_none_of_its_catalogs_problems_is_not_labelled(tmp_path):
+    """In a catalog labelled problem by problem, a row whose recorded eq_id is empty or names none of the catalog's
+    problems gets no subset and no type, never the catalog's name in their place: build_table counts such rows per
+    catalog and logs one line for each, and the site export refuses the table as it refuses a catalog that was not
+    read. A catalog labelled as a whole keeps the subset named after itself and its one type."""
+    import importlib.util
+    import shutil
+
+    snapshot = _snapshot([["+", "x1", "x2"], ["x1"], ["*", "x1", "x2"]])
+    snapshot["benchmark_eq_id"] = ["p1", "p9", ""]          # p9 is no problem of the catalog, "" names none
+    for catalog in ("srsd", "nguyen"):
+        _write(tmp_path, catalog, "choices_000001.pkl", snapshot)
+    tree, out, said = ResultTree("m", 1, str(tmp_path / "tree")), str(tmp_path / "t.csv"), []
+    report = build_table([tree], out, engine=ENGINE, workers=1, log=said.append,
+                         benchmarks={"srsd": "srsd", "nguyen": "nguyen"}, subsets={"srsd": ["easy", "hard"]},
+                         types={"srsd": ["synthetic", "scientific"], "nguyen": "handcrafted"},
+                         problem_ids={"srsd": ["p0", "p1"]})
+    header, *rows = _read(out)
+    at = header.index
+    got = {(r[at("catalog")], int(r[at("row")])): (r[at("subset")], r[at("problem_type")]) for r in rows}
+    assert got == {("srsd", 0): ("hard", "scientific"), ("srsd", 1): ("", ""), ("srsd", 2): ("", ""),
+                   ("nguyen", 0): ("nguyen", "handcrafted"), ("nguyen", 1): ("nguyen", "handcrafted"),
+                   ("nguyen", 2): ("nguyen", "handcrafted")}
+    assert report.unmatched == {"srsd": 2}
+    assert [line for line in said if line.startswith("UNMATCHED")] == [
+        "UNMATCHED srsd: 2 row(s) whose eq_id is empty or not among the catalog's problems; their subset and type are "
+        "left empty, which the site export refuses"]
+    spec = importlib.util.spec_from_file_location(
+        "site_export_v2", os.path.join(os.path.dirname(__file__), "..", "..", "scripts", "site_export_v2.py"))
+    export = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(export)
+    root = tmp_path / "root"
+    root.mkdir()
+    shutil.copy(out, root / "rows_full_all.csv")
+    refused = r"1 catalog\(s\) name no benchmark, subset or problem type: srsd \(no problem_type and no subset\)\. "
+    with pytest.raises(ValueError, match=refused):
+        export.load_rows(str(root), benchmarks={}, subsets={}, types={}, strict=True)
+
+
+def test_a_numeric_eq_id_finds_its_problem_as_the_string_it_is_written_as(tmp_path):
+    """Both sides of the match are str(): an eq_id a run recorded as a number (an integer key of a declarative
+    catalog, numpy's int64) finds the problem the catalog lists under the same digits. One recorded as a float (5.0)
+    is another string and finds none, so its row is left unlabelled and refused, never relabelled."""
+    snapshot = _snapshot([["+", "x1", "x2"], ["x1"], ["x1"]])
+    snapshot["benchmark_eq_id"] = [5, np.int64(7), 5.0]
+    _write(tmp_path, "srsd", "choices_000001.pkl", snapshot)
+    tree, out = ResultTree("m", 1, str(tmp_path / "tree")), str(tmp_path / "t.csv")
+    report = build_table([tree], out, engine=ENGINE, workers=1, log=None, subsets={"srsd": ["a", "b"]},
+                         problem_ids={"srsd": ["5", "7"]})
+    header, *rows = _read(out)
+    assert [(r[header.index("eq_id")], r[header.index("subset")]) for r in rows] == [("5", "a"), ("7", "b"), ("5.0", "")]
+    assert report.unmatched == {"srsd": 1}
 
 
 def test_a_catalog_labelled_per_problem_needs_the_ids_its_rows_find_them_by(tmp_path):
