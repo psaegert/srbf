@@ -43,7 +43,7 @@ frame = pd.DataFrame({key: snapshot[key] for key in ("benchmark_eq_id", "predict
 | `prediction_success`, `error` | whether a prediction could be parsed and evaluated, and why not |
 | `error_detail` | the whole message of a failure: the traceback of an exception, the method's or srbf's, or the worker's message in full; `error` is its last line |
 | `worker_death` | for a problem on which the method's process died (the worker, or a process its worker ran the fit in): `exit_code`; `signal`, the number of the signal that killed it, None for one that ended by itself; `oom_kills`, how many processes the system killed for memory in the run's control group during the fit, None where the system does not say; `memory_limit`, the smallest memory limit over that group in bytes, None where there is none ([Killed from outside](#killed-from-outside)). The same in words ends the row's `error_detail` |
-| `error_class` | why a problem has no answer: `method` (the method failed it: its own error, a crash or out-of-memory of its worker, an answer srbf could not read or evaluate), `timeout` (it ran out of time or hung twice, also the method's failure, kept apart), `infra` (the method never got to answer: a worker that could not be started again, a run whose config cannot pick an answer from candidates, an exception that escaped one of srbf's own adapters, a worker's `candidate_extras` that cannot be matched to its candidates); empty with an answer and for a placeholder. `infra` rows are not the method's misses: a run with any is rerun whole, its old result file moved aside first |
+| `error_class` | why a problem has no answer: `method` (the method failed it: its own error, a crash or out-of-memory of its worker, an answer srbf could not read or evaluate), `timeout` (it ran out of time or hung twice, also the method's failure, kept apart), `infra` (the method never got to answer: a worker that could not be started again, a run whose config cannot pick an answer from candidates, an exception that escaped one of srbf's own adapters, a worker's `candidate_extras` that cannot be matched to its candidates); empty with an answer and for a placeholder. `infra` rows are not the method's misses: a run with any is not done and is run again whole ([Problems srbf itself failed](#problems-srbf-itself-failed)) |
 | `fit_time` | seconds for the problem |
 | `n_inputs`, `inputs_used`, `n_inputs_used`, `inputs_cut_by` | how many input columns the problem hands the method, the indices of those the method read and how many, and who left the others out: `method` (the method's own rule, such as E2E's selection of the ten columns most correlated with the target or the first columns a Flash-ANSR encoder reads), `srbf` (for a method that has no rule and would fail on more columns, such as NeSymReS, which is handed its checkpoint's first three, and TiSR, which is handed the first 127), empty when it read every column. A method that chooses its columns without saying which has a count and an empty `inputs_used` (RILS-ROLS above 200 columns). A method answers in the problem's names whichever columns it read, and its answer is judged against the whole problem. A problem the method answered without saying which columns it read had every one read; on a problem without an answer the fields the adapter did not report are empty ([Wide problems](adapters.md#wide-problems)) |
 | `predicted_constants`, `predicted_score`, `predicted_log_prob` | what the method reports about its prediction, where it does |
@@ -99,6 +99,16 @@ signal 9 while the count rose is reported as killed for memory; every other one 
 control group (several runs in one cluster job) share the count, so a process of another run killed during the same fit
 counts too. `error_class` is `method` in every case: what the cause means for the result is for the person who
 publishes it to decide.
+
+#### Problems srbf itself failed
+
+A row whose `error_class` is `infra` says nothing about the method, which never got to answer. Counted as a miss it
+would lower the method's numbers for a fault of the campaign. So a result file that holds one is not done, however
+many rows it has: `srbf run` exits non-zero when a run it was given holds any, `srbf status` calls the run
+`to be run again` and exits non-zero, and `srbf merge`, `srbf analyze` and `srbf table` refuse the file, name it and
+count the rows. Fix the cause and run it again from scratch with `srbf run --no-resume`, which overwrites the file. To
+go on all the same, pass `--allow-infra` to the three commands that read results; the rows then count as misses. A
+file written before srbf recorded `error_class` holds none that can be told.
 
 A **placeholder** row marks a problem that was never posed: the catalog could not draw valid
 points for the ground truth within `max_trials`. Placeholders keep the rows of different runs aligned and

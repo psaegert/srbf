@@ -20,7 +20,9 @@ in a fit time.
 Writes <root>/timing/<model-name>/<config stem>.timing.yaml (every experiment's data source pointed at its frozen
 file, model_path overridden when given, refiner_workers pinned, the warm-up on, outputs under
 {{ROOT}}/results/evaluation/timing/<model-name>/<catalog>/<rung file>) and runs `srbf run` per unit, with markers
-and logs under <root>/timing/<model-name>/marks/. It is resumable; `srbf run` resumes a partial file itself.
+and logs under <root>/timing/<model-name>/marks/. A unit is marked done only when `srbf run` ended with exit code 0: a
+unit whose file holds problems srbf itself failed (error_class infra) counts as failed, and its log says how to run it
+again. It is resumable; `srbf run` resumes a partial file itself.
 With --host, it refuses to measure on any other machine.
 """
 from __future__ import annotations
@@ -250,6 +252,7 @@ def main() -> int:
             else:
                 (marks / f"{tag}.failed").write_text(f"{rc}\n")
                 failed += 1
+                print(f"  not done, see {marks / f'{tag}.log'}", flush=True)
         if all((marks / f"{e}_{c:06d}.done").exists() for e, _ in units):
             done_rungs.append(c)
     if stopped:

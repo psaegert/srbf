@@ -133,7 +133,8 @@ class RunResult:
     or n-support), or ``None`` for a single-point benchmark. ``axis`` names which sweep it belongs to
     (so one dataset can carry several sweeps -- ``"compute"``, ``"noise"``, ``"n_support"``, ...).
     ``version`` is a provenance tag carried through to the exported records (so archived and
-    freshly-run series coexist). ``scored`` caches the derived snapshot.
+    freshly-run series coexist). ``scored`` caches the derived snapshot. ``path`` is the result file the snapshot was
+    read from (empty: none), for messages.
     """
 
     model: str
@@ -144,6 +145,7 @@ class RunResult:
     version: str = "-"
     catalog: str = ""
     scored: dict[str, Any] | None = field(default=None, repr=False)
+    path: str = ""
 
     def __post_init__(self) -> None:
         if not self.catalog:
@@ -746,7 +748,7 @@ def load_runs(manifest_path: str) -> list[RunResult]:
         with open(path, "rb") as handle:
             snapshot = pickle.load(handle)
         runs.append(RunResult(model=entry["model"], benchmark=entry["benchmark"], catalog=entry.get("catalog") or "",
-                              scaling=entry.get("scaling"), snapshot=snapshot))
+                              scaling=entry.get("scaling"), snapshot=snapshot, path=path))
     return runs
 
 
@@ -843,7 +845,8 @@ def runs_from_config(config: str, *, model: str | None = None, warn: Any = None,
             catalog = name or str(ref)
             refs.setdefault(catalog, ref)
             runs.append(RunResult(model=model or _model_name(run_cfg.get("model_adapter") or {}),
-                                  benchmark=catalog, catalog=catalog, snapshot=snapshot, scaling=scaling, axis=axis))
+                                  benchmark=catalog, catalog=catalog, snapshot=snapshot, scaling=scaling, axis=axis,
+                                  path=path))
     if benchmarks is None:   # the catalogs are read; a caller who names the benchmarks names the subsets too
         from srbf.suites import catalog_structure
 

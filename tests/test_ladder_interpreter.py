@@ -76,6 +76,22 @@ def test_the_timing_ladder_runs_from_an_interpreter_whose_env_is_not_activated(t
     assert rows["fit_time"][0] is not None and rows["fit_time"][0] > 0.0
 
 
+def test_the_timing_ladder_does_not_mark_a_unit_done_that_srbf_itself_failed(tmp_path: Path) -> None:
+    """The unit's file is complete, and its one problem failed for the config's fault (candidates and no rule to pick
+    one: ``error_class: infra``): ``srbf run`` exits non-zero, so the unit gets no ``.done`` marker."""
+    worker = tmp_path / "worker.py"
+    worker.write_text("def fit(x, y, **kwargs):\n    return {'candidates': ['x1']}\n")
+    config = _config(tmp_path)
+    config.write_text(config.read_text().replace("worker: example", f"worker: {worker}"))
+    proc = subprocess.run([sys.executable, str(ROOT / "scripts" / "run_timing_ladder.py"), "-c", str(config),
+                           "--full-suite", "--model-name", "m", "--root", str(tmp_path), "--rungs", "1"],
+                          capture_output=True, text=True, timeout=600)
+    marks = tmp_path / "suite" / "m" / "marks"
+    assert proc.returncode == 1 and "0 units run, 0 already done, 1 failed" in proc.stdout, proc.stdout + proc.stderr
+    assert not (marks / "line_000001.done").exists() and (marks / "line_000001.failed").exists()
+    assert "srbf itself failed (error_class infra)" in (marks / "line_000001.log").read_text()
+
+
 def test_the_calibrated_ladder_starts_srbf_as_its_interpreters_module(tmp_path: Path, monkeypatch) -> None:
     """run_calibrated_ladder.py reads its ladder from an older Flash-ANSR config shape; its command line is checked."""
     rcl = _module("run_calibrated_ladder")

@@ -21,6 +21,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   runs its fits in processes of its own (DSO, GP-GOMEA, RILS-ROLS) hands srbf the exit code (`exit_code` beside
   `error`), so that every death is recorded in one place. `error_class` stays `method`. The answer-path fingerprint of
   every method that runs in a worker moves; the judges' do not.
+- **A run that srbf itself failed is not done.** A problem with `error_class: infra` is no result of the method, and
+  until now a file that held some was called done and entered every table as misses. Now `srbf run` exits non-zero when
+  a run it was given holds any, `srbf status` calls the run `to be run again` and exits non-zero,
+  `scripts/run_timing_ladder.py` does not mark such a unit done, and `srbf merge`, `srbf analyze` and `srbf table`
+  refuse the file, name it and count the rows. `--allow-infra` makes these three go on; the rows then count as misses.
+  A file written before srbf recorded `error_class` is read as before.
 
 - **The timing order (`srbf.timing_order`, `scripts/build_timing_order.py`).** The order of the suite's problems
   whose prefixes a budget is timed on, drawn once per release from a recorded seed of the order (it seeds no

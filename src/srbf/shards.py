@@ -16,9 +16,14 @@ from typing import Any, Mapping, Sequence
 
 from srbf.paths import substitute_root_path
 
+from srbf.result_checks import RUN_AGAIN, infra_message, infra_rows
 from srbf.store import ResultStore
 
 _SHARD_SUFFIX = re.compile(r"\.shard-(\d+)-of-(\d+)$")
+
+
+class ShardsNotDone(ValueError):
+    """Shards that belong together and are not ready to be merged: one is missing, or is to be run again."""
 
 
 def parse_shard(text: str) -> tuple[int, int]:
@@ -69,12 +74,12 @@ def read_shards(paths: Sequence[str], *, allow_differing: Sequence[str] = ()) ->
     """The shard files ``paths`` of one run as one snapshot, in memory, as :func:`merge_shards` would write it (rows
     ordered by ``eval_row_index``, ``__meta__`` with ``shards``), and the summary; shards may be missing (the summary
     names them). ``allow_differing`` as in :func:`merge_shards`."""
-    merged, meta, summary = _combine(paths, allow_partial=True, allow_differing=allow_differing)
+    merged, meta, summary = _combine(paths, allow_partial=True, allow_differing=allow_differing, allow_infra=True)
     return {**merged, "__meta__": meta}, summary
 
 
 def merge_shards(paths: Sequence[str], output: str, *, allow_partial: bool = False,
-                 allow_differing: Sequence[str] = ()) -> dict[str, Any]:
+                 allow_differing: Sequence[str] = (), allow_infra: bool = False) -> dict[str, Any]:
     """Merge shard result files into ``output``; returns a summary of what was merged.
 
     Every input must carry ``__meta__.shard`` with one common ``count``; indices must be distinct
@@ -82,7 +87,8 @@ def merge_shards(paths: Sequence[str], output: str, *, allow_partial: bool = Fal
     ``eval_row_index`` (which must be disjoint across shards). The shards that hold rows must be one
     run (:data:`RUN_IDENTITY`); their columns are joined, with None where a shard has no row that
     carried a column (:func:`_join_columns`). Shards that read frozen draws must have read the same
-    file (``draws_sha256``).
+    file (``draws_sha256``). A shard that holds problems srbf itself failed (``error_class: infra``) is to be run again,
+    and is refused (:class:`ShardsNotDone`) unless ``allow_infra``.
 
     ``allow_differing`` names identity entries (``"config_sha"``, ...: :func:`identity_keys`) that may
     differ between the shards, for a run whose shards were run again under a changed config. Every
@@ -90,13 +96,14 @@ def merge_shards(paths: Sequence[str], output: str, *, allow_partial: bool = Fal
     (``shard_identities``), and the summary's ``differing`` lists the values of each entry that
     differs, for the caller to report.
     """
-    merged, base_meta, summary = _combine(paths, allow_partial=allow_partial, allow_differing=allow_differing)
+    merged, base_meta, summary = _combine(paths, allow_partial=allow_partial, allow_differing=allow_differing,
+                                          allow_infra=allow_infra)
     ResultStore(merged).save(output, meta=base_meta)
     return {"output": str(output), **summary}
 
 
-def _combine(paths: Sequence[str], *, allow_partial: bool,
-             allow_differing: Sequence[str] = ()) -> tuple[dict[str, list[Any]], dict[str, Any], dict[str, Any]]:
+def _combine(paths: Sequence[str], *, allow_partial: bool, allow_differing: Sequence[str],
+             allow_infra: bool) -> tuple[dict[str, list[Any]], dict[str, Any], dict[str, Any]]:
     """The rows, the ``__meta__`` and the summary of the shard files ``paths`` merged (:func:`merge_shards`)."""
     if not paths:
         raise ValueError("merge_shards: no shard files given")
@@ -119,7 +126,10 @@ def _combine(paths: Sequence[str], *, allow_partial: bool,
         raise ValueError(f"duplicate shard indices: {sorted(indices)}")
     missing = sorted(set(range(count)) - set(indices))
     if missing and not allow_partial:
-        raise ValueError(f"missing shards {missing} of {count}; pass --allow-partial to merge what is there")
+        raise ShardsNotDone(f"missing shards {missing} of {count}; pass --allow-partial to merge what is there")
+    infra = {path: infra_rows(rows) for _, rows, _, path in loaded}
+    if any(infra.values()) and not allow_infra:
+        raise ShardsNotDone(f"{infra_message(infra)}\n{RUN_AGAIN}, or pass --allow-infra to merge them as they are")
     # A shard without problems (fewer problems than shards) is a member of the run with nothing to add.
     filled = [item for item in loaded if any(len(values) for values in item[1].values())]
     differing = _check_one_run(filled, allow_differing)
@@ -222,5 +232,5 @@ def _join_columns(shards: Sequence[Mapping[str, list[Any]]], *, order: Sequence[
     return merged
 
 
-__all__ = ["RUN_IDENTITY", "identity_keys", "merge_shards", "parse_shard", "read_shards", "shard_files", "shard_output_path",
-           "shard_share"]
+__all__ = ["RUN_IDENTITY", "ShardsNotDone", "identity_keys", "merge_shards", "parse_shard", "read_shards",
+           "shard_files", "shard_output_path", "shard_share"]

@@ -1,0 +1,136 @@
+"""``srbf merge``, ``srbf analyze`` and ``srbf table`` refuse result files that are not done: files that hold problems
+srbf itself failed. Each names the files and their rows, and goes on only when told to."""
+import csv
+import hashlib
+import pickle
+
+import numpy as np
+import pytest
+import yaml
+
+from srbf import result_checks
+from srbf.__main__ import main
+from srbf.shards import ShardsNotDone, merge_shards, read_shards
+
+ENGINE = "acj-4-llm_0.15"
+
+
+def _snapshot(rows, infra=(), **meta):
+    """Rows of a method that answers x1 + x2, the ground truth; the rows of ``infra`` srbf itself failed."""
+    x = np.linspace(0.5, 2.0, 8)
+    n, ok = len(rows), [r not in infra for r in rows]
+    truth = ["+", "x1", "x2"]
+    return {
+        "eval_row_index": list(rows), "benchmark_eq_id": [f"P{r}" for r in rows], "placeholder": [False] * n,
+        "skeleton": [truth] * n, "ground_truth_prefix": [truth] * n, "variables": [["v1", "v2"]] * n,
+        "predicted_skeleton_prefix": [truth if a else None for a in ok],
+        "predicted_expression_prefix": [truth if a else None for a in ok],
+        "prediction_success": ok, "error": [None if a else "worker unavailable" for a in ok],
+        "error_class": [None if a else "infra" for a in ok],
+        "y": [3 * x] * n, "y_val": [3 * x] * n, "y_pred": [3 * x if a else None for a in ok],
+        "y_pred_val": [3 * x if a else None for a in ok], "fit_time": [0.25 if a else None for a in ok],
+        "n_support": [8] * n, "__meta__": {"config_provenance": "harness_tuned", **meta},
+    }
+
+
+def _write(path, snapshot):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("wb") as handle:
+        pickle.dump(snapshot, handle)
+    return str(path)
+
+
+def _srbf(capsys, *argv):
+    """(exit code or message, stdout) of one in-process srbf command."""
+    try:
+        main([str(arg) for arg in argv])
+        code = 0
+    except SystemExit as exc:
+        code = exc.code
+    return code, capsys.readouterr().out
+
+
+def test_merge_refuses_shards_with_problems_srbf_failed(tmp_path, capsys):
+    a = _write(tmp_path / "s0.pkl", _snapshot([0, 2, 4], infra=[2, 4], shard={"index": 0, "count": 2}))
+    b = _write(tmp_path / "s1.pkl", _snapshot([1, 3], shard={"index": 1, "count": 2}))
+    out = tmp_path / "whole.pkl"
+    with pytest.raises(ShardsNotDone, match="1 result file.*srbf itself failed"):
+        merge_shards([a, b], str(out))
+    code, _ = _srbf(capsys, "merge", "-o", out, a, b)
+    assert code.startswith("merge: 1 result file(s)") and f"  {a}: 2 row(s)\n" in code and "--allow-infra" in code
+    assert b not in code and not out.exists()
+    assert read_shards([a, b])[1]["rows"] == 5                         # looking at them is not refused
+    code, text = _srbf(capsys, "merge", "-o", out, a, b, "--allow-infra")
+    assert code == 0 and "5 rows" in text
+    with out.open("rb") as handle:
+        assert pickle.load(handle)["error_class"] == [None, None, "infra", None, "infra"]
+
+
+def test_analyze_refuses_runs_with_problems_srbf_failed(tmp_path, capsys, monkeypatch):
+    monkeypatch.setattr("srbf.analysis.build_report", lambda runs, out_dir, **kwargs: f"{out_dir}/results.md")
+    monkeypatch.setattr("srbf.suites.catalog_structure", lambda refs, **kwargs: ({}, {}))
+    good = _write(tmp_path / "good.pkl", _snapshot([0, 1]))
+    bad = _write(tmp_path / "bad.pkl", _snapshot([0, 1], infra=[1]))
+    manifest = tmp_path / "runs.yaml"
+    manifest.write_text(yaml.safe_dump({"runs": [{"model": "m", "benchmark": "a", "path": "good.pkl"},
+                                                 {"model": "m", "benchmark": "b", "path": "bad.pkl"}]}))
+    config = tmp_path / "config.yaml"
+    config.write_text("experiments:\n  toy:\n    data_source: {catalog: toy}\n"
+                      f"    model_adapter: {{type: pysr}}\n    runner: {{output: '{bad}'}}\n")
+    for source in ([manifest], ["-c", config]):
+        code, _ = _srbf(capsys, "analyze", *source, "-o", tmp_path / "report")
+        assert code.startswith("analyze: 1 result file(s)") and f"  {bad}: 1 row(s)\n" in code and good not in code
+        code, text = _srbf(capsys, "analyze", *source, "-o", tmp_path / "report", "--allow-infra")
+        assert code == 0 and "They count as misses (--allow-infra)" in text
+
+
+@pytest.fixture
+def tree(tmp_path):
+    """``tree(name, snapshot)`` writes a result file of the catalog toy, whose catalog file its run recorded."""
+    catalog = tmp_path / "catalogs" / "toy.yaml"
+    catalog.parent.mkdir()
+    catalog.write_text(yaml.safe_dump({"metadata": {"name": "toy", "benchmark": "toy"}, "expressions": {
+        f"P{k}": {"raw": "x1 + x2", "prepared": "v1 + v2", "problem_type": "synthetic"} for k in range(3)}}))
+    inputs = {"catalog": {"path": str(catalog), "sha256": hashlib.sha256(catalog.read_bytes()).hexdigest()}}
+
+    def write(name, snapshot):
+        snapshot["__meta__"]["inputs"] = inputs
+        return _write(tmp_path / "tree" / "toy" / name, snapshot)
+
+    return write
+
+
+def test_table_refuses_result_files_with_problems_srbf_failed(tmp_path, capsys, tree, monkeypatch):
+    tree("choices_000001.pkl", _snapshot([0, 1, 2]))
+    bad = tree("choices_000008.pkl", _snapshot([0, 1, 2], infra=[2]))
+    out, cache = tmp_path / "t.csv", tmp_path / "cache"
+    argv = ["table", "--tree", f"m:1:{tmp_path / 'tree'}", "-o", out, "--engine", ENGINE, "--workers", "1",
+            "--cache", cache]
+    code, _ = _srbf(capsys, *argv)
+    assert code.startswith("table: 1 result file(s)") and f"  {bad}: 1 row(s)\n" in code and "--allow-infra" in code
+    assert not out.exists()
+    assert _srbf(capsys, *argv, "--max-rung", 1)[0] == 0                # a file that is left out is not asked about
+    # what was read of a file is kept with the cache: the next command does not read it again for this
+    monkeypatch.setattr(result_checks, "_facts", lambda path: pytest.fail(f"read {path} again"))
+    code, text = _srbf(capsys, *argv, "--allow-infra")
+    assert code == 0 and "They count as misses (--allow-infra)" in text
+    with out.open(newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    assert [r["success"] for r in rows] == ["1", "1", "1", "1", "1", "0"]
+
+
+def test_a_file_from_before_error_classes_holds_none():
+    assert result_checks.infra_rows({"prediction_success": [False]}) == 0
+    assert result_checks.infra_rows({"error_class": [None, "infra", "method"]}) == 1
+
+
+def test_a_file_that_cannot_be_read_is_left_to_the_table_to_report(tmp_path):
+    whole = _write(tmp_path / "a.pkl", _snapshot([0], infra=[0]))
+    half = tmp_path / "b.pkl"
+    half.write_bytes((tmp_path / "a.pkl").read_bytes()[:200])
+    assert result_checks.file_facts([whole, str(half)]) == {whole: {"infra": 1}}
+
+
+def test_a_long_list_of_files_is_cut_and_says_so():
+    text = result_checks.infra_message({f"f{i:02d}": 1 for i in range(25)} | {"fine": 0})
+    assert text.startswith("25 result file(s)") and "  f19: 1 row(s)\n  and 5 more" in text and "fine" not in text

@@ -152,8 +152,26 @@ def test_run_and_status_print_the_report(config, capsys):
     _, text = _srbf(capsys, "run", "-c", config, "--sweep-filter", "ladder=8")
     assert f"[ladder=8] {report}      2 x method: nan\n" in text
     _, text = _srbf(capsys, "status", "-c", config)
-    assert f"  ladder=8\n             {report}                   2 x method: nan\n" in text
+    assert f"  ladder=8\n                 {report}                       2 x method: nan\n" in text
     assert "ladder=1 ↓" in text and "no rows" in text and "2/4 50.0 %" in text and text.endswith("1 of 2 run(s) done\n")
     # a run that has nothing left to do says what its file holds all the same
     _, text = _srbf(capsys, "run", "-c", config)
     assert f"[ladder=1] {report}" in text and f"[ladder=8] {report}" in text
+
+
+def test_a_run_that_srbf_itself_failed_on_a_problem_is_to_be_run_again(config, capsys, monkeypatch):
+    """Every problem has its row, and still the run is not done: ``srbf run`` and ``srbf status`` exit non-zero, name
+    the file and say how to run it again; run again from scratch without the cause, it is done."""
+    monkeypatch.setattr(_Adapter, "failures", {1: {"error": "nan"}, 3: {"error": "lost", "error_class": "infra"}})
+    code, _ = _srbf(capsys, "run", "-c", config, "--sweep-filter", "ladder=8")
+    assert code.startswith("run: not done: 1 result file(s) hold problems that srbf itself failed (error_class infra)")
+    assert "choices_000008.pkl: 1 row(s)\n" in code and "--no-resume" in code
+    monkeypatch.setattr(_Adapter, "failures", {1: {"error": "nan"}})
+    again, text = _srbf(capsys, "run", "-c", config, "--sweep-filter", "ladder=8")
+    assert again == code and "2 without an answer (infra 1, method 1)" in text      # complete, so nothing is fitted
+    code, text = _srbf(capsys, "status", "-c", config, "--sweep-filter", "ladder=8")
+    assert code == 1 and "to be run again       4 / 4       ladder=8\n" in text
+    assert "1 run(s) to be run again" in text and text.endswith("0 of 1 run(s) done\n")
+    assert _srbf(capsys, "run", "-c", config, "--sweep-filter", "ladder=8", "--no-resume")[0] == 0
+    code, text = _srbf(capsys, "status", "-c", config, "--sweep-filter", "ladder=8")
+    assert code == 0 and "done                  4 / 4       ladder=8\n" in text
