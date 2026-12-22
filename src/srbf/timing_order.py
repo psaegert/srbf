@@ -36,6 +36,7 @@ from typing import Any
 import numpy as np
 
 from srbf.aggregate import PROBLEM_TYPES, problem_weights
+from srbf.result_checks import RUN_AGAIN
 
 FORMAT = "srbf timing order 1"
 # the order the types take turns in (alphabetical, as the design note fixes it; srbf.aggregate.PROBLEM_TYPES is the
@@ -315,7 +316,7 @@ def timed_fits(results: Mapping[str, Sequence[Any]]) -> dict[tuple[str, int], fl
         fits[problem] = None if failed else t
     if infra:
         raise ValueError(f"timed_fits: {len(infra)} row(s) failed outside the method (error_class infra), first "
-                         f"{infra[0]}. Delete the result file and run the budget again")
+                         f"{infra[0]}. {RUN_AGAIN}")
     return fits
 
 

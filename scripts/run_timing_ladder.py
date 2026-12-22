@@ -13,7 +13,8 @@ than 4 answered fits goes on along its own order until it has them, at most to i
 nothing but that file, so an interrupted ladder goes on where it stopped. A budget that is timed leaves
 <root>/timing/<model-name>/marks/order_<rung>.done, a JSON record of its time, the prefix it ended on, each type's
 problems and answered fits, and the types its time counts. A row that failed outside the method (error_class infra)
-stops the budget with a message: its result file has to be deleted and the budget run again.
+stops the budget with a message: its result file has to be moved aside, with the directory <name>.candidates/ beside it,
+and the budget run again. The file still holds the answers of the other rows.
 
 All catalogs of the config run through one adapter, started once per step, so the config's adapters must agree in
 everything but the names of their log files.

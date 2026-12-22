@@ -401,7 +401,8 @@ def test_timed_fits_reads_failures_as_everywhere_and_refuses_what_is_not_the_met
             "error_class": [None, "method", "timeout", "method", None, None]}
     assert to.timed_fits(rows) == {("a", 0): 2.0, ("a", 1): None, ("a", 2): None, ("a", 3): None, ("a", 4): 5.0, ("b", 0): 1.0}
     assert to.timed_fits({}) == {}
-    with pytest.raises(ValueError, match=r"1 row\(s\) failed outside the method \(error_class infra\), first \('a', 1\)"):
+    with pytest.raises(ValueError, match=r"1 row\(s\) failed outside the method \(error_class infra\), first \('a', 1\)\. "
+                                         r"Fix the cause, move each file and its directory <name>\.candidates/ aside"):
         to.timed_fits({**rows, "error_class": [None, "infra", None, None, None, None]})
     with pytest.raises(ValueError, match=r"\('a', 0\) is listed twice"):
         to.timed_fits({**rows, "catalog": ["a"] * 6})
