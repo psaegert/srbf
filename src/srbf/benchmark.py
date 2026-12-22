@@ -421,17 +421,16 @@ class Benchmark:
 
         source_kwargs = {"shard": shard} if shard is not None else {}  # unsharded calls keep the old signature
         source = run_config.build_catalog_source(data_cfg, target_size=target_override, skip=existing, **source_kwargs)
-        draws_identity = getattr(source, "draws_identity", None)
-        if callable(draws_identity):
-            from srbf.frozen_draws import check_resume
+        draws_identities = getattr(source, "draws_identities", None)
+        if callable(draws_identities) and build_adapter and not allow_other_release:
             from srbf.releases import check_draws_protocol
-            draws = draws_identity()
-            if build_adapter and not allow_other_release:
-                # a run records this srbf's protocol, so it reads that protocol's draws
-                check_draws_protocol((draws or {}).get("manifest_sha256"))
+            for draws in draws_identities():        # a run records this srbf's protocol, so it reads that protocol's draws
+                check_draws_protocol(draws.get("manifest_sha256"))
+        check_resume = getattr(source, "check_resume", None)
+        if callable(check_resume):
             # rows read from other draws (or drawn afresh) are never continued with these
             try:
-                check_resume(store.snapshot(), draws)
+                check_resume(store.snapshot())
             except ValueError as exc:
                 raise OtherRun(f"{substitute_root_path(str(output_path))}: {exc}") from exc
         select_identity = getattr(source, "select_identity", None)
@@ -611,6 +610,10 @@ class Benchmark:
         select = select_fn() if callable(select_fn) else None
         if select is not None:
             meta["select"] = select
+        # The timing order the run reads, the parts of it run so far and the draws of their catalogs (data_source.timing_order).
+        order_fn = getattr(self.source, "order_identity", None)
+        if callable(order_fn):
+            meta["timing_order"] = order_fn()
 
         # Fall back to the parameters `from_config` resolved when the caller leaves them unset.
         limit = limit if limit is not None else self.limit

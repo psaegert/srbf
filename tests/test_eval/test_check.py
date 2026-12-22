@@ -57,7 +57,7 @@ def test_names_draws_of_another_protocols_release(tmp_path, monkeypatch):
     from srbf import releases
 
     source = _ToySource()
-    source.draws_identity = lambda: {"manifest_sha256": releases.RELEASES["2026-12"].manifest_sha256}
+    source.draws_identities = lambda: [{"manifest_sha256": releases.RELEASES["2026-12"].manifest_sha256}]
     monkeypatch.setattr(run_config, "build_catalog_source", lambda *args, **kwargs: source)
     monkeypatch.setattr(releases, "PROTOCOL_DEV", "2026-12.dev_9")
     failed = check_config(_write(tmp_path), log=lambda _: None).failed

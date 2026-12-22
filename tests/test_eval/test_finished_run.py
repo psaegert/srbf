@@ -12,6 +12,7 @@ import pytest
 from srbf import config as run_config
 from srbf.benchmark import Benchmark
 from srbf.core import EvaluationResult, EvaluationSample
+from srbf.data_sources import CatalogSource
 from srbf.finished import finished_identity, unit_stamp
 from srbf.result_checks import OtherRun
 from srbf.shards import _identity
@@ -121,6 +122,8 @@ class _Source:
 
     def draws_identity(self):
         return None if self.draws is None else {"path": "/d.npz", "size": 1, "sha256": self.draws}
+
+    draws_identities, check_resume = CatalogSource.draws_identities, CatalogSource.check_resume
 
 
 class _Adapter:

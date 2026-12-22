@@ -247,10 +247,10 @@ def _check_experiment(raw: Mapping[str, Any], name: str | None, *, n_problems: i
     if not samples:
         step("catalog", False, "the catalog yielded no problem", "check data_source.sampling")
         return
-    draws_identity = getattr(source, "draws_identity", None)
-    draws = draws_identity() if callable(draws_identity) else None
+    draws_identities = getattr(source, "draws_identities", None)
     try:
-        check_draws_protocol((draws or {}).get("manifest_sha256"))
+        for draws in draws_identities() if callable(draws_identities) else ():
+            check_draws_protocol(draws.get("manifest_sha256"))
     except OtherRelease as exc:
         step("draws", False, str(exc), "srbf run refuses them too, unless it is given --allow-other-release")
 

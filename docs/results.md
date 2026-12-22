@@ -29,6 +29,7 @@ frame = pd.DataFrame({key: snapshot[key] for key in ("benchmark_eq_id", "predict
 | columns | meaning |
 |---|---|
 | `benchmark_eq_id`, `eval_row_index` | the ground truth's id in its catalog and the problem's position in the run |
+| `catalog` | only in a run on a timing order, whose problems lie in many catalogs: the one this problem is in |
 | `subset` | the subset of its benchmark the problem belongs to, as its catalog names it (empty where it names none: the catalog's own name then stands for it) |
 | `skeleton`, `expression`, `ground_truth_prefix`, `ground_truth_infix` | the ground truth: its skeleton with constants masked, and the expression with its constants, in prefix and infix notation |
 | `variables` | the names of the columns as the catalog writes them, for example `v1, v2`; skeletons and predictions name the same columns `x1, x2, ...` by position |

@@ -26,7 +26,7 @@ from typing import Any, Callable, Mapping, MutableMapping, Sequence, cast
 
 from simplipy import SimpliPyEngine
 
-from srbf.data_sources import CatalogSource
+from srbf.data_sources import CatalogSource, OrderSource
 from srbf.model_adapters import (
     BruteForceAdapter,
     E2EAdapter,
@@ -48,7 +48,7 @@ def build_catalog_source(
     target_size: int | None,
     skip: int,
     shard: tuple[int, int] | None = None,
-) -> CatalogSource:
+) -> CatalogSource | OrderSource:
     """Build a `CatalogSource` (over a `symbolic_data` catalog) from a ``data_source`` config.
 
     Schema::
@@ -72,10 +72,28 @@ def build_catalog_source(
             file: '{{ROOT}}/selections/problems.csv'
             sha256: <the file's sha256>   # srbf.data_sources.read_selection
 
+    or, for a run that times a budget on the timing order of a suite (scripts/run_timing_ladder.py writes it)::
+
+        data_source:
+          timing_order: {file: ..., sha256: ...}   # the order (scripts/build_timing_order.py)
+          plan: '{{ROOT}}/...'                     # the parts of the order to run (srbf.data_sources.write_plan)
+          catalogs: {nguyen: {catalog: ..., sampling: ..., draws: ...}, ...}   # each catalog's data_source, as above
+
     ``target_size`` / ``skip`` are the resume-aware bounds the runner computes; they override any
     ``data_source.target_size`` here. ``shard`` = (index, count) keeps every count-th problem
-    from index (``srbf run --shard``).
+    from index (``srbf run --shard``); a run on a timing order takes none, since its fits are timed one at a time.
     """
+    if "timing_order" in config:
+        if shard is not None:
+            raise ValueError("a run on a timing order cannot be sharded: its fits are timed one at a time on one machine")
+        return OrderSource.from_config(_substitute_root(config), skip=skip, target_size=target_size,
+                                       source_of=lambda block: _catalog_source(block, target_size=None, skip=0))
+    return _catalog_source(config, target_size=target_size, skip=skip, shard=shard)
+
+
+def _catalog_source(config: Mapping[str, Any], *, target_size: int | None, skip: int,
+                    shard: tuple[int, int] | None = None) -> CatalogSource:
+    """The source of a ``data_source`` that names one catalog (:func:`build_catalog_source`)."""
     catalog = config.get("catalog")
     if catalog is None:
         raise ValueError(

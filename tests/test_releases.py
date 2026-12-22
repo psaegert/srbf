@@ -522,6 +522,7 @@ def test_srbf_run_refuses_them_before_it_loads_the_method(tmp_path, monkeypatch,
     from srbf import config as run_config
     from srbf.__main__ import main
     from srbf.core import EvaluationResult, EvaluationSample
+    from srbf.data_sources import CatalogSource
 
     manifest, points, built = RELEASES["2026-12"].manifest_sha256, np.zeros((2, 1)), []
 
@@ -535,6 +536,8 @@ def test_srbf_run_refuses_them_before_it_loads_the_method(tmp_path, monkeypatch,
 
         def draws_identity(self):
             return {"path": "/d.npz", "size": 1, "sha256": "d", "manifest_sha256": manifest}
+
+        draws_identities, check_resume = CatalogSource.draws_identities, CatalogSource.check_resume
 
     class Adapter:
         def evaluate_sample(self, sample):

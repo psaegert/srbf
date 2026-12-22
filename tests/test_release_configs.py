@@ -13,7 +13,7 @@ import yaml
 
 from srbf.releases import RELEASES
 from srbf.rungs import RESULT_FILE
-from srbf.sweep import Sweep, register_sweep_yaml
+from srbf.sweep import Sweep, register_sweep_yaml, resolve_sweeps
 
 ROOT = Path(__file__).parents[1]
 TAG = "2026-12"
@@ -239,6 +239,30 @@ def test_the_timing_ladder_writes_results_and_worker_logs_under_its_own_director
         board = config["experiments"][catalog]["model_adapter"][key].values
         assert derived["model_adapter"][key].values == [timing + value.rsplit("/", 1)[1] for value in board]
     assert all(value.startswith(timing) for value in derived["runner"]["output"].values)
+
+
+def test_the_timing_ladder_runs_every_boards_budgets_on_one_order(configs):
+    """Every board config is one the timing ladder can run on a timing order: its catalogs share one adapter and one
+    runner, the ladder's rungs are the budgets its result files name (not the worker and hang logs swept with them), and
+    `srbf run --sweep-filter ladder=N` picks from the derived config the run that has rung N's plan and result file."""
+    ladder = _module("run_timing_ladder")
+    order = {"file": "order.json", "sha256": "0" * 64}
+    for name, config in configs.items():
+        rungs, catalogs = _rungs(name, config), list(config["experiments"])
+        assert ladder.ladder_of(config, catalogs[0]) == rungs, name
+        derived = ladder.order_config(config, {"catalogs": dict.fromkeys(catalogs)}, order, "m", None, None)
+        source = derived["experiments"]["order"]["data_source"]
+        assert source["catalogs"] == {c: config["experiments"][c]["data_source"] for c in catalogs}, name
+        runs = resolve_sweeps(derived["experiments"]["order"])
+        assert [labels for _, labels in runs] == [{"ladder": r} for r in rungs], name
+        for rung, (run, _) in zip(rungs, runs):
+            assert run["data_source"]["plan"] == ladder.plan_path("{{ROOT}}", "m", rung), name
+            assert int(RESULT_FILE.search(Path(run["runner"]["output"]).name).group(1)) == rung, name
+            files = [run["runner"]["output"], *(run["model_adapter"][k] for k in ("worker_log", "hang_log") if k in run["model_adapter"])]
+            assert all(f.startswith("{{ROOT}}/results/evaluation/timing/m/order/") for f in files), (name, files)
+        other = {"experiments": {c: config["experiments"][c] for c in catalogs[1:]}}
+        with pytest.raises(ValueError, match="name different catalogs: 1, first"):
+            ladder.order_config(other, {"catalogs": dict.fromkeys(catalogs)}, order, "m", None, None)
 
 
 def test_answer_replay_takes_each_methods_block_from_its_board_config(configs):

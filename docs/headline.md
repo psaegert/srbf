@@ -462,6 +462,27 @@ the problems and a recorded seed, `check_order` refuses a manifest that is not e
 `type_prefix` read problems off it, and `inclusion` gives each problem's inclusion probability at a prefix. The
 budget times above do not read it yet.
 
+A budget is timed on the order by `srbf.timing_order.next_step`, a rule that reads nothing but the fits of the problems
+run so far. The budget starts on the first 16 problems. While its measured time is below 64 s it moves on to the first
+128, below 8 s to 1,024, below 1 s to 8,192 and below 1/8 s to the whole suite, and it never moves back. In each prefix
+a problem type with fewer than 4 answered fits goes on along its own order, one problem at a time, until it has 4 or has
+run its part of the next prefix. The measured time is the mean log10 time of each type, its fits weighted by
+\(w / \lambda\) (the problem's weight in the srbf average over its probability of being in a sample of that size),
+averaged over the types with 4 answered fits at the types' weights. When a type is left out, the time carries the label
+"timed on *k* of 4 types"; when every type is, the budget has no time. `scripts/run_timing_ladder.py --order` runs the
+rule:
+
+```bash
+SRBF_ROOT=<root> python scripts/run_timing_ladder.py -c <config> --order <order.json> --model-name mymethod
+```
+
+It starts the method once per step, so at most a few times per budget, and writes one result file per budget, whose rows
+name their catalog.
+
+A budget that an earlier call timed is read again unless the same srbf, libraries and config timed it: `srbf run` compares
+its result file with the run, fits nothing, and the budget has no time where another srbf, config, worker or checkpoint
+wrote the file.
+
 The order is a sample, so its seed is fixed before any manifest of a release is built, by a stated rule, and never
 chosen by looking: a seed picked after a look at the orders, or redrawn until a prefix looks right, would bias every
 timed budget. The rule is the first 4 bytes, big-endian, of the SHA-256 of `srbf timing order ` followed by the

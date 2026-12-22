@@ -458,6 +458,27 @@ A run stops before its first problem, naming what it found, when:
   has a `row` that is not a number, differs from the row the render records, or cannot be checked because the render
   records none.
 
+### `timing_order`: many catalogs in one run
+
+A run that times a budget reads the problems of many catalogs in the sequence of a timing order
+([The headline index](headline.md)). `scripts/run_timing_ladder.py --order` writes its config; the block names no
+`catalog` of its own:
+
+```yaml
+data_source:
+  timing_order:
+    file: "{{ROOT}}/data/timing_order.json"    # scripts/build_timing_order.py
+    sha256: "<the file's SHA-256>"
+  plan: "{{ROOT}}/timing/mymethod/plans/000001.json"   # the parts of the order to run, written by the ladder
+  catalogs:                                    # every catalog of the order, each with its own data_source and draws
+    nguyen: {catalog: nguyen, sampling: {n_support: 512, n_validation: 512, noise: 0.0}, draws: {root: "{{ROOT}}/data/draws/2026-12", repeat: 1}}
+```
+
+A row is the one its catalog's own run reads, with the same `eval_row_index`, and names its `catalog`. A plan only grows,
+so a result file is continued when its rows are the first rows of the run, read from the same draws; any other file is
+refused before the first problem. `__meta__['timing_order']` records the order's file, SHA-256 and seed, the parts run
+and the SHA-256 of each catalog's draws. Such a run takes no `--shard`: its fits are timed one at a time on one machine.
+
 ### `holdouts`
 
 A list of rules applied to every problem the catalog yields.

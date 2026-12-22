@@ -98,6 +98,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   bytes, big-endian, of the SHA-256 of "srbf timing order " followed by the release's name (below 2^53, so every JSON
   reader reads it exactly). Release 2026-12's seed is 3717154459. The order is built once and never redrawn; a
   rebuild with another seed is a new release of the order, with its reason stated here.
+- **The timing ladder times a budget on the timing order (`scripts/run_timing_ladder.py --order FILE`).** A slow budget
+  is timed on few problems and a fast one on many. `srbf.timing_order.next_step` is the rule: a budget starts on the
+  first 16 problems of the order and moves on to 128, 1,024, 8,192 and all problems while its time is below 64 s, 8 s,
+  1 s and 1/8 s; in each prefix a type with fewer than 4 answered fits goes on along its own order, one problem at a
+  time, until it has 4 or has run its part of the next prefix. The time is the mean of the types' mean log10 times
+  (weights w / lambda within a type, the types' weights between them) over the types with 4 answered fits; a type left
+  out is named by the label "timed on k of 4 types", and a budget without any such type has no time. The rule is a
+  function of the recorded fits alone, so an interrupted ladder takes the same decisions again from its result file and
+  no state is kept beside it. All catalogs of a budget run in one process: starting a method costs seconds each time (a
+  median of 8 to 13 s in the result files of two models), and one start per catalog would cost a fast budget more time
+  than its fits. The new `data_source.timing_order` reads the frozen draws of many catalogs in the order's sequence
+  (`srbf.data_sources.OrderSource`); each row is the one its catalog's own run reads, with the same `eval_row_index`,
+  and names its `catalog`. A budget's result file only grows, and a run continues it only when its rows are the run's
+  own first rows, read from the same draws; `__meta__['timing_order']` records the order's file, SHA-256 and seed, the
+  parts of it that were run and the draws of every catalog. The ladder refuses a config whose catalogs are not the
+  order's or do not share one adapter and runner, a file measured on another order or by another srbf, run, worker or
+  checkpoint (unless `--allow-differing` names the entry), draws of another protocol's release, and a budget with a row that failed outside the method (`error_class`
+  infra). The published times, the headline's times and the `--data-dir` mode do not
+  change. The judges' fingerprints do not move; the answer-path fingerprint of every method does, since every method's
+  answer path reaches the data source.
 - **A Flash-ANSR block's `refine:` mapping.** `refine:` names refiner settings in flash-ansr's own spelling (the
   fields of its `RefineConfig`) and is passed to the worker as written, merged over the fields srbf's keys set
   (`n_restarts`, `refiner_method`, `refine_scope`, ...), so a refiner option srbf has no key for reaches the worker.
@@ -632,6 +652,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   stopped at 998.8 s. Verdicts already recorded stay as they are. The docs now say that CPU seconds and times measured
   on a virtual machine may not compare with those of another machine.
 
+- **The timing ladder finds the budgets of a config whose log files sweep with them.** `scripts/run_timing_ladder.py`
+  took the first sweep named `ladder` under `model_adapter` as the budgets. In five release configs (DSR and the four
+  Flash-ANSR v25.0 ones) that is a per-rung log file, and the ladder stopped with "invalid literal for int()" before
+  its first unit, in every mode. It now takes the budgets as `srbf run --sweep-filter ladder=N` names them
+  (`srbf.sweep.resolve_sweeps`), and a test derives the ladder of every release config.
 - **The NeSymReS weights download from the authors' Hugging Face repository.** docs/models.md said the authors'
   download link was unavailable as of 2026-12. The link that failed is the one in the README at the commit srbf pins
   (2021); the authors have since published the weights on Hugging Face, and the current upstream README links there.

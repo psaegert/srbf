@@ -1,0 +1,402 @@
+"""The timing ladder on the suite's timing order (scripts/run_timing_ladder.py --order), end to end: a small typed suite
+with frozen draws and a real worker. One result file per budget grows along the order over every catalog, each row as
+its catalog's own run reads it. The first test starts the script and every `srbf run` as processes of their own; the
+others call both here, which saves their start-up."""
+from __future__ import annotations
+
+import contextlib
+import hashlib
+import importlib.util
+import io
+import json
+import pickle
+import subprocess
+import sys
+import textwrap
+from pathlib import Path
+from typing import IO
+
+import numpy as np
+import pytest
+import yaml
+
+from srbf import config as run_config
+from srbf import timing_order as to
+from srbf.__main__ import main as srbf_main
+from srbf.data_sources import CatalogSource, OrderSource, SelectionError, write_plan
+
+ROOT = Path(__file__).parents[1]
+SETTINGS = {"n_support": 6, "n_validation": 4, "layout": "random", "max_trials": 100, "seed_root": "test",
+            "simplipy_engine": "acj-4-llm_0.15"}
+SAMPLING = {"n_support": 6, "n_validation": 4, "noise": 0.0}
+#: catalog -> (problem type, problems): 24 problems, so that a fast budget goes from the first 16 to all of them
+SUITE = {"hand": ("handcrafted", 6), "meas": ("measured", 6), "sci-a": ("scientific", 2), "sci-b": ("scientific", 4),
+         "syn": ("synthetic", 6)}
+#: answers y = c * x1 and fails where the targets are the constant -1
+WORKER = """
+    def fit(x, y, *, x_val, variables, meta, options, state):
+        if float(y[0]) == -1.0:
+            raise ValueError("no answer for this problem")
+        return {"expression": f"{float(y[0]) / float(x[0][0])!r}*x1"}
+"""
+
+
+def _sha(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _render(root: Path, draws: Path, lost: set[tuple[str, int]]) -> None:
+    """The catalogs' files and one frozen-draws render of all of them, in the format symbolic-data writes. Problem i of
+    a catalog is y = (i + 1) x1; those in ``lost`` have the constant target the worker fails on."""
+    entries = {}
+    for k, (name, (kind, n)) in enumerate(SUITE.items()):
+        path = root / f"{name}.yaml"
+        path.write_text(yaml.safe_dump({"metadata": {"name": name, "version": 1}, "expressions": {
+            f"{name}-{i}": {"prepared": f"{i + 1} * v1", "vars": {"v1": {"sample_range": [1, 2], "sample_type": ["uni", "pos"]}}}
+            for i in range(n)}}))
+        identity = {"name": name, "version": 1, "source": path.name, "source_sha256": _sha(path)}
+        rng, records, arrays = np.random.default_rng(k), [], {}
+        for i in range(n):
+            x, xv = rng.uniform(1, 2, (6, 1)), rng.uniform(1, 2, (4, 1))
+            y, yv = ((i + 1) * x, (i + 1) * xv) if (name, i) not in lost else (np.full((6, 1), -1.0), np.full((4, 1), -1.0))
+            records.append({"row": i, "eq_id": f"{name}-{i}", "kind": "formula", "skeleton": ["*", "<constant>", "x1"],
+                            "expression": ["*", str(i + 1), "x1"], "constants": [float(i + 1)], "variables": ["x1"],
+                            "complexity": 3, "gt_kind": "exact", "noise": 0.0, "meta": {"problem_type": kind},
+                            "is_placeholder": False, "placeholder_reason": None})
+            for key, value in {"x_support": x, "y_support": y, "x_validation": xv, "y_validation": yv,
+                               "noise_support": np.zeros((6, 1)), "noise_validation": np.zeros((4, 1))}.items():
+                arrays[f"p{i}__{key}"] = value
+        meta = {"format": "symbolic-data/frozen-draws", "format_version": 1, "catalog": identity, "repeat": 1,
+                "settings": SETTINGS, "problems": records}
+        (draws / name).mkdir(parents=True)
+        file = draws / name / "repeat-1.npz"
+        np.savez(file, _meta=np.frombuffer(json.dumps(meta).encode(), dtype=np.uint8), **arrays)
+        entries[name] = {**identity, "problems": n, "kinds": {}, "ids": None, "placeholders": {}, "files": {
+            "1": {"path": f"{name}/repeat-1.npz", "bytes": file.stat().st_size, "sha256": _sha(file)}}}
+    (draws / "manifest.json").write_text(json.dumps({
+        "format": "symbolic-data/frozen-draws", "format_version": 1, "settings": SETTINGS, "repeats": [1],
+        "rendered_with": {}, "acceptance": None, "catalogs": entries}))
+
+
+def _script():
+    spec = importlib.util.spec_from_file_location("run_timing_ladder", ROOT / "scripts" / "run_timing_ladder.py")
+    assert spec is not None and spec.loader is not None
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    return script
+
+
+class Ladder:
+    """A suite, its order and a run config under ``root``, and the script on them."""
+
+    def __init__(self, root: Path, lost: set[tuple[str, int]] = frozenset()) -> None:  # type: ignore[assignment]
+        self.root = root
+        sizes = {c: n for c, (_, n) in SUITE.items()}
+        self.manifest = to.build_order(to.suite_problems(sizes, benchmarks={c: c for c in SUITE}, subsets={c: None for c in SUITE},
+                                                         types={c: t for c, (t, _) in SUITE.items()}), seed=5)
+        self.order = root / "order.json"
+        self.order.write_text(json.dumps(self.manifest))
+        _render(root, root / "draws", lost)
+        (root / "worker.py").write_text(textwrap.dedent(WORKER))
+        self.config = root / "toy.yaml"
+        self.write_config()
+
+    def write_config(self, **adapter_of_syn: object) -> None:
+        def block(name: str) -> str:
+            extra = "".join(f"\n      {k}: {v}" for k, v in (adapter_of_syn if name == "syn" else {}).items())
+            return f"""
+  {name}:
+    data_source:
+      catalog: '{self.root}/{name}.yaml'
+      sampling: {json.dumps(SAMPLING)}
+      draws: {{root: '{self.root}/draws', repeat: 1}}
+    model_adapter:
+      type: subprocess
+      worker: '{self.root}/worker.py'
+      config_provenance: upstream_default
+      simplipy_engine: acj-4-llm_0.15
+      worker_log: '{{{{ROOT}}}}/results/toy/{name}/worker.log'
+      options:
+        budget: !sweep {{name: ladder, values: [1, 2]}}{extra}
+    runner:
+      save_every: 1
+      candidates: false
+      output: !sweep {{name: ladder, values: ['{{{{ROOT}}}}/results/toy/{name}/b_1.pkl', '{{{{ROOT}}}}/results/toy/{name}/b_2.pkl']}}
+"""
+        self.config.write_text("experiments:" + "".join(map(block, SUITE)))
+
+    def argv(self, *args: str) -> list[str]:
+        return [str(ROOT / "scripts" / "run_timing_ladder.py"), "-c", str(self.config), "--order", str(self.order),
+                "--model-name", "toy", "--root", str(self.root), *args]
+
+    def run(self, *args: str) -> subprocess.CompletedProcess[str]:
+        """The script and every `srbf run` it starts, as processes."""
+        return subprocess.run([sys.executable, *self.argv(*args)], capture_output=True, text=True, timeout=600)
+
+    def call(self, *args: str) -> subprocess.CompletedProcess[str]:
+        """The same in this process: the script's main, and srbf's for each `python -m srbf ...` it starts."""
+        script, out = _script(), io.StringIO()
+
+        def start(cmd: list[str], env: dict[str, str], stdout: IO[str], stderr: int) -> int:
+            assert cmd[:3] == [sys.executable, "-m", "srbf"] and stderr == subprocess.STDOUT
+            with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stdout):
+                try:
+                    srbf_main(cmd[3:])
+                except SystemExit as stop:
+                    if isinstance(stop.code, str):
+                        print(stop.code)   # as the interpreter does for a process of its own
+                    return stop.code if isinstance(stop.code, int) else int(stop.code is not None)
+            return 0
+
+        with pytest.MonkeyPatch.context() as patch, contextlib.redirect_stdout(out):
+            patch.setenv("SRBF_ROOT", str(self.root))
+            patch.setattr(sys, "argv", self.argv(*args))
+            patch.setattr(script.subprocess, "call", start)
+            try:
+                code = script.main()
+            except SystemExit as stop:
+                out.write(str(stop.code))
+                code = 1
+        return subprocess.CompletedProcess(args, code, out.getvalue(), "")
+
+    def results(self, rung: int) -> dict:
+        with open(self.output(rung), "rb") as fh:
+            return pickle.load(fh)
+
+    def output(self, rung: int) -> Path:
+        return self.root / "results" / "evaluation" / "timing" / "toy" / "order" / f"b_{rung}.pkl"
+
+    def mark(self, rung: int) -> dict:
+        return json.loads((self.root / "timing" / "toy" / "marks" / f"order_{rung:06d}.done").read_text())
+
+    def log(self, rung: int) -> str:
+        path = self.root / "timing" / "toy" / "marks" / f"order_{rung:06d}.log"
+        return path.read_text()[-3000:] if path.exists() else ""
+
+    def source(self, catalog: str) -> CatalogSource:
+        return CatalogSource.from_catalog(str(self.root / f"{catalog}.yaml"), sampling=SAMPLING,
+                                          draws={"root": str(self.root / "draws")})
+
+
+def test_a_budget_grows_along_the_order_in_one_file(tmp_path: Path) -> None:
+    """The worker answers in milliseconds, so the budget goes from the first 16 problems to the whole suite of 24: one
+    file, its rows the order's first 16 and then the rest, each with its catalog and the data its catalog's run reads."""
+    ladder = Ladder(tmp_path)
+    proc = ladder.run("--rungs", "1")
+    assert proc.returncode == 0, proc.stdout[-3000:] + proc.stderr[-3000:] + ladder.log(1)
+    rows = ladder.results(1)
+    want = to.prefix(ladder.manifest, 24)
+    assert list(zip(rows["catalog"], rows["eval_row_index"])) == want
+    assert rows["prediction_success"] == [True] * 24, rows["error"]
+    for i, (catalog, row) in enumerate(want):
+        own = list(ladder.source(catalog))[row]
+        assert rows["benchmark_eq_id"][i] == f"{catalog}-{row}" and rows["problem_type"][i] == SUITE[catalog][0]
+        np.testing.assert_array_equal(rows["x"][i], own.x_support)
+        assert rows["draws_sha256"][i] == own.metadata["draws_sha256"]
+    meta = rows["__meta__"]["timing_order"]
+    assert meta["segments"] == [16, 24] and meta["seed"] == 5 and meta["sha256"] == _sha(ladder.order)
+    assert set(meta["draws"]) == set(SUITE)
+    assert [run["rows"] for run in rows["__meta__"]["runs"]] == [16], "the first 16 were a run of their own"
+    mark = ladder.mark(1)
+    assert mark["prefix"] == 24 and mark["sizes"] == {t: 6 for t in to.INTERLEAVE} == mark["answered"]
+    assert mark["label"] is None and mark["segments"] == [16, 24]
+    assert mark["seconds"] == pytest.approx(to.next_step(ladder.manifest, to.timed_fits(rows)).outcome.seconds)
+    assert not ladder.output(2).exists(), "--rungs 1 times one budget"
+
+    # A second call finds the budget timed and fits nothing.
+    before = ladder.output(1).read_bytes()
+    again = ladder.call("--rungs", "1")
+    assert again.returncode == 0 and "timed:" in again.stdout and "problems rc=" not in again.stdout
+    assert ladder.output(1).read_bytes() == before
+
+
+def test_a_type_that_fails_goes_on_along_its_own_order(tmp_path: Path) -> None:
+    """Every measured problem fails: the budget runs measured to its end before it moves on, and its time leaves the
+    type out by name."""
+    ladder = Ladder(tmp_path, lost={("meas", i) for i in range(6)})
+    proc = ladder.call("--rungs", "2")
+    assert proc.returncode == 0, proc.stdout[-3000:] + proc.stderr[-3000:] + ladder.log(2)
+    rows, mark = ladder.results(2), ladder.mark(2)
+    held = list(zip(rows["catalog"], rows["eval_row_index"]))
+    first = to.prefix(ladder.manifest, 16)
+    assert held[:16] == first and held[16:18] == to.type_prefix(ladder.manifest, "measured", 6)[4:]
+    assert sorted(held) == sorted(to.prefix(ladder.manifest, 24)), "every problem once"
+    assert mark["label"] == "timed on 3 of 4 types" and "measured" not in mark["counted"] and mark["answered"]["measured"] == 0
+    assert mark["segments"] == [16, ["measured", 6], 24]
+    assert "timed on 3 of 4 types" in proc.stdout
+
+
+def test_an_interrupted_budget_goes_on_where_it_stopped(tmp_path: Path, monkeypatch) -> None:
+    """A budget killed after 5 of its first 16 problems keeps those 5 and fits the rest."""
+    ladder = Ladder(tmp_path)
+    assert "16 problems of [16]" in ladder.call("--rungs", "1", "--dry-run").stdout
+    write_plan(tmp_path / "timing" / "toy" / "plans" / "000001.json", _sha(ladder.order), [16])
+    config = tmp_path / "timing" / "toy" / "toy.order.yaml"
+    monkeypatch.setenv("SRBF_ROOT", str(tmp_path))
+    srbf_main(["run", "-c", str(config), "--experiment", "order", "--sweep-filter", "ladder=1", "--limit", "5"])
+    five = ladder.results(1)
+    assert len(five["fit_time"]) == 5
+    proc = ladder.call("--rungs", "1")
+    assert proc.returncode == 0, proc.stdout[-3000:] + ladder.log(1)
+    rows = ladder.results(1)
+    assert "11 problems rc=0" in proc.stdout and "8 problems rc=0" in proc.stdout
+    assert rows["fit_time"][:5] == five["fit_time"]
+    assert list(zip(rows["catalog"], rows["eval_row_index"])) == to.prefix(ladder.manifest, 24)
+
+
+def test_a_row_that_failed_outside_the_method_stops_the_budget(tmp_path: Path) -> None:
+    ladder = Ladder(tmp_path)
+    assert ladder.call("--rungs", "1").returncode == 0
+    rows = ladder.results(1)
+    rows["prediction_success"][3], rows["error"][3], rows["error_class"][3] = False, "worker unavailable", "infra"
+    with open(ladder.output(1), "wb") as fh:
+        pickle.dump(rows, fh)
+    (tmp_path / "timing" / "toy" / "marks" / "order_000001.done").unlink()
+    proc = ladder.call("--rungs", "1")
+    assert proc.returncode == 1 and "ladder=1 NOT TIMED" in proc.stdout and "error_class infra" in proc.stdout
+    assert not (tmp_path / "timing" / "toy" / "marks" / "order_000001.done").exists()
+
+
+def test_a_file_measured_on_another_order_is_not_read(tmp_path: Path) -> None:
+    """The same suite in the order of another seed: the budget's file holds fits of its problems, and is refused."""
+    ladder = Ladder(tmp_path)
+    assert ladder.call("--rungs", "1").returncode == 0
+    before = ladder.output(1).read_bytes()
+    problems = to.suite_problems({c: n for c, (_, n) in SUITE.items()}, benchmarks={c: c for c in SUITE},
+                                 subsets={c: None for c in SUITE}, types={c: t for c, (t, _) in SUITE.items()})
+    ladder.order.write_text(json.dumps(to.build_order(problems, seed=6)))
+    proc = ladder.call("--rungs", "1")
+    assert proc.returncode == 1 and "NOT TIMED" in proc.stdout and "measured on another timing order" in proc.stdout
+    assert ladder.output(1).read_bytes() == before
+
+
+def test_a_budget_another_run_timed_is_compared_before_its_time_counts(ladder: Ladder) -> None:
+    """The mark names the run that timed the budget. Under any other mark `srbf run` reads the file again: it fits
+    nothing, and stops where another srbf, run or worker wrote the file. The mark stays: it records the budget's time."""
+    assert ladder.call("--rungs", "1").returncode == 0
+    before, mark = ladder.output(1).read_bytes(), ladder.root / "timing" / "toy" / "marks" / "order_000001.done"
+    own = ladder.mark(1)
+    mark.write_text(json.dumps({**own, "stamp": "another"}))
+    proc = ladder.call("--rungs", "1")
+    assert proc.returncode == 0 and "0 problems rc=0" in proc.stdout and "timed:" in proc.stdout
+    assert ladder.mark(1) == own and ladder.output(1).read_bytes() == before
+
+    rows = ladder.results(1)
+    rows["__meta__"]["env"]["srbf"] = "0.0.1"
+    with open(ladder.output(1), "wb") as fh:
+        pickle.dump(rows, fh)
+    mark.write_text(json.dumps({**own, "stamp": "another"}))
+    proc = ladder.call("--rungs", "1")
+    assert proc.returncode == 1 and "not timed, see" in proc.stdout and "timed:" not in proc.stdout
+    assert "env.srbf: '0.0.1'" in ladder.log(1) and ladder.mark(1) == {**own, "stamp": "another"}
+    allowed = ladder.call("--rungs", "1", "--allow-differing", "env.srbf")
+    assert allowed.returncode == 0 and "0 problems rc=0" in allowed.stdout and ladder.mark(1) == own
+
+
+def test_a_timed_budget_stays_timed_when_the_config_gets_another_rung(ladder: Ladder) -> None:
+    assert ladder.call("--rungs", "1").returncode == 0
+    ladder.config.write_text("# one more budget\n" + ladder.config.read_text().replace("values: [1, 2]", "values: [1, 2, 3]")
+                             .replace("/b_2.pkl']", "/b_2.pkl', '{{ROOT}}/results/toy/b_3.pkl']"))
+    proc = ladder.call("--rungs", "1")
+    assert proc.returncode == 0 and "timed:" in proc.stdout and "problems rc=" not in proc.stdout, proc.stdout + ladder.log(1)
+
+
+def test_a_run_on_the_order_refuses_the_draws_of_another_protocol(ladder: Ladder, monkeypatch) -> None:
+    from srbf import releases
+
+    monkeypatch.setattr(releases, "release_of", lambda manifest_sha256: releases.RELEASES["2026-12"])
+    monkeypatch.setattr(releases, "PROTOCOL_DEV", "2026-12.dev_9")
+    assert ladder.call("--rungs", "1").returncode == 1
+    assert "Release 2026-12" in ladder.log(1) and not ladder.output(1).exists()
+
+
+def _refusal(ladder: Ladder, *args: str) -> str:
+    proc = ladder.call(*args)
+    assert proc.returncode != 0
+    return proc.stdout + proc.stderr
+
+
+def test_the_ladder_refuses_a_config_that_is_not_the_orders(tmp_path: Path) -> None:
+    ladder = Ladder(tmp_path)
+    assert "the config has no rungs [4]" in _refusal(ladder, "--rungs", "1,4")
+    assert "--experiments and --budget-hours do not apply" in _refusal(ladder, "--experiments", "syn")
+    ladder.write_config(timeout=7)
+    assert "1 catalog(s) set another model_adapter than hand (first syn)" in _refusal(ladder)
+    ladder.write_config()
+    order = json.loads(ladder.order.read_text())
+    order["types"]["synthetic"]["key"].reverse()
+    ladder.order.write_text(json.dumps(order))
+    assert "is no timing order: type synthetic: the keys are not U / w for seed 5" in _refusal(ladder)
+
+
+@pytest.fixture
+def ladder(tmp_path: Path) -> Ladder:
+    return Ladder(tmp_path)
+
+
+def _order_block(ladder: Ladder, segments: list, **changes: object) -> dict:
+    write_plan(ladder.root / "plan.json", _sha(ladder.order), segments)
+    return {"timing_order": {"file": str(ladder.order), "sha256": _sha(ladder.order)}, "plan": str(ladder.root / "plan.json"),
+            "catalogs": {c: {"catalog": str(ladder.root / f"{c}.yaml"), "sampling": SAMPLING,
+                             "draws": {"root": str(ladder.root / "draws")}} for c in SUITE}, **changes}
+
+
+def _columns(source: OrderSource, n: int) -> dict[str, list]:
+    held = [s.metadata for s in source][:n]
+    return {key: [m[key] for m in held] for key in ("catalog", "eval_row_index", "draws_sha256")}
+
+
+def test_a_run_continues_only_its_own_first_rows(ladder: Ladder) -> None:
+    source = run_config.build_catalog_source(_order_block(ladder, [16]), target_size=None, skip=0)
+    assert isinstance(source, OrderSource) and source.size_hint() == 16
+    held = _columns(source, 16)
+    longer = run_config.build_catalog_source(_order_block(ladder, [16, ("measured", 6), 24]), target_size=None, skip=16)
+    longer.check_resume(held)
+    assert longer.size_hint() == 8 and [s.metadata["catalog"] for s in longer][:2] == ["meas", "meas"]
+    longer.check_resume({})
+    for key, value in (("catalog", "hand"), ("eval_row_index", 99), ("draws_sha256", "0" * 64)):
+        other = {**held, key: [*held[key][:7], value, *held[key][8:]]}
+        with pytest.raises(SelectionError, match=r"are not the first 16 of this run's 24 on the timing order \(row 7 differs\)"):
+            longer.check_resume(other)
+    with pytest.raises(SelectionError, match=r"\(row 16 differs\)"):       # more rows than the run has
+        source.check_resume({k: v + v[:1] for k, v in held.items()})
+    with pytest.raises(SelectionError, match=r"\(row 0 differs\)"):         # rows of a catalog's own run name no catalog
+        source.check_resume({k: v for k, v in held.items() if k != "catalog"})
+
+
+def test_the_order_source_refuses_what_it_cannot_read_as_asked(ladder: Ladder) -> None:
+    def build(block: dict, **kwargs: object) -> object:
+        return run_config.build_catalog_source(block, target_size=None, skip=0, **kwargs)     # type: ignore[arg-type]
+
+    good = _order_block(ladder, [16])
+    with pytest.raises(ValueError, match="cannot be sharded"):
+        build(good, shard=(0, 2))
+    with pytest.raises(SelectionError, match="differs from data_source.timing_order.sha256"):
+        build({**good, "timing_order": {**good["timing_order"], "sha256": "0" * 64}})
+    with pytest.raises(SelectionError, match="is missing"):
+        build({**good, "timing_order": {**good["timing_order"], "file": str(ladder.root / "none.json")}})
+    with pytest.raises(SelectionError, match=r"takes \['catalogs', 'plan', 'timing_order'\]"):
+        build({**good, "select": {}})
+    with pytest.raises(SelectionError, match="name different catalogs: syn"):
+        build({**good, "catalogs": {c: b for c, b in good["catalogs"].items() if c != "syn"}})
+    write_plan(ladder.root / "plan.json", "0" * 64, [16])
+    with pytest.raises(SelectionError, match="plans a run of another timing order"):
+        build(good)
+    # an order drawn over another number of problems than the draws hold
+    sizes = {c: n + (c == "syn") for c, (_, n) in SUITE.items()}
+    grown = to.build_order(to.suite_problems(sizes, benchmarks={c: c for c in SUITE}, subsets={c: None for c in SUITE},
+                                             types={c: t for c, (t, _) in SUITE.items()}), seed=5)
+    ladder.order.write_text(json.dumps(grown))
+    with pytest.raises(SelectionError, match="'syn' holds 6 problems in its draws, 7 in the timing order"):
+        build(_order_block(ladder, [16]))
+
+
+def test_a_run_that_writes_nothing_ends_the_ladder(tmp_path: Path, monkeypatch, capsys) -> None:
+    """A run that ends well without its rows would be started again for ever: the budget fails after the first."""
+    script = _script()
+    ladder, calls = Ladder(tmp_path), []
+    monkeypatch.setenv("SRBF_ROOT", str(tmp_path))
+    monkeypatch.setattr(script.subprocess, "call", lambda cmd, **k: calls.append(cmd) or 0)
+    monkeypatch.setattr(sys, "argv", ladder.argv("--rungs", "1"))
+    assert script.main() == 1 and len(calls) == 1
+    assert "wrote none of its 16 problems" in capsys.readouterr().out
