@@ -45,6 +45,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   from scratch keeps its candidate store, in which the newest record of a problem counts. A problem that the method
   failed the second time wrote no record, so the first run's candidates stood beside the new row. The run now writes an
   empty record there (`srbf.benchmark.RunRecorder.drop`), and `iter_candidates` gives the problem with no candidates.
+- **Draws and protocol must belong together.** A config that still named the draws of an earlier release ran, and its
+  results were labelled with the current protocol id. `srbf run` now refuses to start when the draws belong to a release
+  of another protocol than the one it would record, and `srbf check` reports it (`srbf run --allow-other-release` runs
+  them anyway). `srbf table` put files of one catalog side by side whatever draws and protocol each had. It now refuses
+  a catalog whose files differ in either and names them; `--allow-mixed` goes on with a warning. Two renders of one
+  catalog that hold the same points, as those of measured data do, count as the same draws.
 
 - **The timing order (`srbf.timing_order`, `scripts/build_timing_order.py`).** The order of the suite's problems
   whose prefixes a budget is timed on, drawn once per release from a recorded seed of the order (it seeds no

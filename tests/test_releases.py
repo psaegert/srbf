@@ -16,8 +16,9 @@ import numpy as np
 import pytest
 
 from srbf import releases
-from srbf.releases import (MONTH_TAGGED, PROTOCOL_DEV, PROTOCOLS, RELEASES, Part, Release, check_protocols,
-                           check_releases, dev_key, part_of, part_record, public_protocol, release_of, release_record)
+from srbf.releases import (MONTH_TAGGED, PROTOCOL_DEV, PROTOCOLS, RELEASES, OtherRelease, Part, Release,
+                           check_draws_protocol, check_protocols, check_releases, dev_key, part_of, part_record,
+                           public_protocol, release_of, release_record)
 
 _HERE = os.path.join(os.path.dirname(__file__), "..", "scripts")
 sys.path.insert(0, _HERE)
@@ -496,3 +497,62 @@ def test_the_completeness_check_exits_1_on_a_gap(tmp_path, monkeypatch):
     monkeypatch.setitem(RELEASES, release.tag, release)
     assert complete.main(["--release", release.tag, str(formula), str(data)]) == 0
     assert complete.main(["--release", release.tag, str(formula)]) == 1
+
+
+# ---- a run reads the draws of the protocol it records ---------------------------------------------------------------
+def test_draws_of_another_protocols_release_are_refused(monkeypatch):
+    release = RELEASES["2026-12"]
+    renders = [release.manifest_sha256, *(part.manifest_sha256 for part in release.parts)]
+    monkeypatch.setattr(releases, "PROTOCOL_DEV", release.dev)
+    for manifest in [*renders, "0" * 64, None]:                         # its own, one no release names, none
+        check_draws_protocol(manifest)
+    monkeypatch.setattr(releases, "PROTOCOL_DEV", "2026-12.dev_9")
+    for manifest in renders:
+        with pytest.raises(OtherRelease, match=f"{manifest[:8]}.*Release 2026-12, protocol 2026-12.dev_1.*dev_9"):
+            check_draws_protocol(manifest)
+    check_draws_protocol("0" * 64)
+    # a part rendered under a later protocol makes the release's draws that protocol's too
+    later = dataclasses.replace(release, parts=(dataclasses.replace(release.parts[0], dev="2026-12.dev_9"),))
+    monkeypatch.setitem(RELEASES, "2026-12", later)
+    for manifest in renders:
+        check_draws_protocol(manifest)
+
+
+def test_srbf_run_refuses_them_before_it_loads_the_method(tmp_path, monkeypatch, capsys):
+    from srbf import config as run_config
+    from srbf.__main__ import main
+    from srbf.core import EvaluationResult, EvaluationSample
+
+    manifest, points, built = RELEASES["2026-12"].manifest_sha256, np.zeros((2, 1)), []
+
+    class Source:
+        def __iter__(self):
+            yield EvaluationSample(x_support=points, y_support=points, x_validation=points, y_validation=points,
+                                   metadata={"eval_row_index": 0, "draws_sha256": "d"})
+
+        def size_hint(self):
+            return 1
+
+        def draws_identity(self):
+            return {"path": "/d.npz", "size": 1, "sha256": "d", "manifest_sha256": manifest}
+
+    class Adapter:
+        def evaluate_sample(self, sample):
+            return EvaluationResult({**sample.clone_metadata(), "prediction_success": True})
+
+    monkeypatch.setattr(run_config, "build_catalog_source", lambda *args, **kwargs: Source())
+    monkeypatch.setattr(run_config, "build_model_adapter", lambda config: built.append(1) or Adapter())
+    out = tmp_path / "r.pkl"
+    config = tmp_path / "config.yaml"
+    config.write_text(f"run:\n  data_source: {{catalog: toy}}\n  model_adapter: {{type: fake}}\n"
+                      f"  runner: {{output: '{out}', candidates: false}}\n")
+    monkeypatch.setattr(releases, "PROTOCOL_DEV", "2026-12.dev_9")
+    with pytest.raises(SystemExit) as refused:
+        main(["run", "-c", str(config)])
+    assert str(refused.value).startswith("run: the config's draws (manifest 9f144ad7) are those of Release 2026-12")
+    assert "--allow-other-release" in str(refused.value) and not built and not out.exists()
+    with pytest.raises(SystemExit) as status:                                    # looking at progress asks nothing
+        main(["status", "-c", str(config)])
+    assert status.value.code == 1 and "not started" in capsys.readouterr().out
+    main(["run", "-c", str(config), "--allow-other-release"])
+    assert built and out.exists()

@@ -228,6 +228,10 @@ it ran under (`protocol_dev` in its provenance). Once a dev id has proven stable
 so it is usually 1. Results are published only for runs under a published protocol. Release 2026-12 is
 2026-12.dev_1, its formula render and its data part alike; it has no public id yet.
 
+A run records srbf's own dev id, so it must read that protocol's draws. `srbf run` refuses to start on the draws of a
+release that belongs to another protocol, and names both; `--allow-other-release` runs them anyway, with both on record.
+Draws that no release names are read without a question, since nothing says which protocol they were made for.
+
 **What a protocol freezes.** On the day a dev id is tagged, `scripts/freeze_paths.py` writes its frozen set into
 `srbf.frozen_paths`. The set holds one fingerprint for each method srbf ships, one for each of the two judges, and one for
 each repository file the runs depend on. A method's fingerprint (`srbf.answer_path`) covers the code that turns a problem

@@ -300,6 +300,7 @@ class Benchmark:
         shard: tuple[int, int] | None = None,
         build_adapter: bool = True,
         allow_differing: Sequence[str] = (),
+        allow_other_release: bool = False,
     ) -> "Benchmark":
         """Build a ready-to-run `Benchmark` from a unified run config.
 
@@ -308,6 +309,9 @@ class Benchmark:
         the resolved-total/completed check, and the cheap model-free source build -- so resuming a
         mostly-finished sweep never reloads the model for an already-complete experiment. :meth:`run` compares such an
         experiment's file with the config first (:meth:`check_finished`), without the model too.
+
+        Frozen draws of a release that belongs to another protocol than the one the run would record raise
+        :class:`srbf.releases.OtherRelease`, unless ``allow_other_release``.
         """
         from srbf import config as run_config
 
@@ -398,9 +402,14 @@ class Benchmark:
         source = run_config.build_catalog_source(data_cfg, target_size=target_override, skip=existing, **source_kwargs)
         draws_identity = getattr(source, "draws_identity", None)
         if callable(draws_identity):
-            # rows read from other draws (or drawn afresh) are never continued with these
             from srbf.frozen_draws import check_resume
-            check_resume(store.snapshot(), draws_identity())
+            from srbf.releases import check_draws_protocol
+            draws = draws_identity()
+            if build_adapter and not allow_other_release:
+                # a run records this srbf's protocol, so it reads that protocol's draws
+                check_draws_protocol((draws or {}).get("manifest_sha256"))
+            # rows read from other draws (or drawn afresh) are never continued with these
+            check_resume(store.snapshot(), draws)
         select_identity = getattr(source, "select_identity", None)
         if resumed_from is not None and callable(select_identity) and "select.sha256" not in allow_differing:
             # rows of another selection, or of every problem, are never continued with these: checked here, before the
@@ -455,6 +464,7 @@ class Benchmark:
         shard: tuple[int, int] | None = None,
         build_adapter: bool = True,
         allow_differing: Sequence[str] = (),
+        allow_other_release: bool = False,
     ) -> "list[Benchmark]":
         """Expand a config (``experiments:`` map and/or inline ``!sweep``) into a list of Benchmarks.
 
@@ -495,6 +505,7 @@ class Benchmark:
                     shard=shard,
                     build_adapter=build_adapter,
                     allow_differing=allow_differing,
+                    allow_other_release=allow_other_release,
                 )
                 run_label: dict[str, Any] = {}
                 if exp_name is not None:
@@ -854,7 +865,8 @@ class Benchmark:
         judging or storing them fails, the row keeps them as the method returned them (the fields of
         :data:`~srbf.candidates.CANDIDATE_FIELDS`) with the reason in ``candidates_error``, and the run warns and goes
         on: the method's answer and its candidates are recorded whatever happens to the store. A row of which nothing
-        was stored has no candidates in the store either, whatever an earlier run left there (:meth:`RunRecorder.drop`)."""
+        was stored has no candidates in the store either, whatever an earlier run left there
+        (:meth:`RunRecorder.drop`)."""
         if recorder is None:
             for key in CANDIDATE_FIELDS:
                 record.pop(key, None)

@@ -21,6 +21,7 @@ Evaluate a config: every experiment and every sweep rung it defines, one after t
 | `--save-every` | write the result file every N problems |
 | `--no-resume` | start over and overwrite an existing result file |
 | `--allow-differing KEY` | when continuing a result file, or finding it finished: an identity entry this run may differ in from the run that wrote it, such as `git.commit` for a run continued under a fixed commit (repeat for more); without it, a run that differs stops before its first problem ([Resuming](running.md#resuming)) |
+| `--allow-other-release` | run although the config's frozen draws belong to a release of another protocol than the one this srbf records; without it, the run stops before the method is loaded ([Protocol ids](benchmarks.md#draws-the-same-data-for-every-method)) |
 | `-v`, `--verbose` | a progress bar and one line per run |
 
 A filter that matches no rung runs nothing. As each run ends, the command prints how many of its problems have an
@@ -151,6 +152,7 @@ srbf table --tree mymethod:1:results/evaluation/scaling/mymethod \
 | `--index-variables` | `METHOD=FIRST`: the method's result files spell the variables `x_<i>` by column index, counted from `FIRST` (E2E counts from 0, NeSymReS from 1). srbf renames them when it records a prediction, so only files written by older versions need it |
 | `--max-rung` | leave out the rungs above this one |
 | `--allow-infra` | judge result files that hold problems srbf itself failed (`error_class: infra`) and count those as misses; without it such files are refused and named, before anything is judged ([Results](results.md#problems-srbf-itself-failed)) |
+| `--allow-mixed` | judge the files of one catalog although they read different draws or ran under different protocol ids; without it they are refused and named, before anything is judged ([Results](results.md#one-table-for-every-problem)) |
 | `--stall-timeout` | seconds without a finished file before the workers are stopped and the table is written with what was judged; the exit code is then 1 |
 | `--progress` | a file that records every result file as it starts and finishes, so a stall names the files in flight |
 | `--catalog` | `NAME=PATH`: the catalog file of the result directories named `NAME`; it must have the sha256 their runs recorded. Repeat the flag for more |

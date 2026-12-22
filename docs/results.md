@@ -193,6 +193,16 @@ CSV row per problem and rung ([command line](cli.md#srbf-table)):
 srbf table --tree mymethod:1:results/evaluation/scaling/mymethod -o table.csv
 ```
 
+The rows of one catalog stand side by side in the table, so its files must hold the same problems under the same
+protocol. Before anything is judged, `srbf table` refuses a catalog whose files read different draws or ran under
+different protocol ids, and names the files on each side; `--allow-mixed` goes on and prints them as a warning. Files
+agree on their draws when they name the same manifest, whichever repeat each one read. When the manifests differ,
+srbf compares the points that the files hold, problem by problem. A catalog of measured data has only its own rows to
+draw from, so two renders of it hold the same points and pass; a formula catalog passes only if every shared problem
+kept its points. The hashes of the draws files cannot decide this: they also cover the name of the engine a render
+was made with, so they differ for equal points. A file from before runs recorded a protocol id counts under the
+protocol of the release its draws belong to.
+
 | columns | meaning |
 |---|---|
 | `model`, `draw`, `catalog`, `rung`, `shard`, `row` | where the row comes from: the method and draw named in `--tree`, the catalog directory, the rung and shard of the file, and the problem's `eval_row_index` |

@@ -37,6 +37,9 @@ def build_parser() -> argparse.ArgumentParser:
                                  'entry differ from the run that wrote it (repeat for more). Without it, a run whose '
                                  'code, libraries, worker, weights, config, draws, experiment or protocol differ stops '
                                  "before its first problem. Every earlier run's identity is kept in __meta__['runs']")
+    run_parser.add_argument('--allow-other-release', action='store_true',
+                            help="Run although the config's frozen draws belong to a release of another protocol than "
+                                 'the one this srbf records (both are recorded in __meta__)')
     run_parser.add_argument('-v', '--verbose', action='store_true', help='Print a progress bar')
 
     merge_parser = subparsers.add_parser("merge", help="Merge the shard result files of one run into its unsharded output")
@@ -96,6 +99,10 @@ def build_parser() -> argparse.ArgumentParser:
                               help='Judge result files that hold problems srbf itself failed (error_class infra) and '
                                    'count those as misses; without it they are refused, since such a run is to be run '
                                    'again')
+    table_parser.add_argument('--allow-mixed', action='store_true',
+                              help='Judge files of one catalog that read other draws or ran under another protocol; '
+                                   'without it they are refused, since their rows do not answer the same problems '
+                                   'under the same rules')
     table_parser.add_argument('--catalog', action='append', default=None, metavar='NAME=PATH',
                               help="The catalog file of the result directories named NAME; it must be the catalog their runs "
                                    "recorded (same sha256). Repeat for more")
@@ -188,6 +195,7 @@ def main(argv: list[str] | None = None) -> None:
                     print(f"Shard {shard[0]} of {shard[1]}: every {shard[1]}-th problem from {shard[0]}")
 
             from srbf.provenance import collect_provenance, format_provenance, run_inputs
+            from srbf.releases import OtherRelease
             from srbf.result_checks import RUN_AGAIN, infra_message, infra_rows, listed
             from srbf.result_report import format_report, report_rows
             # code, system and environment once; the input files are every run's own (below)
@@ -207,9 +215,12 @@ def main(argv: list[str] | None = None) -> None:
                     sweep_filter=sweep_filter,
                     shard=shard,
                     allow_differing=args.allow_differing,
+                    allow_other_release=args.allow_other_release,
                 )
             except SweepFilterError as exc:   # a filter that selects nothing is an error, never zero runs
                 sys.exit(f"run: {exc}")
+            except OtherRelease as exc:
+                sys.exit(f"run: {exc}. Or pass --allow-other-release")
             if args.verbose:
                 print(f"Resolved {len(benchmarks)} run(s) from config.")
 
@@ -335,7 +346,7 @@ def main(argv: list[str] | None = None) -> None:
         case 'table':
             from srbf.suites import (UnreadableCatalogs, UntypedCatalogs, catalog_problem_ids, catalog_problem_types,
                                      catalog_structure)
-            from srbf.result_checks import file_facts
+            from srbf.result_checks import file_facts, mixed_catalogs
             from srbf.table import (CatalogNotRecorded, ResultTree, build_table, parse_index_bases, result_files,
                                     run_catalogs, tree_catalogs)
 
@@ -348,6 +359,11 @@ def main(argv: list[str] | None = None) -> None:
             trees = [ResultTree(t.method, t.draw, t.path, bases.get(t.method)) for t in trees]
             facts = file_facts(sorted({f for t in trees for f in result_files(t, max_rung=args.max_rung)}), args.cache)
             _check_infra("table", {name: fact["infra"] for name, fact in facts.items()}, args.allow_infra)
+            mixed = mixed_catalogs(facts)
+            if mixed is not None:
+                if not args.allow_mixed:
+                    sys.exit(f"table: {mixed}\nLeave the files of one side out, or pass --allow-mixed")
+                print(f"WARN {mixed}")
             # every catalog's benchmark, from its metadata, and every problem's subset within it: the units the site
             # and srbf analyze average over. The catalog is the one the runs read, by the sha256 they recorded, never
             # one of the same name from elsewhere

@@ -19,7 +19,7 @@ not file by file:
   reads them where it runs.
 
 The definitions that only label a result or check a label (:data:`LABELS`: provenance, the judge's identity record, the
-comparison of a finished result file with its run) are not followed.
+comparison of a finished result file with its run, that of the draws with the protocol) are not followed.
 
 So a method added to srbf (an adapter, a registry entry, a worker) leaves every other method's fingerprint as it was,
 and a change to code a method runs moves that method's fingerprint (``tests/test_answer_path.py``).
@@ -57,6 +57,7 @@ LABELS: frozenset[tuple[str, str]] = frozenset({
     ("srbf.provenance", "collect_provenance"),
     ("srbf.candidates", "judge_identity"),
     ("srbf.finished", "finished_identity"),
+    ("srbf.releases", "check_draws_protocol"),
 })
 #: Adapter types that run their method in a worker, and the worker each one builds (``subprocess`` names its own).
 WORKER_OF_TYPE = {"pysr": "pysr", "flash_ansr_worker": "flash_ansr"}

@@ -1,5 +1,6 @@
 """``srbf merge``, ``srbf analyze`` and ``srbf table`` refuse result files that are not done: files that hold problems
-srbf itself failed. Each names the files and their rows, and goes on only when told to."""
+srbf itself failed. ``srbf table`` also refuses files of one catalog that read other draws or ran under another
+protocol. Each names the files, and goes on only when told to."""
 import csv
 import hashlib
 import pickle
@@ -119,6 +120,68 @@ def test_table_refuses_result_files_with_problems_srbf_failed(tmp_path, capsys, 
     assert [r["success"] for r in rows] == ["1", "1", "1", "1", "1", "0"]
 
 
+RELEASE = result_checks.release_of("9f144ad7668aa7cfb88aafb8071a863b9ec8c5a2f2c77f5b372051b147f082ce")
+
+
+def _drawn(manifest, *, rows=(0, 1, 2), repeat=1, shift=0.0, dev="2026-12.dev_1", moved=None, **meta):
+    """A result file read from the render ``manifest``: its points are ``shift`` away from another render's, for the
+    row ``moved`` alone when one is given."""
+    snapshot = _snapshot(list(rows), draws={"manifest_sha256": manifest, "repeat": repeat}, protocol_dev=dev, **meta)
+    x = np.linspace(0.5, 2.0, 8).reshape(4, 2)
+    snapshot["x"] = [x + (shift if moved in (None, row) else 0.0) for row in rows]
+    snapshot["x_val"] = [x] * len(rows)
+    return snapshot
+
+
+A, B, C = "a" * 64, "b" * 64, "c" * 64
+
+
+@pytest.mark.parametrize("files, expected", [
+    # one render: any repeats, shards and methods
+    ([_drawn(A), _drawn(A, repeat=2, shift=1.0), _drawn(A, rows=(0,))], None),
+    # another render with the same points for every problem (a data catalog rendered again), read whole or in part
+    ([_drawn(A), _drawn(B), _drawn(C, rows=(1,))], None),
+    # another render in which one problem kept other points (a formula catalog whose acceptance chose another attempt)
+    ([_drawn(A), _drawn(A), _drawn(B, shift=1e-9, moved=2)],
+     ["draws aaaaaaaa, protocol 2026-12.dev_1: 2 file(s)", "draws bbbbbbbb, protocol 2026-12.dev_1: 1 file(s)"]),
+    # nothing shows that two renders are equal: other repeats, or files that do not hold their points
+    ([_drawn(A), _drawn(B, repeat=2)], ["draws aaaaaaaa", "draws bbbbbbbb"]),
+    ([_drawn(A), {k: v for k, v in _drawn(B).items() if k != "x"}], ["draws aaaaaaaa", "draws bbbbbbbb"]),
+    ([_drawn(A), _snapshot([0], protocol_dev="2026-12.dev_1")], ["draws aaaaaaaa", "problems drawn in the run"]),
+    # one render under two protocols, in two files or in one that was continued
+    ([_drawn(A), _drawn(A, dev="2026-12.dev_2")], ["protocol 2026-12.dev_1: 1", "protocol 2026-12.dev_2: 1"]),
+    ([_drawn(A, runs=[{"identity": {"protocol_dev": "2026-11.dev_4"}}])],
+     ["protocol 2026-11.dev_4 and 2026-12.dev_1: 1 file(s)"]),
+    # files from before srbf recorded the protocol: that of the release their draws belong to, or none
+    ([_drawn(RELEASE.manifest_sha256, dev=None), _drawn(RELEASE.manifest_sha256)], None),
+    ([_snapshot([0]), _snapshot([1])], None),
+    ([_snapshot([0]), _snapshot([1], protocol_dev="2026-12.dev_1")], ["protocol not recorded: 1", "dev_1: 1"]),
+])
+def test_files_of_one_catalog_pose_the_same_problems_under_one_protocol(tmp_path, files, expected):
+    names = [_write(tmp_path / f"m{k}" / "toy" / "choices_000001.pkl", snapshot) for k, snapshot in enumerate(files)]
+    # another catalog may well have read another render: a release has one for formulas and one for data
+    names.append(_write(tmp_path / "m0" / "koza" / "choices_000001.pkl", _drawn(C, dev="2026-12.dev_1")))
+    message = result_checks.mixed_catalogs(result_checks.file_facts(names))
+    if expected is None:
+        assert message is None
+    else:
+        assert all(text in message for text in expected) and "toy:" in message and "koza" not in message
+        assert all(name in message for name in names[:-1])
+
+
+def test_table_refuses_files_of_one_catalog_with_other_draws(tmp_path, capsys, tree):
+    tree("choices_000001.pkl", _drawn(A))
+    other = tree("choices_000008.pkl", _drawn(B, shift=1.0))
+    out = tmp_path / "t.csv"
+    argv = ["table", "--tree", f"m:1:{tmp_path / 'tree'}", "-o", out, "--engine", ENGINE, "--workers", "1",
+            "--cache", tmp_path / "cache"]
+    code, _ = _srbf(capsys, *argv)
+    assert code.startswith("table: the files of one catalog read other draws") and other in code
+    assert "--allow-mixed" in code and not out.exists()
+    code, text = _srbf(capsys, *argv, "--allow-mixed")
+    assert code == 0 and "WARN the files of one catalog" in text and out.exists()
+
+
 def test_a_file_from_before_error_classes_holds_none():
     assert result_checks.infra_rows({"prediction_success": [False]}) == 0
     assert result_checks.infra_rows({"error_class": [None, "infra", "method"]}) == 1
@@ -128,7 +191,8 @@ def test_a_file_that_cannot_be_read_is_left_to_the_table_to_report(tmp_path):
     whole = _write(tmp_path / "a.pkl", _snapshot([0], infra=[0]))
     half = tmp_path / "b.pkl"
     half.write_bytes((tmp_path / "a.pkl").read_bytes()[:200])
-    assert result_checks.file_facts([whole, str(half)]) == {whole: {"infra": 1}}
+    facts = result_checks.file_facts([whole, str(half)])
+    assert list(facts) == [whole] and facts[whole]["infra"] == 1
 
 
 def test_a_long_list_of_files_is_cut_and_says_so():
