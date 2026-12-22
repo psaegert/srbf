@@ -888,8 +888,8 @@ def export_data(
     """Export tidy aggregated records as JSON for an interactive results page.
 
     One record per run = one ``(series, benchmark, catalog, axis, x)`` point, carrying each metric's value over that
-    run's problems with its 95 % interval (a rate: the plain rate with the Wilson interval) and the run's ``version``
-    tag. Returns the written path. The payload is::
+    run's problems with its 95 % interval (a rate: Korn and Graubard's interval, :func:`srbf.aggregate.rate_interval`)
+    and the run's ``version`` tag. Returns the written path. The payload is::
 
         {"metrics": [{"key", "label", "higher_is_better"}, ...],
          "axes":    [<axis names present>],

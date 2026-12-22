@@ -79,6 +79,20 @@ the types they hold (`--partial-types`, `partial=True` in `srbf.analysis.leaderb
 then says which types the averages cover. A view of one benchmark or one run is a selection and averages the types it
 holds.
 
+### How high average numeric recovery can get
+
+[Numeric recovery](metrics.md#numeric_recovery_fit-numeric_recovery_val) asks for a fit to float32 precision. Measured
+data carry measurement error, so practically no formula reaches it on them, and a measured problem counts as a miss for
+every method. The measured type weighs a quarter of the average. A method that returned the exact law of every problem
+that has one would therefore score about 72 % on Release 2026-12, not 100 %. The measured quarter explains
+most of the gap. Most of the rest are handcrafted problems whose data carry noise or have no known formula.
+
+This changes the level of the average and not the comparison. As long as no method recovers a measured problem, every
+method's average is three quarters of its average over the other three types, and every difference between two methods
+shrinks by the same factor. The order of the methods stays, and so does whether a difference is significant. Keep it in
+mind when you compare with an average that holds no measured problems, such as one of Release 2026-09 or of
+`suite: srbf`.
+
 ## The weights
 
 Every problem of benchmark \(b\), which has \(n_b\) problems in the average, gets the raw weight

@@ -37,7 +37,7 @@ frame = pd.DataFrame({key: snapshot[key] for key in ("benchmark_eq_id", "predict
 | `n_support`, `noise_level` | the sampling parameters of the problem |
 | `draws_sha256`, `draws_repeat`, `draws_attempt`, `draws_formula_inherent`, `draws_failures` | with [frozen draws](benchmarks.md#draws-the-same-data-for-every-method): the SHA-256 of the draws file the problem was read from, its repeat, the attempt the problem keeps, whether no attempt let its formula be recognized, and the kind of each failed attempt in order (`numeric`, `symbolic`, ...) |
 | `complexity` | the number of tokens of the ground truth's skeleton |
-| `predicted_expression` | the prediction as an infix string, in the names `x1, x2, ...` |
+| `predicted_expression` | the prediction as an infix string, in the names `x1, x2, ...` (the Oracle writes the catalog's names, such as `v1`; `predicted_expression_prefix` always has `x1, x2, ...`) |
 | `predicted_expression_prefix`, `predicted_skeleton_prefix` | the prediction in prefix notation, with its constants and with constants masked |
 | `y_pred`, `y_pred_val` | the prediction's values on the support and validation points |
 | `prediction_success`, `error` | whether a prediction could be parsed and evaluated, and why not |
@@ -117,7 +117,8 @@ file written before srbf recorded `error_class` holds none that can be told.
 
 A **placeholder** row marks a problem that was never posed: the catalog could not draw valid
 points for the ground truth within `max_trials`. Placeholders keep the rows of different runs aligned and
-are left out of every summary, for every method alike.
+are left out of every summary, for every method alike. In the CSV of `srbf table` such a row has `success` 0 and
+no other metric, so leave it out there before you average `success`. The release's frozen draws hold none.
 
 ### What a result file records
 
@@ -179,8 +180,9 @@ per_expression = draw_distribution(scored, "log10_fvu_val")    # {expression id:
 resampled means with the percentile interval. It is seeded (`rng=0`), so a report is reproducible;
 pass `rng=None` for fresh randomness, and `n`, `interval`, `aggregate` or `reduce` to change the
 resampling. Placeholder rows are dropped, and so are values that are `None`; an expression whose value is
-not finite is left out, which for `log10_fvu_val` means the expressions that were fitted exactly
-(\(-\infty\)) and the failed predictions (\(+\infty\)). Read it next to the recovery rate.
+not finite is left out. For `log10_fvu_val` these are the expressions without a usable prediction: a failed
+problem, or a prediction with a value that is not finite (\(+\infty\)). An exact fit stays in, with the
+floor of the column, \(-15.65\) ([Metrics](metrics.md#log10_fvu_fit-log10_fvu_val)). Read it next to the recovery rate.
 
 ## Averages over problem sets
 
@@ -233,11 +235,16 @@ the judged rows only, so a catalog whose benchmark changes needs no file judged 
 ## The standard report
 
 ```bash
-srbf analyze -c mymethod.yaml -o report
+srbf analyze -c mymethod.yaml --partial-types -o report
 srbf analyze -c mymethod.yaml --model mymethod \
              -c configs/evaluation/scaling/flash-ansr-v25.0-T8-3M_srbf.yaml --model flash-ansr-T8-3M \
-             -o report
+             --partial-types -o report
 ```
+
+A published average covers all four problem types (synthetic, scientific, handcrafted and measured). A single
+catalog and `suite: srbf` do not have all four, and `srbf analyze` stops with a message rather than printing an
+average that looks like a published one. `--partial-types` allows it: the average then covers the types that are
+there, and the report says which. The configs of a release have all four types and need no flag.
 
 Every experiment and rung of a config whose result file exists becomes a run; the rest is skipped
 with a note, so the report can be built while an evaluation is still going. The experiment's name
@@ -256,12 +263,15 @@ metric along the budget, per benchmark, and as a distribution over expressions.
 from srbf.analysis import runs_from_config, leaderboard, scaling_table, per_benchmark_table, build_report
 
 runs = runs_from_config("mymethod.yaml", model="mymethod")
-table = leaderboard(runs, engine=engine)                       # one row per method
-along = scaling_table(runs, "numeric_recovery_val", engine=engine)
+table = leaderboard(runs, engine=engine, partial=True)         # one row per method
+along = scaling_table(runs, "numeric_recovery_val", engine=engine, partial=True)
 by_benchmark = per_benchmark_table(runs, "numeric_recovery_val", engine=engine)
 by_catalog = per_benchmark_table(runs, "numeric_recovery_val", engine=engine, by="catalog")
-build_report(runs, "report", engine=engine)                    # results.md and figures/
+build_report(runs, "report", engine=engine, partial_types=True)    # results.md and figures/
 ```
+
+`partial=True` and `partial_types=True` are `--partial-types` from above; runs that hold all four problem types need
+neither.
 
 A metric is named by its column. A run is a `RunResult(model, benchmark, snapshot, scaling=None, catalog="")`,
 so results from anywhere can be put into the same tables: the catalogs of one benchmark (`catalog` names each, by
