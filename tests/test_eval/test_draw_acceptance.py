@@ -476,6 +476,14 @@ def test_the_cap_abandons_the_oracle_in_the_middle_of_its_restarts(engine):
     assert check(_problem()) == ACCEPTED                                     # the next attempt runs as usual
 
 
+def _compute(seconds):
+    """Spend CPU seconds. A function of its own: a loop written in the capped block could let the cap's exception past
+    the handler around the block (cpu_time_cap)."""
+    until = time.process_time() + seconds
+    while time.process_time() < until:
+        pass
+
+
 def test_the_cap_holds_when_its_timer_runs_ahead_of_the_cpu_time(monkeypatch):
     """The profiling timer counts whole ticks and comes early on a shared core; here it always comes at half the time."""
     import signal
@@ -492,11 +500,21 @@ def test_the_cap_holds_when_its_timer_runs_ahead_of_the_cpu_time(monkeypatch):
     started = time.process_time()
     with pytest.raises(AttemptTimeout):
         with cpu_time_cap(0.3):
-            while time.process_time() < started + 30:
-                pass
+            _compute(30)
     spent = time.process_time() - started
     assert 0.3 <= spent < 1, spent
     assert armed[0] == 0.3 and armed[-1] == 0 and len(armed) >= 3        # set again for what was left, off at the end
+    assert signal.getitimer(signal.ITIMER_PROF) == (0.0, 0.0)
+
+
+def test_the_cap_never_gets_past_the_check(engine, monkeypatch):
+    """An AttemptTimeout that got past OracleCheck would end the whole run. Where the signal lands is chance, so many
+    short attempts are capped; with the loop written in the check's own capped block about one in ten got past it."""
+    import signal
+
+    check = OracleCheck(_oracle(engine, n_restarts=1), engine, time_cap=0.002)
+    monkeypatch.setattr(check, "_check", lambda problem: _compute(30))
+    assert [check(None) for _ in range(300)] == [TIME] * 300
     assert signal.getitimer(signal.ITIMER_PROF) == (0.0, 0.0)
 
 

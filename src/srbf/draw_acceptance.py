@@ -129,7 +129,11 @@ def cpu_time_cap(seconds: float | None) -> Iterator[None]:
     comes from the profiling timer, which counts whole scheduler ticks: on a core shared with other processes it runs a
     few percent ahead of the CPU time spent, so a signal that comes early sets the timer again for what is left. The
     timer and the previous signal handler are restored on every way out; no thread or process is started. The main
-    thread only (the signal is delivered there)."""
+    thread only (the signal is delivered there).
+
+    The block must call the capped work, not loop itself. Python runs signal handlers where a loop jumps back, and for a
+    loop written directly in a ``with`` or ``try`` that jump lies outside what the block catches (CPython 3.12 and 3.13):
+    the exception then gets past the ``except`` around the block. Raised in a called function it is always caught."""
     if seconds is None:
         yield
         return
