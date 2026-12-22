@@ -15,7 +15,8 @@ intended: their outputs (result, warning, draws, pool, rows, candidates, reason)
 on the reference's job, problem, data and seed. The key gives the reason for each: the 0.16 engine writes another tree
 (the same tokens in another order, other node counts, or another fit and price that follow the tree), the ladder's
 spelling log writes ``p/(q*s)`` as ``(p/q)/s``, a respelled candidate keeps its unspelled constants fitted, or a
-fraction is one fitted slot. Every other case is compared to the reference as recorded.
+fraction is one fitted slot. Its ``again`` key names the one case recorded once more on SimpliPy 0.16.3, which simplifies
+that law further, and why. Every other case is compared to the reference as recorded.
 
 Compared exactly: tokens, slots, counts, flags, which fits converged, the order of the pool, the spellings, and every
 random draw (bit for bit: a seeded fit must draw the same starting values). Compared to 1e-12 relative: constants,
@@ -251,7 +252,7 @@ _CVGP = "cvgp-trigonometric-control-variable-datasets"
 #: module docstring), each with the values it keeps.
 SLOTS_KEPT = {
     f"{_CVGP}/inv_nv8_nt812_prog_19_totalvars_50_rand_7/restarts4":
-        "the ladder's re-spelling collapses: 0.8683, 0.6583, 0.5035, 0.5669, 0.9902 and 0.6941 stay fitted",
+        "the ladder's re-spelling collapses: eleven constants stay fitted, among them 0.8683, 0.5035, 0.5331 and 0.795",
     "erbench-oeis/A172045_alpha0.5/restarts4":
         "the re-spelling of the duplicate with the exponents free collapses: its three coefficients stay fitted",
     "livermore2/Livermore2-Vars2-7/restarts4":

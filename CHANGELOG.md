@@ -490,11 +490,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   share a dev id, or one render (a release's first, or a part) belongs to two releases, so `release_of` has one
   answer. A render is its manifest, which records the versions it was rendered with: a re-render under other
   versions is another render even where every array is identical. No fingerprint moves.
-- **srbf runs on SimpliPy 0.16** (`simplipy>=0.16.1,<0.17`, with `symbolic-data>=0.20,<0.21`, its release on SimpliPy
-  0.16; every shipped config names the engine `acj-4-llm_0.16`). The floor is 0.16.1, which evaluates the engine's
-  operators on float64 arrays faster and gives 0.16.0's values bit for bit, except the sign and payload of a NaN
-  computed from two NaNs, which no srbf check reads: the metrics test for NaN, and the answer replay compares rows
-  as JSON, where every NaN is `NaN` (a candidate store keeps the bits as computed).
+- **srbf runs on SimpliPy 0.16** (`simplipy>=0.16.3,<0.17`, with `symbolic-data>=0.20,<0.21`, its release on SimpliPy
+  0.16; every shipped config names the engine `acj-4-llm_0.16`). The floor is 0.16.3: its `simplify` works
+  further on long expressions than 0.16.2's, so a few long laws get another form and another price, and srbf's fits and
+  prices are recorded and tested with one version.
   SimpliPy 0.16 writes a fraction as one token (`3/2`) where 0.15 wrote three (`/ 3 2`), so a formula with fractions
   has fewer nodes and a lower complexity, and its canonical form may order terms differently. srbf tests a token for a
   number with SimpliPy's own grammar (`simplipy.utils.is_numeric_string`), which reads `3/2`; `float()` refused it.
@@ -527,6 +526,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `respelled` key). 43 more differ in their tree, counts, fit or pool for the reasons above and are recorded from
     srbf on 0.16 (`rerecorded`, with each case's reason). The other 206 oracle cases and all 48 refiner cases are
     compared to the reference as recorded.
+  - **SimpliPy 0.16.3 against 0.16.2 on the same fixtures:** 299 of the 300 oracle cases give the same output bit for bit,
+    and all 48 refiner cases pass unchanged. One answer is worse: cvgp `inv_nv8_nt812_prog_19_totalvars_50_rand_7` with 4
+    restarts, a law of 107 tokens. SimpliPy's own form of it is shorter (1,229.8 instead of 1,236.8 bits), but the constant
+    ladder's refits round differently on that form and leave four constants at full precision, so the answer is written in
+    744.4 instead of 572.4 bits. It is the ladder's sensitivity described above. The case is recorded again; against 0.15
+    the final score is then higher in 3 cases and the same in 262.
 - **The board's ladders step by 8.** Every method's ladder multiplies its budget by 8 from one rung to the next and
   ends at the first rung whose time on the reference machine passes 100 s per problem (its place on the results site's
   time axis: the mean fit time over the problems answered, the problem sets weighted); where a step of 8
