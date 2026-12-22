@@ -744,8 +744,13 @@ model_adapter:
   device: cuda
 ```
 
-NeSymReS fits its constants on SymPy expressions and returns its beams as strings from within its own
-fit, so writing them is part of `fit_time` ([When the clock stops](fairness.md#when-the-clock-stops)).
+NeSymReS fits the constants of every hypothesis of its beam and returns them all (`all_bfgs_preds`); its
+answer is the one with the smallest mean squared error on the fitting points. srbf judges and stores
+every one of them as a [candidate](adapters.md#candidates), at most `beam_width` per problem, in the
+order of the beam; a hypothesis that is no complete expression NeSymReS drops itself. The error of each
+fit is stored beside its candidate as `bfgs_loss`. NeSymReS fits its constants on SymPy expressions and
+returns its beam as strings from within its own fit, so writing them is part of `fit_time`
+([When the clock stops](fairness.md#when-the-clock-stops)).
 
 The three paths and the engine are required. `beam_width` is the budget and `n_restarts` the
 restarts of its constant fit; both default to the values in the checkpoint's own config. `device`
@@ -754,12 +759,22 @@ padded with zero columns. NeSymReS has no rule of its own for more columns and f
 hands it the first ones, with a warning, and records the cut in the row (`inputs_used`,
 `inputs_cut_by: srbf`). The prediction is still judged against the full problem.
 
-Many NeSymReS rows are method errors (`error_class: method`). Both causes are in the authors' constant fit. The
-checkpoint's config sets `bfgs.idx_remove: true`, and with it the BFGS step (`nesymres/architectures/bfgs.py`) drops
-every point with an input of 200 or more from the inputs, but not from the targets. On a problem with such a point the
-two arrays differ in length and the fit fails. srbf runs NeSymReS as its authors released it, so these problems count
-as the method's failures: on the draws of Release 2026-12, 1,557 of the 13,196 formula problems (11.8 %) and 183 of the
-1,065 data problems (17.2 %).
+NeSymReS can write a variable the problem does not have, one of the zero columns, which it sets to 1 while it fits the
+constants. Such an expression names no column of the problem, so the judge cannot read it.
+
+Many NeSymReS rows are method errors (`error_class: method`). Both causes are in the authors' constant fit, and srbf
+runs NeSymReS as its authors released it, so these problems count as the method's failures.
+
+The first cause is large inputs. The checkpoint's config sets `bfgs.idx_remove: true`, and with it the BFGS step
+(`nesymres/architectures/bfgs.py`) drops every point with an input of 200 or more from the inputs, but not from the
+targets. On a problem with such a point the two arrays differ in length and the fit fails: on the draws of Release
+2026-12, 1,557 of the 13,196 formula problems (11.8 %) and 183 of the 1,065 data problems (17.2 %).
+
+The second cause is a logarithm without a constant (`name 'ln' is not defined`). NeSymReS writes the logarithm as `ln`
+and compiles a hypothesis without constants for NumPy as it is written, and NumPy has no `ln`. One such hypothesis in
+the beam fails the whole problem, its other hypotheses included, so a wider beam fails more problems this way: 22, 48
+and 92 of 6,660 rows at beam widths 1, 8 and 64 in runs on earlier draws. On the draws of Release 2026-12 the number was
+not measured.
 
 The second cause is a formula without a constant that contains a logarithm. The BFGS step then hands the formula to
 NumPy as text, with the logarithm written `ln`, a name NumPy does not have, and stops with `name 'ln' is not defined`.
@@ -800,12 +815,22 @@ model_adapter:
 |---|---|---|
 | `model_path` | required | the weights |
 | `model` | `e2e/model1`, the published `model1.pt` | the checkpoint's pin, checked before the weights load |
-| `candidates_per_bag` | `1` | candidates sampled per bag of points: the budget. E2E always adds one greedy decode, so a bag gives one candidate more than this |
+| `candidates_per_bag` | `1` | formulas sampled per bag of points: the budget. E2E decodes one more per bag, the greedy one |
 | `max_input_points` | `200` | points per bag |
 | `max_number_bags` | `10` | bags per problem |
 | `n_trees_to_refine` | `10` | candidates whose constants are refined |
 | `rescale` | `true` | standardize the inputs, as the model expects |
 | `device` | `cpu` | |
+
+**Candidates.** E2E keeps the formulas it decoded and returns them to a user who asks for them
+(`retrieve_tree(all_trees=True, with_infos=True)`), ordered by their R² on the fitting points; its answer is the
+first. srbf judges and stores this list as it is ([Candidates](adapters.md#candidates)). Of formulas that differ only
+in their constants, E2E keeps the best one. It refines the constants of the `n_trees_to_refine` best formulas and keeps
+each of them twice, as decoded and refined; all others have the constants the transformer wrote. `refinement_type`,
+stored beside each candidate, says which it is: `NoRef` (as decoded) or `BFGS` (refined). srbf refines none itself. At
+512 points E2E reads three bags, so it decodes 6, 27, 195 and 1,539 formulas at budgets 1, 8, 64 and 512, and a
+problem has at most 12, 37, 205 and 1,549 candidates. Decoding, refining and ranking them is part of `fit_time`;
+writing them as text is not ([When the clock stops](fairness.md#when-the-clock-stops)).
 
 ## DSO
 

@@ -4,6 +4,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from e2e_nesymres_standins import E2ERegressor, nesymres_output
 from srbf.core import EvaluationResult, EvaluationSample
 from srbf import model_adapters
 from srbf import variable_renaming
@@ -42,7 +43,7 @@ def test_nesymres_adapter_handles_missing_predictions(monkeypatch):
     monkeypatch.setattr(model_adapters, "_HAVE_NESYMRES", True)
 
     def failing_fitfunc(X_support, y_fit):  # noqa: D401 - simple stub
-        return {"best_bfgs_preds": [], "best_bfgs_consts": []}
+        return nesymres_output([], [])
 
     adapter = model_adapters.NeSymReSAdapter(
         model=_DummyModel(),
@@ -440,7 +441,7 @@ class TestBaselineVariableDialect:
         monkeypatch.setattr(model_adapters, "_HAVE_NESYMRES", True)
 
         def fitfunc(X_support, y_fit):  # noqa: D401 - simple stub
-            return {"best_bfgs_preds": ["+ x_1 x_2"], "best_bfgs_consts": [[]]}
+            return nesymres_output(["+ x_1 x_2"], [0.0])
 
         adapter = model_adapters.NeSymReSAdapter(
             model=_DummyModel(), fitfunc=fitfunc, simplipy_engine=_SplitEngine(), remove_padding=False)
@@ -484,7 +485,7 @@ class TestBaselineVariableDialect:
         monkeypatch.setattr(sympy, "lambdify", lambda symbols, expr, module: lambda *cols: cols[0] + 1j * (cols[0] - 1))
         adapter = model_adapters.NeSymReSAdapter(
             model=_DummyModel(), simplipy_engine=_SplitEngine(), remove_padding=False,
-            fitfunc=lambda X, y: {"best_bfgs_preds": ["+ x_1 x_2"], "best_bfgs_consts": [[]]})
+            fitfunc=lambda X, y: nesymres_output(["+ x_1 x_2"], [0.0]))
         row = adapter.evaluate_sample(sample).to_mapping()
         assert row["prediction_success"] and "error" not in row and not row.get("error_class")
         np.testing.assert_array_equal(np.asarray(row["y_pred"]).ravel(), [1.0, np.nan])
@@ -506,7 +507,7 @@ class TestBaselineVariableDialect:
                             lambda symbols, expr, module: lambda *cols: np.array([object()] * len(cols[0]), dtype=object))
         adapter = model_adapters.NeSymReSAdapter(
             model=_DummyModel(), simplipy_engine=_SplitEngine(), remove_padding=False,
-            fitfunc=lambda X, y: {"best_bfgs_preds": ["+ x_1 x_2"], "best_bfgs_consts": [[]]})
+            fitfunc=lambda X, y: nesymres_output(["+ x_1 x_2"], [0.0]))
         row = adapter.evaluate_sample(sample).to_mapping()
         assert not row["prediction_success"]
         assert row["error"].startswith("Failed to evaluate NeSymReS expression")
@@ -516,22 +517,8 @@ class TestBaselineVariableDialect:
         assert row["error_class"] == "method"
 
     def test_e2e_adapter_maps_its_prediction_onto_the_ground_truth_names(self) -> None:
-        class _Tree:
-            def infix(self):  # noqa: D401 - simple stub
-                return "x_0 + x_1"
-
-        class _Estimator:
-            def fit(self, X, y, verbose=False):  # noqa: D401 - simple stub
-                return None
-
-            def predict(self, X):  # noqa: D401 - simple stub
-                return np.zeros(X.shape[0])
-
-            def retrieve_tree(self, with_infos=True):  # noqa: D401 - simple stub
-                return {"predicted_tree": _Tree()}
-
         adapter = model_adapters.E2EAdapter(model_path="unused", simplipy_engine=_SplitEngine())
-        adapter._estimator = _Estimator()
+        adapter._estimator = E2ERegressor([("NoRef", "add x_0 x_1")])
         sample = EvaluationSample(
             x_support=np.ones((2, 2), dtype=float),
             y_support=np.zeros((2, 1), dtype=float),
@@ -543,30 +530,16 @@ class TestBaselineVariableDialect:
         mapping = adapter.evaluate_sample(sample).to_mapping()
 
         # the engine stub tokenises without reordering, so this is E2E's own infix, mapped
-        assert mapping["predicted_skeleton_prefix"] == ["x1", "+", "x2"]
+        assert mapping["predicted_skeleton_prefix"] == ["(", "x1", "+", "x2", ")"]
 
     def test_e2e_adapter_stores_the_expression_e2e_wrote(self) -> None:
         """E2E writes its operators as words; srbf translates the notation and nothing else, so the stored answer is the
         one E2E wrote and the judge prices it as written: (x_0 add x_0) mul 1.0 is not collected to 2.0*x1."""
         from simplipy import SimpliPyEngine
 
-        class _Tree:
-            def infix(self):  # noqa: D401 - simple stub
-                return "((x_0 add x_0) mul 1.0)"
-
-        class _Estimator:
-            def fit(self, X, y, verbose=False):  # noqa: D401 - simple stub
-                return None
-
-            def predict(self, X):  # noqa: D401 - simple stub
-                return 2.0 * X[:, 0]
-
-            def retrieve_tree(self, with_infos=True):  # noqa: D401 - simple stub
-                return {"predicted_tree": _Tree()}
-
         engine = SimpliPyEngine.load("acj-4-llm_0.15", install=True)
         adapter = model_adapters.E2EAdapter(model_path="unused", simplipy_engine=engine)
-        adapter._estimator = _Estimator()
+        adapter._estimator = E2ERegressor([("NoRef", "mul add x_0 x_0 1.0")])
         sample = EvaluationSample(
             x_support=np.ones((2, 1), dtype=float),
             y_support=np.full((2, 1), 2.0),
@@ -579,35 +552,24 @@ class TestBaselineVariableDialect:
 
         assert mapping["predicted_expression"] == "( ( x1 + x1 ) * 1.0 )"
         assert mapping["predicted_expression_prefix"] == ["*", "+", "x1", "x1", "1.0"]
-        assert "inputs_used" not in mapping          # an estimator that names no selection read every column
+        assert mapping["inputs_used"] == [0]
 
     def test_e2e_adapter_records_the_columns_e2e_selected(self) -> None:
-        from simplipy import SimpliPyEngine
-
-        class _Tree:
-            def infix(self):  # noqa: D401 - simple stub
-                return "x_0"
-
-        class _Estimator:
-            def fit(self, X, y, verbose=False):  # noqa: D401 - E2E's fit keeps the columns it selected, per dataset
-                self.top_k_features = [[4, 0]]
-
-            def predict(self, X):  # noqa: D401 - simple stub
-                return np.zeros(X.shape[0])
-
-            def retrieve_tree(self, with_infos=True):  # noqa: D401 - simple stub
-                return {"predicted_tree": _Tree()}
-
-        engine = SimpliPyEngine.load("acj-4-llm_0.15", install=True)
-        adapter = model_adapters.E2EAdapter(model_path="unused", simplipy_engine=engine)
-        adapter._estimator = _Estimator()
+        """Above ten columns E2E reads the ten most correlated with the target, and the row names them."""
+        x = np.random.default_rng(0).normal(size=(512, 12))
+        names = [f"v{i + 1}" for i in range(12)]
         sample = EvaluationSample(
-            x_support=np.ones((2, 5), dtype=float), y_support=np.zeros((2, 1)),
-            x_validation=np.zeros((0, 5), dtype=float), y_validation=np.zeros((0, 1)),
-            metadata={"variables": ["v1", "v2", "v3", "v4", "v5"], "skeleton": ["x1"]},
+            x_support=x, y_support=x @ np.array([[5.0], [0.0], [3.0], [3.0], [3.0], [0.0]] + [[3.0]] * 6),
+            x_validation=np.zeros((0, 12), dtype=float), y_validation=np.zeros((0, 1)),
+            metadata={"variables": names, "skeleton": ["x1"]},
         )
+        adapter = model_adapters.E2EAdapter(model_path="unused", simplipy_engine=_SplitEngine())
+        adapter._estimator = E2ERegressor([("NoRef", "x_0")])
 
-        assert adapter.evaluate_sample(sample).to_mapping()["inputs_used"] == [0, 4]
+        mapping = adapter.evaluate_sample(sample).to_mapping()
+
+        assert adapter._estimator.top_k_features[0][0] == 0                       # x1 first, by its weight
+        assert mapping["inputs_used"] == [0, 2, 3, 4, 6, 7, 8, 9, 10, 11]
 
 
 class TestWorkerVariableDialect:

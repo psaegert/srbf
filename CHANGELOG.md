@@ -593,6 +593,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   word, and the other set is the candidates. A member that cannot be written out stays in its set with `expression` None and its reason
   (`error`), is not a candidate, and is counted (`hall_of_fame_unwritten`, `front_unwritten`); the rest of its set
   stands, as for Bingo's hall of fame and front.
+- **E2E and NeSymReS hand in every candidate they return, not only their answer.** The run stored one candidate per
+  problem for both, so their front area rested on one formula, although both libraries return the others too. E2E's
+  adapter now hands over the list E2E returns for all its trees (`retrieve_tree(all_trees=True, with_infos=True)`):
+  every form it decoded with its constants as decoded, and its ten best also refined; NeSymReS's adapter hands over
+  every fitted hypothesis of the beam (`all_bfgs_preds`). What each method knows about a candidate is stored beside it
+  (`refinement_type` for E2E, `bfgs_loss` for NeSymReS). srbf fits, refines and drops nothing itself. This changes no
+  answer and no `fit_time`: E2E's trees are written as text after the clock, NeSymReS writes its strings inside its own
+  fit. A problem on which NeSymReS finds no finite fit still has no answer, and its hypotheses are now stored. The
+  judges' fingerprints do not move; the answer-path fingerprints of `e2e` and `nesymres` do. Results from earlier
+  versions hold the answer alone: rerun them to compare front areas ([Candidates](docs/adapters.md#candidates)).
 - **The worker protocol states which candidates a method returns.** A method that keeps a hall of fame returns its
   hall of fame (both, if it keeps two such sets, as DSO keeps its front); one without returns the final pool it picks its answer from (its front, its final population, the
   samples or beams it fitted); a method that ends with one model returns none (`srbf/worker/runner.py`,

@@ -256,7 +256,9 @@ keeps.
 | TiSR | its hall of fame; it has no answer of its own, and `selection` picks one |
 | GP-GOMEA, RILS-ROLS | none: each ends with one model |
 | the sampling and enumeration baselines | every expression they fitted, best first |
-| E2E, NeSymReS, Flash-ANSR + PySR | their answer only |
+| E2E | every formula it decoded, one per form, with its constants as decoded, and its ten best also with refined constants; best first by R² on the fitting points; `refinement_type` in the `candidate_extras` says which (`NoRef`, `BFGS`) |
+| NeSymReS | every hypothesis of its beam, its constants fitted, in the order of the beam; `bfgs_loss` in the `candidate_extras` is NeSymReS's own fitting error |
+| Flash-ANSR + PySR | its answer only |
 
 ## The config
 

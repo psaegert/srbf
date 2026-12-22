@@ -7,7 +7,7 @@ import traceback
 import warnings
 import functools
 import re
-from typing import Any, Callable, Iterable, Mapping, TYPE_CHECKING
+from typing import Any, Callable, Iterable, Mapping, Sequence, TYPE_CHECKING
 
 import numpy as np
 from symbolic_data.token_ops import normalize_expression, normalize_skeleton
@@ -362,7 +362,21 @@ class E2EAdapter(EvaluationModelAdapter):
         if selected is not None:
             record["inputs_used"] = sorted(int(i) for i in selected)
 
+        # E2E spells the columns it was handed x_0, x_1, ...; the ground truth spells the same columns x1, x2, ..., so
+        # every expression E2E holds is mapped back.
+        names = skeleton_variable_names(record.get("variables") or record.get("variable_names"))
         try:
+            # What E2E's fit left, as E2E returns it to a user who asks for all its trees, ordered by R2 on the fitting
+            # points: one tree of every form it decoded, its constants as decoded (refinement type "NoRef"), and beside
+            # them the best `n_trees_to_refine` again with their constants refined ("BFGS"). The first is E2E's answer,
+            # the tree its `predict` evaluates. Nothing is refined, ranked or dropped here.
+            trees = self._estimator.retrieve_tree(all_trees=True, with_infos=True)
+            record["candidate_expressions"] = [_e2e_expression(tree["relabed_predicted_tree"], names) for tree in trees]
+            record["candidate_notation"] = "infix"
+            record["candidate_variables"] = names
+            record["candidate_prediction"] = 0
+            record["candidate_extras"] = {"refinement_type": [tree["refinement_type"] for tree in trees]}
+
             y_pred = self._estimator.predict(X_support)
             y_pred_val = self._estimator.predict(X_val) if X_val.size else np.empty_like(sample.y_validation)
         except Exception as exc:  # pragma: no cover - defensive guard
@@ -383,29 +397,11 @@ class E2EAdapter(EvaluationModelAdapter):
         record["y_pred_val"] = np.asarray(y_pred_val).reshape(-1, 1)
 
         try:
-            tree_info = self._estimator.retrieve_tree(with_infos=True)
-            if isinstance(tree_info, list):
-                tree_info = tree_info[0] if tree_info else None
-            predicted_tree = None
-            if isinstance(tree_info, Mapping):
-                predicted_tree = tree_info.get("relabed_predicted_tree") or tree_info.get("predicted_tree")
-            if predicted_tree is None:
-                raise ValueError("E2E returned no tree")
-
-            predicted_expression_raw = str(predicted_tree.infix())
-            # E2E writes its binary operators as words (add, mul, pow, inv): only the notation is translated, so the
-            # stored answer is the expression E2E wrote, priced as written. Nothing simplifies it on the way (a SymPy
-            # round trip would collect terms, fold numbers and print the constants to 15 digits).
-            predicted_expression = _canonicalize_e2e_infix(predicted_expression_raw)
-
+            predicted_expression = record["candidate_expressions"][0]
             if self.debug:
-                print("[E2EAdapter][debug] raw infix:", predicted_expression_raw, flush=True)
+                print("[E2EAdapter][debug] raw infix:", trees[0]["predicted_tree"].infix(), flush=True)
                 print("[E2EAdapter][debug] infix:", predicted_expression, flush=True)
 
-            # E2E spells the columns it was handed x_0, x_1, ...; the ground truth spells the same
-            # columns x1, x2, ... , so both the stored expression and its prefix are mapped back.
-            names = skeleton_variable_names(record.get("variables") or record.get("variable_names"))
-            predicted_expression = rename_variables_in_infix(predicted_expression, names, first_index=E2E_FIRST_INDEX)
             record["predicted_expression"] = predicted_expression
             predicted_prefix = self.simplipy_engine.read_infix(predicted_expression)  # engine grammar, not the raw reader tokens
             predicted_prefix = rename_variable_tokens(predicted_prefix, names, first_index=E2E_FIRST_INDEX)
@@ -508,15 +504,16 @@ class NeSymReSAdapter(EvaluationModelAdapter):
             preferred_key="best_bfgs_preds",
             fallback_key="best_preds",
         )
+        # NeSymReS spells the columns it was handed x_1, x_2, ...; the ground truth spells the same columns x1, x2, ...,
+        # so every expression it returns is mapped back.
+        names = skeleton_variable_names(record.get("variables") or record.get("variable_names"))
+        _hand_over_beams(record, nesymres_output, predicted_expr, names)
         if predicted_expr is None:
             record["error"] = "NeSymReS returned no expression"
             record["prediction_success"] = False
             return EvaluationResult(record)
 
         try:
-            # NeSymReS spells the columns it was handed x_1, x_2, ...; the ground truth spells the
-            # same columns x1, x2, ... , so both the stored expression and its prefix are mapped back.
-            names = skeleton_variable_names(record.get("variables") or record.get("variable_names"))
             predicted_expression = rename_variables_in_infix(str(predicted_expr), names, first_index=NESYMRES_FIRST_INDEX)
             record["predicted_expression"] = predicted_expression
             predicted_prefix = self.simplipy_engine.read_infix(predicted_expression)  # engine grammar, not the raw reader tokens
@@ -609,6 +606,22 @@ def _convert_constants(constants: Any) -> list[float] | Any:
     if isinstance(constants, (list, tuple)):
         return list(constants)
     return constants
+
+
+def _hand_over_beams(record: dict[str, Any], output: Mapping[str, Any], answer: Any, names: list[str]) -> None:
+    """Put every hypothesis of NeSymReS's beam into the record for the run to judge and store (:mod:`srbf.candidates`).
+
+    NeSymReS fits the constants of each hypothesis inside its own fit and returns them all, as strings in the order of
+    the beam (``all_bfgs_preds``), with the mean squared error of each fit (``all_bfgs_loss``: a list, or one NaN when no
+    hypothesis has a finite error, which is also when NeSymReS picks no ``answer``)."""
+    beams = output["all_bfgs_preds"]
+    losses = output["all_bfgs_loss"]
+    record["candidate_expressions"] = [rename_variables_in_infix(beam, names, first_index=NESYMRES_FIRST_INDEX)
+                                       for beam in beams]
+    record["candidate_notation"] = "infix"
+    record["candidate_variables"] = names
+    record["candidate_prediction"] = None if answer is None else beams.index(answer)
+    record["candidate_extras"] = {"bfgs_loss": losses if isinstance(losses, list) else [losses] * len(beams)}
 
 
 def _real(values: Any) -> np.ndarray:
@@ -717,6 +730,15 @@ def _format_fvu_value(value: float) -> str:
     if np.isneginf(value):  # pragma: no cover - defensive
         return "-inf"
     return f"{value:.6g}"
+
+
+def _e2e_expression(tree: Any, names: Sequence[str]) -> str:
+    """One of E2E's trees as an infix string in the names ``names`` of the columns ``x_0, x_1, ...`` it is written in.
+
+    E2E writes its binary operators as words (add, mul, pow, inv): only the notation is translated, so the text is the
+    expression E2E wrote, priced as written. Nothing simplifies it on the way (a SymPy round trip would collect terms,
+    fold numbers and print the constants to 15 digits)."""
+    return rename_variables_in_infix(_canonicalize_e2e_infix(tree.infix()), names, first_index=E2E_FIRST_INDEX)
 
 
 def _canonicalize_e2e_infix(expr: str) -> str:

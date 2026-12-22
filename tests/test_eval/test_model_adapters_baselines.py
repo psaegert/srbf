@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 from simplipy import SimpliPyEngine
 
+from e2e_nesymres_standins import E2ERegressor, nesymres_output
 from symbolic_data import LampleChartonCatalog
 from srbf.core import EvaluationSample
 from srbf import config as run_config
@@ -343,10 +344,6 @@ class _ClockSteppingModel:
     def fit(self, *args, **kwargs):
         self.clock.now -= 3600.0
         time.sleep(0.01)
-        return {}
-
-    def __call__(self, *args, **kwargs):     # the NeSymReS adapter calls a fitfunc, not a .fit
-        return self.fit(*args, **kwargs)
 
     def predict(self, *args, **kwargs):
         raise ValueError("nothing to predict with")
@@ -370,15 +367,24 @@ def test_refiner_baseline_times_a_fit_on_the_monotonic_clock(stepped_clock) -> N
 
 
 def test_e2e_adapter_times_a_fit_on_the_monotonic_clock(stepped_clock) -> None:
+    class Regressor(E2ERegressor):
+        def fit(self, *args, **kwargs):
+            _ClockSteppingModel(stepped_clock).fit()
+            super().fit(*args, **kwargs)
+
     adapter = E2EAdapter.__new__(E2EAdapter)
-    adapter._estimator = _ClockSteppingModel(stepped_clock)
+    adapter._estimator = Regressor(None)                    # E2E decoded no formula
     adapter.debug = False
     _timed(adapter.evaluate_sample(_toy_sample()).values)
 
 
 def test_nesymres_adapter_times_a_fit_on_the_monotonic_clock(stepped_clock) -> None:
+    def fitfunc(*args, **kwargs):
+        _ClockSteppingModel(stepped_clock).fit()
+        return nesymres_output(["(x_1)"], [float("nan")])   # one hypothesis, and no finite fit of it
+
     adapter = NeSymReSAdapter.__new__(NeSymReSAdapter)
-    adapter.model = adapter.fitfunc = _ClockSteppingModel(stepped_clock)
+    adapter.model, adapter.fitfunc = _ClockSteppingModel(stepped_clock), fitfunc
     adapter.remove_padding = False
     adapter.debug = False
     adapter._max_variables = None
