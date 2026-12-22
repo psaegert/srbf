@@ -280,12 +280,28 @@ model and no worker:
 
 ```console
 $ srbf status -c config.yaml
-not started       0 / 12      experiment=nguyen, ladder=1
+done             12 / 12      experiment=nguyen, ladder=1
+             12 rows: 11 answered, 1 without an answer (method 1)
+                   1 x method: worker returned no expression
 done             12 / 12      experiment=nguyen, ladder=4
+             12 rows: 8 answered, 4 without an answer (method 4)
+               3 killed by the system for memory, under a memory limit of 16.0 GiB
+                   3 x method: WorkerCrashed: worker exited (returncode -9)
+                   1 x method: worker returned no expression
 started           1 / 2       experiment=koza, ladder=1
 not started       0 / 2       experiment=koza, ladder=4
-1 of 4 run(s) done
+Problems without an answer by budget: count / problems posed so far, share (↓ lower is better)
+run (info only)  ladder=1 ↓   ladder=4 ↓
+nguyen           1/12 8.3 %  4/12 33.3 %
+1 more with an answer to every problem posed so far
+2 of 4 run(s) done
 ```
+
+Under a run that holds problems without an answer stands its report: how many, by class, and each distinct error text
+with its count ([Results](results.md#the-report-of-a-result-file)). `srbf run` prints the same report as each run ends.
+The table at the end puts the budgets of a ladder side by side, so that a share that jumps from one budget to the next
+can be seen; srbf shows the numbers and does not judge them. A budget without rows reads `no rows`, and with two or more
+experiments that hold rows at every budget, a line `all` adds those up.
 
 It takes the selectors of `srbf run` (`--experiment`, `--sweep-filter`, `--shard`), and its exit
 code is 0 only when every selected run is done, so a script can wait on it; a filter that selects

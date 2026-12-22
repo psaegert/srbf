@@ -358,7 +358,8 @@ def run_method(X, Y, params, wait):
             return receiver.recv()
         except EOFError:
             child.join(5)
-            return {"error": "GP-GOMEA's process ended without a result (exit code %s)" % child.exitcode}
+            return {"error": "GP-GOMEA's process ended without a result (exit code %s)" % child.exitcode,
+                    "exit_code": child.exitcode}
     finally:
         receiver.close()
         if child.is_alive():
@@ -420,7 +421,7 @@ def fit(x, y, *, x_val, variables, meta, options, state):
     limit = int(params["time"])                  # seconds; not positive = no limit
     report = run_method(X, Y, params, wait=limit + GRACE_SECONDS if limit > 0 else None)
     if "error" in report:
-        return {"error": report["error"], "extra": extra}
+        return {"error": report["error"], "exit_code": report.get("exit_code"), "extra": extra}
     # the wall-clock limit stopped the run when the budget was not reached
     extra.update(evaluations=report["evaluations"], nodes=report["nodes"], model_string=report["model"],
                  hit_time_guard=bool(limit > 0 and report["evaluations"] < params["evaluations"]))

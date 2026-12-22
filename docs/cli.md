@@ -23,7 +23,9 @@ Evaluate a config: every experiment and every sweep rung it defines, one after t
 | `--allow-differing KEY` | when continuing a result file: an identity entry this run may differ in from the run that wrote it, such as `git.commit` for a run continued under a fixed commit (repeat for more); without it, a run that differs stops before its first problem ([Resuming](running.md#resuming)) |
 | `-v`, `--verbose` | a progress bar and one line per run |
 
-A filter that matches no rung runs nothing. See [Running evaluations](running.md).
+A filter that matches no rung runs nothing. As each run ends, the command prints how many of its problems have an
+answer and why the others have none ([Results](results.md#the-report-of-a-result-file)). See
+[Running evaluations](running.md).
 
 ## `srbf check`
 
@@ -49,7 +51,9 @@ Report how far every run of a config is, from its result files. No model and no 
 | `--sweep-filter` | report the rungs whose axis labels match, as for `run`; a filter that matches no rung exits non-zero |
 | `--shard` | `K/N`: report the shard files of that shard |
 
-Each run is `done`, `started` or `not started`, with the problems on disk out of its total. The
+Each run is `done`, `started` or `not started`, with the problems on disk out of its total. Below a run that holds
+problems without an answer stand their number by class and each distinct error text with its count
+([Results](results.md#the-report-of-a-result-file)), and the last lines compare the budgets of a ladder. The
 exit code is 0 only when every selected run is done. See
 [Running evaluations](running.md#progress).
 

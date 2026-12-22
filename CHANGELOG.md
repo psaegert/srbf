@@ -8,6 +8,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A report of every result file.** `srbf run` prints, as each run ends, how many problems have an answer, how many
+  have none by `error_class`, and each distinct error text with its count (a long list says how much it leaves out);
+  `srbf status` prints it for every run that holds problems without an answer, and puts the unanswered share of every
+  budget of a ladder side by side. Until now both said only that a run was done. In Python:
+  `srbf.result_report.report_rows`.
+- **What killed a method's process (`worker_death`).** A process that used more memory than its job may hold and one
+  that a person stopped both end with signal 9. When a method's process dies on a problem, its row now records the exit
+  code, the signal, how many processes the system killed for memory in the run's control group during the fit
+  (`oom_kill`, versions 1 and 2 of Linux's control groups) and the memory limit; the report counts "killed by the system
+  for memory", "killed by signal 9, cause unknown" and the out-of-memory errors the method raised itself. A worker that
+  runs its fits in processes of its own (DSO, GP-GOMEA, RILS-ROLS) hands srbf the exit code (`exit_code` beside
+  `error`), so that every death is recorded in one place. `error_class` stays `method`. The answer-path fingerprint of
+  every method that runs in a worker moves; the judges' do not.
+
 - **The timing order (`srbf.timing_order`, `scripts/build_timing_order.py`).** The order of the suite's problems
   whose prefixes a budget is timed on, drawn once per release from a recorded seed of the order (it seeds no
   method). Per problem type, every problem gets the key U / w, U uniform on (0, 1] and w its weight in the srbf

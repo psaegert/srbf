@@ -225,7 +225,8 @@ def run_method(X, Y, names, params, wait):
             return receiver.recv()
         except EOFError:
             child.join(5)
-            return {"error": "RILS-ROLS's process ended without a result (exit code %s)" % child.exitcode}
+            return {"error": "RILS-ROLS's process ended without a result (exit code %s)" % child.exitcode,
+                    "exit_code": child.exitcode}
     finally:
         receiver.close()
         if child.is_alive():
@@ -295,6 +296,6 @@ def fit(x, y, *, x_val, variables, meta, options, state):
     if "fit_calls" in report:
         extra["hit_time_guard"] = bool(report["fit_calls"] < params["max_fit_calls"])
     if "error" in report:
-        return {"error": report["error"], "extra": extra}
+        return {"error": report["error"], "exit_code": report.get("exit_code"), "extra": extra}
     extra["string_deviation"] = string_deviation(report["expression"], names, X, report["predict"])
     return {"expression": report["expression"], "fit_time": report["seconds"], "extra": extra}

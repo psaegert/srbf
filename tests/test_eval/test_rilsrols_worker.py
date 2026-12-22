@@ -209,7 +209,7 @@ def test_a_crash_of_the_method_costs_one_problem_and_the_next_fit_runs(fake_rils
     state = w.load({})
     monkeypatch.setattr(_Regressor, "crash", True)
     out = _fit(X, y, state)
-    assert "without a result" in out["error"] and "exit code 3" in out["error"]
+    assert "without a result" in out["error"] and "exit code 3" in out["error"] and out["exit_code"] == 3
     monkeypatch.setattr(_Regressor, "crash", False)
     assert "expression" in _fit(X, y, state)
 

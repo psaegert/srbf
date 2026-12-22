@@ -112,7 +112,8 @@ def build_parser() -> argparse.ArgumentParser:
     check_parser.add_argument('--sweep-filter', type=str, default=None, help='As for run (default: the first sweep rung)')
     check_parser.add_argument('-n', '--problems', type=int, default=2, help='Problems to fit per experiment (default: 2)')
 
-    status_parser = subparsers.add_parser("status", help="Show how far every run of a config is, without loading a model")
+    status_parser = subparsers.add_parser("status", help="Show how far every run of a config is and "
+                                          "which problems have no answer, without loading a model")
     status_parser.add_argument('-c', '--config', type=str, required=True, help='The evaluation config')
     status_parser.add_argument('--experiment', type=str, default=None, help='Report one experiment')
     status_parser.add_argument('--sweep-filter', type=str, default=None, metavar='AXIS=VALUE[,AXIS=VALUE]', help='As for run')
@@ -161,6 +162,7 @@ def main(argv: list[str] | None = None) -> None:
                     print(f"Shard {shard[0]} of {shard[1]}: every {shard[1]}-th problem from {shard[0]}")
 
             from srbf.provenance import collect_provenance, format_provenance, run_inputs
+            from srbf.result_report import format_report, report_rows
             # code, system and environment once; the input files are every run's own (below)
             base_prov = collect_provenance(config_path, None)
             print(format_provenance(base_prov), flush=True)
@@ -192,7 +194,7 @@ def main(argv: list[str] | None = None) -> None:
                 # `run()` is a no-op (prints "already completed") when the configured target is reached.
                 inputs = run_inputs(benchmark.run_section) if benchmark.run_section is not None else base_prov["inputs"]
                 try:
-                    benchmark.run(
+                    results = benchmark.run(
                         verbose=args.verbose,
                         progress=args.verbose,
                         meta={**base_prov, "inputs": inputs, **benchmark.label},
@@ -203,8 +205,10 @@ def main(argv: list[str] | None = None) -> None:
                     destination = substitute_root_path(str(benchmark.output_path)) if benchmark.output_path else 'memory'
                     print(f"{label}Evaluation finished with {benchmark.result_store.size} samples "
                           f"(saved to {destination}).")
+                print(f"{label}" + "\n".join(format_report(report_rows(results))), flush=True)
         case 'status':
             from srbf.benchmark import Benchmark
+            from srbf.result_report import budget_table, format_report, report_rows
             from srbf.shards import parse_shard
             from srbf.paths import substitute_root_path
 
@@ -216,12 +220,17 @@ def main(argv: list[str] | None = None) -> None:
             except SweepFilterError as exc:
                 sys.exit(f"status: {exc}")
             done = 0
-            for run in runs:
+            reports = [report_rows(run.result_store.snapshot()) for run in runs]
+            for run, report in zip(runs, reports):
                 tag = ", ".join(f"{k}={v}" for k, v in run.label.items()) or "run"
                 total = "?" if run.total_limit is None else str(run.total_limit)
                 state = "done" if run.completed else ("started" if run.existing_results else "not started")
                 done += bool(run.completed)
                 print(f"{state:11}  {run.existing_results:>6} / {total:<6}  {tag}")
+                if report.unanswered:
+                    print("\n".join(f"{'':13}{line}" for line in format_report(report)))
+            for line in budget_table([(run.label, report) for run, report in zip(runs, reports)]):
+                print(line)
             print(f"{done} of {len(runs)} run(s) done")
             sys.exit(0 if done == len(runs) else 1)
         case 'merge':

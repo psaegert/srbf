@@ -42,6 +42,7 @@ frame = pd.DataFrame({key: snapshot[key] for key in ("benchmark_eq_id", "predict
 | `y_pred`, `y_pred_val` | the prediction's values on the support and validation points |
 | `prediction_success`, `error` | whether a prediction could be parsed and evaluated, and why not |
 | `error_detail` | the whole message of a failure: the traceback of an exception, the method's or srbf's, or the worker's message in full; `error` is its last line |
+| `worker_death` | for a problem on which the method's process died (the worker, or a process its worker ran the fit in): `exit_code`; `signal`, the number of the signal that killed it, None for one that ended by itself; `oom_kills`, how many processes the system killed for memory in the run's control group during the fit, None where the system does not say; `memory_limit`, the smallest memory limit over that group in bytes, None where there is none ([Killed from outside](#killed-from-outside)). The same in words ends the row's `error_detail` |
 | `error_class` | why a problem has no answer: `method` (the method failed it: its own error, a crash or out-of-memory of its worker, an answer srbf could not read or evaluate), `timeout` (it ran out of time or hung twice, also the method's failure, kept apart), `infra` (the method never got to answer: a worker that could not be started again, a run whose config cannot pick an answer from candidates, an exception that escaped one of srbf's own adapters, a worker's `candidate_extras` that cannot be matched to its candidates); empty with an answer and for a placeholder. `infra` rows are not the method's misses: a run with any is rerun whole, its old result file moved aside first |
 | `fit_time` | seconds for the problem |
 | `n_inputs`, `inputs_used`, `n_inputs_used`, `inputs_cut_by` | how many input columns the problem hands the method, the indices of those the method read and how many, and who left the others out: `method` (the method's own rule, such as E2E's selection of the ten columns most correlated with the target or the first columns a Flash-ANSR encoder reads), `srbf` (for a method that has no rule and would fail on more columns, such as NeSymReS, which is handed its checkpoint's first three, and TiSR, which is handed the first 127), empty when it read every column. A method that chooses its columns without saying which has a count and an empty `inputs_used` (RILS-ROLS above 200 columns). A method answers in the problem's names whichever columns it read, and its answer is judged against the whole problem. A problem the method answered without saying which columns it read had every one read; on a problem without an answer the fields the adapter did not report are empty ([Wide problems](adapters.md#wide-problems)) |
@@ -66,6 +67,38 @@ itself, returned something that cannot be read, ran into its time limit, or rais
 It counts as a miss in every success metric, takes the worst value of the analysis metrics that
 have one, and has no value in the others
 ([Metrics](metrics.md#success-metrics-and-analysis-metrics)).
+
+#### The report of a result file
+
+`srbf run` prints what the file holds as each run ends, and `srbf status` for every run of a config: how many problems
+have an answer, how many have none by `error_class`, and each distinct error text with its count, the most frequent
+first within a class. A long text is cut, and a long list ends with the number of texts and rows it leaves out.
+
+```text
+[experiment=feynman, ladder=64] 100 rows: 63 answered, 37 without an answer (timeout 2, method 35)
+  18 killed by the system for memory, under a memory limit of 64.0 GiB
+  1 killed by signal 9, cause unknown
+  9 out-of-memory errors that the method raised itself
+      2 x timeout: WorkerTimeout: no reply within 3600 s
+     19 x method: WorkerCrashed: worker exited (returncode -9)
+      9 x method: MemoryError
+      7 x method: worker returned no expression
+```
+
+The three lines on memory and signal 9 count rows that the classes above count too. In Python the same report is
+`srbf.result_report.report_rows(snapshot)`. In a result file without the column `worker_death`, deaths show in the
+error texts alone.
+
+#### Killed from outside
+
+Signal 9 ends a process that used more memory than its job may hold, and just as well one that a person or a scheduler
+stopped; the exit code (-9) is the same. The system tells them apart: a cluster job, a container or a systemd unit is a
+control group, for which Linux counts the processes it killed for memory. srbf reads that count before every fit and
+again when the fit's process has died, and stores the difference and the memory limit in `worker_death`. A death by
+signal 9 while the count rose is reported as killed for memory; every other one as cause unknown. Runs that share a
+control group (several runs in one cluster job) share the count, so a process of another run killed during the same fit
+counts too. `error_class` is `method` in every case: what the cause means for the result is for the person who
+publishes it to decide.
 
 A **placeholder** row marks a problem that was never posed: the catalog could not draw valid
 points for the ground truth within `max_trials`. Placeholders keep the rows of different runs aligned and

@@ -17,7 +17,8 @@ Protocol, one JSON object per line (``NaN``/``Infinity`` allowed: both ends are 
         "variables": ["x1", ...], "meta": {...}}
     <- {"type": "result", "id": 7, "expression": "...", "fit_time": 1.23,
         "y_pred": [...] | null, "y_pred_val": [...] | null, "constants": [...] | null,
-        "candidates": ["...", ...] | null, "candidates_dropped": 0, "extra": {...}, "error": null | "..."}
+        "candidates": ["...", ...] | null, "candidates_dropped": 0, "extra": {...}, "error": null | "...",
+        "exit_code": -9 (only when a process the fit ran in died)}
     -> {"type": "close"}
     <- {"type": "closed"}
 
@@ -35,7 +36,10 @@ Worker contract -- a Python file (or module) defining:
     ``fit_time`` (seconds, until the method holds its answer and candidates; writing them as text is not part
     of it; measured around the call when absent), ``extra`` (a JSON-serializable
     dict merged into the result record), ``error`` (a message; the sample counts as failed; the failure is the
-    method's: an ``error_class`` in the dict is not read). A worker whose method answered but whose answer it cannot
+    method's: an ``error_class`` in the dict is not read), and with it ``exit_code``, for a worker that runs its fit
+    in a process of its own and finds it dead without an answer: that process's exit code as ``multiprocessing`` and
+    ``subprocess`` give it, negative for a signal (srbf then records what the system says about the death, as it does
+    for the worker itself). A worker whose method answered but whose answer it cannot
     write down raises ``srbf_worker_helpers.Unwritable`` (with the fit's time and ``extra``): the runner records that
     failure as srbf's (``error_class: "infra"``).
     ``"candidates"``: every expression the method ends with, a list of infix strings like
@@ -284,6 +288,8 @@ def serve(worker, target, rfile, wfile):
                 reply["extra"] = _jsonable(out.get("extra") or {})
                 if out.get("error") is not None:
                     reply["error"] = str(out["error"])
+                    if out.get("exit_code") is not None:
+                        reply["exit_code"] = int(out["exit_code"])
             except Exception as exc:  # noqa: BLE001 - reported per sample, the worker stays up
                 reply["fit_time"] = time.perf_counter() - started
                 reply["error"] = traceback.format_exc(limit=12)

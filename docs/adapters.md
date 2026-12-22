@@ -75,6 +75,7 @@ A dict with at least `expression`, `candidates` or `error`:
 | `fit_time` | seconds, from the data's arrival until the method holds its answer and its candidates; writing them as text, and anything srbf computes from them, come after ([When the clock stops](fairness.md#when-the-clock-stops)). Without it, the time around the call to `fit` is taken; the protocol and srbf's own work are never part of it |
 | `extra` | a dict of anything JSON can hold, merged into the result row: a Pareto front, diagnostics. A worker that returns its `expression` may fill the fields that report on that answer (`ranking`, `predicted_score`, `predicted_mdl`, `predicted_n_nodes`, `predicted_pareto_rank`, `predicted_log_prob`); any other key that a row already has, and these when srbf's selection picks the answer, is kept under `worker_extra` instead |
 | `error` | a message. The problem counts as failed, as the method's failure, and the worker goes on with the next one. An `error_class` beside it is not read: only the runner says a failure is srbf's. A worker whose method answered but whose answer it cannot write down (an operator its renderer lacks) raises `srbf_worker_helpers.Unwritable(message, fit_time=..., extra=...)` instead: the row is srbf's failure (`error_class: infra`, with that time and `extra`), and its run is rerun whole ([Results](results.md)) |
+| `exit_code` | with `error`, from a worker that runs each fit in a process of its own and finds that process dead: its exit code as `multiprocessing` and `subprocess` give it, negative for a signal. srbf then records what the system says about the death, such as a kill for memory, as it does when the worker itself dies ([Killed from outside](results.md#killed-from-outside)) |
 | `candidates` | every expression the method ends with: its hall of fame (both, if it keeps two such sets), or without one the final pool it picks its answer from (its front, its final population, the samples or beams it fitted), each an infix string like `expression` with its fitted constants written in. srbf judges and stores them all ([Candidates](#candidates)). Without `expression`, srbf picks one of them only when the config sets `selection`; otherwise the problem counts as failed |
 
 An exception in `fit` is recorded as that problem's error, with its traceback, and the worker stays
@@ -331,7 +332,8 @@ example on a broken GPU ([When a run stops itself](running.md#when-a-run-stops-i
 **Processes a worker starts.** The worker runs in a session and process group of its own. Stopping the
 worker stops its group and every other process group in its session (a DSO fit runs in a group of its own), so
 every process it started stops with it, and srbf stops these sessions when it exits. A worker that exits while
-a process it started is still running counts as a crash.
+a process it started is still running counts as a crash. When a worker dies on a problem, the row records its exit code,
+its signal and whether the system killed it for memory ([Killed from outside](results.md#killed-from-outside)).
 
 ### The worker's environment
 
