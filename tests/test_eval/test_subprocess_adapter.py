@@ -293,8 +293,16 @@ class TestFailureHandling:
             dead = adapter.evaluate_sample(_sample(eq_id="fine")).to_mapping()
             assert dead["prediction_success"] is False and dead["error"].startswith("worker unavailable")
             assert dead["error_class"] == "infra" and dead["error_detail"]
+            assert "given up after 2 crashes or timeouts in a row (max_restarts 1), the last: " in dead["error"]
         finally:
             adapter.close()
+
+    def test_a_config_that_sets_no_budget_gets_the_shipped_configs_one(self, engine, tmp_path) -> None:
+        from srbf.config import build_model_adapter
+
+        worker = _write_worker(tmp_path, self.WORKER)
+        built = build_model_adapter({"type": "subprocess", "worker": str(worker), "simplipy_engine": "acj-4-llm_0.15"})
+        assert built.max_restarts == 100 == SubprocessAdapter(worker=worker, simplipy_engine=engine).max_restarts
 
     def test_failures_apart_do_not_exhaust_the_budget(self, engine, tmp_path) -> None:
         """The budget counts failures in a row. A worker that times out on two problems of a catalog, with answered

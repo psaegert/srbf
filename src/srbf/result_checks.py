@@ -18,6 +18,7 @@ import hashlib
 import json
 import os
 import pickle
+from collections import Counter
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
@@ -25,12 +26,19 @@ import numpy as np
 
 from srbf.releases import release_of
 
-#: What to do with a file that holds problems srbf itself failed.
-RUN_AGAIN = ("Fix the cause, then run each again from scratch: srbf run --no-resume, with --experiment, --sweep-filter "
-             "and --shard naming the run")
+#: What to do with a file that holds problems srbf itself failed. Not ``--no-resume``: its first save overwrites the
+#: answers the file does hold.
+RUN_AGAIN = ("Fix the cause, move each file and its directory <name>.candidates/ aside, and give the command that wrote it "
+             "again: it then starts from the first problem")
+
+
+class OtherRun(ValueError):
+    """A result file that is not this run's: another run wrote it, or it holds other problems than this run reads. The
+    message names the file, what differs, and what can be done."""
+
 
 #: Part of the key under which :func:`file_facts` keeps a file's facts: raised whenever the facts change.
-_FACTS_VERSION = 2
+_FACTS_VERSION = 3
 #: The columns of a result file that hold a problem's points, without and with noise.
 _POINTS = ("x", "y", "y_noisy", "x_val", "y_val", "y_noisy_val")
 
@@ -39,6 +47,21 @@ def infra_rows(snapshot: Mapping[str, Any]) -> int:
     """How many rows of a result file srbf itself failed (``error_class: infra``); 0 for a file written before srbf
     recorded the class."""
     return sum(kind == "infra" for kind in snapshot.get("error_class") or ())
+
+
+def infra_by_file(path: str, snapshot: Mapping[str, Any]) -> dict[str, int]:
+    """:func:`infra_rows` by the file that holds them, for the results of the output ``path``: that file, or where they
+    were read from its shards (:func:`srbf.shards.read_shards`), the shards. The problems are dealt out to the shards in
+    turn, so a row's index tells its shard."""
+    shards = (snapshot.get("__meta__") or {}).get("shards") or {}
+    if os.path.exists(path) or not shards.get("count"):
+        return {path: infra_rows(snapshot)}
+    from srbf.shards import shard_output_path
+
+    count = int(shards["count"])
+    held = Counter(int(row) % count for row, kind in zip(snapshot.get("eval_row_index") or (), snapshot.get("error_class") or ())
+                   if kind == "infra")
+    return {shard_output_path(path, index, count): rows for index, rows in sorted(held.items())}
 
 
 def listed(lines: Iterable[str], most: int = 20) -> str:
@@ -80,18 +103,36 @@ def _protocols(meta: Mapping[str, Any]) -> list[str]:
     return sorted({str(run.get("protocol_dev") or otherwise) for run in [meta, *earlier]})
 
 
+def _missing(snapshot: Mapping[str, Any], meta: Mapping[str, Any]) -> str | None:
+    """What a result file says about problems of its run that it does not hold; None where it says nothing. A shard and a
+    merged file say it; the file of a run without shards does not record how many problems the run has."""
+    if (meta.get("shards") or {}).get("partial"):
+        return "merged from shards that were missing or not finished"
+    problems = (meta.get("shard") or {}).get("problems")
+    rows = max((len(values) for key, values in snapshot.items() if key != "__meta__"), default=0)
+    return f"{rows} of the shard's {problems} problems" if problems is not None and rows < problems else None
+
+
+def missing_message(facts: Mapping[str, Mapping[str, Any]]) -> str | None:
+    """The result files ``facts`` (:func:`file_facts`) that do not hold all problems of their run, with what they say
+    about it; None when there are none."""
+    held = [f"{name}: {fact['missing']}" for name, fact in sorted(facts.items()) if fact["missing"]]
+    return f"{len(held)} result file(s) do not hold every problem of their run:\n{listed(held)}" if held else None
+
+
 def _facts(path: str) -> dict[str, Any]:
     with open(path, "rb") as handle:
         snapshot = pickle.load(handle)
     meta = snapshot.get("__meta__") or {}
     draws = meta.get("draws") or {}
     manifest = draws.get("manifest_sha256")
-    return {"infra": infra_rows(snapshot), "manifest": manifest, "protocols": _protocols(meta),
+    return {"infra": infra_rows(snapshot), "missing": _missing(snapshot, meta), "manifest": manifest, "protocols": _protocols(meta),
             "points": _points(snapshot, draws.get("repeat")) if manifest else {}}
 
 
 def file_facts(files: Iterable[str], cache_dir: str | None = None) -> dict[str, dict[str, Any]]:
     """What ``srbf table`` checks of every result file before it judges any: ``infra``, the rows srbf itself failed;
+    ``missing``, what the file says about problems it does not hold (None: nothing);
     ``manifest``, the SHA-256 of its draws' manifest (None for problems drawn in the run); ``protocols``, the protocol
     ids its rows ran under; ``points``, a hash of each problem's points. Reading them means reading the file; with
     ``cache_dir`` they are kept per file (path, size, modification time) under ``<cache_dir>/checks``. A file that
@@ -168,4 +209,5 @@ def mixed_catalogs(facts: Mapping[str, Mapping[str, Any]]) -> str | None:
             "same problems under the same rules:\n" + "\n".join(lines))
 
 
-__all__ = ["RUN_AGAIN", "file_facts", "infra_message", "infra_rows", "listed", "mixed_catalogs"]
+__all__ = ["OtherRun", "RUN_AGAIN", "file_facts", "infra_by_file", "infra_message", "infra_rows", "listed",
+           "missing_message", "mixed_catalogs"]

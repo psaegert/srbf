@@ -39,12 +39,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   refused when another srbf, config, worker, checkpoint, protocol or other draws had written it; a full one counted as
   done whatever had written it, unless its draws or its selection differed. It is now compared in the same entries,
   before anything is fitted, and `--allow-differing KEY` lets an entry differ as it does for a partial file. No model
-  is loaded for it (`srbf.finished`). Running a suite again after an edit of its config therefore needs
-  `--allow-differing config_sha`; the message prints the flags to type. `srbf status`, `analyze` and `table` read every
-  file as before. The two ladder scripts passed over a finished unit because it had a marker, whatever had written it.
-  A marker now names the code and the config it was written under, and after a change of either the unit goes through
-  `srbf run` again, which compares the file and fits nothing. The scripts never pass `--allow-differing`, and
+  is loaded for it (`srbf.finished`). `srbf status`, `analyze` and `table` read every file as before. The two ladder
+  scripts passed over a finished unit because it had a marker, whatever had written it. A marker now names what the unit
+  was measured with (code, settings, catalog, checkpoint, worker), and after a change of any of them the unit goes
+  through `srbf run` again, which compares the file and fits nothing; a unit that differs keeps its marker, whose seconds
+  count towards the budget. Both scripts have the option `--allow-differing KEY` and never use it by themselves, and
   `scripts/run_calibrated_ladder.py` now ends with exit code 1 when a unit failed.
+- **A run is known by what it asks for, not by its config file.** Files and shards were compared by the config file's
+  hash. That was too strict: a comment or one more rung made every finished run of a config another run. And it was too
+  loose: two rungs of one config share the hash, so a file that belonged to another rung passed, and so did shards of
+  two rungs. A result file now records the run itself (`__meta__['run']`: its resolved settings, its values on the
+  sweeps, and their hash), and that is compared as `run.sha256`; the message names the settings that differ with both
+  values. The content of a local catalog is compared too (`inputs.catalog.sha256`), so a catalog replaced under its
+  old path is found. Files written before this are compared by their config file's hash: to continue one, or to call it
+  finished, pass `--allow-differing run.sha256`. The entry `config_sha` can no longer be named there. The answer-path
+  fingerprint of every method moves (the runner records the run); the judges' do not.
+- **Two runs with one result file are refused.** Where a swept config named one `output` for several runs, the second
+  run took the first one's file for its own. `srbf run` and `srbf status` now name such runs and stop.
+- **A run says what stopped it, for every file at once.** Files read with other draws or another selection, and partial
+  merges, ended `srbf run` with a traceback at the first of them. They are now collected and listed as the other
+  differences are. A started file that holds a problem srbf itself failed is no longer continued: its rows would have to
+  be run again anyway. The advice for such a file is to move it aside, since `--no-resume` overwrites the answers it
+  does hold.
+- **Smaller checks of result files.** `srbf merge --allow-partial` does not replace a file that holds more rows; `srbf
+  merge` says when shards do not record how many problems they have, so that their end could not be checked; `srbf
+  table` warns of files that do not hold every problem of their run; `srbf analyze` names the shard that holds a problem
+  srbf itself failed; and the report of a result file names processes ended by SIGTERM, SIGINT, SIGHUP and SIGXCPU.
 - **A problem run again without candidates no longer keeps those of the earlier run.** A result file that is run again
   from scratch keeps its candidate store, in which the newest record of a problem counts. A problem that the method
   failed the second time wrote no record, so the first run's candidates stood beside the new row. The run now writes an
@@ -332,6 +352,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`max_restarts` is 100 unless a config sets it (before: 1).** It is the number of crashes or timeouts in a row after
+  which a run gives the worker up and records every remaining problem as `error_class: infra`, and with it the run as to
+  be run again. With 1, two hard problems next to each other were enough. The shipped release and scaling configs already
+  set 100, so nothing changes for them; a config that sets nothing now tries every problem. A method that crashes often
+  can therefore take longer before it is given up: up to 101 crashes in a row, each followed by a new start of the
+  worker. Set `max_restarts` lower for a method whose start is slow, or `runner.check_failures: true`, which stops the
+  run after three failures in a row when the method fails its warm-up problem too. The error of a problem that was not
+  tried now says that the worker was given up, after how many crashes, and names the setting.
 - **The headline index is weighted as every srbf average, and its interval counts the budget times' error** (ruled
   2026-12-21). `srbf.headline.average_over_problems` and `difference_over_problems` take each problem's benchmark,
   subset and problem type (`benchmarks=`, `subsets=`, `types=`, required keywords; `q=` and `split=` as in

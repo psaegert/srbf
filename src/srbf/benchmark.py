@@ -36,6 +36,8 @@ import numpy as np
 from tqdm import tqdm
 
 from srbf.candidates import CANDIDATE_FIELDS, CandidateRecorder, Judgement, _newest, candidate_store_path
+from srbf.provenance import run_changes, run_record, run_settings
+from srbf.result_checks import OtherRun, listed
 from srbf.store import ResultStore
 from srbf.shards import shard_output_path, shard_share
 from srbf.paths import substitute_root_path
@@ -219,6 +221,22 @@ class RunRecorder(CandidateRecorder):
                       "prediction_success": bool(record.get("prediction_success"))})
 
 
+class SharedOutput(ValueError):
+    """Several runs of a config name one result file."""
+
+
+def _refuse_shared_outputs(runs: Sequence[tuple[Mapping[str, Any], Any]]) -> None:
+    """Raise :class:`SharedOutput` where two of ``runs`` (label, output) write to one file."""
+    of: dict[str, list[str]] = {}
+    for label, output in runs:
+        if output:
+            of.setdefault(substitute_root_path(str(output)), []).append(", ".join(f"{k}={v}" for k, v in label.items()) or "run")
+    shared = [f"{path}: {'; '.join(names)}" for path, names in of.items() if len(names) > 1]
+    if shared:
+        raise SharedOutput("several runs write to one result file, so one would overwrite or pass for the other:\n"
+                           f"{listed(shared)}\nGive each its own runner.output (a !sweep on the same axis), or select one run")
+
+
 class Benchmark:
     """Drive a serial evaluation loop over a problem source with a model adapter."""
 
@@ -266,6 +284,8 @@ class Benchmark:
         # The resolved run section this Benchmark runs (set by `from_config`): its input files are what its result
         # file's provenance hashes, whichever experiment or sweep point of the config it is.
         self.run_section: Optional[Mapping[str, Any]] = None
+        # What that section asks for, taken before anything is built from it (srbf.provenance.run_settings).
+        self.run_settings: Optional[Mapping[str, Any]] = None
         # Resolved run parameters (set by `from_config`; `run()` falls back to these when its own
         # arguments are left None). `completed` => the configured target is already reached and `run()`
         # is a no-op. `total_limit` / `existing_results` are reporting-only (CLI summary).
@@ -317,12 +337,13 @@ class Benchmark:
 
         def built(benchmark: "Benchmark") -> "Benchmark":
             benchmark.config_path = str(config) if isinstance(config, (str, os.PathLike)) else None
-            benchmark.run_section = run_cfg
+            benchmark.run_section, benchmark.run_settings = run_cfg, settings
             return benchmark
 
         raw_config = run_config.load_run_config(config)
         config_dict = run_config.select_experiment(raw_config, experiment)
         run_cfg = run_config.extract_run_section(config_dict)
+        settings = run_settings(run_cfg)
 
         data_cfg = run_cfg.get("data_source")
         if not isinstance(data_cfg, Mapping):
@@ -409,7 +430,10 @@ class Benchmark:
                 # a run records this srbf's protocol, so it reads that protocol's draws
                 check_draws_protocol((draws or {}).get("manifest_sha256"))
             # rows read from other draws (or drawn afresh) are never continued with these
-            check_resume(store.snapshot(), draws)
+            try:
+                check_resume(store.snapshot(), draws)
+            except ValueError as exc:
+                raise OtherRun(f"{substitute_root_path(str(output_path))}: {exc}") from exc
         select_identity = getattr(source, "select_identity", None)
         if resumed_from is not None and callable(select_identity) and "select.sha256" not in allow_differing:
             # rows of another selection, or of every problem, are never continued with these: checked here, before the
@@ -418,9 +442,9 @@ class Benchmark:
             before = earlier_select.get("sha256") if isinstance(earlier_select, dict) else None
             now = (select_identity() or {}).get("sha256")
             if before != now:
-                raise ValueError(f"{substitute_root_path(str(output_path))}: its {existing} rows were read with the "
-                                 f"selection {before} and this run reads {now} (data_source.select, select.sha256). Write "
-                                 f"to another output, run from scratch (--no-resume), or pass --allow-differing select.sha256")
+                raise OtherRun(f"{substitute_root_path(str(output_path))}: its {existing} rows were read with the "
+                               f"selection {before} and this run reads {now} (data_source.select, select.sha256). Write "
+                               f"to another output, run from scratch (--no-resume), or pass --allow-differing select.sha256")
 
         size_hint = getattr(source, "size_hint", None)
         pending = size_hint() if callable(size_hint) else None
@@ -468,6 +492,10 @@ class Benchmark:
     ) -> "list[Benchmark]":
         """Expand a config (``experiments:`` map and/or inline ``!sweep``) into a list of Benchmarks.
 
+        Two of the runs that name one output raise :class:`SharedOutput`: the second would overwrite the first, or take
+        its file for its own. A run that finds another run's result file (:class:`srbf.result_checks.OtherRun`) stops
+        the call once every run was looked at, with one line for each such file.
+
         One Benchmark per resolved run: each ``experiments:`` entry (or the top-level run) is expanded
         by :func:`srbf.sweep.resolve_sweeps`, and each resolved single-run config is built via
         :meth:`from_config` (so resume/limit/completed math + model-LAST ordering apply per run). The
@@ -479,7 +507,6 @@ class Benchmark:
         from srbf.sweep import SweepFilterError, filter_matches, resolve_sweeps, unmatched_filter_message
 
         raw = run_config.load_run_config(config)
-
         experiments = raw.get("experiments") if isinstance(raw, Mapping) else None
         base: list[tuple[str | None, Mapping[str, Any]]]
         if experiments:
@@ -488,13 +515,18 @@ class Benchmark:
         else:
             base = [(None, dict(raw))]
 
+        every = [({**({} if name is None else {"experiment": name}), **labels}, labels, resolved)
+                 for name, section in base for resolved, labels in resolve_sweeps(section)]
+        selected = [(label, resolved) for label, labels, resolved in every if filter_matches(labels, sweep_filter)]
+        if sweep_filter and not selected:
+            raise SweepFilterError(unmatched_filter_message(sweep_filter, [labels for _, labels, _ in every]))
+        runners = [run_config.extract_run_section(resolved).get("runner") or {} for _, resolved in selected]
+        _refuse_shared_outputs([(label, output_override or runner.get("output")) for (label, _), runner in zip(selected, runners)])
+
         benchmarks: list[Benchmark] = []
-        seen_labels: list[Mapping[str, Any]] = []
-        for exp_name, exp_cfg in base:
-            for resolved, labels in resolve_sweeps(exp_cfg):
-                seen_labels.append(labels)
-                if not filter_matches(labels, sweep_filter):
-                    continue
+        others: list[str] = []
+        for run_label, resolved in selected:
+            try:
                 bench = cls.from_config(
                     resolved,
                     limit_override=limit_override,
@@ -507,15 +539,14 @@ class Benchmark:
                     allow_differing=allow_differing,
                     allow_other_release=allow_other_release,
                 )
-                run_label: dict[str, Any] = {}
-                if exp_name is not None:
-                    run_label["experiment"] = exp_name
-                run_label.update(labels)
-                bench.label = run_label
-                bench.config_path = str(config) if isinstance(config, (str, os.PathLike)) else None
-                benchmarks.append(bench)
-        if sweep_filter and not benchmarks:
-            raise SweepFilterError(unmatched_filter_message(sweep_filter, seen_labels))
+            except OtherRun as exc:
+                others.append(str(exc))
+                continue
+            bench.label = run_label
+            bench.config_path = str(config) if isinstance(config, (str, os.PathLike)) else None
+            benchmarks.append(bench)
+        if others:
+            raise OtherRun("\n".join(others))
         return benchmarks
 
     def _leave_empty_shard_file(self, meta: Optional[Mapping[str, Any]]) -> None:
@@ -566,7 +597,7 @@ class Benchmark:
             from srbf import config as run_config
             provenance = run_config.coerce_config_provenance(
                 dict(meta).get("config_provenance") if meta else None)
-        meta = {**(meta or {}), "config_provenance": provenance}
+        meta = {**(meta or {}), "config_provenance": provenance, **self._run_record()}
         # The frozen draws the problems were read from; as a data input, a paired comparison checks both sides read them.
         draws_fn = getattr(self.source, "draws_identity", None)
         draws = draws_fn() if callable(draws_fn) else None
@@ -718,34 +749,41 @@ class Benchmark:
         from srbf.provenance import collect_provenance
         return {**collect_provenance(self.config_path, None, run=self.run_section), **self.label}
 
+    def _run_record(self) -> dict[str, Any]:
+        """The ``run`` entry of ``__meta__`` (:func:`srbf.provenance.run_record`), for a Benchmark a config made."""
+        return {} if self.run_settings is None else {"run": run_record(self.run_settings, self.label)}
+
     def check_finished(self, meta: Optional[Mapping[str, Any]] = None) -> dict[str, str]:
         """Compare a finished result file with this run, as :meth:`_continue_runs` compares a partial one, before it is
-        called this run's result: a file that other code, another config, worker, checkpoint or protocol wrote stops
-        the run (ValueError), except for the entries ``allow_differing`` names. ``meta`` is the run's provenance, as
+        called this run's result: a file that other code, a run with other settings, another worker, checkpoint or
+        protocol wrote stops the run (:class:`srbf.result_checks.OtherRun`), except for the entries ``allow_differing`` names. ``meta`` is the run's provenance, as
         :meth:`run` takes it. No method is started: what its worker would report is read from the worker's script,
         interpreter and checkpoint (:mod:`srbf.finished`). Returns the entries that could not be compared, each with
         the reason (a checkpoint that is not on this machine). A run that is not finished has nothing to compare."""
         if not self.completed or self.resumed_from is None:
             return {}
         from srbf.finished import finished_identity
-        now, unknown = finished_identity((self._provenance() if meta is None else meta) or {}, self.resumed_from,
-                                         (self.run_section or {}).get("model_adapter") or {})
-        self._refuse_other_run(self.resumed_from, now)
+        meta = {**((self._provenance() if meta is None else meta) or {}), **self._run_record()}
+        now, unknown = finished_identity(meta, self.resumed_from, (self.run_section or {}).get("model_adapter") or {})
+        self._refuse_other_run(self.resumed_from, now, meta.get("run"))
         return unknown
 
-    def _refuse_other_run(self, earlier: Mapping[str, Any], now: Mapping[str, Any]) -> dict[str, Any]:
-        """Raise ValueError where the identity ``now`` is not that of the run that wrote the result file (``earlier``,
-        its ``__meta__``), but for the entries ``allow_differing`` names; returns that run's identity."""
+    def _refuse_other_run(self, earlier: Mapping[str, Any], now: Mapping[str, Any], run: Any) -> dict[str, Any]:
+        """Raise :class:`srbf.result_checks.OtherRun` where the identity ``now`` is not that of the run that wrote the
+        result file (``earlier``, its ``__meta__``), but for the entries ``allow_differing`` names; returns that run's
+        identity. ``run`` is this run's record, from which the message names the settings that differ."""
         from srbf.shards import _identity
         before = _identity(earlier)
         refused = [key for key in sorted(now) if now[key] != before[key] and key not in self.allow_differing]
         if refused:
             where = substitute_root_path(str(self.output_path)) if self.output_path else "the result file"
-            changes = "; ".join(f"{key}: {before[key]!r} -> {now[key]!r}" for key in refused)
+            settings = run_changes(earlier.get("run"), run)
+            changes = "; ".join(f"{key}: {settings}" if key == "run.sha256" and settings else
+                                f"{key}: {before[key]!r} -> {now[key]!r}" for key in refused)
             flags = " ".join(f"--allow-differing {key}" for key in refused)
-            raise ValueError(f"{where}: its {self.existing_results} rows were written by another run ({changes}). "
-                             f"Write to another output, run from scratch (--no-resume), or, if the results belong together "
-                             f"all the same, pass {flags}")
+            raise OtherRun(f"{where}: its {self.existing_results} rows were written by another run ({changes}). "
+                           f"Write to another output, run from scratch (--no-resume), or, if the results belong together "
+                           f"all the same, pass {flags}")
         return before
 
     def _continue_runs(self, meta: dict[str, Any]) -> None:
@@ -760,7 +798,7 @@ class Benchmark:
         if earlier is None:
             return
         from srbf.shards import _identity
-        before = self._refuse_other_run(earlier, _identity(meta))
+        before = self._refuse_other_run(earlier, _identity(meta), meta.get("run"))
         meta["runs"] = [*(earlier.get("runs") or []),
                         {"rows": self.existing_results, "identity": before, "timestamp": earlier.get("timestamp"),
                          "system": earlier.get("system")}]

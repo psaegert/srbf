@@ -23,8 +23,8 @@ from typing import Any, Mapping
 import yaml
 
 from srbf.paths import substitute_root_path
-from srbf.provenance import env_provenance, git_provenance, hash_file
-from srbf.shards import RUN_IDENTITY, _identity
+from srbf.provenance import env_provenance, git_provenance, hash_file, run_inputs, run_record, run_settings
+from srbf.shards import CATALOG_INPUTS, RUN_IDENTITY, _identity
 
 #: The entries that the source's checks in ``Benchmark.from_config`` compare.
 _COMPARED_WITH_THE_SOURCE = ("draws.sha256", "select.sha256")
@@ -43,6 +43,25 @@ def _packages(python: str, env: tuple[tuple[str, str], ...], cwd: str | None) ->
                             capture_output=True, text=True, check=True, timeout=120, cwd=cwd,
                             env=worker_environment(os.environ, dict(env)))
     return json.loads(listed.stdout)
+
+
+def _installed(model_cfg: Mapping[str, Any]) -> tuple[str, dict[str, str] | Exception]:
+    """The interpreter of a worker's ``model_adapter`` block, and the packages it has, or why it did not list them."""
+    python = substitute_root_path(str(model_cfg.get("python") or sys.executable))
+    env = tuple(sorted((str(k), substitute_root_path(str(v))) for k, v in (model_cfg.get("env") or {}).items()))
+    cwd = substitute_root_path(str(model_cfg["cwd"])) if model_cfg.get("cwd") else None
+    try:
+        return python, _packages(python, env, cwd)
+    except (OSError, subprocess.SubprocessError, ValueError) as exc:
+        return python, exc
+
+
+def _checkpoint(model_cfg: Mapping[str, Any]) -> tuple[Any, list[str]]:
+    """Where a ``model_adapter`` block takes its checkpoint from, and the hashes of the weights that are there."""
+    location = (model_cfg.get("options") or {}).get("model_path") or model_cfg.get("model_path")
+    folder = Path(substitute_root_path(str(location))) if location else None
+    files = [] if folder is None else [folder] if folder.is_file() else [folder / name for name in _WEIGHTS]
+    return location, [found["sha256"] for found in map(hash_file, files) if found is not None]
 
 
 def _version(packages: Mapping[str, str], name: str) -> str | None:
@@ -85,13 +104,9 @@ def _worker_now(model_cfg: Mapping[str, Any], recorded: Mapping[str, Any]) -> tu
 
     packages = [name for name in ("simplipy", "flash_ansr") if recorded.get(name) is not None]
     if packages:
-        python = substitute_root_path(str(model_cfg.get("python") or sys.executable))
-        env = tuple(sorted((str(k), substitute_root_path(str(v))) for k, v in (model_cfg.get("env") or {}).items()))
-        cwd = substitute_root_path(str(model_cfg["cwd"])) if model_cfg.get("cwd") else None
-        try:
-            installed = _packages(python, env, cwd)
-        except (OSError, subprocess.SubprocessError, ValueError) as exc:
-            unknown.update({name: f"{python} did not list its packages ({type(exc).__name__})" for name in packages})
+        python, installed = _installed(model_cfg)
+        if isinstance(installed, Exception):
+            unknown.update({name: f"{python} did not list its packages ({type(installed).__name__})" for name in packages})
         else:
             # A package list is compared with a package list: a worker may report a module's own ``__version__``.
             before = recorded.get("packages") or {}
@@ -99,11 +114,8 @@ def _worker_now(model_cfg: Mapping[str, Any], recorded: Mapping[str, Any]) -> tu
                 same = bool(before) and _version(before, name) == _version(installed, name)
                 now[name] = recorded[name] if same else _version(installed, name)
 
-    location = (model_cfg.get("options") or {}).get("model_path") or model_cfg.get("model_path")
+    location, hashes = _checkpoint(model_cfg)
     if recorded.get("model_sha256") is not None:
-        folder = Path(substitute_root_path(str(location))) if location else None
-        files = [] if folder is None else [folder] if folder.is_file() else [folder / name for name in _WEIGHTS]
-        hashes = [found["sha256"] for found in map(hash_file, files) if found is not None]
         if hashes:
             now["model_sha256"] = recorded["model_sha256"] if recorded["model_sha256"] in hashes else hashes[0]
         else:
@@ -127,26 +139,61 @@ def finished_identity(meta: Mapping[str, Any], recorded: Mapping[str, Any],
     worker, unknown = _worker_now(model_cfg, recorded.get("worker") or {})
     now = _identity({**meta, "worker": worker})
     unknown = {f"worker.{name}": reason for name, reason in unknown.items()}
+    for name in CATALOG_INPUTS:
+        key = f"inputs.{name}.sha256"
+        if before[key] is not None and now[key] is None:
+            unknown[key] = "the catalog is not on this machine"
     for key in [*_COMPARED_WITH_THE_SOURCE, *unknown]:
         now[key] = before[key]
     return now, unknown
 
 
-def unit_stamp(config_path: str | Path) -> str:
-    """A digest of what a unit's result was made with, as far as it is known without its worker: the versions, the commit
-    and the uncommitted changes of srbf's code, SimpliPy, symbolic-data, the protocol and the config file. The ladder
-    scripts keep it in a finished unit's marker (:func:`is_done`)."""
+@functools.lru_cache(maxsize=None)
+def _code() -> dict[str, Any]:
     from srbf.releases import PROTOCOL_DEV
 
-    identity = _identity({"env": env_provenance(), "git": git_provenance(), "protocol_dev": PROTOCOL_DEV,
-                          "config_sha": (hash_file(config_path) or {}).get("sha256")})
-    return hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()[:16]
+    return {"env": env_provenance(), "git": git_provenance(), "protocol_dev": PROTOCOL_DEV}
+
+
+def unit_stamp(config: "str | Path | Mapping[str, Any]", experiment: str, **labels: Any) -> str:
+    """A digest of what the result of a unit is made with, as far as it is known without starting its method: srbf's
+    code with its uncommitted changes, the libraries, the protocol, the run itself (:func:`srbf.provenance.run_record`),
+    its catalog and its weights, the worker's script and the packages of its interpreter. The unit is the run of
+    ``experiment`` with these values on the config's sweep axes (``ladder=64``); what else the config file holds does
+    not enter. The ladder scripts keep the stamp in a finished unit's marker (:func:`is_done`)."""
+    from srbf.config import extract_run_section, load_run_config, select_experiment
+    from srbf.sweep import filter_matches, resolve_sweeps
+
+    raw = load_run_config(config if isinstance(config, Mapping) else str(config))
+    parts = []
+    for resolved, found in resolve_sweeps(select_experiment(raw, experiment)):
+        if not filter_matches(found, labels):
+            continue
+        run = extract_run_section(resolved)
+        block = run.get("model_adapter") or {}
+        worker: dict[str, Any] = {}
+        try:
+            script = _worker_script(block)
+        except LookupError:
+            script = None
+        if script is not None:
+            _, installed = _installed(block)
+            listed = {} if isinstance(installed, Exception) else installed
+            worker = {"worker_sha256": hashlib.sha256(script.read_bytes()).hexdigest(),
+                      **{name: _version(listed, name) for name in ("simplipy", "flash_ansr")}}
+        files = {name: entry and entry["sha256"] for name, entry in run_inputs(run).items()}
+        parts.append([_identity({**_code(), "run": run_record(run_settings(run), found), "worker": worker}), files,
+                      _checkpoint(block)[1]])
+    if not parts:
+        raise ValueError(f"the config has no run of experiment {experiment!r} with {labels}")
+    return hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()[:16]
 
 
 def is_done(marker: Path, stamp: str) -> bool:
     """Whether a ladder script may pass over the unit of ``marker`` without a look at its result file: the marker was
     written under this ``stamp``. Any other marker sends the unit through ``srbf run``, which compares the finished file
-    with the run (:meth:`srbf.benchmark.Benchmark.check_finished`) and stops, before any fit, where they differ."""
+    with the run (:meth:`srbf.benchmark.Benchmark.check_finished`) and stops, before any fit, where they differ. Such a
+    marker stays as it is: it is the script's record of the time the unit took."""
     return marker.exists() and stamp in marker.read_text().split()
 
 

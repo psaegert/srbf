@@ -17,7 +17,8 @@ from typing import Any, Mapping, Sequence
 
 from srbf.paths import substitute_root_path
 
-from srbf.result_checks import RUN_AGAIN, infra_message, infra_rows, listed
+from srbf.provenance import run_changes
+from srbf.result_checks import RUN_AGAIN, OtherRun, infra_message, infra_rows, listed
 from srbf.store import ResultStore
 
 _SHARD_SUFFIX = re.compile(r"\.shard-(\d+)-of-(\d+)$")
@@ -87,21 +88,27 @@ def merge_shards(paths: Sequence[str], output: str, *, allow_partial: bool = Fal
     Every input must carry ``__meta__.shard`` with one common ``count``; indices must be distinct
     and, unless ``allow_partial``, complete, and every shard finished (:func:`unfinished_shards`). A merge that went on
     without a shard or with an unfinished one is marked ``partial`` in ``__meta__['shards']``, and no run continues it
-    (:func:`refuse_partial_merge`). Rows are concatenated and ordered by
+    (:func:`refuse_partial_merge`); it does not replace a file that holds more rows. A shard that an earlier srbf wrote does
+    not say how many problems it has: the summary's ``unchecked`` names those whose end could not be checked. Rows are concatenated and ordered by
     ``eval_row_index`` (which must be disjoint across shards). The shards that hold rows must be one
     run (:data:`RUN_IDENTITY`); their columns are joined, with None where a shard has no row that
     carried a column (:func:`_join_columns`). Shards that read frozen draws must have read the same
     file (``draws_sha256``). A shard that holds problems srbf itself failed (``error_class: infra``) is to be run again,
     and is refused (:class:`ShardsNotDone`) unless ``allow_infra``.
 
-    ``allow_differing`` names identity entries (``"config_sha"``, ...: :func:`identity_keys`) that may
-    differ between the shards, for a run whose shards were run again under a changed config. Every
+    ``allow_differing`` names identity entries (``"run.sha256"``, ...: :func:`identity_keys`) that may
+    differ between the shards, for a run whose shards were run again under changed settings. Every
     other entry must still agree. The merged ``__meta__`` then records every shard's identity
     (``shard_identities``), and the summary's ``differing`` lists the values of each entry that
     differs, for the caller to report.
     """
     merged, base_meta, summary = _combine(paths, allow_partial=allow_partial, allow_differing=allow_differing,
                                           allow_infra=allow_infra)
+    if base_meta["shards"]["partial"] and Path(substitute_root_path(str(output))).exists():
+        held = max((len(values) for values in _load(output)[0].values()), default=0)
+        if held > summary["rows"]:
+            raise ShardsNotDone(f"{output} holds {held} rows, more than the {summary['rows']} of these shards. Move it "
+                                "aside, or write to another output")
     ResultStore(merged).save(output, meta=base_meta)
     return {"output": str(output), **summary}
 
@@ -124,12 +131,13 @@ def unfinished_shards(shards: Sequence[tuple[int, int, int | None]], count: int)
 
 
 def refuse_partial_merge(meta: Mapping[str, Any], path: str) -> None:
-    """Raise ValueError for a file that was merged from shards of which some were missing or not finished: its rows are
-    not the first problems of the run, and a run that continues a file goes on after as many problems as it has rows."""
+    """Raise :class:`srbf.result_checks.OtherRun` for a file that was merged from shards of which some were missing or
+    not finished: its rows are not the first problems of the run, and a run that continues a file goes on after as many
+    problems as it has rows."""
     if (meta.get("shards") or {}).get("partial"):
-        raise ValueError(f"{path}: merged with --allow-partial from shards that were missing or not finished; it "
-                         f"cannot be continued. Finish the shards (srbf run --shard) and merge them again, or run from "
-                         f"scratch (--no-resume)")
+        raise OtherRun(f"{path}: merged with --allow-partial from shards that were missing or not finished; it "
+                       f"cannot be continued. Finish the shards (srbf run --shard) and merge them again, or run from "
+                       f"scratch (--no-resume)")
 
 
 def _combine(paths: Sequence[str], *, allow_partial: bool, allow_differing: Sequence[str],
@@ -189,6 +197,9 @@ def _combine(paths: Sequence[str], *, allow_partial: bool, allow_differing: Sequ
                            "sources": [Path(p).name for _, _, _, p in sorted(loaded, key=lambda item: item[0])],
                            # where each shard ran (``system``: host, processor), in the order of ``sources``
                            "systems": [meta.get("system") for _, _, meta, _ in sorted(loaded, key=lambda item: item[0])]}
+    unchecked = sorted(index for index, _, meta, _ in loaded if meta["shard"].get("problems") is None and index not in unfinished)
+    if unchecked:
+        base_meta["shards"]["unchecked"] = unchecked
     if unfinished:
         base_meta["shards"]["unfinished"] = {index: {"rows": rows, "problems": problems}
                                              for index, (rows, problems) in unfinished.items()}
@@ -198,25 +209,33 @@ def _combine(paths: Sequence[str], *, allow_partial: bool, allow_differing: Sequ
                                          for index, _, meta, p in sorted(loaded, key=lambda item: item[0])]
     n_rows = len(next(iter(merged.values()))) if merged else 0
     return merged, base_meta, {"rows": n_rows, "shards": sorted(indices), "count": count, "missing": missing,
-                               "unfinished": unfinished, "differing": differing}
+                               "unfinished": unfinished, "unchecked": unchecked, "differing": differing}
 
+
+#: The names under which a run records the files of its local catalog (:func:`srbf.provenance.run_inputs`): one file, or
+#: the two of a catalog directory.
+CATALOG_INPUTS = ("catalog", "catalog/catalog.yaml", "catalog/catalog.npz")
 
 #: The ``__meta__`` entries that make shard files one run: srbf's version and commit (with its uncommitted diff), the
 #: versions of the libraries that decide an answer (in srbf's process and, for an out-of-process method, in its
-#: worker, with the worker's engine, the hash of its weights and the hash of its source file), the config's hash, the frozen draws and the
-#: selection of their problems (``data_source.select``), the experiment and the protocol. A shard written without one of them (an older srbf, a method that does not use the library or
-#: reports no weights) compares as None. Where a shard runs (``system``), when
-#: (``timestamp``), how long its setup took (``setup``) and its ``shard`` entry may differ.
+#: worker, with the worker's engine, the hash of its weights and the hash of its source file), the run itself (its
+#: settings and its place on the sweeps, :func:`srbf.provenance.run_record`; not the config file, whose comments and other
+#: runs say nothing about this one), the content of a local catalog, the frozen draws and the selection of their problems
+#: (``data_source.select``), the experiment and the protocol. A shard written without one of them (an older srbf, a
+#: method that does not use the library or reports no weights) compares as None; one written before srbf recorded the run
+#: compares by its config file's hash. Where a shard runs (``system``), when (``timestamp``), how long its setup took
+#: (``setup``) and its ``shard`` entry may differ.
 RUN_IDENTITY: tuple[tuple[str, ...], ...] = (
     ("env", "srbf"), ("git", "commit"), ("git", "tracked_diff_sha"),
     ("env", "simplipy"), ("env", "symbolic_data"),
     ("worker", "simplipy"), ("worker", "flash_ansr"), ("worker", "simplipy_engine"), ("worker", "model_sha256"),
-    ("worker", "worker_sha256"), ("config_sha",), ("draws", "sha256"), ("select", "sha256"), ("experiment",), ("protocol_dev",),
+    ("worker", "worker_sha256"), ("run", "sha256"), *(("inputs", name, "sha256") for name in CATALOG_INPUTS),
+    ("draws", "sha256"), ("select", "sha256"), ("experiment",), ("protocol_dev",),
 )
 
 
 def identity_keys() -> list[str]:
-    """The names of the :data:`RUN_IDENTITY` entries (``"env.srbf"``, ``"config_sha"``, ...), as ``allow_differing``
+    """The names of the :data:`RUN_IDENTITY` entries (``"env.srbf"``, ``"run.sha256"``, ...), as ``allow_differing``
     and ``srbf merge --allow-differing`` take them."""
     return [".".join(path) for path in RUN_IDENTITY]
 
@@ -228,6 +247,8 @@ def _identity(meta: Mapping[str, Any]) -> dict[str, Any]:
         for key in path:
             value = value.get(key) if isinstance(value, Mapping) else None
         out[".".join(path)] = value
+    if out["run.sha256"] is None and meta.get("config_sha"):
+        out["run.sha256"] = f"config file {meta['config_sha']}"          # written before srbf recorded the run itself
     return out
 
 
@@ -243,13 +264,14 @@ def _check_one_run(filled: Sequence[tuple[int, dict[str, list[Any]], dict[str, A
     if not filled:
         return {}
     identities = [_identity(meta) for _, _, meta, _ in filled]
-    reference, first = identities[0], filled[0][3]
+    reference, first, first_meta = identities[0], filled[0][3], filled[0][2]
     differing: dict[str, list[Any]] = {}
-    for identity, (_, _, _, path) in zip(identities[1:], filled[1:]):
+    for identity, (_, _, meta, path) in zip(identities[1:], filled[1:]):
         differ = sorted(key for key, value in identity.items() if value != reference[key])
         refused = [key for key in differ if key not in allow_differing]
         if refused:
-            raise ValueError(f"{path}: not the same run as {first} ({', '.join(refused)} differ)")
+            changes = run_changes(first_meta.get("run"), meta.get("run")) if "run.sha256" in refused else ""
+            raise ValueError(f"{path}: not the same run as {first} ({', '.join(refused)} differ{changes and f': {changes}'})")
         for key in differ:
             differing.setdefault(key, [])
     by_index = [identity for _, identity in sorted(zip([item[0] for item in filled], identities), key=lambda x: x[0])]

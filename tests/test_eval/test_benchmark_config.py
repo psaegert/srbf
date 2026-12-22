@@ -14,6 +14,8 @@ import pytest
 import yaml
 
 from srbf.benchmark import Benchmark
+from srbf.provenance import run_record, run_settings
+from srbf.result_checks import OtherRun
 from srbf import config as run_config
 
 
@@ -171,16 +173,22 @@ def test_completed_benchmark_run_is_a_noop(tmp_path, monkeypatch):
 
     results_path = tmp_path / "existing.pkl"
     worker = hashlib.sha256(BUILTIN_WORKERS["flash_ansr"].read_bytes()).hexdigest()
-    _write_results(results_path, length=3, __meta__={"worker": {"worker_sha256": worker}})   # this config's worker
+    run = {"data_source": {"catalog": "v23-val"}, "model_adapter": {"type": "flash_ansr_worker"},
+           "runner": {"limit": 3, "output": str(results_path), "resume": True}}
+    meta = {"worker": {"worker_sha256": worker}, "run": run_record(run_settings(run))}      # this config's worker and run
+    _write_results(results_path, length=3, __meta__=meta)
     monkeypatch.setattr(run_config, "build_catalog_source", lambda *a, **k: object())
     monkeypatch.setattr(run_config, "build_model_adapter", lambda *a, **k: object())
 
-    bench = Benchmark.from_config(
-        {"run": {"data_source": {"catalog": "v23-val"}, "model_adapter": {"type": "flash_ansr_worker"},
-                 "runner": {"limit": 3, "output": str(results_path), "resume": True}}}
-    )
-    snapshot = bench.run(verbose=False, progress=False)
+    snapshot = Benchmark.from_config({"run": run}).run(verbose=False, progress=False)
     assert snapshot["expression"] == list(range(3))  # the loaded results, unchanged
+
+    del meta["run"]                                  # a file that does not say which run wrote it is nobody's result
+    _write_results(results_path, length=3, __meta__=meta)
+    with pytest.raises(OtherRun, match="--allow-differing run.sha256"):
+        Benchmark.from_config({"run": run}).run(verbose=False, progress=False)
+    allowed = Benchmark.from_config({"run": run}, allow_differing=["run.sha256"]).run(verbose=False, progress=False)
+    assert allowed["expression"] == list(range(3))
 
 
 # --- experiment selection ----------------------------------------------------------------

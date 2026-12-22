@@ -86,7 +86,9 @@ first within a class. A long text is cut, and a long list ends with the number o
       7 x method: worker returned no expression
 ```
 
-The three lines on memory and signal 9 count rows that the classes above count too. In Python the same report is
+The lines on memory and signals count rows that the classes above count too. A process that another one ended with
+signal 15 (SIGTERM), 2 (SIGINT) or 1 (SIGHUP), or that reached its limit of CPU time (24, SIGXCPU), has a line of its
+own. In Python the same report is
 `srbf.result_report.report_rows(snapshot)`. In a result file without the column `worker_death`, deaths show in the
 error texts alone.
 
@@ -107,7 +109,9 @@ A row whose `error_class` is `infra` says nothing about the method, which never 
 would lower the method's numbers for a fault of the campaign. So a result file that holds one is not done, however
 many rows it has: `srbf run` exits non-zero when a run it was given holds any, `srbf status` calls the run
 `to be run again` and exits non-zero, and `srbf merge`, `srbf analyze` and `srbf table` refuse the file, name it and
-count the rows. Fix the cause and run it again from scratch with `srbf run --no-resume`, which overwrites the file. To
+count the rows. Fix the cause, move the file and its directory `<name>.candidates/` aside, and give the command that
+wrote it again: it then starts from the first problem. (`--no-resume` does so too, but its first save overwrites the
+answers that the file does hold.) To
 go on all the same, pass `--allow-infra` to the three commands that read results; the rows then count as misses. A
 file written before srbf recorded `error_class` holds none that can be told.
 
@@ -122,6 +126,7 @@ are left out of every summary, for every method alike.
 | key | content |
 |---|---|
 | `config`, `config_sha`, `config_text` | the config's path, SHA-256 and text; keep tokens out of a config, they reach a worker through the environment ([Adapters](adapters.md)) |
+| `run` | the run itself: its resolved `settings`, its values on the `sweep` axes, and the `sha256` of the two, by which a later run knows its file ([Resuming](running.md#resuming)) |
 | `experiment`, and one key per sweep axis | which run of the config this is, for example `ladder: 32` |
 | `config_provenance` | who chose the configuration ([Fairness](fairness.md#configuration-provenance-labels)) |
 | `env` | versions of Python, CUDA, torch, numpy, scipy, srbf, simplipy and symbolic-data in srbf's own process; a worker reports its method's packages under `worker` |

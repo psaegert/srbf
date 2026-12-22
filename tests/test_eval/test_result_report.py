@@ -44,7 +44,7 @@ def test_the_counts_of_a_result_file():
     report = report_rows(_store(*ROWS).snapshot())
     assert (report.rows, report.answered, report.placeholders, report.unanswered, report.posed) == (12, 1, 1, 10, 11)
     assert report.failed == {"method": 8, "timeout": 1, "infra": 1}
-    assert report.killed_for_memory == {64 * GIB: 2, None: 1} and report.killed_unknown == 2
+    assert report.killed_for_memory == {64 * GIB: 2, None: 1} and report.killed == {9: 2}
     assert report.out_of_memory == 2                          # not the kills, and not the timeout
 
 
@@ -58,6 +58,16 @@ def test_the_report_as_text():
                           "  2 out-of-memory errors that the method raised itself"]
     assert lines[5].split() == "1 x infra: worker unavailable: worker exited (returncode 1)".split()
     assert f"      4 x method: {CRASH}" in lines
+
+
+@pytest.mark.parametrize("number, said", [(15, "SIGTERM"), (2, "SIGINT"), (1, "SIGHUP"), (24, "SIGXCPU")])
+def test_a_process_ended_from_outside_is_named_with_its_signal(number, said):
+    death = {**_killed(0), "exit_code": -number, "signal": number}
+    lines = format_report(report_rows(_store({"error": "WorkerCrashed", "worker_death": death}).snapshot()))
+    assert lines[1].startswith(f"  1 killed by signal {number}, {said}")
+    crashed = {**_killed(0), "exit_code": -11, "signal": 11}                          # the method's own fault: its error says so
+    assert not any("killed" in line for line in
+                   format_report(report_rows(_store({"error": "WorkerCrashed", "worker_death": crashed}).snapshot())))
 
 
 def test_a_long_list_and_a_long_text_are_cut_and_say_so():
@@ -165,7 +175,7 @@ def test_a_run_that_srbf_itself_failed_on_a_problem_is_to_be_run_again(config, c
     monkeypatch.setattr(_Adapter, "failures", {1: {"error": "nan"}, 3: {"error": "lost", "error_class": "infra"}})
     code, _ = _srbf(capsys, "run", "-c", config, "--sweep-filter", "ladder=8")
     assert code.startswith("run: not done: 1 result file(s) hold problems that srbf itself failed (error_class infra)")
-    assert "choices_000008.pkl: 1 row(s)\n" in code and "--no-resume" in code
+    assert "choices_000008.pkl: 1 row(s)\n" in code and "aside" in code
     monkeypatch.setattr(_Adapter, "failures", {1: {"error": "nan"}})
     again, text = _srbf(capsys, "run", "-c", config, "--sweep-filter", "ladder=8")
     assert again == code and "2 without an answer (infra 1, method 1)" in text      # complete, so nothing is fitted

@@ -6,8 +6,9 @@ rung above it on a stratified subset -- shard 0 of N per catalog, N chosen by th
 (``--subset-rule "50:10,10:2"``: 50 or more problems -> every 10th, 10 to 49 -> every 2nd, fewer -> all).
 The subset is deterministic, so it is the same problems for every model and rung. Resumable: a finished
 unit leaves a marker under ``<root>/calibrated/<model>/``, and ``srbf run`` resumes a partial file itself. A marker names
-the code and the config it was written under: after a change of either, ``srbf run`` compares the finished file with the
-run and fails the unit, without a fit, where they differ. The script ends with exit code 1 when a unit failed.
+what the unit was measured with (the code, its own settings, its catalog, its checkpoint and its worker): after a change of any
+of them, ``srbf run`` compares the finished file with the run and fails the unit, without a fit, where they differ, unless
+``--allow-differing KEY`` is given as the unit's log says. The script ends with exit code 1 when a unit failed.
 
     SRBF_ROOT=/path/to/root CUDA_VISIBLE_DEVICES=0 python scripts/run_calibrated_ladder.py \
         -c configs/evaluation/scaling/flash-ansr-v25.0-T8-3M_srbf.yaml --refiner-workers 16 [--dry-run]
@@ -67,6 +68,9 @@ def main() -> int:
     ap.add_argument("--experiments", help="comma-separated experiments to run (default: all)")
     ap.add_argument("--refiner-workers", type=int, help="pin refiner_workers in every adapter block (recorded in the run's config)")
     ap.add_argument("--root", default=os.environ.get("SRBF_ROOT"), help="SRBF_ROOT for the runs (default: the environment)")
+    ap.add_argument("--allow-differing", action="append", default=[], metavar="KEY",
+                    help="handed to every `srbf run` (repeat for more): keep finished files of a run that differs in this "
+                         "entry; without it such a unit fails. The refusal in the unit's log prints what to type")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
     if not a.root:
@@ -110,11 +114,11 @@ def main() -> int:
     # workers pin their own BLAS pools) sets them itself.
     for cap in THREAD_CAPS:
         env.pop(cap, None)
-    stamp = unit_stamp(config_path)
+    units = load_run_config(config_path)
     done = skipped = failed = 0
     for e, c, n in plan:
         tag = f"{e}_{c:06d}" + (f".subset-1-of-{n}" if n > 1 else "")
-        marker = mark_dir / f"{tag}.done"
+        marker, stamp = mark_dir / f"{tag}.done", unit_stamp(units, e, ladder=c)
         if is_done(marker, stamp):
             skipped += 1
             continue
@@ -122,6 +126,7 @@ def main() -> int:
         cmd = [sys.executable, "-m", "srbf", "run", "-c", config_path, "--experiment", e, "--sweep-filter", f"ladder={c}", "-v"]
         if n > 1:
             cmd += ["--shard", f"0/{n}"]
+        cmd += [part for key in a.allow_differing for part in ("--allow-differing", key)]
         if a.dry_run:
             print("  ", " ".join(cmd[3:]), f"({sizes[e]} problems{', 1 in ' + str(n) if n > 1 else ''})")
             continue
@@ -131,9 +136,9 @@ def main() -> int:
         print(time.strftime("%H:%M:%S"), f"{e} ladder={c}{' subset 1/' + str(n) if n > 1 else ''} rc={rc} {time.time() - t0:.0f}s", flush=True)
         if rc == 0:
             marker.write_text(f"{rc} {stamp}\n")
+            (mark_dir / f"{tag}.failed").unlink(missing_ok=True)
             done += 1
         else:
-            marker.unlink(missing_ok=True)
             (mark_dir / f"{tag}.failed").write_text(f"{rc}\n")
             failed += 1
             print(f"  not done, see {mark_dir / f'{tag}.log'}", flush=True)

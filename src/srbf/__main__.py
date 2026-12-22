@@ -175,7 +175,7 @@ def main(argv: list[str] | None = None) -> None:
 
     match args.command_name:
         case 'run':
-            from srbf.benchmark import Benchmark, MethodUnavailable
+            from srbf.benchmark import Benchmark, MethodUnavailable, SharedOutput
             from srbf.paths import substitute_root_path
 
             config_path = substitute_root_path(args.config)
@@ -196,7 +196,7 @@ def main(argv: list[str] | None = None) -> None:
 
             from srbf.provenance import collect_provenance, format_provenance, run_inputs
             from srbf.releases import OtherRelease
-            from srbf.result_checks import RUN_AGAIN, infra_message, infra_rows, listed
+            from srbf.result_checks import RUN_AGAIN, OtherRun, infra_message, infra_rows, listed
             from srbf.result_report import format_report, report_rows
             # code, system and environment once; the input files are every run's own (below)
             base_prov = collect_provenance(config_path, None)
@@ -217,10 +217,13 @@ def main(argv: list[str] | None = None) -> None:
                     allow_differing=args.allow_differing,
                     allow_other_release=args.allow_other_release,
                 )
-            except SweepFilterError as exc:   # a filter that selects nothing is an error, never zero runs
+            except (SweepFilterError, SharedOutput) as exc:   # a filter that selects nothing is an error, never zero runs
                 sys.exit(f"run: {exc}")
             except OtherRelease as exc:
                 sys.exit(f"run: {exc}. Or pass --allow-other-release")
+            except OtherRun as exc:           # other draws, another selection, a partial merge: finished files and started ones
+                others = str(exc).splitlines()
+                sys.exit(f"run: nothing was fitted; {len(others)} result file(s) of other runs:\n{listed(others)}")
             if args.verbose:
                 print(f"Resolved {len(benchmarks)} run(s) from config.")
 
@@ -233,7 +236,7 @@ def main(argv: list[str] | None = None) -> None:
             for benchmark in benchmarks:
                 try:
                     unknown = benchmark.check_finished(provenance(benchmark))
-                except ValueError as exc:
+                except OtherRun as exc:
                     others.append(str(exc))
                 else:
                     for key, reason in unknown.items():
@@ -248,9 +251,12 @@ def main(argv: list[str] | None = None) -> None:
                 label = f"[{tag}] " if tag else ""
                 if args.verbose and tag:
                     print(f"--> {tag}")
-                # `run()` is a no-op (prints "already completed") when the configured target is reached.
+                # `run()` is a no-op (prints "already completed") when the configured target is reached. A started file
+                # that holds a problem srbf itself failed is to be run again from its first problem: nothing is added.
                 try:
-                    results = benchmark.run(verbose=args.verbose, progress=args.verbose, meta=provenance(benchmark))
+                    results = benchmark.result_store.snapshot()
+                    if benchmark.completed or not infra_rows(results):
+                        results = benchmark.run(verbose=args.verbose, progress=args.verbose, meta=provenance(benchmark))
                 except MethodUnavailable as exc:   # no later run of the config can work here either
                     earlier = f"\nrun: not done: {infra_message(infra)}\n{RUN_AGAIN}." if any(infra.values()) else ""
                     sys.exit(f"run: {label}{exc}{earlier}")
@@ -263,8 +269,8 @@ def main(argv: list[str] | None = None) -> None:
             if any(infra.values()):
                 sys.exit(f"run: not done: {infra_message(infra)}\n{RUN_AGAIN}.")
         case 'status':
-            from srbf.benchmark import Benchmark
-            from srbf.result_checks import RUN_AGAIN
+            from srbf.benchmark import Benchmark, SharedOutput
+            from srbf.result_checks import RUN_AGAIN, OtherRun
             from srbf.result_report import budget_table, format_report, report_rows
             from srbf.shards import parse_shard
             from srbf.paths import substitute_root_path
@@ -274,7 +280,7 @@ def main(argv: list[str] | None = None) -> None:
                 runs = Benchmark.runs_from_config(substitute_root_path(args.config), experiment=args.experiment,
                                                   sweep_filter=parse_sweep_filter(args.sweep_filter),
                                                   shard=parse_shard(args.shard) if args.shard else None, build_adapter=False)
-            except SweepFilterError as exc:
+            except (SweepFilterError, SharedOutput, OtherRun) as exc:
                 sys.exit(f"status: {exc}")
             done = again = 0
             reports = [report_rows(run.result_store.snapshot()) for run in runs]
@@ -309,13 +315,16 @@ def main(argv: list[str] | None = None) -> None:
                 sys.exit(f"merge: {exc}")
             for key, values in summary["differing"].items():
                 print(f"merge: the shards differ in {key} (--allow-differing): {', '.join(map(str, values))}")
+            if summary["unchecked"]:
+                print(f"merge: shards {summary['unchecked']} do not record how many problems they have (an earlier srbf "
+                      "wrote them), so only the other shards could tell whether they were finished")
             missing = f", missing {summary['missing']}" if summary['missing'] else ""
             missing += "".join(f", shard {index} not finished: {rows} of {problems} problems"
                                for index, (rows, problems) in summary["unfinished"].items())
             print(f"Merged shards {summary['shards']} of {summary['count']} ({summary['rows']} rows{missing}) into {summary['output']}")
         case 'analyze':
             from srbf.analysis import build_report, load_runs, runs_from_config
-            from srbf.result_checks import infra_rows
+            from srbf.result_checks import infra_by_file
             from simplipy import SimpliPyEngine
 
             if bool(args.manifest) == bool(args.config):
@@ -333,7 +342,8 @@ def main(argv: list[str] | None = None) -> None:
                                                  allow_differing=args.allow_differing))
             if not runs:
                 sys.exit("analyze: no run outputs found")
-            _check_infra("analyze", {run.path: infra_rows(run.snapshot) for run in runs}, args.allow_infra)
+            failed = [infra_by_file(run.path, run.snapshot) for run in runs]
+            _check_infra("analyze", {path: rows for held in failed for path, rows in held.items()}, args.allow_infra)
             engine = SimpliPyEngine.load(args.engine, install=True)
             from srbf.analysis import IncompleteTypes
 
@@ -346,7 +356,7 @@ def main(argv: list[str] | None = None) -> None:
         case 'table':
             from srbf.suites import (UnreadableCatalogs, UntypedCatalogs, catalog_problem_ids, catalog_problem_types,
                                      catalog_structure)
-            from srbf.result_checks import file_facts, mixed_catalogs
+            from srbf.result_checks import file_facts, missing_message, mixed_catalogs
             from srbf.table import (CatalogNotRecorded, ResultTree, build_table, parse_index_bases, result_files,
                                     run_catalogs, tree_catalogs)
 
@@ -359,6 +369,9 @@ def main(argv: list[str] | None = None) -> None:
             trees = [ResultTree(t.method, t.draw, t.path, bases.get(t.method)) for t in trees]
             facts = file_facts(sorted({f for t in trees for f in result_files(t, max_rung=args.max_rung)}), args.cache)
             _check_infra("table", {name: fact["infra"] for name, fact in facts.items()}, args.allow_infra)
+            missing = missing_message(facts)
+            if missing is not None:
+                print(f"WARN {missing}")
             mixed = mixed_catalogs(facts)
             if mixed is not None:
                 if not args.allow_mixed:

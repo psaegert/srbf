@@ -26,18 +26,26 @@ OUT_OF_MEMORY = re.compile(r"MemoryError|OutOfMemory|out of memory|bad_alloc|RES
                            r"(?:Unable|Cannot|failed) to allocate|Cannot allocate memory", re.IGNORECASE)
 
 
+#: The signals that end a process from outside, and what is known of their sender. A process that crashes by itself ends
+#: on another one (a segmentation fault, an abort): its error text names it.
+SENT = {int(signal.SIGKILL): "cause unknown", int(signal.SIGTERM): "SIGTERM, asked to stop by another process",
+        int(signal.SIGINT): "SIGINT, interrupted from the terminal or by another process",
+        int(signal.SIGHUP): "SIGHUP, its terminal or session was closed",
+        int(signal.SIGXCPU): "SIGXCPU, it reached its limit of CPU time"}
+
+
 @dataclass
 class ResultReport:
     """The rows of one result file by outcome. ``failed`` counts the unanswered problems by class. The next three count
     again, among them, the deaths and memory errors that can be told apart: the processes the system killed for memory
-    by the limit they ran under (None: no limit found), those killed by signal 9 for no known cause, and the
-    out-of-memory errors the method raised itself. ``texts`` counts each distinct (class, error text)."""
+    by the limit they ran under (None: no limit found), those that another signal ended which a process does not send
+    itself (:data:`SENT`, and signal 9 for no known cause), and the out-of-memory errors the method raised itself. ``texts`` counts each distinct (class, error text)."""
     rows: int = 0
     answered: int = 0
     placeholders: int = 0
     failed: Counter[str] = field(default_factory=Counter)
     killed_for_memory: Counter[int | None] = field(default_factory=Counter)
-    killed_unknown: int = 0
+    killed: Counter[int] = field(default_factory=Counter)
     out_of_memory: int = 0
     texts: Counter[tuple[str, str]] = field(default_factory=Counter)
 
@@ -77,11 +85,11 @@ def report_rows(snapshot: Mapping[str, Any]) -> ResultReport:
         report.failed[kind] += 1
         report.texts[(kind, _first_line(errors[i]))] += 1
         death = deaths[i]
-        if isinstance(death, Mapping) and death.get("signal") == signal.SIGKILL:
+        if isinstance(death, Mapping) and death.get("signal") in SENT:
             if killed_for_memory(death):
                 report.killed_for_memory[death.get("memory_limit")] += 1
             else:
-                report.killed_unknown += 1
+                report.killed[int(death["signal"])] += 1
         elif kind in ("method", NO_CLASS) and OUT_OF_MEMORY.search(f"{errors[i]}\n{details[i] or ''}"):
             report.out_of_memory += 1
     return report
@@ -106,8 +114,8 @@ def format_report(report: ResultReport, *, max_texts: int = 10, width: int = 100
     for limit, count in sorted(report.killed_for_memory.items(), key=lambda item: (item[0] is None, item[0] or 0)):
         under = "no memory limit found" if limit is None else f"under a memory limit of {format_bytes(limit)}"
         lines.append(f"  {count} killed by the system for memory, {under}")
-    if report.killed_unknown:
-        lines.append(f"  {report.killed_unknown} killed by signal 9, cause unknown")
+    for number, count in sorted(report.killed.items()):
+        lines.append(f"  {count} killed by signal {number}, {SENT[number]}")
     if report.out_of_memory:
         lines.append(f"  {report.out_of_memory} out-of-memory errors that the method raised itself")
     texts = sorted(report.texts.items(), key=lambda item: (order.index(item[0][0]), -item[1], item[0][1]))

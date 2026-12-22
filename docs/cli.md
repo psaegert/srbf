@@ -86,7 +86,7 @@ Put the shard files of one run back together: `srbf merge -o <output> <shards...
 | `-o`, `--output` | the unsharded result file to write (required) |
 | `--allow-partial` | merge although shards are missing or were not finished; without it they are refused, named with their rows and problems. The merged file records which and is marked partial, and `srbf run` does not continue it ([Running](running.md#sharding-a-run-across-gpus)) |
 | `--allow-infra` | merge shards that hold problems srbf itself failed (`error_class: infra`); without it they are refused and named, since such a shard is to be run again ([Results](results.md#problems-srbf-itself-failed)) |
-| `--allow-differing KEY` | an identity entry the shards may differ in, such as `config_sha` for shards run again under a changed config (repeat for more); every other entry must still agree, each differing entry is printed with its values, and every shard's identity is recorded in the merged file (`shard_identities`) |
+| `--allow-differing KEY` | an identity entry the shards may differ in, such as `run.sha256` for shards run again under changed settings (repeat for more); every other entry must still agree, each differing entry is printed with its values, and every shard's identity is recorded in the merged file (`shard_identities`) |
 
 ## `srbf analyze`
 

@@ -85,6 +85,17 @@ def test_analyze_refuses_runs_with_problems_srbf_failed(tmp_path, capsys, monkey
         assert code == 0 and "They count as misses (--allow-infra)" in text
 
 
+def test_a_problem_srbf_failed_is_named_with_the_shard_that_holds_it(tmp_path):
+    """Problem r is in shard r % N, so the rows of shards that were read together tell which file holds which."""
+    out = str(tmp_path / "r.pkl")
+    shards = [_write(tmp_path / f"r.shard-{k}-of-3.pkl", _snapshot(rows, infra=infra, shard={"index": k, "count": 3}))
+              for k, (rows, infra) in enumerate([((0, 3), ()), ((1, 4), (4,)), ((2, 5), (2, 5))])]
+    assert result_checks.infra_by_file(out, read_shards(shards)[0]) == {shards[1]: 1, shards[2]: 2}
+    whole = _snapshot([0, 1], infra=[1])
+    _write(tmp_path / "r.pkl", whole)
+    assert result_checks.infra_by_file(out, whole) == {out: 1}
+
+
 @pytest.fixture
 def tree(tmp_path):
     """``tree(name, snapshot)`` writes a result file of the catalog toy, whose catalog file its run recorded."""
@@ -180,6 +191,17 @@ def test_table_refuses_files_of_one_catalog_with_other_draws(tmp_path, capsys, t
     assert "--allow-mixed" in code and not out.exists()
     code, text = _srbf(capsys, *argv, "--allow-mixed")
     assert code == 0 and "WARN the files of one catalog" in text and out.exists()
+
+
+def test_table_warns_of_files_that_do_not_hold_every_problem(tmp_path, capsys, tree):
+    tree("choices_000001.pkl", _snapshot([0, 1, 2]))
+    part = tree("choices_000008.pkl", _snapshot([0, 2], shards={"count": 2, "partial": True}))
+    short = tree("choices_000064.shard-0-of-2.pkl", _snapshot([0], shard={"index": 0, "count": 2, "problems": 2}))
+    code, text = _srbf(capsys, "table", "--tree", f"m:1:{tmp_path / 'tree'}", "-o", tmp_path / "t.csv", "--engine", ENGINE,
+                       "--workers", "1", "--cache", tmp_path / "cache")
+    assert code == 0 and "WARN 2 result file(s) do not hold every problem of their run" in text
+    assert f"{part}: merged from shards that were missing or not finished" in text
+    assert f"{short}: 1 of the shard's 2 problems" in text and "choices_000001" not in text.split("WARN", 1)[1]
 
 
 def test_a_file_from_before_error_classes_holds_none():

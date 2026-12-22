@@ -239,21 +239,32 @@ for the default `method: iterate`.
 
 A run that continues a result file must be the run that wrote it: the same identity as `srbf merge`
 asks of shards (srbf's version and commit with its uncommitted diff, the libraries, the worker and its
-weights, the config, the draws, the experiment and the protocol). Once the method is set up, before its
+weights, the run's settings and its values on the sweeps, the content of a local catalog, the draws, the
+experiment and the protocol). Once the method is set up, before its
 first problem, a run that differs stops and names each entry with both values. To continue anyway,
 for example under a commit that fixes the harness, pass `--allow-differing KEY` for each such entry.
 The file then keeps every earlier run's identity in `__meta__['runs']`, oldest first, each with the
 number of rows the file held when that run ended, so the rows each run wrote can be told apart.
 
+What counts is what the run asks for, not the config file: the same run under another path, with a comment
+more or with further rungs and experiments beside it is still the same run. Where the results are kept, how
+often they are saved and the number of problems (`limit`) are not compared either. Where a setting differs, the
+message names it with both values, for example `model_adapter.options.k: 1 -> 2`.
+
 A finished result file is compared in the same way before `srbf run` says that the run is already completed. With
-that line `srbf run` tells you that this config, this code and this method gave these rows, and a file that was
-written under an earlier version of the config would make it wrong. All finished files that the command selects are
+that line `srbf run` tells you that these settings, this code and this method gave these rows, and a file that was
+written with other settings would make it wrong. All finished files that the command selects are
 compared first, so a difference shows before anything is fitted, and `srbf run` names every file that differs. No
 worker is started for it: srbf hashes the worker's script and the checkpoint's weights, reads the engine from the
 checkpoint's `model.yaml`, and asks the worker's interpreter which packages it has. What is not on this machine,
 such as the weights of a run that was made elsewhere, cannot be compared, and the run names it. After a config was
-extended, for example by one more rung, its finished runs differ in `config_sha`: pass `--allow-differing
-config_sha`, and only the new runs are fitted.
+extended, for example by one more rung, its finished runs are done, and only the new ones are fitted.
+
+A result file written before srbf recorded the run's settings can only be compared by the hash of its config file.
+Continuing it, or finding it finished, therefore needs `--allow-differing run.sha256`.
+
+Two runs of one config must not share a result file. Where the runs that a command selects do, for example because
+`output` has no `!sweep` beside a swept setting, `srbf run` and `srbf status` name them and stop.
 
 Reading results asks for none of this. `srbf status`, `srbf analyze` and `srbf table` read the files of any earlier
 run or srbf as they are.
@@ -311,8 +322,9 @@ Problems without an answer by budget: count / problems posed so far, share (↓ 
 run (info only)  ladder=1 ↓   ladder=4 ↓
 nguyen           1/12 8.3 %  6/12 50.0 %
 1 more with an answer to every problem posed so far
-1 run(s) to be run again: they hold problems that srbf itself failed (error_class infra). Fix the cause, then run each
-again from scratch: srbf run --no-resume, with --experiment, --sweep-filter and --shard naming the run.
+1 run(s) to be run again: they hold problems that srbf itself failed (error_class infra). Fix the cause, move each file
+and its directory <name>.candidates/ aside, and give the command that wrote it again: it then starts from the first
+problem.
 1 of 4 run(s) done
 ```
 
@@ -324,8 +336,8 @@ experiments that hold rows at every budget, a line `all` adds those up.
 
 A run is `done` when it has a row for every problem and none that srbf itself failed (`error_class: infra`). A run that
 holds such a row is `to be run again`, whatever else it holds
-([Results](results.md#problems-srbf-itself-failed)); `srbf run` exits non-zero for it too, and running it once more
-without `--no-resume` fits nothing.
+([Results](results.md#problems-srbf-itself-failed)); `srbf run` exits non-zero for it too, and adds nothing to the file,
+finished or not, until it is moved aside.
 
 A file that was merged from shards of which some were missing or not finished is a `partial merge`, never `done`
 ([Sharding](#sharding-a-run-across-gpus)).
@@ -352,8 +364,9 @@ srbf merge -o results/erbench-syneq/draws_001024.pkl results/erbench-syneq/draws
 `srbf merge` refuses shards that do not belong together: it checks that they share one shard
 count, that no index repeats, that the shards holding rows are one run (the same srbf version and
 commit, versions of SimpliPy, symbolic-data and flash-ansr in srbf and in the method's worker,
-the worker's engine, weights and source file, config hash, frozen draws, experiment and protocol) and that no problem appears twice. Shards that
-were run again under a changed config merge with `--allow-differing config_sha`: every other entry
+the worker's engine, weights and source file, the run's settings, local catalog, frozen draws, experiment and protocol)
+and that no problem appears twice. Shards that
+were run again under changed settings merge with `--allow-differing run.sha256`: every other entry
 must still agree, and the merged file records each shard's identity. A
 result file holds a column once a row carries it (`error_detail` appears once a fit fails with a
 message), so a column can be missing from a shard: the merge stores None in it for that shard's

@@ -592,7 +592,7 @@ class SubprocessAdapter(EvaluationModelAdapter):
         env: Mapping[str, str] | None = None,
         cwd: str | None = None,
         drop_unused_variables: bool = False,
-        max_restarts: int = 1,
+        max_restarts: int = 100,
         worker_log: str | None = None,
         hang_after_idle_s: float | None = None,
         hang_idle_cpu_s: float = 1.0,
@@ -752,7 +752,9 @@ class SubprocessAdapter(EvaluationModelAdapter):
             self._process.kill()
             self._process = None
         if self._restarts >= self.max_restarts:
-            self._dead_reason = reason
+            first, _, rest = reason.partition("\n")
+            self._dead_reason = (f"given up after {self.max_restarts + 1} crashes or timeouts in a row (max_restarts "
+                                 f"{self.max_restarts}), the last: {first}\n{rest}").rstrip()
             return
         self._restarts += 1
         try:

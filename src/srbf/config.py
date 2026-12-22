@@ -418,7 +418,7 @@ def _subprocess_common_kwargs(config: Mapping[str, Any]) -> dict[str, Any]:
         env={str(k): substitute_root_path(str(v)) for k, v in env.items()},
         cwd=substitute_root_path(str(cwd)) if cwd else None,
         drop_unused_variables=False,   # accepted in configs, ignored (see SubprocessAdapter)
-        max_restarts=coerce_int(config.get("max_restarts", 1), "model_adapter.max_restarts"),
+        max_restarts=coerce_int(config.get("max_restarts", 100), "model_adapter.max_restarts"),
         worker_log=substitute_root_path(str(worker_log)) if worker_log else None,
         hang_after_idle_s=None if config.get("hang_after_idle_s") is None
         else coerce_float(config["hang_after_idle_s"], "model_adapter.hang_after_idle_s"),

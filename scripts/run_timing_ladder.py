@@ -22,9 +22,12 @@ file, model_path overridden when given, refiner_workers pinned, the warm-up on, 
 {{ROOT}}/results/evaluation/timing/<model-name>/<catalog>/<rung file>) and runs `srbf run` per unit, with markers
 and logs under <root>/timing/<model-name>/marks/. A unit is marked done only when `srbf run` ended with exit code 0: a
 unit whose file holds problems srbf itself failed (error_class infra) counts as failed, and its log says how to run it
-again. It is resumable; `srbf run` resumes a partial file itself. A marker names the code and the config it was written
-under: after a change of either, a finished unit goes through `srbf run` again, which compares its file with the run and
-fails the unit, without a fit, where they differ. This script never passes `--allow-differing`.
+again. It is resumable; `srbf run` resumes a partial file itself. A marker names what the unit was measured with: the
+code, the unit's own settings, its catalog, its checkpoint and its worker. After a change of any of them the finished unit
+goes through `srbf run` again, which compares its file with the run and fails the unit, without a fit, where they differ.
+How this script was called (the config's path, the other experiments and rungs) does not matter. The marker of a unit that
+failed so stays, and its seconds count towards the budget. To keep such files, pass `--allow-differing KEY` as the unit's log
+says; the script never does so by itself.
 With --host, it refuses to measure on any other machine.
 """
 from __future__ import annotations
@@ -167,6 +170,9 @@ def main() -> int:
     ap.add_argument("--root", default=os.environ.get("SRBF_ROOT"), help="SRBF_ROOT (default: the environment)")
     ap.add_argument("--host", default=None, help="the measuring machine's hostname; when given, measuring elsewhere is refused")
     ap.add_argument("--budget-hours", type=float, help="wall-time budget of this model row; rungs that do not fit are skipped")
+    ap.add_argument("--allow-differing", action="append", default=[], metavar="KEY",
+                    help="handed to every `srbf run` (repeat for more): keep finished files of a run that differs in this "
+                         "entry; without it such a unit fails. The refusal in the unit's log prints what to type")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
     if not a.root:
@@ -187,7 +193,7 @@ def main() -> int:
         ladder = [c for c in ladder if c <= a.up_to]
     if a.full_suite == bool(a.data_dir):
         sys.exit("pass exactly one of --data-dir (the frozen subset) and --full-suite")
-    data_dir = None if a.full_suite else Path(a.data_dir)
+    data_dir = None if a.full_suite else Path(a.data_dir).resolve()        # one spelling, whatever directory this is called from
     work = Path(a.root) / ("suite" if a.full_suite else "timing") / a.model_name
     marks = work / "marks"
     marks.mkdir(parents=True, exist_ok=True)
@@ -197,7 +203,7 @@ def main() -> int:
     header = (f"# Timing ladder of {a.model_name} on {scope}; derived from {a.config} by "
               f"scripts/run_timing_ladder.py; do not edit by hand.\n")
     config_path.write_text(header + yaml.dump(derived, sort_keys=False, width=200))
-    stamp = unit_stamp(config_path)
+    stamps = {(e, c): unit_stamp(derived, e, ladder=c) for c in ladder for e in experiments}
     plan = [(e, c) for c in ladder for e in experiments]
     budget_s = a.budget_hours * 3600.0 if a.budget_hours else None
     print(f"{len(plan)} units: {len(experiments)} catalogs x {len(ladder)} rungs {ladder}; root {a.root}; host {host}; "
@@ -216,15 +222,16 @@ def main() -> int:
         except (IndexError, ValueError):
             pass                                  # a marker without seconds (an older version wrote it): unknown cost, counted as 0
     done = skipped = failed = 0
-    done_rungs: list[int] = []
+    done_rungs: list[int] = []                   # measured completely, by this call or an earlier one, whatever code it ran
     stopped = False
     for c in ladder:
         units = [(e, cc) for e, cc in plan if cc == c]
-        if all(is_done(marks / f"{e}_{c:06d}.done", stamp) for e, _ in units):
+        if all(is_done(marks / f"{e}_{c:06d}.done", stamps[e, c]) for e, _ in units):
             skipped += len(units)
             done_rungs.append(c)
             continue
-        if not a.dry_run:
+        measured = all((marks / f"{e}_{c:06d}.done").exists() for e, _ in units)      # only compared again: its time is spent
+        if not a.dry_run and not measured:
             ok, why = budget_decision(rung_seconds, done_rungs, c, budget_s)
             print(time.strftime("%H:%M:%S"), f"rung {c}: {why}", flush=True)
             if not ok:
@@ -234,13 +241,13 @@ def main() -> int:
         for e, _ in units:
             tag = f"{e}_{c:06d}"
             marker = marks / f"{tag}.done"
-            if is_done(marker, stamp):
+            if is_done(marker, stamps[e, c]):
                 skipped += 1
                 continue
             # srbf as this interpreter's module: the runner's env need not be activated, and PATH may name another
             # srbf or none (the 2026-12-08 solomon smoke: FileNotFoundError: 'srbf')
             cmd = [sys.executable, "-m", "srbf", "run", "-c", str(config_path), "--experiment", e, "--sweep-filter",
-                   f"ladder={c}", "-v"]
+                   f"ladder={c}", "-v", *(part for key in a.allow_differing for part in ("--allow-differing", key))]
             if a.dry_run:
                 print("  ", " ".join(cmd[3:]))
                 continue
@@ -252,15 +259,15 @@ def main() -> int:
             if rc == 0:
                 was = marker.read_text().split() if marker.exists() else []         # checked again, not run again
                 spent = dt + (float(was[1]) if len(was) > 1 else 0.0)
-                marker.write_text(f"{time.strftime('%Y-%m-%dT%H:%M:%S')} {spent:.1f} {stamp}\n")
+                marker.write_text(f"{time.strftime('%Y-%m-%dT%H:%M:%S')} {spent:.1f} {stamps[e, c]}\n")
+                (marks / f"{tag}.failed").unlink(missing_ok=True)
                 rung_seconds[c] = rung_seconds.get(c, 0.0) + dt
                 done += 1
             else:
-                marker.unlink(missing_ok=True)
                 (marks / f"{tag}.failed").write_text(f"{rc}\n")
                 failed += 1
                 print(f"  not done, see {marks / f'{tag}.log'}", flush=True)
-        if all(is_done(marks / f"{e}_{c:06d}.done", stamp) for e, _ in units):
+        if all((marks / f"{e}_{c:06d}.done").exists() for e, _ in units):
             done_rungs.append(c)
     if stopped:
         print(f"budget stop: rungs measured {done_rungs}, spent {sum(rung_seconds.values()) / 3600:.1f} h", flush=True)

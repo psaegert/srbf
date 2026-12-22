@@ -41,8 +41,8 @@ def _problem(i):
 PROBLEMS = [_problem(i) for i in range(4)]
 
 
-def _meta(commit="aaa", config_sha="c1"):
-    return {"env": {"srbf": "0.22.0"}, "git": {"commit": commit, "tracked_diff_sha": None}, "config_sha": config_sha,
+def _meta(commit="aaa", srbf="0.22.0"):
+    return {"env": {"srbf": srbf}, "git": {"commit": commit, "tracked_diff_sha": None}, "config_sha": f"c-{commit}",
             "experiment": None, "protocol_dev": "2026-12.dev_1", "timestamp": f"t-{commit}"}
 
 
@@ -97,14 +97,14 @@ def test_a_run_under_other_code_stops_before_its_first_problem_and_leaves_the_fi
     with pytest.raises(ValueError, match=r"2 rows were written by another run \(git\.commit: 'aaa' -> 'bbb'\)"):
         run(3, _meta(commit="bbb"))
     assert run.adapters[-1].calls == 0 and run.out.read_bytes() == before
-    with pytest.raises(ValueError, match=r"pass --allow-differing config_sha --allow-differing git\.commit$"):
-        run(3, _meta(commit="bbb", config_sha="c2"))         # the whole line to type, one flag per entry
+    with pytest.raises(ValueError, match=r"pass --allow-differing env\.srbf --allow-differing git\.commit$"):
+        run(3, _meta(commit="bbb", srbf="0.23.0"))         # the whole line to type, one flag per entry
 
 
 def test_allowed_differences_continue_and_every_earlier_run_is_kept_oldest_first(run):
     run(1, _meta())
     run(2, _meta(commit="bbb"), allow_differing=["git.commit"])
-    third = run(4, _meta(commit="ccc", config_sha="c2"), allow_differing=["git.commit", "config_sha"])
+    third = run(4, _meta(commit="ccc", srbf="0.23.0"), allow_differing=["git.commit", "env.srbf"])
     assert third["sample_id"] == [0, 1, 2, 3]
     assert [(r["rows"], r["identity"]["git.commit"]) for r in third["__meta__"]["runs"]] == [(1, "aaa"), (2, "bbb")]
     assert third["__meta__"]["git"]["commit"] == "ccc"
@@ -112,8 +112,8 @@ def test_allowed_differences_continue_and_every_earlier_run_is_kept_oldest_first
 
 def test_an_allowance_covers_only_the_entries_it_names(run):
     run(1, _meta())
-    with pytest.raises(ValueError, match=r"config_sha: 'c1' -> 'c2'") as caught:
-        run(2, _meta(commit="bbb", config_sha="c2"), allow_differing=["git.commit"])
+    with pytest.raises(ValueError, match=r"env\.srbf: '0\.22\.0' -> '0\.23\.0'") as caught:
+        run(2, _meta(commit="bbb", srbf="0.23.0"), allow_differing=["git.commit"])
     assert "git.commit" not in str(caught.value)
 
 

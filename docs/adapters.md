@@ -302,7 +302,7 @@ complete config and the job array that runs it.
 | `worker_log` | none | a file that receives everything the worker prints |
 | `startup_timeout` | `600` | seconds the worker may take to start and run `load` and `setup` |
 | `timeout` | none | seconds one `fit` may take. When it passes, the worker is stopped, the problem is recorded as an error and a new worker is started |
-| `max_restarts` | `1` | how many crashes or timeouts in a row a run survives; the count starts over whenever the worker answers a problem. After that every remaining problem is recorded as an error, without being tried |
+| `max_restarts` | `100` | how many crashes or timeouts in a row a run survives; the count starts over whenever the worker answers a problem. After that every remaining problem is recorded as an error, without being tried |
 | `selection` | none | how to pick one of a worker's `candidates`. `{mode: mdl}` takes the shortest two-part code, the rule Flash-ANSR ranks its own candidates by (below) |
 
 **Picking among candidates.** With `selection: {mode: mdl}`, srbf evaluates every candidate as the
@@ -326,8 +326,9 @@ window in which the count falls (a process that ended and was reaped outside the
 A hung fit is stopped, the worker restarted without touching `max_restarts`, and the problem tried
 once more; `hang_log` names a file that records every such event.
 
-**Crashes in a row.** The shipped configs set `max_restarts: 100`, so two hard problems next to each other do not end
-a run. They also set `runner.check_failures: true`, which stops a run whose worker starts but fails every fit, for
+**Crashes in a row.** With `max_restarts: 100`, the default and the value in the shipped release and scaling configs, a
+few hard problems next to each other do not end a run. A method that crashes on every problem is given up only after 101
+of them, each with a new start of the worker. For that case these configs also set `runner.check_failures: true`, which stops a run whose worker starts but fails every fit, for
 example on a broken GPU ([When a run stops itself](running.md#when-a-run-stops-itself)).
 
 **Processes a worker starts.** The worker runs in a session and process group of its own. Stopping the
