@@ -197,18 +197,19 @@ and evaluating it; a candidate usually takes half a millisecond) is `unevaluable
 and the judge goes on with the next one, so one pathological candidate cannot stall a run.
 
 **Storage.** The candidates of `results/.../fastsrb/niter_000064.pkl` go to the directory
-`results/.../fastsrb/niter_000064.candidates/`, into the log `niter_000064.log`: one compressed
-record per problem, appended when the problem is done, so a run of thousands of problems adds two
-files, not thousands. A record holds the problem's `eval_row_index`, each candidate as the method
-wrote it and as the judge read it, its price, both FVUs, its status, which candidate is the method's
-answer, the method's `candidate_extras`, and the fingerprint of the judge; a checksum ends the log at a record that a killed run left
-unfinished. Each shard of a run writes a log of its own into the same directory. A problem that is
-fitted again on resume appends a newer record, and readers take the newest one. `niter_000064.json`
-beside the log names the judge, its engine and versions. `runner.candidates` switches the store off
-(`false`) or moves it to another directory ([Running](running.md#the-config)). A run whose store
-cannot be opened, or whose adapter has no engine to judge with, stops with the reason before the
-method fits anything. Stored, a candidate takes about 70 bytes (constants at full precision, written
-twice).
+`results/.../fastsrb/niter_000064.candidates/`, into the log `niter_000064.log`: one compressed record per problem,
+appended when the problem is done, so a run of thousands of problems adds two files, not thousands. A record holds
+the problem's `eval_row_index`, each candidate as the method wrote it and as the judge read it, its price, both
+FVUs, its status, which candidate is the method's answer, the method's `candidate_extras`, and the fingerprint of
+the judge; a checksum ends the log at a record that a killed run left unfinished. Each shard of a run writes a log
+of its own into the same directory. A problem that is fitted again, on resume or in a run from scratch, appends a
+newer record, and readers take the newest one. When the new run has no candidates for a problem that the store
+holds, for example because the method failed it this time, the newer record is an empty one: `iter_candidates` then
+gives that problem with no candidates, never with those of the earlier run. `niter_000064.json` beside the log
+names the judge, its engine and versions. `runner.candidates` switches the store off (`false`) or moves it to
+another directory ([Running](running.md#the-config)). A run whose store cannot be opened, or whose adapter has no
+engine to judge with, stops with the reason before the method fits anything. Stored, a candidate takes about 70
+bytes (constants at full precision, written twice).
 
 **Reading.** A run's judged candidates come back as arrays, one problem at a time:
 

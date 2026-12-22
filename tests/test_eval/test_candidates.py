@@ -668,6 +668,39 @@ class TestRun:
         (c,) = load_candidates(out).values()
         assert c.expressions == ["v2", "v1 + v2"] and c.predicted == 1
 
+    @pytest.mark.parametrize("sharded", [False, True])          # the earlier run's log is this run's, or another one
+    def test_a_problem_that_a_new_run_leaves_without_candidates_loses_those_of_the_earlier_run(
+            self, engine, tmp_path, monkeypatch, sharded):
+        """The result file is run again from scratch and its store is still there. The method fails problem 1, so the
+        candidates it had for it in the earlier run are not this run's; nothing is written for problem 5, which the
+        store never held."""
+
+        class Failing(_HandingAdapter):
+            def evaluate_sample(self, sample):
+                if sample.metadata["eval_row_index"] == 0:
+                    return super().evaluate_sample(sample)
+                return EvaluationResult({**sample.clone_metadata(), "prediction_success": False, "error": "no answer"})
+
+        def run(name, seeds, adapter):
+            return Benchmark(_ListSource([_toy(seed) for seed in seeds]), adapter).run(
+                output_path=str(tmp_path / name), progress=False, verbose=False, summary_interval=None)
+
+        run("r.shard-0-of-2.pkl" if sharded else "r.pkl", [0, 1, 2], _HandingAdapter(engine))
+        run("r.pkl", [0, 1, 5], Failing(engine))
+        stored = load_candidates(tmp_path / "r.pkl")
+        assert {row: len(c) for row, c in stored.items()} == {0: 2, 1: 0, 2: 2}    # problem 2 was not run again
+        assert stored[1].predicted is None and stored[1].meta["prediction_success"] is False
+        assert stored[1].expressions == [] and not stored[1].valid.any()
+        assert rejudge_candidates(tmp_path / "r.pkl", engine=engine) == 2          # an empty record is judged again too
+        assert len(load_candidates(tmp_path / "r.pkl")[1]) == 0
+        run("r.pkl", [0, 1], _HandingAdapter(engine))                              # and a later run stores its own
+        assert len(load_candidates(tmp_path / "r.pkl")[1]) == 2
+
+        monkeypatch.setattr(cand, "judge_candidates", lambda *a, **k: 1 / 0)       # nor are they, when storing failed
+        with pytest.warns(RuntimeWarning, match="not stored"):
+            run("r.pkl", [0], _HandingAdapter(engine))
+        assert {row: len(c) for row, c in load_candidates(tmp_path / "r.pkl").items()} == {0: 0, 1: 2, 2: 2}
+
     @staticmethod
     def _kept(snap, expressions=("2.0*v1", EXACT)):
         """The row kept the candidates as the adapter handed them over, and nothing of a store."""

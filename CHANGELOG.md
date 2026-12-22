@@ -41,6 +41,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   before anything is fitted, and `--allow-differing KEY` lets an entry differ as it does for a partial file. No model
   is loaded for it (`srbf.finished`). Running a suite again after an edit of its config therefore needs
   `--allow-differing config_sha`. `srbf status`, `analyze` and `table` read every file as before.
+- **A problem run again without candidates no longer keeps those of the earlier run.** A result file that is run again
+  from scratch keeps its candidate store, in which the newest record of a problem counts. A problem that the method
+  failed the second time wrote no record, so the first run's candidates stood beside the new row. The run now writes an
+  empty record there (`srbf.benchmark.RunRecorder.drop`), and `iter_candidates` gives the problem with no candidates.
 
 - **The timing order (`srbf.timing_order`, `scripts/build_timing_order.py`).** The order of the suite's problems
   whose prefixes a budget is timed on, drawn once per release from a recorded seed of the order (it seeds no

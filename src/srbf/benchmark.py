@@ -11,7 +11,7 @@ The source and adapter are duck-typed (the source yields problems and may expose
 driver is model- and data-layer-agnostic.
 
 After each problem the driver takes the method's candidates out of the record, judges them and
-stores them next to the result file (:class:`srbf.candidates.CandidateRecorder`), outside the time
+stores them next to the result file (:class:`RunRecorder`), outside the time
 the method is measured for. The store opens before the method is prepared: a store that cannot be
 opened, or an adapter without an engine to judge with, fails the run before anything is fitted
 (``runner.candidates: false`` runs without candidates).
@@ -35,7 +35,7 @@ from typing import Any, Callable, Iterable, Mapping, Optional, Sequence
 import numpy as np
 from tqdm import tqdm
 
-from srbf.candidates import CANDIDATE_FIELDS, CandidateRecorder, candidate_store_path
+from srbf.candidates import CANDIDATE_FIELDS, CandidateRecorder, Judgement, _newest, candidate_store_path
 from srbf.store import ResultStore
 from srbf.shards import shard_output_path, shard_share
 from srbf.paths import substitute_root_path
@@ -191,6 +191,32 @@ class _FailureCheck:
                 f"keeps none of the {rows - self.confirmed} row(s) since the last confirmed one. Run it again where the "
                 f"method works; it continues after row {self.confirmed}")
         self.confirmed = rows
+
+
+class RunRecorder(CandidateRecorder):
+    """The candidate recorder of a run, which also takes back what an earlier run stored (:meth:`drop`)."""
+
+    _earlier: Optional[set[int]] = None
+
+    def drop(self, record: Mapping[str, Any]) -> None:
+        """Take back what an earlier run stored for the row of ``record``, of which this run stored nothing.
+
+        A result file that is run again from scratch keeps its store, and of each row the newest record counts, so
+        without a newer one the earlier run's candidates would stand beside this run's row. The logs of a store are only
+        ever appended to (another shard may be writing its own at this moment), so the row gets a newer record that
+        holds no candidates. A row the store does not hold gets none. The store is read for it once, at the first such
+        row: what the other logs hold of this run's rows was there before it."""
+        row = record.get("eval_row_index")
+        if row is None:
+            return
+        if self._earlier is None:
+            self._earlier = set(_newest(self.log.store))
+        if int(row) in self._earlier:
+            none = np.zeros(0)
+            self.log.append(int(row), expressions=[], notation="prefix", variables=[], judgement=Judgement(
+                prefixes=[], reasons=[], bits=none, fvu_fit=none, fvu_val=none, status=none),
+                meta={"benchmark_eq_id": record.get("benchmark_eq_id"),
+                      "prediction_success": bool(record.get("prediction_success"))})
 
 
 class Benchmark:
@@ -814,8 +840,8 @@ class Benchmark:
         run_meta = {key: (meta or {}).get(key) for key in ("config_provenance", "ranking", "inference_precision", "shard",
                                                            "draws")}
         try:
-            return CandidateRecorder(directory, engine=engine, tag=output.stem if output is not None else "run",
-                                     engine_name=self.engine_name, run_meta={**run_meta, **self.label})
+            return RunRecorder(directory, engine=engine, tag=output.stem if output is not None else "run",
+                               engine_name=self.engine_name, run_meta={**run_meta, **self.label})
         except OSError as exc:
             raise RuntimeError(
                 f"runner.candidates: the candidate store {directory} cannot be opened ({exc}); make it writable, name "
@@ -827,14 +853,20 @@ class Benchmark:
         """Judge and store the problem's candidates, or drop them from the record when there is no store. When
         judging or storing them fails, the row keeps them as the method returned them (the fields of
         :data:`~srbf.candidates.CANDIDATE_FIELDS`) with the reason in ``candidates_error``, and the run warns and goes
-        on: the method's answer and its candidates are recorded whatever happens to the store."""
-        if recorder is None or getattr(problem, "is_placeholder", False):
+        on: the method's answer and its candidates are recorded whatever happens to the store. A row of which nothing
+        was stored has no candidates in the store either, whatever an earlier run left there (:meth:`RunRecorder.drop`)."""
+        if recorder is None:
             for key in CANDIDATE_FIELDS:
                 record.pop(key, None)
             return
         returned = {key: record[key] for key in CANDIDATE_FIELDS if key in record}
+        stored = 0
         try:
-            recorder.record(problem, record)
+            if getattr(problem, "is_placeholder", False):
+                for key in CANDIDATE_FIELDS:
+                    record.pop(key, None)
+            else:
+                stored = recorder.record(problem, record)
         except Exception as exc:  # noqa: BLE001 - the method's answer is recorded whatever happens to its candidates
             for key in ("n_candidates", "candidates_judge_time"):
                 record.pop(key, None)
@@ -842,6 +874,12 @@ class Benchmark:
             record["candidates_error"] = f"{type(exc).__name__}: {exc}"
             warnings.warn(f"the candidates of this problem were not stored ({type(exc).__name__}: {exc}); its row keeps "
                           f"them as the method returned them", RuntimeWarning)
+        if not stored:
+            try:
+                recorder.drop(record)
+            except OSError as exc:
+                warnings.warn(f"the candidates an earlier run stored for this problem are still in the store, and are "
+                              f"not this run's ({exc})", RuntimeWarning)
 
     def _evaluate(self, problem: Any) -> dict[str, Any]:
         result = self.model_adapter.evaluate_sample(problem)

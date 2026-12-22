@@ -57,7 +57,8 @@ An adapter may add columns of its own; the Flash-ANSR worker records `generation
 Every expression a method ends with, its answer among them, is stored next to the result file in
 `<name>.candidates/`, one record per problem, with srbf's judgement of each: its price in bits and its
 FVU on the support and validation points. `srbf.candidates.iter_candidates(path)` reads them back
-([Candidates](adapters.md#candidates)).
+([Candidates](adapters.md#candidates)). The directory belongs to the result file: whoever moves, copies or deletes
+one does the same to the other.
 
 ### Failures and placeholders
 
