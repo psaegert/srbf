@@ -83,6 +83,22 @@ def test_e2e_hands_over_every_tree_it_holds_refined_and_not(engine, tmp_path):
     assert math.isinf(problem.fvu_val[5])
 
 
+def test_above_ten_columns_every_e2e_expression_names_the_columns_it_was_fitted_on(engine, tmp_path):
+    """E2E reads the ten columns most correlated with the target and numbers them by that order. Its own trees in the
+    problem's columns are renamed one name after another, so here x_0 -> x_1 and then x_1 -> x_0 makes both columns x1:
+    the answer would be judged as another function than the one E2E fitted and predicts with."""
+    sample = _sample(lambda x: 3.0 * x[:, 1] + 2.0 * x[:, 0], n_columns=12)        # x2 leads, x1 follows
+    record = _e2e(engine, sample, [("BFGS", "add mul 3.0 x_0 mul 2.0 x_1"), ("NoRef", "mul 3.1 x_0"), ("NoRef", "x_1")])
+    assert record["prediction_success"], record.get("error")
+    assert record["predicted_expression"] == "( ( 3.0 * x2 ) + ( 2.0 * x1 ) )"
+    problem = _stored(engine, sample, record, tmp_path)
+    assert problem.expressions == ["( ( 3.0 * x2 ) + ( 2.0 * x1 ) )", "( 3.1 * x2 )", "x1"]
+    x = sample.x_validation
+    values = [record["y_pred_val"], 3.1 * x[:, 1], x[:, 0]]                        # the first: E2E's own predictions
+    np.testing.assert_allclose(problem.fvu_val, [fvu(sample.y_validation, v) for v in values], atol=1e-12)
+    assert problem.fvu_val[0] < 1e-12
+
+
 def test_writing_e2es_trees_as_text_is_not_timed(engine, monkeypatch):
     """The clock stops once E2E holds its trees; the text of every one of them is written after it."""
     delay, write = 0.05, standins.NodeList.infix

@@ -358,20 +358,22 @@ class E2EAdapter(EvaluationModelAdapter):
             return EvaluationResult(record)
         # E2E reads at most `max_input_dimension` columns and picks them itself, by their correlation with the target
         # (`get_top_k_features`); the row records which
-        selected = (getattr(self._estimator, "top_k_features", None) or [None])[0]
-        if selected is not None:
-            record["inputs_used"] = sorted(int(i) for i in selected)
+        selected = [int(i) for i in self._estimator.top_k_features[0]]
+        record["inputs_used"] = sorted(selected)
 
-        # E2E spells the columns it was handed x_0, x_1, ...; the ground truth spells the same columns x1, x2, ..., so
-        # every expression E2E holds is mapped back.
-        names = skeleton_variable_names(record.get("variables") or record.get("variable_names"))
         try:
+            # E2E's trees spell the columns it read x_0, x_1, ... in the order of its selection; the ground truth spells
+            # the problem's columns x1, x2, .... Both the trees and the selection are what E2E's `predict` evaluates.
+            # E2E's own trees in the problem's columns (`relabed_predicted_tree`) are not used: they are renamed one
+            # name after another, so that with x_0 -> x_7 and then x_7 -> x_12 two columns end up under one name.
+            names = skeleton_variable_names(record.get("variables") or record.get("variable_names"))
+            read = [names[i] for i in selected]
             # What E2E's fit left, as E2E returns it to a user who asks for all its trees, ordered by R2 on the fitting
             # points: one tree of every form it decoded, its constants as decoded (refinement type "NoRef"), and beside
             # them the best `n_trees_to_refine` again with their constants refined ("BFGS"). The first is E2E's answer,
             # the tree its `predict` evaluates. Nothing is refined, ranked or dropped here.
             trees = self._estimator.retrieve_tree(all_trees=True, with_infos=True)
-            record["candidate_expressions"] = [_e2e_expression(tree["relabed_predicted_tree"], names) for tree in trees]
+            record["candidate_expressions"] = [_e2e_expression(tree["predicted_tree"], read) for tree in trees]
             record["candidate_notation"] = "infix"
             record["candidate_variables"] = names
             record["candidate_prediction"] = 0
@@ -404,7 +406,6 @@ class E2EAdapter(EvaluationModelAdapter):
 
             record["predicted_expression"] = predicted_expression
             predicted_prefix = self.simplipy_engine.read_infix(predicted_expression)  # engine grammar, not the raw reader tokens
-            predicted_prefix = rename_variable_tokens(predicted_prefix, names, first_index=E2E_FIRST_INDEX)
             predicted_prefix = engine_spelling(predicted_prefix, written_arity(self.simplipy_engine))   # sqrt -> rootn(u, 2) unless defined
             record["predicted_expression_prefix"] = normalize_expression(predicted_prefix)
             record["predicted_skeleton_prefix"] = normalize_skeleton(predicted_prefix)

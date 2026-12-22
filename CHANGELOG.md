@@ -649,6 +649,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   formula of any length and depth. A whole number beyond 2^53 is read as its nearest float64, as the engine's own
   compile entry reads it (`cos` of an integer beyond 64 bits raised an error).
 
+  their fitting data (`ffx-cmos-ota`). docs/averaging.md says how high average numeric recovery can get, and
+  docs/fairness.md how to check the holdout of the published T8 models. docs/models.md and the other pages had
+  outdated ladders, versions, credits and descriptions of the methods.
+- **Above ten input columns, E2E's expressions name the columns E2E fitted them on.** E2E reads the ten columns most
+  correlated with the target and numbers them x_0 to x_9 in that order. It also offers its trees in the problem's own
+  columns, but renames them one name after another in one tree: with x_0 to x_7 and then x_7 to x_12, two columns end
+  up as x_12. The adapter read these trees, so the stored answer could be another function than the one E2E fitted and
+  predicts with, and its price, its symbolic recovery and its candidate's FVU were those of the wrong formula; the
+  row's own FVU, from E2E's predictions, was right. The adapter now takes the trees E2E predicts with and names their
+  columns from E2E's selection (`top_k_features`), all at once, for the answer and every candidate. 1,102 of the
+  14,261 problems of Release 2026-12 have more than ten columns; with ten or fewer every text is the one it was. The
+  judges' fingerprints do not move; of the answer-path fingerprints, `e2e` does.
 - **The Bingo worker starts again.** Its start call still passed an argument that had been removed from the function it
   calls, so every Bingo run stopped before its first problem, with that error. No released version is affected. A new
   test starts every shipped worker through srbf's runner with a stand-in for the method's library

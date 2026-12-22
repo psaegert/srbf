@@ -822,6 +822,12 @@ model_adapter:
 | `rescale` | `true` | standardize the inputs, as the model expects |
 | `device` | `cpu` | |
 
+**Wide problems.** The model reads at most ten columns. On a wider problem E2E selects the ten most correlated with the
+target itself, and the row names them (`inputs_used`). Its trees number these columns by that order, `x_0` to `x_9`;
+srbf writes each back as the problem's own column, for the answer and every candidate. It does so from the trees E2E
+predicts with (`predicted_tree`) and E2E's selection (`top_k_features`). E2E's own renamed trees
+(`relabed_predicted_tree`), which its example notebook prints, can give two columns one name.
+
 **Candidates.** E2E keeps the formulas it decoded and returns them to a user who asks for them
 (`retrieve_tree(all_trees=True, with_infos=True)`), ordered by their R² on the fitting points; its answer is the
 first. srbf judges and stores this list as it is ([Candidates](adapters.md#candidates)). Of formulas that differ only
