@@ -504,6 +504,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **PySR's release config has the guard against stalled fits again, and a worker that fails twice in a row no longer
+  ends its run.** The config generated for the release had lost PySR's hang policy: a fit whose search had ended but
+  whose worker still ran had no limit. It is back with the values of the earlier suite config (hung after 60 seconds
+  without CPU or past 30 times the run's median fit, never under a minute, retried once), a `timeout` 10 minutes past
+  PySR's own limit, and a log of every hang. Every shipped config of a worker now sets `max_restarts: 100`. The
+  default of 1 gave up a run at the second crash or timeout in a row and recorded every later problem as failed
+  without trying it. The time limits of the other methods stay as they were.
+
 - **The Bingo worker starts again.** Its start call still passed an argument that had been removed from the function it
   calls, so every Bingo run stopped before its first problem, with that error. No released version is affected. A new
   test starts every shipped worker through srbf's runner with a stand-in for the method's library

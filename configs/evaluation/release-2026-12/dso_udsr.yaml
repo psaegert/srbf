@@ -24,6 +24,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -54,6 +55,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -85,6 +87,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -115,6 +118,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -146,6 +150,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -177,6 +182,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -207,6 +213,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -238,6 +245,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -269,6 +277,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -300,6 +309,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -330,6 +340,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -360,6 +371,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -390,6 +402,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -420,6 +433,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -451,6 +465,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -481,6 +496,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -512,6 +528,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -542,6 +559,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -573,6 +591,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -603,6 +622,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -633,6 +653,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -663,6 +684,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -693,6 +715,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -723,6 +746,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -753,6 +777,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -783,6 +808,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -813,6 +839,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -844,6 +871,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -874,6 +902,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -904,6 +933,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -934,6 +964,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -964,6 +995,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -995,6 +1027,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1025,6 +1058,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1055,6 +1089,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1085,6 +1120,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1115,6 +1151,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1146,6 +1183,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1176,6 +1214,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1207,6 +1246,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1237,6 +1277,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1268,6 +1309,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1299,6 +1341,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1329,6 +1372,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1359,6 +1403,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1389,6 +1434,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1419,6 +1465,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1450,6 +1497,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1481,6 +1529,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1511,6 +1560,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1541,6 +1591,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1572,6 +1623,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1602,6 +1654,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1632,6 +1685,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1662,6 +1716,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1693,6 +1748,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1723,6 +1779,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1753,6 +1810,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1783,6 +1841,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1813,6 +1872,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1843,6 +1903,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1873,6 +1934,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1903,6 +1965,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1934,6 +1997,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1964,6 +2028,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1994,6 +2059,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2024,6 +2090,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2055,6 +2122,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2085,6 +2153,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2116,6 +2185,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2146,6 +2216,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2177,6 +2248,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2208,6 +2280,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2238,6 +2311,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2268,6 +2342,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2298,6 +2373,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2328,6 +2404,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2358,6 +2435,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2388,6 +2466,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2418,6 +2497,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2449,6 +2529,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2479,6 +2560,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2509,6 +2591,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2539,6 +2622,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2570,6 +2654,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2601,6 +2686,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2631,6 +2717,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2661,6 +2748,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2691,6 +2779,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2721,6 +2810,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2751,6 +2841,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2781,6 +2872,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2811,6 +2903,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2841,6 +2934,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2872,6 +2966,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2903,6 +2998,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2933,6 +3029,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2964,6 +3061,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2994,6 +3092,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3024,6 +3123,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3054,6 +3154,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3084,6 +3185,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3114,6 +3216,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3144,6 +3247,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3174,6 +3278,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3204,6 +3309,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3234,6 +3340,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3264,6 +3371,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3294,6 +3402,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3324,6 +3433,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3354,6 +3464,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3384,6 +3495,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3414,6 +3526,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3444,6 +3557,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3474,6 +3588,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3504,6 +3619,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3534,6 +3650,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3564,6 +3681,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3594,6 +3712,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3624,6 +3743,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3654,6 +3774,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3684,6 +3805,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3714,6 +3836,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3744,6 +3867,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3774,6 +3898,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3804,6 +3929,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3834,6 +3960,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3865,6 +3992,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3895,6 +4023,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3925,6 +4054,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3955,6 +4085,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3985,6 +4116,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4015,6 +4147,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4045,6 +4178,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4076,6 +4210,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4106,6 +4241,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4136,6 +4272,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4166,6 +4303,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4196,6 +4334,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4226,6 +4365,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4256,6 +4396,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4286,6 +4427,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4317,6 +4459,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4347,6 +4490,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4377,6 +4521,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4407,6 +4552,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4437,6 +4583,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4467,6 +4614,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4497,6 +4645,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4527,6 +4676,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4557,6 +4707,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4587,6 +4738,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4617,6 +4769,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4647,6 +4800,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4677,6 +4831,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4708,6 +4863,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4738,6 +4894,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4768,6 +4925,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4798,6 +4956,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4828,6 +4987,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4858,6 +5018,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4889,6 +5050,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4919,6 +5081,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4949,6 +5112,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4979,6 +5143,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -5009,6 +5174,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -5039,6 +5205,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -5069,6 +5236,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -5099,6 +5267,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -5130,6 +5299,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -5160,6 +5330,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -5190,6 +5361,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -5220,6 +5392,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -5250,6 +5423,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -5280,6 +5454,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -5310,6 +5485,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -5340,6 +5516,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -5370,6 +5547,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -5400,6 +5578,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr

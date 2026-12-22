@@ -24,6 +24,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -54,6 +55,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -86,6 +88,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -116,6 +119,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -148,6 +152,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -180,6 +185,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -210,6 +216,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -242,6 +249,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -272,6 +280,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -302,6 +311,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -332,6 +342,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -362,6 +373,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -392,6 +404,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -422,6 +435,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -454,6 +468,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -484,6 +499,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -516,6 +532,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -546,6 +563,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -576,6 +594,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -606,6 +625,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -636,6 +656,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -666,6 +687,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -696,6 +718,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -726,6 +749,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -756,6 +780,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -786,6 +811,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -816,6 +842,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -848,6 +875,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -878,6 +906,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -908,6 +937,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -938,6 +968,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -968,6 +999,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1000,6 +1032,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1030,6 +1063,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1060,6 +1094,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1090,6 +1125,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1120,6 +1156,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1152,6 +1189,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1182,6 +1220,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1214,6 +1253,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1244,6 +1284,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1276,6 +1317,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1308,6 +1350,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1338,6 +1381,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1368,6 +1412,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1398,6 +1443,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1428,6 +1474,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1458,6 +1505,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1490,6 +1538,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1520,6 +1569,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1550,6 +1600,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1582,6 +1633,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1612,6 +1664,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1642,6 +1695,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1672,6 +1726,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1704,6 +1759,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1734,6 +1790,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1764,6 +1821,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1794,6 +1852,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1824,6 +1883,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1854,6 +1914,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1884,6 +1945,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1914,6 +1976,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1946,6 +2009,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1976,6 +2040,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2006,6 +2071,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2036,6 +2102,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2068,6 +2135,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2098,6 +2166,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2130,6 +2199,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2160,6 +2230,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2192,6 +2263,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2224,6 +2296,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2254,6 +2327,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2284,6 +2358,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2314,6 +2389,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2344,6 +2420,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2374,6 +2451,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2404,6 +2482,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2434,6 +2513,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2464,6 +2544,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2494,6 +2575,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2524,6 +2606,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2554,6 +2637,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2586,6 +2670,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2618,6 +2703,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2648,6 +2734,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2678,6 +2765,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2708,6 +2796,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2738,6 +2827,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2768,6 +2858,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2798,6 +2889,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2828,6 +2920,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2858,6 +2951,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2890,6 +2984,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2922,6 +3017,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2952,6 +3048,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2984,6 +3081,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3014,6 +3112,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3044,6 +3143,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3074,6 +3174,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3104,6 +3205,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3134,6 +3236,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3164,6 +3267,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3194,6 +3298,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3224,6 +3329,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3254,6 +3360,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3284,6 +3391,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3314,6 +3422,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3344,6 +3453,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3374,6 +3484,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3404,6 +3515,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3434,6 +3546,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3464,6 +3577,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3494,6 +3608,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3524,6 +3639,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3554,6 +3670,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3584,6 +3701,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3614,6 +3732,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3644,6 +3763,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3674,6 +3794,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3704,6 +3825,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3734,6 +3856,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3764,6 +3887,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3794,6 +3918,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3824,6 +3949,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3854,6 +3980,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3886,6 +4013,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3916,6 +4044,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3946,6 +4075,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3976,6 +4106,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4006,6 +4137,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4036,6 +4168,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4066,6 +4199,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4098,6 +4232,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4128,6 +4263,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4158,6 +4294,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4188,6 +4325,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4218,6 +4356,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4248,6 +4387,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4278,6 +4418,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4308,6 +4449,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4340,6 +4482,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4370,6 +4513,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4400,6 +4544,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4430,6 +4575,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4460,6 +4606,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4490,6 +4637,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4520,6 +4668,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4550,6 +4699,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4580,6 +4730,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4610,6 +4761,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4640,6 +4792,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4670,6 +4823,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4700,6 +4854,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4732,6 +4887,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4762,6 +4918,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4792,6 +4949,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4822,6 +4980,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4852,6 +5011,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4882,6 +5042,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4914,6 +5075,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4944,6 +5106,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4974,6 +5137,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -5004,6 +5168,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -5034,6 +5199,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -5064,6 +5230,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -5094,6 +5261,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -5124,6 +5292,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -5156,6 +5325,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -5186,6 +5356,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -5216,6 +5387,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -5246,6 +5418,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -5276,6 +5449,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -5306,6 +5480,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -5336,6 +5511,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -5366,6 +5542,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -5396,6 +5573,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -5426,6 +5604,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}

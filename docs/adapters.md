@@ -324,6 +324,11 @@ window in which the count falls (a process that ended and was reaped outside the
 A hung fit is stopped, the worker restarted without touching `max_restarts`, and the problem tried
 once more; `hang_log` names a file that records every such event.
 
+**Crashes in a row.** The shipped configs set `max_restarts: 100`, so two hard problems next to each other do not end
+a run. The price is a worker that starts but fails every fit, for example on a broken GPU: up to 101 problems are
+recorded as the method's failures before the run gives it up. Look at the count of errors per class before you
+use a run ([Results](results.md)).
+
 **Processes a worker starts.** The worker runs in a session and process group of its own. Stopping the
 worker stops its group and every other process group in its session (a DSO fit runs in a group of its own), so
 every process it started stops with it, and srbf stops these sessions when it exits. A worker that exits while

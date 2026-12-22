@@ -423,6 +423,12 @@ form and a compiled function), which the worker cannot separate from the search 
 stays in `fit_time`: about 4 to 20 ms per problem on twelve FastSRB problems at 2 and 32 iterations, under
 0.4 % of the fit. The predictions the worker asks of PySR come after the clock
 ([When the clock stops](fairness.md#when-the-clock-stops)).
+
+PySR's own limit ends a search, not a stall outside it: in some fits one thread kept running after the search had ended,
+turning the result into SymPy, for more than an hour in the worst case. The shipped configs therefore set srbf's hang policy
+([Adapters](adapters.md)): a fit without CPU use for 60 seconds, or 30 times longer than the run's median fit and longer
+than a minute, is tried once more in a fresh worker, and a second hang fails it. Every hang is logged. `timeout` is the
+last resort, 10 minutes past PySR's own limit.
 `configs/evaluation/scaling/pysr_fastsrb.yaml` sweeps the iterations from 1 to 16,384.
 
 ## Operon

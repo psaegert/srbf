@@ -38,6 +38,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -94,6 +95,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -150,6 +152,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -206,6 +209,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -262,6 +266,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -318,6 +323,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -368,6 +374,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -424,6 +431,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -480,6 +488,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -536,6 +545,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -592,6 +602,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -648,6 +659,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -702,6 +714,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -758,6 +771,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -814,6 +828,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -868,6 +883,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -924,6 +940,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -980,6 +997,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -1036,6 +1054,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -1090,6 +1109,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -1144,6 +1164,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -1194,6 +1215,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -1248,6 +1270,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -1304,6 +1327,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -1356,6 +1380,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -1412,6 +1437,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -1468,6 +1494,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -1524,6 +1551,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -1574,6 +1602,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -1624,6 +1653,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -1676,6 +1706,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -1730,6 +1761,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -1786,6 +1818,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -1836,6 +1869,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -1892,6 +1926,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -1948,6 +1983,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -2004,6 +2040,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -2060,6 +2097,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -2110,6 +2148,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -2166,6 +2205,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -2222,6 +2262,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -2278,6 +2319,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -2334,6 +2376,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -2384,6 +2427,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -2440,6 +2484,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -2494,6 +2539,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -2544,6 +2590,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -2600,6 +2647,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -2656,6 +2704,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -2706,6 +2755,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -2756,6 +2806,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -2812,6 +2863,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -2868,6 +2920,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -2918,6 +2971,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -2968,6 +3022,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -3024,6 +3079,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -3074,6 +3130,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -3124,6 +3181,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -3174,6 +3232,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -3230,6 +3289,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -3286,6 +3346,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -3340,6 +3401,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -3394,6 +3456,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -3450,6 +3513,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -3500,6 +3564,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -3556,6 +3621,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -3606,6 +3672,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -3662,6 +3729,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -3718,6 +3786,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -3774,6 +3843,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -3830,6 +3900,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -3886,6 +3957,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -3942,6 +4014,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -3992,6 +4065,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -4048,6 +4122,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -4098,6 +4173,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -4148,6 +4224,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -4198,6 +4275,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -4254,6 +4332,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -4304,6 +4383,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -4360,6 +4440,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -4416,6 +4497,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -4472,6 +4554,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -4528,6 +4611,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -4584,6 +4668,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -4640,6 +4725,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -4696,6 +4782,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -4752,6 +4839,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -4804,6 +4892,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -4860,6 +4949,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -4914,6 +5004,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -4970,6 +5061,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -5022,6 +5114,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -5072,6 +5165,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -5128,6 +5222,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -5184,6 +5279,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -5234,6 +5330,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -5290,6 +5387,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -5346,6 +5444,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -5402,6 +5501,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -5458,6 +5558,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -5508,6 +5609,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -5558,6 +5660,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -5614,6 +5717,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -5668,6 +5772,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -5720,6 +5825,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -5770,6 +5876,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -5822,6 +5929,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -5872,6 +5980,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -5928,6 +6037,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -5982,6 +6092,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -6038,6 +6149,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -6094,6 +6206,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -6148,6 +6261,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -6204,6 +6318,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -6260,6 +6375,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -6316,6 +6432,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -6372,6 +6489,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -6426,6 +6544,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -6482,6 +6601,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -6538,6 +6658,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -6592,6 +6713,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -6648,6 +6770,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -6702,6 +6825,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -6756,6 +6880,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -6810,6 +6935,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -6866,6 +6992,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -6922,6 +7049,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -6978,6 +7106,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -7032,6 +7161,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -7086,6 +7216,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -7140,6 +7271,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -7196,6 +7328,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -7248,6 +7381,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -7304,6 +7438,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -7358,6 +7493,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -7412,6 +7548,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -7466,6 +7603,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -7520,6 +7658,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -7570,6 +7709,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -7626,6 +7766,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -7682,6 +7823,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -7738,6 +7880,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -7788,6 +7931,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -7842,6 +7986,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -7892,6 +8037,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -7942,6 +8088,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -7992,6 +8139,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -8048,6 +8196,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -8104,6 +8253,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -8154,6 +8304,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -8208,6 +8359,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -8264,6 +8416,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -8318,6 +8471,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -8372,6 +8526,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -8428,6 +8583,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -8478,6 +8634,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -8534,6 +8691,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -8590,6 +8748,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -8644,6 +8803,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -8700,6 +8860,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -8756,6 +8917,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -8806,6 +8968,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -8860,6 +9023,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -8916,6 +9080,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -8970,6 +9135,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -9024,6 +9190,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -9080,6 +9247,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -9136,6 +9304,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -9192,6 +9361,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -9248,6 +9418,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -9304,6 +9475,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -9360,6 +9532,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -9414,6 +9587,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -9470,6 +9644,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -9524,6 +9699,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -9580,6 +9756,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -9634,6 +9811,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -9688,6 +9866,7 @@ experiments:
         choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120

@@ -19,6 +19,7 @@ run:
     config_provenance: author_blessed
     simplipy_engine: acj-4-llm_0.15
     timeout: 9600
+    max_restarts: 100           # crashes or timeouts in a row before the rest of a run is given up (docs/adapters.md)
     options:
       threads: all              # every method gets the whole reference machine (owner 2026-09-30)
       max_fit_calls: !sweep

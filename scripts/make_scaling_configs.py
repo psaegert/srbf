@@ -164,6 +164,7 @@ def experiment(model: str, repo: str, catalog: str, *, kind: str = 'softmax', py
     worker_keys = f"""
       python: '{python}'
       simplipy_engine: {WORKER_ENGINE}     # the judge's engine; the checkpoint keeps its own in its environment{precision}
+      max_restarts: 100     # crashes in a row before the rest of a run is given up (docs/adapters.md)
       worker_log: '{{{{ROOT}}}}/results/evaluation/scaling/{model}/worker_logs/{catalog}.log'"""
     overrides = f"""      generation_overrides:
         kwargs:
