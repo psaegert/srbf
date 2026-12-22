@@ -181,8 +181,10 @@ class _FailureCheck:
         if self.confirmed == rows:
             return
         outcome = run_warmup(self.evaluate, warmup_sample())
-        self.checks.append({"after_unanswered": self.unanswered, "rows": rows, **outcome})
-        if outcome["warmup_error"] is not None:
+        broken = outcome["warmup_error"] is not None
+        self.checks.append({"after_unanswered": self.unanswered, "rows": rows,
+                            "rows_dropped": rows - self.confirmed if broken else 0, **outcome})
+        if broken:
             raise MethodUnavailable(
                 f"the method answered none of the last {self.unanswered} problem(s), nor srbf's warm-up problem "
                 f"({outcome['warmup_error']}). The machine or the method's environment is at fault, so the run stops and "
@@ -614,6 +616,8 @@ class Benchmark:
 
                 rows = self.result_store.size if check is None else check.confirmed
                 if save_every is not None and processed % save_every == 0 and resolved_output is not None and rows:
+                    if check is not None:
+                        self._setup["rows_held_back"] = self.result_store.size - rows
                     meta["setup"] = self._setup_meta()
                     self.result_store.save(resolved_output, meta=meta, rows=rows)
 
@@ -628,8 +632,10 @@ class Benchmark:
                     )
             if check is not None:
                 check.ask(self.result_store.size)
+                self._setup["rows_held_back"] = 0
         except MethodUnavailable:
             assert check is not None
+            self._setup["rows_held_back"] = 0
             self.result_store.truncate(check.confirmed)
             if resolved_output is not None and check.confirmed:
                 meta["setup"] = self._setup_meta()

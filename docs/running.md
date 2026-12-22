@@ -265,9 +265,13 @@ an answer it sends the method its warm-up problem, an easy law of two inputs
 
 A run whose last problems have no answer is checked once more at its end. An answered problem confirms
 every row before it. A save in the middle of a run leaves out the rows that nothing confirms yet, so a
-run that is killed runs those problems again. Every check is recorded in `__meta__['setup']['checks']`
-and costs one fit at the run's budget. A method that cannot answer the warm-up problem at all needs
-`check_failures: false`.
+run that is killed runs those problems again. An answer is any expression srbf can read and evaluate, not
+the true law. Each check costs one fit at the run's budget. A method that cannot answer the warm-up
+problem at all needs `check_failures: false`.
+
+No row goes missing silently. The error of a stopped run names the number of rows it dropped and the row it
+continues after. The result file records every check in `__meta__['setup']['checks']`, with the rows it
+dropped, and in `rows_held_back` how many rows at the end of a save were left out.
 
 ## Progress
 

@@ -66,6 +66,10 @@ def _saved(path):
     return rows["eq_id"], rows["__meta__"]["setup"]["checks"]
 
 
+def _held_back(path):
+    return pickle.loads(path.read_bytes())["__meta__"]["setup"]["rows_held_back"]
+
+
 def test_a_method_that_never_worked_stops_the_run_after_three_problems(tmp_path):
     out = tmp_path / "run.pkl"
     bench, run = _run(["a", "b", "c", "d", "e"], _Method(breaks_at="a"), out, save_every=1)
@@ -82,6 +86,7 @@ def test_a_machine_that_breaks_during_a_run_costs_no_row(tmp_path):
     names, (check,) = _saved(out)
     assert names == ["a", "hard", "b"]                                 # its own failure before the fault stays
     assert (check["after_unanswered"], check["rows"], check["warmup_error"]) == (3, 6, "CUDA error: device lost")
+    assert check["rows_dropped"] == 3 and _held_back(out) == 0
 
 
 def test_a_fault_in_the_last_problems_is_found_at_the_end(tmp_path):
@@ -103,22 +108,25 @@ def test_a_method_that_fails_hard_problems_keeps_its_failures(tmp_path):
     checks = _saved(out)[1]
     # after 3 and 6 in a row; two in a row that an answer follows need none; the last row is checked at the end
     assert [(c["after_unanswered"], c["rows"]) for c in checks] == [(3, 3), (6, 6), (1, 12)]
-    assert method.warmups == 3 and all(c["warmup_error"] is None for c in checks)
+    assert method.warmups == 3 and all(c["warmup_error"] is None and c["rows_dropped"] == 0 for c in checks)
+    assert _held_back(out) == 0
 
 
 def test_a_save_in_the_middle_leaves_out_the_failures_nothing_confirms(tmp_path):
     """A run that is killed right after a save runs them again."""
     out = tmp_path / "run.pkl"
-    seen = []
+    seen, held = [], []
 
     class Watched(_Method):
         def evaluate_sample(self, sample):
             seen.append(_saved(out)[0] if out.exists() else [])
+            held.append(_held_back(out) if out.exists() else 0)
             return super().evaluate_sample(sample)
 
     _, run = _run(["a", "hard", "hard", "b", "c"], Watched(), out, save_every=1)
     run()
     assert seen == [[], ["a"], ["a"], ["a"], ["a", "hard", "hard", "b"]]
+    assert held == [0, 0, 1, 2, 0]                                      # and the file says how many it left out
 
 
 def test_the_checks_of_a_long_row_of_failures_stay_below_a_hundred_problems_apart():
