@@ -176,9 +176,9 @@ The configs in the repository are labeled as follows, and a test keeps them that
   refinement and ranking, so it is a ceiling for the fitting stage, not a competitor. The oracle also accepted the
   release's frozen draws: a problem keeps the first set of points on which the oracle recovers its formula
   ([Benchmarks](benchmarks.md#draws-the-same-data-for-every-method)). Its fitter (`srbf.fit`) works like Flash-ANSR's,
-  so the points are ones on which this kind of fitter succeeds once it is given the right formula. Whether that favors
-  Flash-ANSR has not been measured. Every row records the attempt its points come from (`draws_attempt`), so the
-  results on the problems that kept their first attempt can be compared with the results on all.
+  so the points are ones on which this kind of fitter succeeds once it is given the right formula. Every row records
+  the attempt its points come from (`draws_attempt`), so the results on the problems that kept their first attempt can
+  be compared with the results on all.
 - **GP-GOMEA:** `author_blessed`: the configuration its first author committed for running it as a benchmark baseline
   (SRBench 2021), without the grid of hyperparameter settings that the same author's file holds beside it
   ([Models](models.md#gp-gomea)). Its library defaults differ: they run the interleaved multistart scheme, which the
@@ -211,22 +211,6 @@ catalog's holdout and reports the coverage per catalog. The check fails closed: 
 cannot be probed is reported as unverified, not as covered, and the exit code is 0 only when every
 problem is verified as held out; a miss and an unverified problem both give exit code 1. See the
 [command reference](cli.md#srbf-decontamination).
-
-**The published T8 models.** Their training catalog (`catalog_train.yaml`, beside each checkpoint) belongs to an older
-SimpliPy, and srbf cannot load the engine it names. It also names the held-out catalogs without a version, which loads
-newer versions than the models were trained against. Write a copy that names srbf's engine, an engine mode it has, and
-version 1 of every catalog, and check that:
-
-```bash
-sed -e 's/^simplipy_engine: .*/simplipy_engine: acj-4-llm_0.15/' -e 's/^- f64$/- strict/' \
-    -e '/^holdout_pools:/,/^[a-z]*:$/ s/^- \(.*\)/- \1@1/' \
-    "$SRBF_ROOT/models/psaegert/flash-ansr-v25.0-T8-3M/catalog_train.yaml" > catalog_check.yaml
-srbf decontamination -t catalog_check.yaml -b nguyen@1 fastsrb@1 -v
-```
-
-The check then asks the question with srbf's canonical forms instead of the ones the model was trained with. A formula
-the two write differently can come out as a miss although training held it out. It takes minutes, because it loads every
-held-out catalog. For Nguyen and FastSRB it finds all 132 problems held out.
 
 ## Comparisons state their labels
 

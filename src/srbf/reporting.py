@@ -1128,16 +1128,19 @@ def _sign_flip_p(deltas: np.ndarray, *, n: int, rng: np.random.Generator) -> flo
     moved = deltas[~np.isnan(deltas) & (deltas != 0)]
     if not np.isfinite(moved).all():
         return float("nan")   # an infinite delta: the mean is infinite or undefined under every pattern
+    total, scale = moved.sum(), np.abs(moved).sum()
+
+    def as_far(flips: np.ndarray) -> int:
+        """How many of these patterns (one a row, a 1 flips the sign of its delta) lie at least as far from 0."""
+        # Equal sums differ in their last digits when they are added up in another order; they count as equal.
+        return int(np.sum(np.abs(total - 2.0 * (flips @ moved)) >= abs(total) - 1e-12 * scale))
+
     n = int(n)
-    exact = 2 ** moved.size <= n
-    if exact:
-        bits = np.arange(2 ** moved.size)[:, None] >> np.arange(moved.size) & 1
-    else:
-        bits = rng.integers(0, 2, size=(n, moved.size), dtype=np.int8)
-    sums = np.abs(moved.sum() - 2.0 * (bits @ moved))   # a 1 flips the sign of its delta
-    # Equal sums differ in their last digits when they are added up in another order; they count as equal.
-    as_far = int(np.sum(sums >= abs(moved.sum()) - 1e-12 * np.abs(moved).sum()))
-    return as_far / len(sums) if exact else (as_far + 1) / (n + 1)
+    if 2 ** moved.size <= n:
+        return as_far(np.arange(2 ** moved.size)[:, None] >> np.arange(moved.size) & 1) / 2 ** moved.size
+    # 1,000 patterns at a time: the product needs them as float64, 1.6 GB for 10,000 patterns of 20,000 expressions.
+    hits = sum(as_far(rng.integers(0, 2, size=(min(1000, n - start), moved.size), dtype=np.int8)) for start in range(0, n, 1000))
+    return (hits + 1) / (n + 1)
 
 
 def _bootstrap_triple(

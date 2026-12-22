@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from srbf.metrics.bootstrap import bootstrapped_metric_ci
-from srbf.reporting import PairingContractError, paired_report
+from srbf.reporting import PairingContractError, _sign_flip_p, paired_report
 
 
 def _snapshot_from(values_by_eq: dict[str, list[float]]) -> dict:
@@ -329,6 +329,13 @@ def test_p_value_with_more_sign_patterns_than_draws_estimates_the_exact_one():
     snap_a, snap_b = _hits(26, 14, 20)   # 2 ** 40 patterns: 10,000 are drawn
     p = paired_report(snap_a, snap_b, "m", allow_unverified=True)["p_value"]
     assert p == pytest.approx(mcnemar_exact(snap_a["m"], snap_b["m"]).p_value, abs=0.01)   # 0.081, 3.7 standard errors
+
+
+def test_the_sign_patterns_drawn_in_blocks_are_the_ones_drawn_at_once():
+    deltas = np.random.default_rng(3).normal(0.02, 1.0, 301)
+    flips = np.random.default_rng(7).integers(0, 2, size=(2500, 301), dtype=np.int8)
+    as_far = np.sum(np.abs(deltas.sum() - 2.0 * (flips @ deltas)) >= abs(deltas.sum()))
+    assert _sign_flip_p(deltas, n=2500, rng=np.random.default_rng(7)) == (as_far + 1) / 2501
 
 
 @pytest.mark.parametrize("n_expr", [5, 8, 12])

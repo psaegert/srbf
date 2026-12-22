@@ -576,9 +576,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The docs say what the code does.** The commands for a report of a single catalog or of `suite: srbf` carry
   `--partial-types`, without which `srbf analyze` refuses them. docs/benchmarks.md counts the catalogs at the version
   their names load, has the commands that download a release's draws and catalogs, and says which test data contradict
-  their fitting data (`ffx-cmos-ota`). docs/averaging.md says how high average numeric recovery can get, and
-  docs/fairness.md how to check the holdout of the published T8 models. docs/models.md and the other pages had
-  outdated ladders, versions, credits and descriptions of the methods.
+  their fitting data (`ffx-cmos-ota`). docs/averaging.md says how high average numeric recovery can get.
+  docs/models.md and the other pages had outdated ladders, versions, credits and descriptions of the methods.
 - **The Bingo worker starts again.** Its start call still passed an argument that had been removed from the function it
   calls, so every Bingo run stopped before its first problem, with that error. No released version is affected. A new
   test starts every shipped worker through srbf's runner with a stand-in for the method's library
