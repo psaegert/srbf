@@ -101,16 +101,16 @@ methods (`srbf.frozen_paths.UNREPEATABLE`) and is held by its fingerprint and it
 
 ## Flash-ANSR
 
-A Flash-ANSR checkpoint is tied to the flash-ansr and SimpliPy it was trained with: their vocabulary, canonical
-forms, engine and refiner. srbf does not import flash-ansr. The adapter type `flash_ansr_worker` runs a checkpoint in
+A Flash-ANSR checkpoint is tied to a flash-ansr and SimpliPy that share its vocabulary, canonical forms and engine.
+srbf does not import flash-ansr. The adapter type `flash_ansr_worker` runs a checkpoint in
 an environment that has them, through the shipped worker `src/srbf/worker/models/flash_ansr_worker.py`, and judges its
 answers with srbf's engine like any other method's.
 
-The T8 checkpoints are trained with flash-ansr 0.19.1 and SimpliPy 0.14.7. The environment runs SimpliPy 0.14.8, the
-security release of that line ([GHSA-9wrh-8xx4-gmh5](https://github.com/psaegert/simplipy/security/advisories/GHSA-9wrh-8xx4-gmh5)),
-which flash-ansr 0.19.1 accepts; seeded fits of T8-3M under 0.14.8 and 0.14.7 return the same answers and the same
-candidates. Each names its own SimpliPy engine
-(`acj-5-4-llm`), and only that SimpliPy line loads it. The recipe
+The T8 checkpoints were trained with flash-ansr 0.14.0 and SimpliPy 0.14.6 (their model cards say so); srbf runs them
+with flash-ansr 0.19.1. The environment runs SimpliPy 0.14.8, the security release of that line
+([GHSA-9wrh-8xx4-gmh5](https://github.com/psaegert/simplipy/security/advisories/GHSA-9wrh-8xx4-gmh5)), which
+flash-ansr 0.19.1 accepts; seeded fits of T8-3M under 0.14.8 and 0.14.7 return the same answers and the same
+candidates. Each names its own SimpliPy engine (`acj-5-4-llm`), and only that SimpliPy line loads it. The recipe
 `scripts/envs/flash-ansr-0.19.1-requirements.txt` pins this environment, every package at its exact version, and the
 build script installs it without resolving anything:
 
@@ -208,16 +208,17 @@ fit; loading the checkpoint is the worker's `load`, before the clock
 ([Setup before the clock](fairness.md#setup-before-the-clock)). The result file records the worker's flash-ansr,
 SimpliPy and torch versions, the checkpoint's SHA-256 and engine, and the resolved ranking.
 
-**Precision.** `auto` is bf16 on a CUDA device with native bf16 (compute capability 8.0 or newer) and fp32
-elsewhere; `bf16` is an error where it is not native; `fp32` is full precision. A flash-ansr that has this setting
-applies it; for one that does not, such as the T8 environment's, the worker runs the fit under bf16 autocast by the
-same rule. Without the key the environment's flash-ansr keeps its own default, fp32 for the T8 environment. Every row
-records the precision in force as `inference_precision`. srbf's Flash-ANSR configs set `bf16`: every Flash-ANSR model
-runs in bf16, and on a GPU without native bf16 the run stops with an error instead of running in fp32, as `auto`
-would there. Every row and the worker's `info` also record `inference_fused_qk_norm`: whether the model's QK-norms
-ran in flash-ansr's fused inference form (`compute.fused_qk_norm`), read from the model as it ran; `None` for a model
-without QK-norm or a flash-ansr without the switch (the T8 environment's). Draws in bf16 differ across the switch, as
-across the precision: rows with different values are never compared as one run.
+**Precision.** `auto` is bf16 on a CUDA device with native bf16 (compute capability 8.0 or newer) and fp32 elsewhere;
+`bf16` is an error where it is not native; `fp32` is full precision. A flash-ansr that has this setting applies it;
+for one that does not, such as the T8 environment's, the worker runs the fit under bf16 autocast by the same rule.
+Without the key the environment's flash-ansr keeps its own default, fp32 for the T8 environment. Every row records the
+precision in force as `inference_precision`. srbf's configs of the T8 models set `bf16`: they run in bf16, and on a
+GPU without native bf16 the run stops with an error instead of running in fp32, as `auto` would there. The older
+models [v23](#flash-ansr-v23) and [v7](#flash-ansr-v7) run in fp32. Every row and the worker's `info` also record
+`inference_fused_qk_norm`: whether the model's QK-norms ran in flash-ansr's fused inference form
+(`compute.fused_qk_norm`), read from the model as it ran; `None` for a model without QK-norm or a flash-ansr without
+the switch (the T8 environment's). Draws in bf16 differ across the switch, as across the precision: rows with
+different values are never compared as one run.
 
 **The prior reference.** With `generation_config.method: prior_sampling` the model is not used: the
 candidates are drawn from the training prior that ships beside the checkpoint
@@ -273,9 +274,11 @@ model_adapter:
 Inference is fp32, the only mode of flash-ansr 0.4.5. The model reads the first columns its encoder was trained on
 (`extra.n_inputs_used`) and sees a narrower problem zero-padded. It writes v23's operators (`pow2`, `pow1_3`, `mult4`,
 `div2`, ...), which the worker writes in the current vocabulary (`x**2`, `rootn(x, 3)`, `4*x`, `x/2`) with the same
-values. srbf passes no seed ([Repeatability](#repeatability)): the draws come from torch's generator, seeded from fresh
-entropy, and flash-ansr 0.4.5 seeds each refiner process from fresh entropy and collects the constant fits in the
-order they finish, as the paper ran it.
+values. The release config stops a fit that hangs ([Adapters](adapters.md#the-config-keys)): one whose worker uses no
+CPU for 600 seconds, or that runs longer than 30 times the run's median fit and 120 seconds, is tried once more, and a
+second hang fails the problem. srbf passes no seed ([Repeatability](#repeatability)): the draws come from torch's
+generator, seeded from fresh entropy, and flash-ansr 0.4.5 seeds each refiner process from fresh entropy and collects
+the constant fits in the order they finish, as the paper ran it.
 
 ## Flash-ANSR v7
 
@@ -326,7 +329,8 @@ written with the semantics they have in v7: `pow1_2` to `pow1_5` as real powers 
 NaN for x < 0, `inv` as `1/x` and `neg` as `-x`. Two runs of the class on the same 200 problems, each seeded once
 before loading, agreed on 199 or 200 answers: the others differ inside the class's fit, on problems where two answers
 fit to machine precision. srbf's worker passes no seed ([Repeatability](#repeatability)): the starting values of the
-constant fits come from numpy's generator, seeded from fresh entropy.
+constant fits come from numpy's generator, seeded from fresh entropy. The release config stops a fit that hangs by the
+rule of [v23](#flash-ansr-v23) above.
 
 ## The oracle
 
@@ -372,7 +376,7 @@ without a ground truth (a data catalog) gets no answer.
 | `numpy_errors` | `ignore` | the floating-point error policy during the fit |
 | `seed` | none | fixes every starting value. The [acceptance of the frozen draws](benchmarks.md#draws-the-same-data-for-every-method) sets it to check the data; no protocol config sets it, so the oracle draws fresh entropy ([Repeatability](#repeatability)) |
 
-`configs/evaluation/scaling/oracle_srbf.yaml` evaluates it on the whole suite along 1 to 1,024 restarts. The judge is
+`configs/evaluation/scaling/oracle_srbf.yaml` evaluates it on the whole suite along 1 to 512 restarts. The judge is
 strict for the oracle as for every method: where the refitted law comes back in another form, a constant factor or a
 root spelled differently, that is another structure.
 
@@ -429,7 +433,18 @@ turning the result into SymPy, for more than an hour in the worst case. The ship
 ([Adapters](adapters.md)): a fit without CPU use for 60 seconds, or 30 times longer than the run's median fit and longer
 than a minute, is tried once more in a fresh worker, and a second hang fails it. Every hang is logged. `timeout` is the
 last resort, 10 minutes past PySR's own limit.
-`configs/evaluation/scaling/pysr_fastsrb.yaml` sweeps the iterations from 1 to 16,384.
+`configs/evaluation/scaling/pysr_fastsrb.yaml` sweeps the iterations from 1 to 4,096.
+
+**What to know when reading the results:**
+- PySR searches in float32, its default precision, which srbf leaves as it is. Its loss is a mean of squared errors, so
+  for targets smaller than about \(10^{-23}\) in size it reads 0, and for targets larger than about \(10^{19}\) it
+  overflows. On such a problem PySR cannot tell a good formula from a bad one. Some physics problems in SI units have
+  targets this small or this large.
+- The answer's values are PySR's own (its `predict`), while a candidate's FVU is computed from its formula. The two
+  differ where PySR's export writes an operator in another way: `atanh`, which it continues periodically outside
+  \([-1, 1]\), and `rootn`, which it writes as a power, undefined for a negative number under an odd root. PySR
+  then has a value at points where the formula has none, or the other way round. This concerns a few answers in
+  a thousand.
 
 ## Operon
 
@@ -534,8 +549,9 @@ model_adapter:
 | `options.config` | none | settings that replace the configuration's; for side experiments only, which are then `harness_tuned` |
 | `python`, `env`, `timeout`, `max_restarts`, `worker_log` | | as for every worker ([the config keys](adapters.md#the-config-keys)) |
 
-RILS-ROLS stops by itself after 3,600 s, a guard the ladder does not reach. The worker records a fit that runs
-600 s past that as the problem's error. Set srbf's `timeout` above both, as above, so that srbf does not restart
+RILS-ROLS stops by itself after 3,600 s. Only a few fits at the largest budgets of the ladder reach this guard: they
+return their best expression so far, and `hit_time_guard` marks them. The worker records a fit that runs
+600 s past the guard as the problem's error. Set srbf's `timeout` above both, as above, so that srbf does not restart
 the worker for such a fit.
 
 **Operators.** RILS-ROLS's operators are fixed in its code and cannot be chosen: `+ - * /`, `sin cos exp log sqrt`
@@ -594,7 +610,8 @@ the Pareto front of fit error against complexity. It runs through the [worker pr
 The build script creates the environment: Python 3.12 with juliacall, Julia 1.12.7, and TiSR at commit `9e628e6` of
 its main branch (January 2026), with every Julia package at the version of the lock file
 (`scripts/envs/tisr/Manifest.toml`), resolved from TiSR's own compatibility bounds, all in a Julia depot of the
-environment's own. The worker points juliacall at this Julia and depot and starts it with one thread.
+environment's own. The worker points juliacall at this Julia and depot and starts it with the number of threads the
+option `threads` names: 1 by default, `all` in the benchmark's configs.
 
 The configuration is TiSR's own defaults at that commit:
 - 20 islands of 50 expressions, each breeding about 50 new expressions per generation;
@@ -733,12 +750,16 @@ padded with zero columns. NeSymReS has no rule of its own for more columns and f
 hands it the first ones, with a warning, and records the cut in the row (`inputs_used`,
 `inputs_cut_by: srbf`). The prediction is still judged against the full problem.
 
-Many NeSymReS rows are method errors (`error_class: method`), and the cause is the authors' constant fit. The
+Many NeSymReS rows are method errors (`error_class: method`). Both causes are in the authors' constant fit. The
 checkpoint's config sets `bfgs.idx_remove: true`, and with it the BFGS step (`nesymres/architectures/bfgs.py`) drops
 every point with an input of 200 or more from the inputs, but not from the targets. On a problem with such a point the
 two arrays differ in length and the fit fails. srbf runs NeSymReS as its authors released it, so these problems count
 as the method's failures: on the draws of Release 2026-12, 1,557 of the 13,196 formula problems (11.8 %) and 183 of the
 1,065 data problems (17.2 %).
+
+The second cause is a formula without a constant that contains a logarithm. The BFGS step then hands the formula to
+NumPy as text, with the logarithm written `ln`, a name NumPy does not have, and stops with `name 'ln' is not defined`.
+One such formula in the beam loses the whole problem, so a wider beam loses more problems to it.
 
 ## E2E
 
@@ -775,7 +796,7 @@ model_adapter:
 |---|---|---|
 | `model_path` | required | the weights |
 | `model` | `e2e/model1`, the published `model1.pt` | the checkpoint's pin, checked before the weights load |
-| `candidates_per_bag` | `1` | candidates decoded per bag of points: the budget |
+| `candidates_per_bag` | `1` | candidates sampled per bag of points: the budget. E2E always adds one greedy decode, so a bag gives one candidate more than this |
 | `max_input_points` | `200` | points per bag |
 | `max_number_bags` | `10` | bags per problem |
 | `n_trees_to_refine` | `10` | candidates whose constants are refined |
@@ -802,11 +823,12 @@ One worker runs two methods, chosen by `options.arm`:
   released.[^udsr] It adds GP-meld, a genetic-programming inner loop seeded with each batch of the RNN (Mundhenk
   et al., NeurIPS 2021), and a polynomial token whose coefficients are fitted by least squares. The configuration is
   the uDSR paper's Table 3: priority queue training with learning rate 0.0025, batch and GP population 500, 25 GP
-  generations per iteration, entropy weight 0.03 with decay 0.7, the polynomial token of degree 3 with at most 10
-  terms, and the constant token and the literal 1.
+  generations per iteration, entropy decay 0.7, the polynomial token of degree 3 with at most 10 terms, and the
+  constant token and the literal 1. One value differs: the entropy weight is 0.03. Table 3 prints 0.3, but the paper it
+  cites for this setting and both regression configs of DSO v3.0.0 have 0.03.
 
-[^udsr]: Public release: DSR, GP-meld and the polynomial token; the paper's AI Feynman step and pre-training were
-    never released.
+[^udsr]: Public release: DSR, GP-meld and the polynomial token. The paper's AI Feynman step, its pre-training and its
+    constraint that an expression uses every input variable were never released.
 
 ```yaml
 model_adapter:
@@ -890,9 +912,10 @@ method; its docstring gives the details.
   process group of its own, and a fit past its time is killed as a group: its reward pool and anything else it
   started go with it, including a process forked during the kill. The answers are the same
   as in-process fits (80 of 80 in the stress test when this was built, 2026-09-30), and `fit_time` does not include the fork.
-- DSR's config also keeps srbf's hang policy ([Adapters](adapters.md)) as a backstop, as PySR's does: a problem
+- DSR's config also keeps srbf's hang policy ([Adapters](adapters.md)) as a backstop: a problem
   whose worker stops using the CPU for 60 seconds, or runs 30 times longer than the run's median problem, is tried
-  once more in a fresh worker, and a second hang fails it. Every hang is logged.
+  once more in a fresh worker, and a second hang fails it. Every hang is logged. uDSR\*'s config keeps the first
+  half only: a worker that stops using the CPU for 120 seconds.
 
 The worker returns DSO's two curated sets as the problem's candidates ([Candidates](adapters.md#candidates)), chosen
 within `fit_time` and written out as text after it, with the answer: its hall of fame, the 100 expressions of highest reward over the run, best first, selected as DSO's
@@ -934,14 +957,15 @@ script:
   newer one that conda resolves by default.
 
 The configuration is the one GP-GOMEA's first author committed for running it as a benchmark
-baseline (SRBench 2021), without the hyperparameter grid that SRBench's maintainers searched around it:
+baseline (SRBench 2021). The same file holds a grid of six hyperparameter settings, also by the first author, from which
+SRBench's maintainers picked one for their ground-truth experiments. srbf does not search it:
 - GP-GOMEA with the linkage-tree FOS, linear scaling and ephemeral random constants;
 - the interleaved multistart scheme off, population 500, initial tree height 4, elitism 1;
 - one thread, which the option `threads` raises: the benchmark's configs set `threads: all`, so GP-GOMEA gets the
   whole machine, as every method does.
 
 The interleaved multistart scheme is the authors' way to run GP-GOMEA without choosing a population
-size. It is off because the first author turned it off in his benchmark configuration.
+size. It is off because the first author turned it off in that benchmark configuration.
 
 ```yaml
 model_adapter:
@@ -1158,17 +1182,16 @@ each is written as the function it computes, so that srbf evaluates what Bingo e
   use.
 - Every fit runs in one process on one thread.
 
-The worker returns the Pareto front of the equations Bingo refits at the end, on which the answer
-lies, as the problem's candidates ([Candidates](adapters.md#candidates)): Bingo's refit of the front is part of
-`fit_time`, and writing its members as text comes after the clock. It also
-stores Bingo's own printed equation in the `bingo_string` column and the front with Bingo's fitness in
-the `front` column. The `hall_of_fame` column keeps the hall of fame the search itself kept (the archipelago's
-Pareto front of complexity against fitness, before the refit), written the same way with Bingo's measures; srbf
-does not judge it. A member that cannot be written keeps its reason in `error` and is not a candidate. A front or a
-hall of fame that cannot be read is named in `front_error` or `hall_of_fame_error`, and the answer stands.
-`configs/evaluation/scaling/bingo_fastsrb.yaml` sweeps the
-evaluations from 2^14 in a step of 8 to 2^17 and one of 16 to 2^21
-([The board's ladders](running.md#the-boards-ladders)).
+The worker returns the Pareto front of the equations Bingo refits at the end, on which the answer lies, as the
+problem's candidates ([Candidates](adapters.md#candidates)): Bingo's refit of the front is part of `fit_time`, and
+writing its members as text comes after the clock. It also stores Bingo's own printed equation in the `bingo_string`
+column and the front with Bingo's fitness in the `front` column. The `hall_of_fame` column keeps the hall of fame of
+the search (the archipelago's Pareto front of complexity against fitness), written the same way with Bingo's measures;
+srbf does not judge it. Bingo refits the members in place, so their constants and fitness are those after the refit. A
+member that cannot be written keeps its reason in `error` and is not a candidate. A front or a hall of fame that
+cannot be read is named in `front_error` or `hall_of_fame_error`, and the answer stands.
+`configs/evaluation/scaling/bingo_fastsrb.yaml` sweeps the evaluations from 2^14 in a step of 8 to 2^17 and one of 16
+to 2^21 ([The board's ladders](running.md#the-boards-ladders)).
 
 ## Sampling and enumeration baselines
 
