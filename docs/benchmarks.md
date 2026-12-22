@@ -9,8 +9,13 @@ on first use, checked against its SHA-256 and cached.
 
 ## The srbf suite
 
-`suite: srbf` names 29 catalogs with 6,660 expressions. In every one of them the targets are computed
-from the ground truth, so a perfect prediction exists for every problem.
+`suite: srbf` names 29 catalogs. In every one of them the targets are computed
+from the ground truth, so a perfect prediction exists for every problem. The suite is the quick way to evaluate a
+method. The published results of a release cover more problem sets, measured data among them, on data frozen for every
+method; they run from [the release's configs](running.md#a-releases-configs).
+
+The tables below count the expressions a catalog's bare name loads. A new version of a catalog can change its count
+([versions](#catalog)): at version 1 of every catalog the suite held 6,660 expressions, the problems of Release 2026-09.
 
 ### Benchmarks and catalogs
 
@@ -30,9 +35,9 @@ average ([How results are averaged](averaging.md#why-problem-types)).
 | `fastsrb` | 120 | 1 to 8 | the FastSRB benchmark: the Feynman equations with realistic, mostly log-uniform ranges | Martinek 2025, [arXiv:2508.14481](https://arxiv.org/abs/2508.14481); MIT |
 | `feynman` | 100 | 1 to 9 | the Feynman Symbolic Regression Database, uniform ranges | Udrescu & Tegmark 2020, Science Advances 6(16); formulas and ranges as cited facts |
 | `feynman-bonus` | 20 | 3 to 7 | the AI Feynman bonus set of named physics results | Udrescu & Tegmark 2020 |
-| `srsd-dummy` | 120 | 2 to 11 | the FastSRB problems with one to three irrelevant variables inserted: a feature-selection test | Matsubara et al. 2024, *Rethinking Symbolic Regression Datasets and Benchmarks for Scientific Discovery*; MIT |
-| `erbench-densities` | 33 | 1 | probability densities from the Equation Recovery Benchmark | Kahlmeyer et al., [arXiv:2606.09276](https://arxiv.org/abs/2606.09276); BSD-3-Clause |
-| `erbench-phybench` | 90 | 1 to 9 | the PHYBench family of the Equation Recovery Benchmark | Kahlmeyer et al.; MIT |
+| `srsd-dummy` | 120 | 3 to 10 | the FastSRB problems with one to three irrelevant variables inserted: a feature-selection test | Matsubara et al. 2024, *Rethinking Symbolic Regression Datasets and Benchmarks for Scientific Discovery*; MIT |
+| `erbench-densities` | 99 | 1 to 2 | probability densities from the Equation Recovery Benchmark | Kahlmeyer et al., [arXiv:2606.09276](https://arxiv.org/abs/2606.09276); BSD-3-Clause |
+| `erbench-phybench` | 270 | 1 to 10 | the PHYBench family of the Equation Recovery Benchmark | Kahlmeyer et al.; MIT |
 | `physo-astro` | 2 | 1 | the two astrophysical laws of the PhySO paper | Tenachi et al. 2023, [arXiv:2303.03192](https://arxiv.org/abs/2303.03192) |
 | `physo-class` | 8 | 1 to 2 | the Class-SR benchmark expressions, one realization each | Tenachi et al. 2024, [arXiv:2312.01816](https://arxiv.org/abs/2312.01816); MIT |
 
@@ -47,13 +52,13 @@ uniformly here.
 | catalog | expressions | variables | origin |
 |---|---|---|---|
 | `nguyen` | 12 | 1 to 2 | Uy et al. 2011 |
-| `keijzer` | 15 | 1 to 3 | Keijzer 2003 |
-| `korns` | 12 | 5 | Korns 2011 |
+| `keijzer` | 7 | 2 to 3 | Keijzer 2003 |
+| `korns` | 15 | 5 | Korns 2011 |
 | `koza` | 2 | 1 | Koza 1992, 1994 |
 | `livermore` | 25 | 1 to 2 | Petersen et al. 2021, Mundhenk et al. 2021 |
 | `livermore2` | 150 | 2 to 7 | Mundhenk et al. 2021 |
-| `vladislavleva` | 8 | 1 to 5 | Vladislavleva et al. 2009 |
-| `jin` | 6 | 2 | Jin et al. 2019 |
+| `vladislavleva` | 6 | 2 to 5 | Vladislavleva et al. 2009 |
+| `jin` | 18 | 2 | Jin et al. 2019 |
 | `neat` | 8 | 1 to 2 | Trujillo et al. 2016 |
 | `pagie` | 1 | 2 | Pagie & Hogeweg 1997 |
 | `poly` | 6 | 1 to 10 | Poli 2003 |
@@ -61,23 +66,22 @@ uniformly here.
 | `sine` | 1 | 1 | McDermott et al. 2012 |
 | `meier` | 2 | 2 | Meier et al. |
 | `r-rationals` | 6 | 1 | Krawiec & Pawlak 2013 |
-| `constant` | 10 | 1 to 2 | Petersen et al. 2021 |
+| `constant` | 8 | 1 to 2 | Petersen et al. 2021 |
 | `grammarvae` | 1 | 1 | Kusner et al. 2017 |
 
 ### Synthetic
 
 | catalog | expressions | variables | what it is | source and license |
 |---|---|---|---|---|
-| `erbench-syneq` | 5,301 | 1 to 3 | the synthetic family of the Equation Recovery Benchmark | Kahlmeyer et al.; MIT |
-| `soose-nc` | 200 | 1 to 3 | the NeSymReS out-of-sample test skeletons without constants | Biggio et al. 2021, [arXiv:2106.06427](https://arxiv.org/abs/2106.06427); MIT |
-| `soose-wc` | 200 | 1 to 3 | the same skeletons with up to three constants | Biggio et al. 2021; MIT |
-| `soose-fc` | 200 | 1 to 3 | the same skeletons with every constant slot filled | Biggio et al. 2021; MIT |
+| `erbench-syneq` | 15,903 | 1 to 4 | the synthetic family of the Equation Recovery Benchmark | Kahlmeyer et al.; MIT |
+| `soose-nc` | 400 | 1 to 3 | the NeSymReS out-of-sample test skeletons without constants | Biggio et al. 2021, [arXiv:2106.06427](https://arxiv.org/abs/2106.06427); MIT |
+| `soose-wc` | 400 | 1 to 3 | the same skeletons with up to three constants | Biggio et al. 2021; MIT |
+| `soose-fc` | 400 | 1 to 3 | the same skeletons with every constant slot filled | Biggio et al. 2021; MIT |
 
-`erbench-syneq` holds four fifths of all expressions. A number pooled over all expressions is therefore
-close to a number on that one catalog. The [results explorer](https://psaegert.github.io/srbf/) averages
-over catalogs instead, each weighted about equally
-([how](averaging.md)), lets you choose the catalogs, and shows
-per-catalog tables.
+`erbench-syneq` holds most of the suite's expressions. A number pooled over all expressions is therefore
+close to a number on that one catalog. The [results explorer](https://psaegert.github.io/srbf/) and `srbf analyze`
+average over the benchmarks instead, so that no single catalog decides the number
+([how](averaging.md)). The explorer also lets you choose the catalogs and shows per-catalog tables.
 
 The catalog specifications reproduce formulas, sampling ranges and variable names from the cited
 sources. Full attributions are in
@@ -123,7 +127,7 @@ data_source:
 
 | form | example | resolves to |
 |---|---|---|
-| a name | `fastsrb`, `fastsrb@2` | the asset repository `psaegert/symbolic-data-assets`; without `@version`, the catalog's default version |
+| a name | `fastsrb`, `fastsrb@4` | the asset repository `psaegert/symbolic-data-assets`; without `@version`, the catalog's default version |
 | a third-party reference | `user/repo:name@1` | the manifest of another Hugging Face dataset repository |
 | a path | `./my_catalog.yaml`, `{{ROOT}}/data/nguyen.npz` | a local file, used as it is, without network access |
 | a mapping | `{type: lample_charton, ...}` | a generative catalog defined in place |
@@ -135,9 +139,11 @@ path relative to the working directory. A fresh install needs network access the
 catalog is used; after that the cache is enough (`HF_HUB_OFFLINE=1` works). A cached file that fails
 its checksum is an error, not a silent re-download.
 
-Versions only move forward, and a bare name follows the default. `fastsrb` currently resolves to
-version 2, which has all 120 expressions realizable; pin `fastsrb@1` to reproduce numbers made on version
-1, and do not pool rates across the two.
+Versions only move forward, and a bare name follows the default: `fastsrb` loads version 4 today. A new version can
+add, drop or correct expressions, so do not pool results of two versions. Pin the version (`fastsrb@4`) where your
+numbers have to stay comparable: a result file records the name as the config writes it, so after a bare name nothing
+says which version the run read. To reproduce older numbers, pin the version they were made on; old versions such as
+`fastsrb@1` and `erbench-syneq@1` still load.
 
 ### `sampling`
 
@@ -218,7 +224,15 @@ catalogs: 2 formula catalogs, 3 of the data part) and
 and name it as the `root` of its catalogs, with the render's manifest SHA-256 as `manifest_sha256`. Name each catalog
 at the version the draws were rendered from (its `version` in `manifest.json`); a later version of a catalog has no
 draws in the release. Every result records the manifest's SHA-256, and `srbf.releases.release_of` gives the release it
-belongs to, for either render.
+belongs to, for either render. The commands for all of this are [below](#download-a-releases-data).
+
+**Test data that contradict the fitting data.** The six problems of `ffx-cmos-ota` (McConaghy 2011, performance measures
+of an amplifier circuit) use the authors' files as they are. Their 162 fitting rows and 241 test rows come from two
+simulation designs, and the test design varies the circuit in smaller steps. The files give both designs the same input
+values, though: 161 of the 241 test rows repeat the inputs of a fitting row, 160 of them with another target. No
+formula can fit both. One that explains more than about 42 % of the variance of the fitting rows has an FVU above 1 on
+the test rows, worse than predicting their mean, so on these six problems a better fit can score worse. The rows are
+the same for every method, and the six are a small part of any average.
 
 **Protocol ids.** srbf numbers every change a result can depend on (the draws and their acceptance, the judge's engine
 and metric definitions, the run rules) as `YYYY-MM.dev_N`, the month being the calendar month of the change
@@ -273,17 +287,6 @@ answers of the run that froze them, it names the rows that moved. Every result f
 on (`system`), and the replay reports them per method: a numerical library can pick its kernels by processor, so a
 method's answers can depend on the machine. The test that checks the frozen set leaves this group alone, since a replay
 takes the methods' environments and a cluster.
-
-
-```bash
-# the formula render
-hf download psaegert/symbolic-data-assets --repo-type dataset --include "draws/2026-12/*" --local-dir srbf-data
-hf download psaegert/symbolic-data-assets-sa --repo-type dataset --include "draws/2026-12/*" --local-dir srbf-data
-# the data part
-hf download psaegert/symbolic-data-assets --repo-type dataset --include "draws/2026-12-data/*" --local-dir srbf-data
-hf download psaegert/symbolic-data-assets-sa --repo-type dataset --include "draws/2026-12-data/*" --local-dir srbf-data
-hf download psaegert/symbolic-data-assets-restricted --repo-type dataset --include "draws/2026-12-data/*" --local-dir srbf-data
-```
 
 A noise level `s` gives the targets `y + s * std(y) * noise` per side from the stored vector, the same definition as
 `noise` without draws, so every noise level of a sweep scales the same vector. Data problems are not noised.
@@ -387,6 +390,27 @@ comparison verifies that both sides read the same file ([Paired comparisons](pai
 Another way to share points is a frozen catalog file: draw the problems once with symbolic-data, save them with
 `ProblemCatalog.save`, and give the file as `catalog`. Its SHA-256 is stored with each result as well, but it holds
 no noise vector, so every noise level draws its own noise.
+
+#### Download a release's data
+
+[The release's configs](running.md#a-releases-configs) read the draws from `{{ROOT}}/data/draws/<render>` and the
+catalogs from `{{ROOT}}/data/catalogs`. These commands put them there, about 2.3 GB in all:
+
+```bash
+data="$SRBF_ROOT/data"
+for repo in symbolic-data-assets symbolic-data-assets-sa symbolic-data-assets-restricted; do
+    # the draws: the formula render (draws/2026-12) and the data part (draws/2026-12-data)
+    hf download "psaegert/$repo" --repo-type dataset --include "draws/2026-12/*" --include "draws/2026-12-data/*" \
+        --local-dir "$data"
+    # the catalogs
+    hf download "psaegert/$repo" --repo-type dataset --include "*.yaml" --include "*.npz" \
+        --exclude "draws/*" --exclude "corpora/*" --local-dir "$data/catalogs"
+done
+python scripts/check_release_complete.py --release 2026-12 "$data/draws/2026-12" "$data/draws/2026-12-data"
+```
+
+The last command checks the draws. A run checks its catalog itself: it finds the draws by the catalog file's SHA-256, so
+a catalog file of another version stops it before the first problem.
 
 ### `select`: some problems of a render
 
