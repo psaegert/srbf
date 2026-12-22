@@ -133,6 +133,13 @@ def test_every_worker_may_fail_a_hundred_times_in_a_row(configs):
             assert adapter.get("max_restarts") == expected, f"{name}: {catalog}"
 
 
+def test_every_run_checks_whether_the_method_still_works(configs):
+    """So a broken machine stops a run and is not recorded as the method's failures."""
+    for name, config in configs.items():
+        for catalog, experiment in config["experiments"].items():
+            assert experiment["runner"].get("check_failures") is True, f"{name}: {catalog}"
+
+
 def test_pysr_has_a_guard_against_stalled_fits_at_every_budget(configs):
     """PySR's own limit ends its search, not a stall after it. The hang policy catches that one, and `timeout`, above
     PySR's limit at every budget, the rest."""

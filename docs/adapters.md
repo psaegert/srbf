@@ -325,9 +325,8 @@ A hung fit is stopped, the worker restarted without touching `max_restarts`, and
 once more; `hang_log` names a file that records every such event.
 
 **Crashes in a row.** The shipped configs set `max_restarts: 100`, so two hard problems next to each other do not end
-a run. The price is a worker that starts but fails every fit, for example on a broken GPU: up to 101 problems are
-recorded as the method's failures before the run gives it up. Look at the count of errors per class before you
-use a run ([Results](results.md)).
+a run. They also set `runner.check_failures: true`, which stops a run whose worker starts but fails every fit, for
+example on a broken GPU ([When a run stops itself](running.md#when-a-run-stops-itself)).
 
 **Processes a worker starts.** The worker runs in a session and process group of its own. Stopping the
 worker stops its group and every other process group in its session (a DSO fit runs in a group of its own), so

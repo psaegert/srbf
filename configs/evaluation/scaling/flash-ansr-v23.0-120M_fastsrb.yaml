@@ -37,4 +37,5 @@ run:
     limit: null
     save_every: 16
     resume: true
+    check_failures: true
     output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v23.0-120M/fastsrb/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v23.0-120M/fastsrb/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v23.0-120M/fastsrb/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v23.0-120M/fastsrb/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v23.0-120M/fastsrb/choices_004096.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v23.0-120M/fastsrb/choices_032768.pkl']}

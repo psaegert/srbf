@@ -54,6 +54,7 @@ run:
 | `limit` | `null` | the number of problems to evaluate |
 | `candidates` | `true` | where every problem's [candidates](adapters.md#candidates) are judged and stored: next to `output` (`true`), in a directory you name, or nowhere (`false`). A store that cannot be opened, or an adapter without an engine to judge with, stops the run before the method fits anything |
 | `warmup` | `false` | send srbf's warm-up problem through the method before the first timed problem, and again after every worker restart ([Setup before the clock](fairness.md#setup-before-the-clock)). The timing runs turn it on |
+| `check_failures` | `false` | tell a broken machine from a method that fails its problems ([When a run stops itself](#when-a-run-stops-itself)). The shipped configs turn it on |
 
 The number of problems of a run is the first of these that is set: `--limit` on the command line,
 `runner.limit`, `data_source.target_size`, the size of the catalog. Saves are atomic: a run that is
@@ -248,6 +249,25 @@ number of rows the file held when that run ended, so the rows each run wrote can
 A problem whose fit failed is a result like any other: it is stored with its error, counts as a
 miss and is not tried again. To evaluate a run afresh, for example after fixing a bug in your
 worker, delete its result file or pass `--no-resume`.
+
+## When a run stops itself
+
+A lost GPU or a broken environment looks like a method that fails every problem. With
+`runner.check_failures: true`, srbf asks which of the two it is. After three problems in a row without
+an answer it sends the method its warm-up problem, an easy law of two inputs
+([Setup before the clock](fairness.md#setup-before-the-clock)):
+
+- The method answers it: the failures are the method's own, and the run goes on. While the failures
+  go on srbf asks again, after 6, 12, 24 and 48 in a row and then every 48.
+- The method does not answer it: the machine or the environment is at fault. The run stops with an
+  error, and the rows since the last confirmed one are not kept. They are no failures of the method.
+  Run the same command where the method works, and it continues from there.
+
+A run whose last problems have no answer is checked once more at its end. An answered problem confirms
+every row before it. A save in the middle of a run leaves out the rows that nothing confirms yet, so a
+run that is killed runs those problems again. Every check is recorded in `__meta__['setup']['checks']`
+and costs one fit at the run's budget. A method that cannot answer the warm-up problem at all needs
+`check_failures: false`.
 
 ## Progress
 

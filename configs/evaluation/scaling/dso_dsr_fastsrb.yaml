@@ -35,6 +35,7 @@ run:
     limit: null
     save_every: 8
     resume: true
+    check_failures: true
     output: !sweep
       name: ladder
       values: ['{{ROOT}}/results/evaluation/scaling/dso-dsr/fastsrb/samples_0001000.pkl',

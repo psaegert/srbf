@@ -39,6 +39,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ai-feynman-2-0-modular-equations/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ai-feynman-2-0-modular-equations/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ai-feynman-2-0-modular-equations/samples_0064000.pkl']}
   ai-feynman-database-100-main-equations:
@@ -75,6 +76,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ai-feynman-database-100-main-equations/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ai-feynman-database-100-main-equations/samples_0008000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ai-feynman-database-100-main-equations/samples_0064000.pkl']}
@@ -111,6 +113,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ai-hilbert-problem-set/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ai-hilbert-problem-set/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ai-hilbert-problem-set/samples_0064000.pkl']}
   bms-synthetic-prior-expression-and-bessel-functions:
@@ -147,6 +150,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/bms-synthetic-prior-expression-and-bessel-functions/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/bms-synthetic-prior-expression-and-bessel-functions/samples_0008000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/bms-synthetic-prior-expression-and-bessel-functions/samples_0064000.pkl']}
@@ -184,6 +188,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/chen-luo-jiang-block-building-test-cases/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/chen-luo-jiang-block-building-test-cases/samples_0008000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/chen-luo-jiang-block-building-test-cases/samples_0064000.pkl']}
@@ -220,6 +225,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/constant/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/constant/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/constant/samples_0064000.pkl']}
   cvgp-trigonometric-control-variable-datasets:
@@ -256,6 +262,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/cvgp-trigonometric-control-variable-datasets/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/cvgp-trigonometric-control-variable-datasets/samples_0008000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/cvgp-trigonometric-control-variable-datasets/samples_0064000.pkl']}
@@ -293,6 +300,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ddrsr-simple-test-and-complex-test/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ddrsr-simple-test-and-complex-test/samples_0008000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ddrsr-simple-test-and-complex-test/samples_0064000.pkl']}
@@ -330,6 +338,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/decomposable-nsr-synthetic-e1-e13/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/decomposable-nsr-synthetic-e1-e13/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/decomposable-nsr-synthetic-e1-e13/samples_0064000.pkl']}
   dgsr-additional-feynman:
@@ -365,6 +374,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dgsr-additional-feynman/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dgsr-additional-feynman/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dgsr-additional-feynman/samples_0064000.pkl']}
   dgsr-feynman-d-2-d-5-subsets:
@@ -401,6 +411,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dgsr-feynman-d-2-d-5-subsets/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dgsr-feynman-d-2-d-5-subsets/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dgsr-feynman-d-2-d-5-subsets/samples_0064000.pkl']}
   dgsr-synthetic-d-12:
@@ -436,6 +447,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dgsr-synthetic-d-12/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dgsr-synthetic-d-12/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dgsr-synthetic-d-12/samples_0064000.pkl']}
   dso-benchmark-registry:
@@ -471,6 +483,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dso-benchmark-registry/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dso-benchmark-registry/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dso-benchmark-registry/samples_0064000.pkl']}
   e2e-in-domain-synthetic-validation-set:
@@ -507,6 +520,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/e2e-in-domain-synthetic-validation-set/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/e2e-in-domain-synthetic-validation-set/samples_0008000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/e2e-in-domain-synthetic-validation-set/samples_0064000.pkl']}
@@ -543,6 +557,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/eql-cart-pendulum/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/eql-cart-pendulum/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/eql-cart-pendulum/samples_0064000.pkl']}
   eql-formulas-f-1-f-4-and-division-formula:
@@ -579,6 +594,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/eql-formulas-f-1-f-4-and-division-formula/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/eql-formulas-f-1-f-4-and-division-formula/samples_0008000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/eql-formulas-f-1-f-4-and-division-formula/samples_0064000.pkl']}
@@ -615,6 +631,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/eql-pendulum-vector-field/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/eql-pendulum-vector-field/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/eql-pendulum-vector-field/samples_0064000.pkl']}
   eql-robotic-arm-forward-kinematics:
@@ -651,6 +668,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/eql-robotic-arm-forward-kinematics/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/eql-robotic-arm-forward-kinematics/samples_0008000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/eql-robotic-arm-forward-kinematics/samples_0064000.pkl']}
@@ -687,6 +705,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/erbench-densities/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/erbench-densities/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/erbench-densities/samples_0064000.pkl']}
   erbench-eponymous:
@@ -722,6 +741,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/erbench-eponymous/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/erbench-eponymous/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/erbench-eponymous/samples_0064000.pkl']}
   erbench-oeis:
@@ -757,6 +777,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/erbench-oeis/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/erbench-oeis/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/erbench-oeis/samples_0064000.pkl']}
   erbench-phybench:
@@ -792,6 +813,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/erbench-phybench/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/erbench-phybench/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/erbench-phybench/samples_0064000.pkl']}
   erbench-public-legacy-formulas:
@@ -828,6 +850,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/erbench-public-legacy-formulas/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/erbench-public-legacy-formulas/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/erbench-public-legacy-formulas/samples_0064000.pkl']}
   erbench-syneq:
@@ -863,6 +886,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/erbench-syneq/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/erbench-syneq/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/erbench-syneq/samples_0064000.pkl']}
   errless-synthetic-posterior-set:
@@ -899,6 +923,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/errless-synthetic-posterior-set/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/errless-synthetic-posterior-set/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/errless-synthetic-posterior-set/samples_0064000.pkl']}
   esr-cosmology-datasets:
@@ -934,6 +959,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/esr-cosmology-datasets/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/esr-cosmology-datasets/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/esr-cosmology-datasets/samples_0064000.pkl']}
   evomo-sr-random-expression-datasets-p1-p4:
@@ -970,6 +996,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/evomo-sr-random-expression-datasets-p1-p4/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/evomo-sr-random-expression-datasets-p1-p4/samples_0008000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/evomo-sr-random-expression-datasets-p1-p4/samples_0064000.pkl']}
@@ -1006,6 +1033,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/fastsrb/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/fastsrb/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/fastsrb/samples_0064000.pkl']}
   feynman:
@@ -1041,6 +1069,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/feynman/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/feynman/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/feynman/samples_0064000.pkl']}
   feynman-bonus:
@@ -1076,6 +1105,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/feynman-bonus/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/feynman-bonus/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/feynman-bonus/samples_0064000.pkl']}
   friedman-functions:
@@ -1111,6 +1141,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/friedman-functions/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/friedman-functions/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/friedman-functions/samples_0064000.pkl']}
   friedman-random-function-generator-instances:
@@ -1147,6 +1178,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/friedman-random-function-generator-instances/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/friedman-random-function-generator-instances/samples_0008000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/friedman-random-function-generator-instances/samples_0064000.pkl']}
@@ -1183,6 +1215,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/geobench/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/geobench/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/geobench/samples_0064000.pkl']}
   gfn-sr-noisy-near-twin-set:
@@ -1219,6 +1252,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gfn-sr-noisy-near-twin-set/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gfn-sr-noisy-near-twin-set/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gfn-sr-noisy-near-twin-set/samples_0064000.pkl']}
   gp-benchmarks-sr-table:
@@ -1254,6 +1288,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gp-benchmarks-sr-table/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gp-benchmarks-sr-table/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gp-benchmarks-sr-table/samples_0064000.pkl']}
   gplearn-documentation-examples:
@@ -1290,6 +1325,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gplearn-documentation-examples/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gplearn-documentation-examples/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gplearn-documentation-examples/samples_0064000.pkl']}
   gpu-lm-inner-constant-recovery-problems:
@@ -1326,6 +1362,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gpu-lm-inner-constant-recovery-problems/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gpu-lm-inner-constant-recovery-problems/samples_0008000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gpu-lm-inner-constant-recovery-problems/samples_0064000.pkl']}
@@ -1362,6 +1399,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gsr-symset/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gsr-symset/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gsr-symset/samples_0064000.pkl']}
   hep-llm-sr-angular-distribution-problems:
@@ -1398,6 +1436,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/hep-llm-sr-angular-distribution-problems/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/hep-llm-sr-angular-distribution-problems/samples_0008000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/hep-llm-sr-angular-distribution-problems/samples_0064000.pkl']}
@@ -1435,6 +1474,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/heuristiclab-physics-instances/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/heuristiclab-physics-instances/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/heuristiclab-physics-instances/samples_0064000.pkl']}
   heuristiclab-regression-instance-providers:
@@ -1471,6 +1511,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/heuristiclab-regression-instance-providers/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/heuristiclab-regression-instance-providers/samples_0008000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/heuristiclab-regression-instance-providers/samples_0064000.pkl']}
@@ -1508,6 +1549,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/hierbosss-single-atom-catalysis-and-synthetic-polynomial/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/hierbosss-single-atom-catalysis-and-synthetic-polynomial/samples_0008000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/hierbosss-single-atom-catalysis-and-synthetic-polynomial/samples_0064000.pkl']}
@@ -1544,6 +1586,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/jin/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/jin/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/jin/samples_0064000.pkl']}
   kan-feynman-no-units-subset:
@@ -1580,6 +1623,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/kan-feynman-no-units-subset/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/kan-feynman-no-units-subset/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/kan-feynman-no-units-subset/samples_0064000.pkl']}
   kan-toy-functions:
@@ -1615,6 +1659,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/kan-toy-functions/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/kan-toy-functions/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/kan-toy-functions/samples_0064000.pkl']}
   keijzer:
@@ -1650,6 +1695,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/keijzer/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/keijzer/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/keijzer/samples_0064000.pkl']}
   kim-et-al-eql-benchmark-functions:
@@ -1686,6 +1732,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/kim-et-al-eql-benchmark-functions/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/kim-et-al-eql-benchmark-functions/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/kim-et-al-eql-benchmark-functions/samples_0064000.pkl']}
   knowledge-integration-newtonian-cases:
@@ -1722,6 +1769,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/knowledge-integration-newtonian-cases/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/knowledge-integration-newtonian-cases/samples_0008000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/knowledge-integration-newtonian-cases/samples_0064000.pkl']}
@@ -1758,6 +1806,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/korns/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/korns/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/korns/samples_0064000.pkl']}
   koza:
@@ -1793,6 +1842,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/koza/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/koza/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/koza/samples_0064000.pkl']}
   lasr-noisy-feynman-with-distractors:
@@ -1829,6 +1879,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/lasr-noisy-feynman-with-distractors/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/lasr-noisy-feynman-with-distractors/samples_0008000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/lasr-noisy-feynman-with-distractors/samples_0064000.pkl']}
@@ -1865,6 +1916,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/lasr-synthetic-equations/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/lasr-synthetic-equations/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/lasr-synthetic-equations/samples_0064000.pkl']}
   livermore:
@@ -1900,6 +1952,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/livermore/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/livermore/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/livermore/samples_0064000.pkl']}
   livermore2:
@@ -1935,6 +1988,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/livermore2/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/livermore2/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/livermore2/samples_0064000.pkl']}
   llm-lex-random-mathematica-functions:
@@ -1971,6 +2025,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-lex-random-mathematica-functions/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-lex-random-mathematica-functions/samples_0008000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-lex-random-mathematica-functions/samples_0064000.pkl']}
@@ -2007,6 +2062,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/meier/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/meier/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/meier/samples_0064000.pkl']}
   neat:
@@ -2042,6 +2098,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/neat/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/neat/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/neat/samples_0064000.pkl']}
   nguyen:
@@ -2077,6 +2134,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nguyen/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nguyen/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nguyen/samples_0064000.pkl']}
   nsrwh-only-five-variables-nc:
@@ -2113,6 +2171,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nsrwh-only-five-variables-nc/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nsrwh-only-five-variables-nc/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nsrwh-only-five-variables-nc/samples_0064000.pkl']}
   nsrwh-only-five-variables-wc:
@@ -2149,6 +2208,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nsrwh-only-five-variables-wc/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nsrwh-only-five-variables-wc/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nsrwh-only-five-variables-wc/samples_0064000.pkl']}
   nsrwh-train-nc:
@@ -2184,6 +2244,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nsrwh-train-nc/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nsrwh-train-nc/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nsrwh-train-nc/samples_0064000.pkl']}
   nsrwh-train-wc:
@@ -2219,6 +2280,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nsrwh-train-wc/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nsrwh-train-wc/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nsrwh-train-wc/samples_0064000.pkl']}
   phye2e-llm-generated-synthetic-formulas:
@@ -2255,6 +2317,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/phye2e-llm-generated-synthetic-formulas/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/phye2e-llm-generated-synthetic-formulas/samples_0008000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/phye2e-llm-generated-synthetic-formulas/samples_0064000.pkl']}
@@ -2291,6 +2354,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/physo-astro/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/physo-astro/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/physo-astro/samples_0064000.pkl']}
   physo-astrophysical-case-studies:
@@ -2327,6 +2391,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/physo-astrophysical-case-studies/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/physo-astrophysical-case-studies/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/physo-astrophysical-case-studies/samples_0064000.pkl']}
   poly:
@@ -2362,6 +2427,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/poly/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/poly/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/poly/samples_0064000.pkl']}
   pse-high-dimensional-distractor-set:
@@ -2398,6 +2464,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/pse-high-dimensional-distractor-set/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/pse-high-dimensional-distractor-set/samples_0008000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/pse-high-dimensional-distractor-set/samples_0064000.pkl']}
@@ -2435,6 +2502,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/pysr-empiricalbench-formulas/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/pysr-empiricalbench-formulas/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/pysr-empiricalbench-formulas/samples_0064000.pkl']}
   reproduction-bias-not-included-test-sets:
@@ -2471,6 +2539,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/reproduction-bias-not-included-test-sets/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/reproduction-bias-not-included-test-sets/samples_0008000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/reproduction-bias-not-included-test-sets/samples_0064000.pkl']}
@@ -2508,6 +2577,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/rils-rols-random-instances/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/rils-rols-random-instances/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/rils-rols-random-instances/samples_0064000.pkl']}
   rsrm-constant-optimization-benchmark:
@@ -2544,6 +2614,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/rsrm-constant-optimization-benchmark/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/rsrm-constant-optimization-benchmark/samples_0008000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/rsrm-constant-optimization-benchmark/samples_0064000.pkl']}
@@ -2581,6 +2652,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/scimed-settling-sphere-configurations/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/scimed-settling-sphere-configurations/samples_0008000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/scimed-settling-sphere-configurations/samples_0064000.pkl']}
@@ -2617,6 +2689,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/scrbenchmark/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/scrbenchmark/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/scrbenchmark/samples_0064000.pkl']}
   shape-constrained-sr-synthetic:
@@ -2653,6 +2726,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/shape-constrained-sr-synthetic/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/shape-constrained-sr-synthetic/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/shape-constrained-sr-synthetic/samples_0064000.pkl']}
   soose-fc:
@@ -2688,6 +2762,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/soose-fc/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/soose-fc/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/soose-fc/samples_0064000.pkl']}
   soose-nc:
@@ -2723,6 +2798,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/soose-nc/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/soose-nc/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/soose-nc/samples_0064000.pkl']}
   soose-wc:
@@ -2758,6 +2834,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/soose-wc/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/soose-wc/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/soose-wc/samples_0064000.pkl']}
   spl-noise-data-scarcity-grid:
@@ -2794,6 +2871,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/spl-noise-data-scarcity-grid/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/spl-noise-data-scarcity-grid/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/spl-noise-data-scarcity-grid/samples_0064000.pkl']}
   srsd-dummy:
@@ -2829,6 +2907,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srsd-dummy/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srsd-dummy/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srsd-dummy/samples_0064000.pkl']}
   sym-q-ai-feynman-with-drift-terms:
@@ -2865,6 +2944,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/sym-q-ai-feynman-with-drift-terms/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/sym-q-ai-feynman-with-drift-terms/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/sym-q-ai-feynman-with-drift-terms/samples_0064000.pkl']}
   symantic-synthetic-set:
@@ -2900,6 +2980,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symantic-synthetic-set/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symantic-synthetic-set/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symantic-synthetic-set/samples_0064000.pkl']}
   symbolicgpt-bivariate-set:
@@ -2935,6 +3016,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symbolicgpt-bivariate-set/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symbolicgpt-bivariate-set/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symbolicgpt-bivariate-set/samples_0064000.pkl']}
   symbolicgpt-test-sets:
@@ -2970,6 +3052,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symbolicgpt-test-sets/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symbolicgpt-test-sets/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symbolicgpt-test-sets/samples_0064000.pkl']}
   symbolicregression-com-toy-test-suite-1:
@@ -3006,6 +3089,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symbolicregression-com-toy-test-suite-1/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symbolicregression-com-toy-test-suite-1/samples_0008000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symbolicregression-com-toy-test-suite-1/samples_0064000.pkl']}
@@ -3043,6 +3127,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symformer-in-domain-synthetic-evaluation/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symformer-in-domain-synthetic-evaluation/samples_0008000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symformer-in-domain-synthetic-evaluation/samples_0064000.pkl']}
@@ -3080,6 +3165,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symtree-benchmark-functions/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symtree-benchmark-functions/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symtree-benchmark-functions/samples_0064000.pkl']}
   torchsisso-synthetic-expressions:
@@ -3116,6 +3202,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/torchsisso-synthetic-expressions/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/torchsisso-synthetic-expressions/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/torchsisso-synthetic-expressions/samples_0064000.pkl']}
   vladislavleva:
@@ -3151,6 +3238,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/vladislavleva/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/vladislavleva/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/vladislavleva/samples_0064000.pkl']}
   ai-descartes-real-data:
@@ -3186,6 +3274,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ai-descartes-real-data/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ai-descartes-real-data/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ai-descartes-real-data/samples_0064000.pkl']}
   ai-hilbert-real-data:
@@ -3221,6 +3310,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ai-hilbert-real-data/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ai-hilbert-real-data/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ai-hilbert-real-data/samples_0064000.pkl']}
   black-hole-spiral-plane:
@@ -3256,6 +3346,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/black-hole-spiral-plane/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/black-hole-spiral-plane/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/black-hole-spiral-plane/samples_0064000.pkl']}
   bms-real-data:
@@ -3291,6 +3382,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/bms-real-data/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/bms-real-data/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/bms-real-data/samples_0064000.pkl']}
   bms-rossler:
@@ -3326,6 +3418,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/bms-rossler/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/bms-rossler/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/bms-rossler/samples_0064000.pkl']}
   bms-synthetic-prior-expression-and-bessel-functions-points:
@@ -3362,6 +3455,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/bms-synthetic-prior-expression-and-bessel-functions-points/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/bms-synthetic-prior-expression-and-bessel-functions-points/samples_0008000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/bms-synthetic-prior-expression-and-bessel-functions-points/samples_0064000.pkl']}
@@ -3399,6 +3493,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/coevolved-fitness-predictors-test-problems-points/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/coevolved-fitness-predictors-test-problems-points/samples_0008000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/coevolved-fitness-predictors-test-problems-points/samples_0064000.pkl']}
@@ -3435,6 +3530,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/cp3-bench/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/cp3-bench/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/cp3-bench/samples_0064000.pkl']}
   cp3-bench-standard-tuning-datasets-points:
@@ -3471,6 +3567,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/cp3-bench-standard-tuning-datasets-points/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/cp3-bench-standard-tuning-datasets-points/samples_0008000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/cp3-bench-standard-tuning-datasets-points/samples_0064000.pkl']}
@@ -3507,6 +3604,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dimensionless-learning/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dimensionless-learning/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dimensionless-learning/samples_0064000.pkl']}
   dow-chemical-evostar-2010:
@@ -3542,6 +3640,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dow-chemical-evostar-2010/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dow-chemical-evostar-2010/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dow-chemical-evostar-2010/samples_0064000.pkl']}
   dow-distillation-tower:
@@ -3577,6 +3676,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dow-distillation-tower/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dow-distillation-tower/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dow-distillation-tower/samples_0064000.pkl']}
   dow-emulator:
@@ -3612,6 +3712,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dow-emulator/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dow-emulator/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dow-emulator/samples_0064000.pkl']}
   drsr-debcat:
@@ -3647,6 +3748,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/drsr-debcat/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/drsr-debcat/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/drsr-debcat/samples_0064000.pkl']}
   dso-benchmark-registry-points:
@@ -3683,6 +3785,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dso-benchmark-registry-points/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dso-benchmark-registry-points/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dso-benchmark-registry-points/samples_0064000.pkl']}
   eql-double-pendulum:
@@ -3718,6 +3821,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/eql-double-pendulum/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/eql-double-pendulum/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/eql-double-pendulum/samples_0064000.pkl']}
   esr-cosmology:
@@ -3753,6 +3857,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/esr-cosmology/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/esr-cosmology/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/esr-cosmology/samples_0064000.pkl']}
   evogp-uci:
@@ -3788,6 +3893,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/evogp-uci/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/evogp-uci/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/evogp-uci/samples_0064000.pkl']}
   falling-balls:
@@ -3823,6 +3929,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/falling-balls/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/falling-balls/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/falling-balls/samples_0064000.pkl']}
   ffx-cmos-ota:
@@ -3858,6 +3965,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ffx-cmos-ota/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ffx-cmos-ota/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ffx-cmos-ota/samples_0064000.pkl']}
   ffx-high-dimensional-circuits:
@@ -3894,6 +4002,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ffx-high-dimensional-circuits/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ffx-high-dimensional-circuits/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ffx-high-dimensional-circuits/samples_0064000.pkl']}
   gecco-2013-2017-real:
@@ -3929,6 +4038,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2013-2017-real/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2013-2017-real/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2013-2017-real/samples_0064000.pkl']}
   gecco-2013-2017-real-restricted:
@@ -3965,6 +4075,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2013-2017-real-restricted/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2013-2017-real-restricted/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2013-2017-real-restricted/samples_0064000.pkl']}
   gecco-2013-2017-real-share-alike:
@@ -4001,6 +4112,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2013-2017-real-share-alike/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2013-2017-real-share-alike/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2013-2017-real-share-alike/samples_0064000.pkl']}
   gecco-2022-covid-ny:
@@ -4036,6 +4148,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2022-covid-ny/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2022-covid-ny/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2022-covid-ny/samples_0064000.pkl']}
   gecco-2022-exact-rediscovery:
@@ -4072,6 +4185,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2022-exact-rediscovery/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2022-exact-rediscovery/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2022-exact-rediscovery/samples_0064000.pkl']}
   gecco-2022-extrapolation:
@@ -4107,6 +4221,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2022-extrapolation/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2022-extrapolation/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2022-extrapolation/samples_0064000.pkl']}
   gecco-2022-feature-selection:
@@ -4143,6 +4258,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2022-feature-selection/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2022-feature-selection/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2022-feature-selection/samples_0064000.pkl']}
   gecco-2022-local-optima:
@@ -4178,6 +4294,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2022-local-optima/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2022-local-optima/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2022-local-optima/samples_0064000.pkl']}
   gecco-2022-noise:
@@ -4213,6 +4330,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2022-noise/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2022-noise/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2022-noise/samples_0064000.pkl']}
   gecco-2023-performance:
@@ -4248,6 +4366,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2023-performance/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2023-performance/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2023-performance/samples_0064000.pkl']}
   gp-benchmarks-sr-table-points:
@@ -4284,6 +4403,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gp-benchmarks-sr-table-points/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gp-benchmarks-sr-table-points/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gp-benchmarks-sr-table-points/samples_0064000.pkl']}
   gp-gomea-real-world:
@@ -4319,6 +4439,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gp-gomea-real-world/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gp-gomea-real-world/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gp-gomea-real-world/samples_0064000.pkl']}
   gp-gomea-real-world-restricted:
@@ -4355,6 +4476,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gp-gomea-real-world-restricted/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gp-gomea-real-world-restricted/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gp-gomea-real-world-restricted/samples_0064000.pkl']}
   gplearn-diabetes:
@@ -4390,6 +4512,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gplearn-diabetes/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gplearn-diabetes/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gplearn-diabetes/samples_0064000.pkl']}
   grammarvae-points:
@@ -4425,6 +4548,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/grammarvae-points/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/grammarvae-points/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/grammarvae-points/samples_0064000.pkl']}
   gsgp-real-world:
@@ -4460,6 +4584,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gsgp-real-world/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gsgp-real-world/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gsgp-real-world/samples_0064000.pkl']}
   heuristiclab-real-world:
@@ -4495,6 +4620,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/heuristiclab-real-world/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/heuristiclab-real-world/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/heuristiclab-real-world/samples_0064000.pkl']}
   heuristiclab-regression-instance-providers-points:
@@ -4531,6 +4657,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/heuristiclab-regression-instance-providers-points/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/heuristiclab-regression-instance-providers-points/samples_0008000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/heuristiclab-regression-instance-providers-points/samples_0064000.pkl']}
@@ -4567,6 +4694,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/hierbosss-single-atom/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/hierbosss-single-atom/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/hierbosss-single-atom/samples_0064000.pkl']}
   ideasearch-pdf:
@@ -4602,6 +4730,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ideasearch-pdf/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ideasearch-pdf/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ideasearch-pdf/samples_0064000.pkl']}
   keijzer-points:
@@ -4637,6 +4766,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/keijzer-points/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/keijzer-points/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/keijzer-points/samples_0064000.pkl']}
   langlaw-perovskites:
@@ -4672,6 +4802,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/langlaw-perovskites/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/langlaw-perovskites/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/langlaw-perovskites/samples_0064000.pkl']}
   langlaw-perovskites-restricted:
@@ -4708,6 +4839,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/langlaw-perovskites-restricted/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/langlaw-perovskites-restricted/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/langlaw-perovskites-restricted/samples_0064000.pkl']}
   lasr-bigbench:
@@ -4743,6 +4875,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/lasr-bigbench/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/lasr-bigbench/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/lasr-bigbench/samples_0064000.pkl']}
   llm-lex-random-mathematica-functions-points:
@@ -4779,6 +4912,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-lex-random-mathematica-functions-points/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-lex-random-mathematica-functions-points/samples_0008000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-lex-random-mathematica-functions-points/samples_0064000.pkl']}
@@ -4815,6 +4949,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-pysr-battery/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-pysr-battery/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-pysr-battery/samples_0064000.pkl']}
   llm-sr-bactgrow:
@@ -4850,6 +4985,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-sr-bactgrow/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-sr-bactgrow/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-sr-bactgrow/samples_0064000.pkl']}
   llm-sr-oscillators:
@@ -4885,6 +5021,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-sr-oscillators/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-sr-oscillators/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-sr-oscillators/samples_0064000.pkl']}
   llm-sr-stress-strain:
@@ -4920,6 +5057,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-sr-stress-strain/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-sr-stress-strain/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-sr-stress-strain/samples_0064000.pkl']}
   llm-srbench:
@@ -4955,6 +5093,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-srbench/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-srbench/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-srbench/samples_0064000.pkl']}
   materials-laws-multi-agent:
@@ -4991,6 +5130,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/materials-laws-multi-agent/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/materials-laws-multi-agent/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/materials-laws-multi-agent/samples_0064000.pkl']}
   mcdermott-predictive-modelling:
@@ -5027,6 +5167,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/mcdermott-predictive-modelling/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/mcdermott-predictive-modelling/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/mcdermott-predictive-modelling/samples_0064000.pkl']}
   mcdermott-predictive-modelling-restricted:
@@ -5063,6 +5204,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/mcdermott-predictive-modelling-restricted/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/mcdermott-predictive-modelling-restricted/samples_0008000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/mcdermott-predictive-modelling-restricted/samples_0064000.pkl']}
@@ -5099,6 +5241,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/neat-points/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/neat-points/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/neat-points/samples_0064000.pkl']}
   nguyen-c-points:
@@ -5134,6 +5277,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nguyen-c-points/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nguyen-c-points/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nguyen-c-points/samples_0064000.pkl']}
   nikuradse:
@@ -5169,6 +5313,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nikuradse/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nikuradse/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nikuradse/samples_0064000.pkl']}
   nonic-points:
@@ -5204,6 +5349,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nonic-points/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nonic-points/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nonic-points/samples_0064000.pkl']}
   nuclear-misr:
@@ -5239,6 +5385,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nuclear-misr/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nuclear-misr/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nuclear-misr/samples_0064000.pkl']}
   nuclear-misr-restricted:
@@ -5274,6 +5421,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nuclear-misr-restricted/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nuclear-misr-restricted/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nuclear-misr-restricted/samples_0064000.pkl']}
   oxygen-ion-conductors:
@@ -5309,6 +5457,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/oxygen-ion-conductors/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/oxygen-ion-conductors/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/oxygen-ion-conductors/samples_0064000.pkl']}
   pagie-points:
@@ -5344,6 +5493,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/pagie-points/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/pagie-points/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/pagie-points/samples_0064000.pkl']}
   phye2e-space-physics:
@@ -5379,6 +5529,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/phye2e-space-physics/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/phye2e-space-physics/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/phye2e-space-physics/samples_0064000.pkl']}
   phye2e-space-physics-restricted:
@@ -5415,6 +5566,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/phye2e-space-physics-restricted/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/phye2e-space-physics-restricted/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/phye2e-space-physics-restricted/samples_0064000.pkl']}
   pysr-empiricalbench:
@@ -5450,6 +5602,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/pysr-empiricalbench/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/pysr-empiricalbench/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/pysr-empiricalbench/samples_0064000.pkl']}
   r-rationals-points:
@@ -5485,6 +5638,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/r-rationals-points/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/r-rationals-points/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/r-rationals-points/samples_0064000.pkl']}
   rsrm-gaussian-cdf-extrapolation-test-points:
@@ -5521,6 +5675,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/rsrm-gaussian-cdf-extrapolation-test-points/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/rsrm-gaussian-cdf-extrapolation-test-points/samples_0008000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/rsrm-gaussian-cdf-extrapolation-test-points/samples_0064000.pkl']}
@@ -5557,6 +5712,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/scilaws-real/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/scilaws-real/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/scilaws-real/samples_0064000.pkl']}
   scilaws-real-restricted:
@@ -5592,6 +5748,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/scilaws-real-restricted/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/scilaws-real-restricted/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/scilaws-real-restricted/samples_0064000.pkl']}
   scilaws-real-share-alike:
@@ -5627,6 +5784,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/scilaws-real-share-alike/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/scilaws-real-share-alike/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/scilaws-real-share-alike/samples_0064000.pkl']}
   shadow-economies:
@@ -5662,6 +5820,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/shadow-economies/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/shadow-economies/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/shadow-economies/samples_0064000.pkl']}
   shape-constrained-real-world:
@@ -5698,6 +5857,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/shape-constrained-real-world/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/shape-constrained-real-world/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/shape-constrained-real-world/samples_0064000.pkl']}
   shape-constrained-real-world-restricted:
@@ -5734,6 +5894,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/shape-constrained-real-world-restricted/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/shape-constrained-real-world-restricted/samples_0008000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/shape-constrained-real-world-restricted/samples_0064000.pkl']}
@@ -5770,6 +5931,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/sine-points/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/sine-points/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/sine-points/samples_0064000.pkl']}
   sisso-octet-binaries:
@@ -5805,6 +5967,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/sisso-octet-binaries/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/sisso-octet-binaries/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/sisso-octet-binaries/samples_0064000.pkl']}
   sparc-radial-acceleration:
@@ -5840,6 +6003,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/sparc-radial-acceleration/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/sparc-radial-acceleration/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/sparc-radial-acceleration/samples_0064000.pkl']}
   sr-dynamical-systems:
@@ -5875,6 +6039,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/sr-dynamical-systems/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/sr-dynamical-systems/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/sr-dynamical-systems/samples_0064000.pkl']}
   srbench-2.0-blackbox:
@@ -5910,6 +6075,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2.0-blackbox/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2.0-blackbox/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2.0-blackbox/samples_0064000.pkl']}
   srbench-2.0-blackbox-restricted:
@@ -5946,6 +6112,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2.0-blackbox-restricted/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2.0-blackbox-restricted/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2.0-blackbox-restricted/samples_0064000.pkl']}
   srbench-2.0-first-principles:
@@ -5982,6 +6149,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2.0-first-principles/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2.0-first-principles/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2.0-first-principles/samples_0064000.pkl']}
   srbench-2.0-first-principles-restricted:
@@ -6018,6 +6186,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2.0-first-principles-restricted/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2.0-first-principles-restricted/samples_0008000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2.0-first-principles-restricted/samples_0064000.pkl']}
@@ -6054,6 +6223,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2021-blackbox/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2021-blackbox/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2021-blackbox/samples_0064000.pkl']}
   srbench-2021-blackbox-restricted:
@@ -6090,6 +6260,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2021-blackbox-restricted/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2021-blackbox-restricted/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2021-blackbox-restricted/samples_0064000.pkl']}
   srbench-2021-strogatz:
@@ -6125,6 +6296,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2021-strogatz/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2021-strogatz/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2021-strogatz/samples_0064000.pkl']}
   superconductor-tc:
@@ -6160,6 +6332,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/superconductor-tc/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/superconductor-tc/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/superconductor-tc/samples_0064000.pkl']}
   symbolfit-lhc-spectra:
@@ -6195,6 +6368,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symbolfit-lhc-spectra/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symbolfit-lhc-spectra/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symbolfit-lhc-spectra/samples_0064000.pkl']}
   tisr-air-density:
@@ -6230,6 +6404,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/tisr-air-density/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/tisr-air-density/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/tisr-air-density/samples_0064000.pkl']}
   torchsisso-specific-energy:
@@ -6266,6 +6441,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/torchsisso-specific-energy/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/torchsisso-specific-energy/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/torchsisso-specific-energy/samples_0064000.pkl']}
   vladislavleva-points:
@@ -6301,6 +6477,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/vladislavleva-points/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/vladislavleva-points/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/vladislavleva-points/samples_0064000.pkl']}
   white-2013-proposed:
@@ -6336,6 +6513,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/white-2013-proposed/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/white-2013-proposed/samples_0008000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/white-2013-proposed/samples_0064000.pkl']}
   white-et-al-2013-proposed-sr-set-points:
@@ -6372,6 +6550,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/white-et-al-2013-proposed-sr-set-points/samples_0001000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/white-et-al-2013-proposed-sr-set-points/samples_0008000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/white-et-al-2013-proposed-sr-set-points/samples_0064000.pkl']}

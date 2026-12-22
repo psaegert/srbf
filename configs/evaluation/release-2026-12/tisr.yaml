@@ -37,6 +37,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/ai-feynman-2-0-modular-equations/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/ai-feynman-2-0-modular-equations/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/ai-feynman-2-0-modular-equations/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/ai-feynman-2-0-modular-equations/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/ai-feynman-2-0-modular-equations/generations_0004096.pkl']}
@@ -72,6 +73,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/ai-feynman-database-100-main-equations/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/ai-feynman-database-100-main-equations/generations_0000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/ai-feynman-database-100-main-equations/generations_0000064.pkl',
@@ -109,6 +111,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/ai-hilbert-problem-set/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/ai-hilbert-problem-set/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/ai-hilbert-problem-set/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/ai-hilbert-problem-set/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/ai-hilbert-problem-set/generations_0004096.pkl']}
@@ -144,6 +147,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/bms-synthetic-prior-expression-and-bessel-functions/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/bms-synthetic-prior-expression-and-bessel-functions/generations_0000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/bms-synthetic-prior-expression-and-bessel-functions/generations_0000064.pkl',
@@ -181,6 +185,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/chen-luo-jiang-block-building-test-cases/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/chen-luo-jiang-block-building-test-cases/generations_0000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/chen-luo-jiang-block-building-test-cases/generations_0000064.pkl',
@@ -218,6 +223,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/constant/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/constant/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/constant/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/constant/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/constant/generations_0004096.pkl']}
@@ -253,6 +259,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/cvgp-trigonometric-control-variable-datasets/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/cvgp-trigonometric-control-variable-datasets/generations_0000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/cvgp-trigonometric-control-variable-datasets/generations_0000064.pkl',
@@ -290,6 +297,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/ddrsr-simple-test-and-complex-test/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/ddrsr-simple-test-and-complex-test/generations_0000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/ddrsr-simple-test-and-complex-test/generations_0000064.pkl',
@@ -327,6 +335,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/decomposable-nsr-synthetic-e1-e13/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/decomposable-nsr-synthetic-e1-e13/generations_0000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/decomposable-nsr-synthetic-e1-e13/generations_0000064.pkl',
@@ -364,6 +373,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/dgsr-additional-feynman/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/dgsr-additional-feynman/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/dgsr-additional-feynman/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/dgsr-additional-feynman/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/dgsr-additional-feynman/generations_0004096.pkl']}
@@ -399,6 +409,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/dgsr-feynman-d-2-d-5-subsets/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/dgsr-feynman-d-2-d-5-subsets/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/dgsr-feynman-d-2-d-5-subsets/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/dgsr-feynman-d-2-d-5-subsets/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/dgsr-feynman-d-2-d-5-subsets/generations_0004096.pkl']}
@@ -434,6 +445,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/dgsr-synthetic-d-12/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/dgsr-synthetic-d-12/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/dgsr-synthetic-d-12/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/dgsr-synthetic-d-12/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/dgsr-synthetic-d-12/generations_0004096.pkl']}
@@ -469,6 +481,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/dso-benchmark-registry/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/dso-benchmark-registry/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/dso-benchmark-registry/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/dso-benchmark-registry/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/dso-benchmark-registry/generations_0004096.pkl']}
@@ -504,6 +517,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/e2e-in-domain-synthetic-validation-set/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/e2e-in-domain-synthetic-validation-set/generations_0000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/e2e-in-domain-synthetic-validation-set/generations_0000064.pkl',
@@ -541,6 +555,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/eql-cart-pendulum/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/eql-cart-pendulum/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/eql-cart-pendulum/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/eql-cart-pendulum/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/eql-cart-pendulum/generations_0004096.pkl']}
@@ -576,6 +591,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/eql-formulas-f-1-f-4-and-division-formula/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/eql-formulas-f-1-f-4-and-division-formula/generations_0000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/eql-formulas-f-1-f-4-and-division-formula/generations_0000064.pkl',
@@ -613,6 +629,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/eql-pendulum-vector-field/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/eql-pendulum-vector-field/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/eql-pendulum-vector-field/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/eql-pendulum-vector-field/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/eql-pendulum-vector-field/generations_0004096.pkl']}
@@ -648,6 +665,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/eql-robotic-arm-forward-kinematics/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/eql-robotic-arm-forward-kinematics/generations_0000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/eql-robotic-arm-forward-kinematics/generations_0000064.pkl',
@@ -685,6 +703,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/erbench-densities/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/erbench-densities/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/erbench-densities/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/erbench-densities/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/erbench-densities/generations_0004096.pkl']}
@@ -720,6 +739,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/erbench-eponymous/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/erbench-eponymous/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/erbench-eponymous/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/erbench-eponymous/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/erbench-eponymous/generations_0004096.pkl']}
@@ -755,6 +775,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/erbench-oeis/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/erbench-oeis/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/erbench-oeis/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/erbench-oeis/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/erbench-oeis/generations_0004096.pkl']}
@@ -790,6 +811,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/erbench-phybench/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/erbench-phybench/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/erbench-phybench/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/erbench-phybench/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/erbench-phybench/generations_0004096.pkl']}
@@ -825,6 +847,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/erbench-public-legacy-formulas/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/erbench-public-legacy-formulas/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/erbench-public-legacy-formulas/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/erbench-public-legacy-formulas/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/erbench-public-legacy-formulas/generations_0004096.pkl']}
@@ -860,6 +883,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/erbench-syneq/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/erbench-syneq/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/erbench-syneq/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/erbench-syneq/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/erbench-syneq/generations_0004096.pkl']}
@@ -895,6 +919,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/errless-synthetic-posterior-set/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/errless-synthetic-posterior-set/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/errless-synthetic-posterior-set/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/errless-synthetic-posterior-set/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/errless-synthetic-posterior-set/generations_0004096.pkl']}
@@ -930,6 +955,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/esr-cosmology-datasets/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/esr-cosmology-datasets/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/esr-cosmology-datasets/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/esr-cosmology-datasets/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/esr-cosmology-datasets/generations_0004096.pkl']}
@@ -965,6 +991,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/evomo-sr-random-expression-datasets-p1-p4/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/evomo-sr-random-expression-datasets-p1-p4/generations_0000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/evomo-sr-random-expression-datasets-p1-p4/generations_0000064.pkl',
@@ -1002,6 +1029,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/fastsrb/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/fastsrb/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/fastsrb/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/fastsrb/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/fastsrb/generations_0004096.pkl']}
@@ -1037,6 +1065,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/feynman/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/feynman/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/feynman/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/feynman/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/feynman/generations_0004096.pkl']}
@@ -1072,6 +1101,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/feynman-bonus/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/feynman-bonus/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/feynman-bonus/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/feynman-bonus/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/feynman-bonus/generations_0004096.pkl']}
@@ -1107,6 +1137,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/friedman-functions/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/friedman-functions/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/friedman-functions/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/friedman-functions/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/friedman-functions/generations_0004096.pkl']}
@@ -1142,6 +1173,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/friedman-random-function-generator-instances/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/friedman-random-function-generator-instances/generations_0000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/friedman-random-function-generator-instances/generations_0000064.pkl',
@@ -1179,6 +1211,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/geobench/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/geobench/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/geobench/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/geobench/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/geobench/generations_0004096.pkl']}
@@ -1214,6 +1247,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/gfn-sr-noisy-near-twin-set/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/gfn-sr-noisy-near-twin-set/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/gfn-sr-noisy-near-twin-set/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/gfn-sr-noisy-near-twin-set/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/gfn-sr-noisy-near-twin-set/generations_0004096.pkl']}
@@ -1249,6 +1283,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/gp-benchmarks-sr-table/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/gp-benchmarks-sr-table/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/gp-benchmarks-sr-table/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/gp-benchmarks-sr-table/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/gp-benchmarks-sr-table/generations_0004096.pkl']}
@@ -1284,6 +1319,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/gplearn-documentation-examples/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/gplearn-documentation-examples/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/gplearn-documentation-examples/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/gplearn-documentation-examples/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/gplearn-documentation-examples/generations_0004096.pkl']}
@@ -1319,6 +1355,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/gpu-lm-inner-constant-recovery-problems/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/gpu-lm-inner-constant-recovery-problems/generations_0000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/gpu-lm-inner-constant-recovery-problems/generations_0000064.pkl',
@@ -1356,6 +1393,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/gsr-symset/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/gsr-symset/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/gsr-symset/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/gsr-symset/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/gsr-symset/generations_0004096.pkl']}
@@ -1391,6 +1429,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/hep-llm-sr-angular-distribution-problems/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/hep-llm-sr-angular-distribution-problems/generations_0000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/hep-llm-sr-angular-distribution-problems/generations_0000064.pkl',
@@ -1428,6 +1467,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/heuristiclab-physics-instances/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/heuristiclab-physics-instances/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/heuristiclab-physics-instances/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/heuristiclab-physics-instances/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/heuristiclab-physics-instances/generations_0004096.pkl']}
@@ -1463,6 +1503,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/heuristiclab-regression-instance-providers/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/heuristiclab-regression-instance-providers/generations_0000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/heuristiclab-regression-instance-providers/generations_0000064.pkl',
@@ -1500,6 +1541,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/hierbosss-single-atom-catalysis-and-synthetic-polynomial/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/hierbosss-single-atom-catalysis-and-synthetic-polynomial/generations_0000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/hierbosss-single-atom-catalysis-and-synthetic-polynomial/generations_0000064.pkl',
@@ -1537,6 +1579,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/jin/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/jin/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/jin/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/jin/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/jin/generations_0004096.pkl']}
@@ -1572,6 +1615,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/kan-feynman-no-units-subset/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/kan-feynman-no-units-subset/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/kan-feynman-no-units-subset/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/kan-feynman-no-units-subset/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/kan-feynman-no-units-subset/generations_0004096.pkl']}
@@ -1607,6 +1651,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/kan-toy-functions/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/kan-toy-functions/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/kan-toy-functions/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/kan-toy-functions/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/kan-toy-functions/generations_0004096.pkl']}
@@ -1642,6 +1687,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/keijzer/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/keijzer/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/keijzer/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/keijzer/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/keijzer/generations_0004096.pkl']}
@@ -1677,6 +1723,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/kim-et-al-eql-benchmark-functions/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/kim-et-al-eql-benchmark-functions/generations_0000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/kim-et-al-eql-benchmark-functions/generations_0000064.pkl',
@@ -1714,6 +1761,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/knowledge-integration-newtonian-cases/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/knowledge-integration-newtonian-cases/generations_0000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/knowledge-integration-newtonian-cases/generations_0000064.pkl',
@@ -1751,6 +1799,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/korns/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/korns/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/korns/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/korns/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/korns/generations_0004096.pkl']}
@@ -1786,6 +1835,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/koza/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/koza/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/koza/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/koza/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/koza/generations_0004096.pkl']}
@@ -1821,6 +1871,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/lasr-noisy-feynman-with-distractors/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/lasr-noisy-feynman-with-distractors/generations_0000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/lasr-noisy-feynman-with-distractors/generations_0000064.pkl',
@@ -1858,6 +1909,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/lasr-synthetic-equations/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/lasr-synthetic-equations/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/lasr-synthetic-equations/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/lasr-synthetic-equations/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/lasr-synthetic-equations/generations_0004096.pkl']}
@@ -1893,6 +1945,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/livermore/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/livermore/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/livermore/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/livermore/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/livermore/generations_0004096.pkl']}
@@ -1928,6 +1981,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/livermore2/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/livermore2/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/livermore2/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/livermore2/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/livermore2/generations_0004096.pkl']}
@@ -1963,6 +2017,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/llm-lex-random-mathematica-functions/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/llm-lex-random-mathematica-functions/generations_0000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/llm-lex-random-mathematica-functions/generations_0000064.pkl',
@@ -2000,6 +2055,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/meier/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/meier/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/meier/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/meier/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/meier/generations_0004096.pkl']}
@@ -2035,6 +2091,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/neat/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/neat/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/neat/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/neat/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/neat/generations_0004096.pkl']}
@@ -2070,6 +2127,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/nguyen/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/nguyen/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/nguyen/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/nguyen/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/nguyen/generations_0004096.pkl']}
@@ -2105,6 +2163,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/nsrwh-only-five-variables-nc/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/nsrwh-only-five-variables-nc/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/nsrwh-only-five-variables-nc/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/nsrwh-only-five-variables-nc/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/nsrwh-only-five-variables-nc/generations_0004096.pkl']}
@@ -2140,6 +2199,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/nsrwh-only-five-variables-wc/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/nsrwh-only-five-variables-wc/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/nsrwh-only-five-variables-wc/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/nsrwh-only-five-variables-wc/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/nsrwh-only-five-variables-wc/generations_0004096.pkl']}
@@ -2175,6 +2235,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/nsrwh-train-nc/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/nsrwh-train-nc/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/nsrwh-train-nc/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/nsrwh-train-nc/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/nsrwh-train-nc/generations_0004096.pkl']}
@@ -2210,6 +2271,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/nsrwh-train-wc/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/nsrwh-train-wc/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/nsrwh-train-wc/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/nsrwh-train-wc/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/nsrwh-train-wc/generations_0004096.pkl']}
@@ -2245,6 +2307,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/phye2e-llm-generated-synthetic-formulas/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/phye2e-llm-generated-synthetic-formulas/generations_0000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/phye2e-llm-generated-synthetic-formulas/generations_0000064.pkl',
@@ -2282,6 +2345,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/physo-astro/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/physo-astro/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/physo-astro/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/physo-astro/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/physo-astro/generations_0004096.pkl']}
@@ -2317,6 +2381,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/physo-astrophysical-case-studies/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/physo-astrophysical-case-studies/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/physo-astrophysical-case-studies/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/physo-astrophysical-case-studies/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/physo-astrophysical-case-studies/generations_0004096.pkl']}
@@ -2352,6 +2417,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/poly/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/poly/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/poly/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/poly/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/poly/generations_0004096.pkl']}
@@ -2387,6 +2453,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/pse-high-dimensional-distractor-set/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/pse-high-dimensional-distractor-set/generations_0000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/pse-high-dimensional-distractor-set/generations_0000064.pkl',
@@ -2424,6 +2491,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/pysr-empiricalbench-formulas/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/pysr-empiricalbench-formulas/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/pysr-empiricalbench-formulas/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/pysr-empiricalbench-formulas/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/pysr-empiricalbench-formulas/generations_0004096.pkl']}
@@ -2459,6 +2527,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/reproduction-bias-not-included-test-sets/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/reproduction-bias-not-included-test-sets/generations_0000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/reproduction-bias-not-included-test-sets/generations_0000064.pkl',
@@ -2496,6 +2565,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/rils-rols-random-instances/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/rils-rols-random-instances/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/rils-rols-random-instances/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/rils-rols-random-instances/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/rils-rols-random-instances/generations_0004096.pkl']}
@@ -2531,6 +2601,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/rsrm-constant-optimization-benchmark/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/rsrm-constant-optimization-benchmark/generations_0000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/rsrm-constant-optimization-benchmark/generations_0000064.pkl',
@@ -2568,6 +2639,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/scimed-settling-sphere-configurations/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/scimed-settling-sphere-configurations/generations_0000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/scimed-settling-sphere-configurations/generations_0000064.pkl',
@@ -2605,6 +2677,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/scrbenchmark/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/scrbenchmark/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/scrbenchmark/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/scrbenchmark/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/scrbenchmark/generations_0004096.pkl']}
@@ -2640,6 +2713,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/shape-constrained-sr-synthetic/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/shape-constrained-sr-synthetic/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/shape-constrained-sr-synthetic/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/shape-constrained-sr-synthetic/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/shape-constrained-sr-synthetic/generations_0004096.pkl']}
@@ -2675,6 +2749,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/soose-fc/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/soose-fc/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/soose-fc/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/soose-fc/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/soose-fc/generations_0004096.pkl']}
@@ -2710,6 +2785,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/soose-nc/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/soose-nc/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/soose-nc/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/soose-nc/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/soose-nc/generations_0004096.pkl']}
@@ -2745,6 +2821,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/soose-wc/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/soose-wc/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/soose-wc/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/soose-wc/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/soose-wc/generations_0004096.pkl']}
@@ -2780,6 +2857,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/spl-noise-data-scarcity-grid/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/spl-noise-data-scarcity-grid/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/spl-noise-data-scarcity-grid/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/spl-noise-data-scarcity-grid/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/spl-noise-data-scarcity-grid/generations_0004096.pkl']}
@@ -2815,6 +2893,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/srsd-dummy/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/srsd-dummy/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/srsd-dummy/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/srsd-dummy/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/srsd-dummy/generations_0004096.pkl']}
@@ -2850,6 +2929,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/sym-q-ai-feynman-with-drift-terms/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/sym-q-ai-feynman-with-drift-terms/generations_0000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/sym-q-ai-feynman-with-drift-terms/generations_0000064.pkl',
@@ -2887,6 +2967,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/symantic-synthetic-set/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/symantic-synthetic-set/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/symantic-synthetic-set/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/symantic-synthetic-set/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/symantic-synthetic-set/generations_0004096.pkl']}
@@ -2922,6 +3003,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/symbolicgpt-bivariate-set/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/symbolicgpt-bivariate-set/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/symbolicgpt-bivariate-set/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/symbolicgpt-bivariate-set/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/symbolicgpt-bivariate-set/generations_0004096.pkl']}
@@ -2957,6 +3039,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/symbolicgpt-test-sets/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/symbolicgpt-test-sets/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/symbolicgpt-test-sets/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/symbolicgpt-test-sets/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/symbolicgpt-test-sets/generations_0004096.pkl']}
@@ -2992,6 +3075,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/symbolicregression-com-toy-test-suite-1/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/symbolicregression-com-toy-test-suite-1/generations_0000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/symbolicregression-com-toy-test-suite-1/generations_0000064.pkl',
@@ -3029,6 +3113,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/symformer-in-domain-synthetic-evaluation/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/symformer-in-domain-synthetic-evaluation/generations_0000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/symformer-in-domain-synthetic-evaluation/generations_0000064.pkl',
@@ -3066,6 +3151,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/symtree-benchmark-functions/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/symtree-benchmark-functions/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/symtree-benchmark-functions/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/symtree-benchmark-functions/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/symtree-benchmark-functions/generations_0004096.pkl']}
@@ -3101,6 +3187,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/torchsisso-synthetic-expressions/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/torchsisso-synthetic-expressions/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/torchsisso-synthetic-expressions/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/torchsisso-synthetic-expressions/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/torchsisso-synthetic-expressions/generations_0004096.pkl']}
@@ -3136,6 +3223,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/vladislavleva/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/vladislavleva/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/vladislavleva/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/vladislavleva/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/vladislavleva/generations_0004096.pkl']}
@@ -3171,6 +3259,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/ai-descartes-real-data/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/ai-descartes-real-data/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/ai-descartes-real-data/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/ai-descartes-real-data/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/ai-descartes-real-data/generations_0004096.pkl']}
@@ -3206,6 +3295,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/ai-hilbert-real-data/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/ai-hilbert-real-data/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/ai-hilbert-real-data/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/ai-hilbert-real-data/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/ai-hilbert-real-data/generations_0004096.pkl']}
@@ -3241,6 +3331,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/black-hole-spiral-plane/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/black-hole-spiral-plane/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/black-hole-spiral-plane/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/black-hole-spiral-plane/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/black-hole-spiral-plane/generations_0004096.pkl']}
@@ -3276,6 +3367,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/bms-real-data/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/bms-real-data/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/bms-real-data/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/bms-real-data/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/bms-real-data/generations_0004096.pkl']}
@@ -3311,6 +3403,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/bms-rossler/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/bms-rossler/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/bms-rossler/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/bms-rossler/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/bms-rossler/generations_0004096.pkl']}
@@ -3346,6 +3439,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/bms-synthetic-prior-expression-and-bessel-functions-points/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/bms-synthetic-prior-expression-and-bessel-functions-points/generations_0000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/bms-synthetic-prior-expression-and-bessel-functions-points/generations_0000064.pkl',
@@ -3383,6 +3477,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/coevolved-fitness-predictors-test-problems-points/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/coevolved-fitness-predictors-test-problems-points/generations_0000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/coevolved-fitness-predictors-test-problems-points/generations_0000064.pkl',
@@ -3420,6 +3515,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/cp3-bench/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/cp3-bench/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/cp3-bench/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/cp3-bench/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/cp3-bench/generations_0004096.pkl']}
@@ -3455,6 +3551,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/cp3-bench-standard-tuning-datasets-points/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/cp3-bench-standard-tuning-datasets-points/generations_0000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/cp3-bench-standard-tuning-datasets-points/generations_0000064.pkl',
@@ -3492,6 +3589,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/dimensionless-learning/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/dimensionless-learning/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/dimensionless-learning/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/dimensionless-learning/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/dimensionless-learning/generations_0004096.pkl']}
@@ -3527,6 +3625,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/dow-chemical-evostar-2010/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/dow-chemical-evostar-2010/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/dow-chemical-evostar-2010/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/dow-chemical-evostar-2010/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/dow-chemical-evostar-2010/generations_0004096.pkl']}
@@ -3562,6 +3661,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/dow-distillation-tower/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/dow-distillation-tower/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/dow-distillation-tower/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/dow-distillation-tower/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/dow-distillation-tower/generations_0004096.pkl']}
@@ -3597,6 +3697,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/dow-emulator/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/dow-emulator/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/dow-emulator/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/dow-emulator/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/dow-emulator/generations_0004096.pkl']}
@@ -3632,6 +3733,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/drsr-debcat/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/drsr-debcat/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/drsr-debcat/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/drsr-debcat/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/drsr-debcat/generations_0004096.pkl']}
@@ -3667,6 +3769,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/dso-benchmark-registry-points/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/dso-benchmark-registry-points/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/dso-benchmark-registry-points/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/dso-benchmark-registry-points/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/dso-benchmark-registry-points/generations_0004096.pkl']}
@@ -3702,6 +3805,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/eql-double-pendulum/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/eql-double-pendulum/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/eql-double-pendulum/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/eql-double-pendulum/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/eql-double-pendulum/generations_0004096.pkl']}
@@ -3737,6 +3841,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/esr-cosmology/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/esr-cosmology/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/esr-cosmology/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/esr-cosmology/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/esr-cosmology/generations_0004096.pkl']}
@@ -3772,6 +3877,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/evogp-uci/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/evogp-uci/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/evogp-uci/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/evogp-uci/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/evogp-uci/generations_0004096.pkl']}
@@ -3807,6 +3913,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/falling-balls/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/falling-balls/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/falling-balls/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/falling-balls/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/falling-balls/generations_0004096.pkl']}
@@ -3842,6 +3949,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/ffx-cmos-ota/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/ffx-cmos-ota/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/ffx-cmos-ota/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/ffx-cmos-ota/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/ffx-cmos-ota/generations_0004096.pkl']}
@@ -3877,6 +3985,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/ffx-high-dimensional-circuits/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/ffx-high-dimensional-circuits/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/ffx-high-dimensional-circuits/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/ffx-high-dimensional-circuits/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/ffx-high-dimensional-circuits/generations_0004096.pkl']}
@@ -3912,6 +4021,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2013-2017-real/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2013-2017-real/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2013-2017-real/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2013-2017-real/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2013-2017-real/generations_0004096.pkl']}
@@ -3947,6 +4057,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2013-2017-real-restricted/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2013-2017-real-restricted/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2013-2017-real-restricted/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2013-2017-real-restricted/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2013-2017-real-restricted/generations_0004096.pkl']}
@@ -3982,6 +4093,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2013-2017-real-share-alike/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2013-2017-real-share-alike/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2013-2017-real-share-alike/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2013-2017-real-share-alike/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2013-2017-real-share-alike/generations_0004096.pkl']}
@@ -4017,6 +4129,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2022-covid-ny/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2022-covid-ny/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2022-covid-ny/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2022-covid-ny/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2022-covid-ny/generations_0004096.pkl']}
@@ -4052,6 +4165,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2022-exact-rediscovery/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2022-exact-rediscovery/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2022-exact-rediscovery/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2022-exact-rediscovery/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2022-exact-rediscovery/generations_0004096.pkl']}
@@ -4087,6 +4201,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2022-extrapolation/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2022-extrapolation/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2022-extrapolation/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2022-extrapolation/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2022-extrapolation/generations_0004096.pkl']}
@@ -4122,6 +4237,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2022-feature-selection/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2022-feature-selection/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2022-feature-selection/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2022-feature-selection/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2022-feature-selection/generations_0004096.pkl']}
@@ -4157,6 +4273,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2022-local-optima/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2022-local-optima/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2022-local-optima/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2022-local-optima/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2022-local-optima/generations_0004096.pkl']}
@@ -4192,6 +4309,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2022-noise/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2022-noise/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2022-noise/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2022-noise/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2022-noise/generations_0004096.pkl']}
@@ -4227,6 +4345,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2023-performance/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2023-performance/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2023-performance/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2023-performance/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/gecco-2023-performance/generations_0004096.pkl']}
@@ -4262,6 +4381,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/gp-benchmarks-sr-table-points/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/gp-benchmarks-sr-table-points/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/gp-benchmarks-sr-table-points/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/gp-benchmarks-sr-table-points/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/gp-benchmarks-sr-table-points/generations_0004096.pkl']}
@@ -4297,6 +4417,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/gp-gomea-real-world/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/gp-gomea-real-world/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/gp-gomea-real-world/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/gp-gomea-real-world/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/gp-gomea-real-world/generations_0004096.pkl']}
@@ -4332,6 +4453,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/gp-gomea-real-world-restricted/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/gp-gomea-real-world-restricted/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/gp-gomea-real-world-restricted/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/gp-gomea-real-world-restricted/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/gp-gomea-real-world-restricted/generations_0004096.pkl']}
@@ -4367,6 +4489,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/gplearn-diabetes/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/gplearn-diabetes/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/gplearn-diabetes/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/gplearn-diabetes/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/gplearn-diabetes/generations_0004096.pkl']}
@@ -4402,6 +4525,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/grammarvae-points/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/grammarvae-points/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/grammarvae-points/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/grammarvae-points/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/grammarvae-points/generations_0004096.pkl']}
@@ -4437,6 +4561,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/gsgp-real-world/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/gsgp-real-world/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/gsgp-real-world/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/gsgp-real-world/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/gsgp-real-world/generations_0004096.pkl']}
@@ -4472,6 +4597,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/heuristiclab-real-world/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/heuristiclab-real-world/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/heuristiclab-real-world/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/heuristiclab-real-world/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/heuristiclab-real-world/generations_0004096.pkl']}
@@ -4507,6 +4633,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/heuristiclab-regression-instance-providers-points/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/heuristiclab-regression-instance-providers-points/generations_0000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/heuristiclab-regression-instance-providers-points/generations_0000064.pkl',
@@ -4544,6 +4671,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/hierbosss-single-atom/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/hierbosss-single-atom/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/hierbosss-single-atom/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/hierbosss-single-atom/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/hierbosss-single-atom/generations_0004096.pkl']}
@@ -4579,6 +4707,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/ideasearch-pdf/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/ideasearch-pdf/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/ideasearch-pdf/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/ideasearch-pdf/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/ideasearch-pdf/generations_0004096.pkl']}
@@ -4614,6 +4743,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/keijzer-points/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/keijzer-points/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/keijzer-points/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/keijzer-points/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/keijzer-points/generations_0004096.pkl']}
@@ -4649,6 +4779,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/langlaw-perovskites/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/langlaw-perovskites/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/langlaw-perovskites/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/langlaw-perovskites/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/langlaw-perovskites/generations_0004096.pkl']}
@@ -4684,6 +4815,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/langlaw-perovskites-restricted/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/langlaw-perovskites-restricted/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/langlaw-perovskites-restricted/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/langlaw-perovskites-restricted/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/langlaw-perovskites-restricted/generations_0004096.pkl']}
@@ -4719,6 +4851,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/lasr-bigbench/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/lasr-bigbench/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/lasr-bigbench/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/lasr-bigbench/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/lasr-bigbench/generations_0004096.pkl']}
@@ -4754,6 +4887,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/llm-lex-random-mathematica-functions-points/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/llm-lex-random-mathematica-functions-points/generations_0000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/llm-lex-random-mathematica-functions-points/generations_0000064.pkl',
@@ -4791,6 +4925,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/llm-pysr-battery/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/llm-pysr-battery/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/llm-pysr-battery/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/llm-pysr-battery/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/llm-pysr-battery/generations_0004096.pkl']}
@@ -4826,6 +4961,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/llm-sr-bactgrow/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/llm-sr-bactgrow/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/llm-sr-bactgrow/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/llm-sr-bactgrow/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/llm-sr-bactgrow/generations_0004096.pkl']}
@@ -4861,6 +4997,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/llm-sr-oscillators/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/llm-sr-oscillators/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/llm-sr-oscillators/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/llm-sr-oscillators/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/llm-sr-oscillators/generations_0004096.pkl']}
@@ -4896,6 +5033,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/llm-sr-stress-strain/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/llm-sr-stress-strain/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/llm-sr-stress-strain/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/llm-sr-stress-strain/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/llm-sr-stress-strain/generations_0004096.pkl']}
@@ -4931,6 +5069,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/llm-srbench/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/llm-srbench/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/llm-srbench/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/llm-srbench/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/llm-srbench/generations_0004096.pkl']}
@@ -4966,6 +5105,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/materials-laws-multi-agent/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/materials-laws-multi-agent/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/materials-laws-multi-agent/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/materials-laws-multi-agent/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/materials-laws-multi-agent/generations_0004096.pkl']}
@@ -5001,6 +5141,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/mcdermott-predictive-modelling/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/mcdermott-predictive-modelling/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/mcdermott-predictive-modelling/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/mcdermott-predictive-modelling/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/mcdermott-predictive-modelling/generations_0004096.pkl']}
@@ -5036,6 +5177,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/mcdermott-predictive-modelling-restricted/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/mcdermott-predictive-modelling-restricted/generations_0000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/mcdermott-predictive-modelling-restricted/generations_0000064.pkl',
@@ -5073,6 +5215,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/neat-points/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/neat-points/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/neat-points/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/neat-points/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/neat-points/generations_0004096.pkl']}
@@ -5108,6 +5251,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/nguyen-c-points/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/nguyen-c-points/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/nguyen-c-points/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/nguyen-c-points/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/nguyen-c-points/generations_0004096.pkl']}
@@ -5143,6 +5287,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/nikuradse/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/nikuradse/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/nikuradse/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/nikuradse/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/nikuradse/generations_0004096.pkl']}
@@ -5178,6 +5323,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/nonic-points/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/nonic-points/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/nonic-points/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/nonic-points/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/nonic-points/generations_0004096.pkl']}
@@ -5213,6 +5359,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/nuclear-misr/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/nuclear-misr/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/nuclear-misr/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/nuclear-misr/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/nuclear-misr/generations_0004096.pkl']}
@@ -5248,6 +5395,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/nuclear-misr-restricted/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/nuclear-misr-restricted/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/nuclear-misr-restricted/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/nuclear-misr-restricted/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/nuclear-misr-restricted/generations_0004096.pkl']}
@@ -5283,6 +5431,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/oxygen-ion-conductors/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/oxygen-ion-conductors/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/oxygen-ion-conductors/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/oxygen-ion-conductors/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/oxygen-ion-conductors/generations_0004096.pkl']}
@@ -5318,6 +5467,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/pagie-points/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/pagie-points/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/pagie-points/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/pagie-points/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/pagie-points/generations_0004096.pkl']}
@@ -5353,6 +5503,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/phye2e-space-physics/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/phye2e-space-physics/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/phye2e-space-physics/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/phye2e-space-physics/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/phye2e-space-physics/generations_0004096.pkl']}
@@ -5388,6 +5539,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/phye2e-space-physics-restricted/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/phye2e-space-physics-restricted/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/phye2e-space-physics-restricted/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/phye2e-space-physics-restricted/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/phye2e-space-physics-restricted/generations_0004096.pkl']}
@@ -5423,6 +5575,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/pysr-empiricalbench/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/pysr-empiricalbench/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/pysr-empiricalbench/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/pysr-empiricalbench/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/pysr-empiricalbench/generations_0004096.pkl']}
@@ -5458,6 +5611,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/r-rationals-points/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/r-rationals-points/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/r-rationals-points/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/r-rationals-points/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/r-rationals-points/generations_0004096.pkl']}
@@ -5493,6 +5647,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/rsrm-gaussian-cdf-extrapolation-test-points/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/rsrm-gaussian-cdf-extrapolation-test-points/generations_0000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/rsrm-gaussian-cdf-extrapolation-test-points/generations_0000064.pkl',
@@ -5530,6 +5685,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/scilaws-real/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/scilaws-real/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/scilaws-real/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/scilaws-real/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/scilaws-real/generations_0004096.pkl']}
@@ -5565,6 +5721,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/scilaws-real-restricted/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/scilaws-real-restricted/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/scilaws-real-restricted/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/scilaws-real-restricted/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/scilaws-real-restricted/generations_0004096.pkl']}
@@ -5600,6 +5757,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/scilaws-real-share-alike/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/scilaws-real-share-alike/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/scilaws-real-share-alike/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/scilaws-real-share-alike/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/scilaws-real-share-alike/generations_0004096.pkl']}
@@ -5635,6 +5793,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/shadow-economies/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/shadow-economies/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/shadow-economies/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/shadow-economies/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/shadow-economies/generations_0004096.pkl']}
@@ -5670,6 +5829,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/shape-constrained-real-world/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/shape-constrained-real-world/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/shape-constrained-real-world/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/shape-constrained-real-world/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/shape-constrained-real-world/generations_0004096.pkl']}
@@ -5705,6 +5865,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/shape-constrained-real-world-restricted/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/shape-constrained-real-world-restricted/generations_0000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/shape-constrained-real-world-restricted/generations_0000064.pkl',
@@ -5742,6 +5903,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/sine-points/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/sine-points/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/sine-points/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/sine-points/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/sine-points/generations_0004096.pkl']}
@@ -5777,6 +5939,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/sisso-octet-binaries/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/sisso-octet-binaries/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/sisso-octet-binaries/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/sisso-octet-binaries/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/sisso-octet-binaries/generations_0004096.pkl']}
@@ -5812,6 +5975,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/sparc-radial-acceleration/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/sparc-radial-acceleration/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/sparc-radial-acceleration/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/sparc-radial-acceleration/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/sparc-radial-acceleration/generations_0004096.pkl']}
@@ -5847,6 +6011,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/sr-dynamical-systems/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/sr-dynamical-systems/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/sr-dynamical-systems/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/sr-dynamical-systems/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/sr-dynamical-systems/generations_0004096.pkl']}
@@ -5882,6 +6047,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/srbench-2.0-blackbox/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/srbench-2.0-blackbox/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/srbench-2.0-blackbox/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/srbench-2.0-blackbox/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/srbench-2.0-blackbox/generations_0004096.pkl']}
@@ -5917,6 +6083,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/srbench-2.0-blackbox-restricted/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/srbench-2.0-blackbox-restricted/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/srbench-2.0-blackbox-restricted/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/srbench-2.0-blackbox-restricted/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/srbench-2.0-blackbox-restricted/generations_0004096.pkl']}
@@ -5952,6 +6119,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/srbench-2.0-first-principles/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/srbench-2.0-first-principles/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/srbench-2.0-first-principles/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/srbench-2.0-first-principles/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/srbench-2.0-first-principles/generations_0004096.pkl']}
@@ -5987,6 +6155,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/srbench-2.0-first-principles-restricted/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/srbench-2.0-first-principles-restricted/generations_0000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/srbench-2.0-first-principles-restricted/generations_0000064.pkl',
@@ -6024,6 +6193,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/srbench-2021-blackbox/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/srbench-2021-blackbox/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/srbench-2021-blackbox/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/srbench-2021-blackbox/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/srbench-2021-blackbox/generations_0004096.pkl']}
@@ -6059,6 +6229,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/srbench-2021-blackbox-restricted/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/srbench-2021-blackbox-restricted/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/srbench-2021-blackbox-restricted/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/srbench-2021-blackbox-restricted/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/srbench-2021-blackbox-restricted/generations_0004096.pkl']}
@@ -6094,6 +6265,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/srbench-2021-strogatz/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/srbench-2021-strogatz/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/srbench-2021-strogatz/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/srbench-2021-strogatz/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/srbench-2021-strogatz/generations_0004096.pkl']}
@@ -6129,6 +6301,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/superconductor-tc/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/superconductor-tc/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/superconductor-tc/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/superconductor-tc/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/superconductor-tc/generations_0004096.pkl']}
@@ -6164,6 +6337,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/symbolfit-lhc-spectra/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/symbolfit-lhc-spectra/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/symbolfit-lhc-spectra/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/symbolfit-lhc-spectra/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/symbolfit-lhc-spectra/generations_0004096.pkl']}
@@ -6199,6 +6373,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/tisr-air-density/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/tisr-air-density/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/tisr-air-density/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/tisr-air-density/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/tisr-air-density/generations_0004096.pkl']}
@@ -6234,6 +6409,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/torchsisso-specific-energy/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/torchsisso-specific-energy/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/torchsisso-specific-energy/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/torchsisso-specific-energy/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/torchsisso-specific-energy/generations_0004096.pkl']}
@@ -6269,6 +6445,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/vladislavleva-points/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/vladislavleva-points/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/vladislavleva-points/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/vladislavleva-points/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/vladislavleva-points/generations_0004096.pkl']}
@@ -6304,6 +6481,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/white-2013-proposed/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/white-2013-proposed/generations_0000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/white-2013-proposed/generations_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/white-2013-proposed/generations_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/tisr/white-2013-proposed/generations_0004096.pkl']}
@@ -6339,6 +6517,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/tisr/white-et-al-2013-proposed-sr-set-points/generations_0000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/white-et-al-2013-proposed-sr-set-points/generations_0000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/tisr/white-et-al-2013-proposed-sr-set-points/generations_0000064.pkl',

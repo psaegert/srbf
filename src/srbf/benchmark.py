@@ -124,6 +124,73 @@ def check_warmup_setting(value: Any) -> bool:
     raise ValueError(f"runner.warmup is true or false, got {value!r}")
 
 
+def check_failures_setting(value: Any) -> bool:
+    """``runner.check_failures``: whether a run asks, after problems in a row without an answer, if the method still
+    works (:class:`_FailureCheck`). False by default; the configs of a release turn it on."""
+    if isinstance(value, bool):
+        return value
+    raise ValueError(f"runner.check_failures is true or false, got {value!r}")
+
+
+#: Problems in a row without an answer after which ``runner.check_failures`` sends the warm-up problem: first after
+#: ``CHECK_AFTER``, then each time their number has doubled, and at the latest ``CHECK_EVERY`` problems after the last
+#: check (fewer than the 100 crashes in a row a release config allows, a count that an answered check resets).
+CHECK_AFTER = 3
+CHECK_EVERY = 48
+
+
+class MethodUnavailable(RuntimeError):
+    """The method answers no problem, not even srbf's warm-up problem: the machine or the method's environment is at
+    fault, and the run stops (``runner.check_failures``)."""
+
+
+class _FailureCheck:
+    """Tells a method that fails its problems from a machine it cannot work on (``runner.check_failures``).
+
+    A lost GPU or a broken environment looks like a method that fails every problem. So after :data:`CHECK_AFTER`
+    problems in a row without an answer the method gets srbf's warm-up problem, an easy law of two inputs. When it
+    answers, the failures are its own. When it does not, they say nothing about the method: :class:`MethodUnavailable`
+    stops the run, and their rows are not kept. While the failures go on the question comes again, at growing distances
+    (:data:`CHECK_EVERY`), and once more at the end of the run.
+
+    ``confirmed`` is the number of the store's rows that count: all but the failures not asked about yet. Only these are
+    saved, so a run that is killed in the middle runs the others again."""
+
+    def __init__(self, evaluate: Callable[[Any], Any], rows: int) -> None:
+        self.evaluate, self.confirmed = evaluate, rows
+        self.unanswered, self.next_check = 0, CHECK_AFTER
+        self.checks: list[dict[str, Any]] = []
+
+    def row(self, record: Mapping[str, Any], rows: int) -> None:
+        """The run has recorded ``record``; the store holds ``rows`` rows. A placeholder is no problem the method was
+        given."""
+        if record.get("prediction_success"):
+            self.unanswered, self.next_check = 0, CHECK_AFTER
+        elif not record.get("placeholder"):
+            self.unanswered += 1
+            if self.unanswered >= self.next_check:
+                self.ask(rows)
+                self.next_check = self.unanswered + min(self.unanswered, CHECK_EVERY)
+        if self.unanswered == 0:
+            self.confirmed = rows
+
+    def ask(self, rows: int) -> None:
+        """Send the warm-up problem when there are failures that nothing confirms yet."""
+        from srbf.warmup import run_warmup, warmup_sample
+
+        if self.confirmed == rows:
+            return
+        outcome = run_warmup(self.evaluate, warmup_sample())
+        self.checks.append({"after_unanswered": self.unanswered, "rows": rows, **outcome})
+        if outcome["warmup_error"] is not None:
+            raise MethodUnavailable(
+                f"the method answered none of the last {self.unanswered} problem(s), nor srbf's warm-up problem "
+                f"({outcome['warmup_error']}). The machine or the method's environment is at fault, so the run stops and "
+                f"keeps none of the {rows - self.confirmed} row(s) since the last confirmed one. Run it again where the "
+                f"method works; it continues after row {self.confirmed}")
+        self.confirmed = rows
+
+
 class Benchmark:
     """Drive a serial evaluation loop over a problem source with a model adapter."""
 
@@ -147,6 +214,7 @@ class Benchmark:
         warmup: bool = False,
         resumed_from: Optional[Mapping[str, Any]] = None,
         allow_differing: Sequence[str] = (),
+        check_failures: bool = False,
     ) -> None:
         self.source = source
         # The __meta__ of the result file this run continues (None for a fresh run), and the identity entries
@@ -185,6 +253,8 @@ class Benchmark:
         # Setup before the clock: srbf's warm-up problem before the first timed problem (srbf.warmup), and the seconds
         # spent building the adapter (set by `from_config`), preparing it and warming it up, for __meta__['setup'].
         self.warmup = check_warmup_setting(warmup)
+        # Problems in a row without an answer: the method's failures, or a machine it cannot work on (_FailureCheck).
+        self.check_failures = check_failures_setting(check_failures)
         self.build_time: Optional[float] = None
         self._setup: dict[str, Any] = {}
 
@@ -247,6 +317,7 @@ class Benchmark:
         if isinstance(candidates, str):
             candidates = substitute_root_path(candidates)
         warmup = check_warmup_setting(runner_cfg.get("warmup", False))
+        check_failures = check_failures_setting(runner_cfg.get("check_failures", False))
         engine_name = model_cfg.get("simplipy_engine")
 
         from srbf.shards import identity_keys
@@ -328,7 +399,7 @@ class Benchmark:
                         limit=remaining, completed=False, total_limit=total_limit, existing_results=existing,
                         config_provenance=config_provenance, shard=shard, candidates=candidates,
                         engine_name=None if engine_name is None else str(engine_name), warmup=warmup,
-                        resumed_from=resumed_from, allow_differing=allow_differing)
+                        resumed_from=resumed_from, allow_differing=allow_differing, check_failures=check_failures)
         benchmark.build_time = build_time
         return built(benchmark)
 
@@ -510,6 +581,10 @@ class Benchmark:
             )
             tracker.print_summary("Starting state")
 
+        check = _FailureCheck(self.model_adapter.evaluate_sample, existing_results) if self.check_failures else None
+        if check is not None:
+            self._setup["checks"] = check.checks
+
         try:
             for problem in iterator:
                 if limit is not None and processed >= limit:
@@ -527,6 +602,8 @@ class Benchmark:
                 self._record_candidates(recorder, problem, result)
 
                 self.result_store.append(result)
+                if check is not None:
+                    check.row(result, self.result_store.size)
                 if tracker is not None:
                     tracker.record(result)
 
@@ -535,9 +612,10 @@ class Benchmark:
                 if progress_bar is not None:
                     progress_bar.update(1)
 
-                if save_every is not None and processed % save_every == 0 and resolved_output is not None:
+                rows = self.result_store.size if check is None else check.confirmed
+                if save_every is not None and processed % save_every == 0 and resolved_output is not None and rows:
                     meta["setup"] = self._setup_meta()
-                    self.result_store.save(resolved_output, meta=meta)
+                    self.result_store.save(resolved_output, meta=meta, rows=rows)
 
                 if (
                     tracker is not None
@@ -548,6 +626,15 @@ class Benchmark:
                     tracker.print_summary(
                         f"Progress after {processed} new problems (overall {self.result_store.size})"
                     )
+            if check is not None:
+                check.ask(self.result_store.size)
+        except MethodUnavailable:
+            assert check is not None
+            self.result_store.truncate(check.confirmed)
+            if resolved_output is not None and check.confirmed:
+                meta["setup"] = self._setup_meta()
+                self.result_store.save(resolved_output, meta=meta)
+            raise
         finally:
             if progress_bar is not None:
                 progress_bar.close()
@@ -841,4 +928,4 @@ class _ProgressTracker:
         )
 
 
-__all__ = ["Benchmark"]
+__all__ = ["Benchmark", "MethodUnavailable"]

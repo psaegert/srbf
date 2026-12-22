@@ -38,6 +38,7 @@ run:
       name: ladder
       values: [4, 4, 4, 4, 1]
     resume: true
+    check_failures: true
     output: !sweep
       name: ladder
       values: ['{{ROOT}}/results/evaluation/scaling/pysr/fastsrb/niter_00001.pkl',

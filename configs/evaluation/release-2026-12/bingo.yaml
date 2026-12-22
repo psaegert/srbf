@@ -31,6 +31,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/ai-feynman-2-0-modular-equations/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/ai-feynman-2-0-modular-equations/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/ai-feynman-2-0-modular-equations/evals_2097152.pkl']}
   ai-feynman-database-100-main-equations:
@@ -59,6 +60,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/ai-feynman-database-100-main-equations/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/ai-feynman-database-100-main-equations/evals_0131072.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/ai-feynman-database-100-main-equations/evals_2097152.pkl']}
@@ -88,6 +90,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/ai-hilbert-problem-set/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/ai-hilbert-problem-set/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/ai-hilbert-problem-set/evals_2097152.pkl']}
   bms-synthetic-prior-expression-and-bessel-functions:
@@ -116,6 +119,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/bms-synthetic-prior-expression-and-bessel-functions/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/bms-synthetic-prior-expression-and-bessel-functions/evals_0131072.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/bms-synthetic-prior-expression-and-bessel-functions/evals_2097152.pkl']}
@@ -145,6 +149,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/chen-luo-jiang-block-building-test-cases/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/chen-luo-jiang-block-building-test-cases/evals_0131072.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/chen-luo-jiang-block-building-test-cases/evals_2097152.pkl']}
@@ -174,6 +179,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/constant/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/constant/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/constant/evals_2097152.pkl']}
   cvgp-trigonometric-control-variable-datasets:
@@ -202,6 +208,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/cvgp-trigonometric-control-variable-datasets/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/cvgp-trigonometric-control-variable-datasets/evals_0131072.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/cvgp-trigonometric-control-variable-datasets/evals_2097152.pkl']}
@@ -231,6 +238,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/ddrsr-simple-test-and-complex-test/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/ddrsr-simple-test-and-complex-test/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/ddrsr-simple-test-and-complex-test/evals_2097152.pkl']}
   decomposable-nsr-synthetic-e1-e13:
@@ -259,6 +267,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/decomposable-nsr-synthetic-e1-e13/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/decomposable-nsr-synthetic-e1-e13/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/decomposable-nsr-synthetic-e1-e13/evals_2097152.pkl']}
   dgsr-additional-feynman:
@@ -287,6 +296,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/dgsr-additional-feynman/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/dgsr-additional-feynman/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/dgsr-additional-feynman/evals_2097152.pkl']}
   dgsr-feynman-d-2-d-5-subsets:
@@ -315,6 +325,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/dgsr-feynman-d-2-d-5-subsets/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/dgsr-feynman-d-2-d-5-subsets/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/dgsr-feynman-d-2-d-5-subsets/evals_2097152.pkl']}
   dgsr-synthetic-d-12:
@@ -343,6 +354,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/dgsr-synthetic-d-12/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/dgsr-synthetic-d-12/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/dgsr-synthetic-d-12/evals_2097152.pkl']}
   dso-benchmark-registry:
@@ -371,6 +383,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/dso-benchmark-registry/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/dso-benchmark-registry/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/dso-benchmark-registry/evals_2097152.pkl']}
   e2e-in-domain-synthetic-validation-set:
@@ -399,6 +412,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/e2e-in-domain-synthetic-validation-set/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/e2e-in-domain-synthetic-validation-set/evals_0131072.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/e2e-in-domain-synthetic-validation-set/evals_2097152.pkl']}
@@ -428,6 +442,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/eql-cart-pendulum/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/eql-cart-pendulum/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/eql-cart-pendulum/evals_2097152.pkl']}
   eql-formulas-f-1-f-4-and-division-formula:
@@ -456,6 +471,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/eql-formulas-f-1-f-4-and-division-formula/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/eql-formulas-f-1-f-4-and-division-formula/evals_0131072.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/eql-formulas-f-1-f-4-and-division-formula/evals_2097152.pkl']}
@@ -485,6 +501,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/eql-pendulum-vector-field/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/eql-pendulum-vector-field/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/eql-pendulum-vector-field/evals_2097152.pkl']}
   eql-robotic-arm-forward-kinematics:
@@ -513,6 +530,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/eql-robotic-arm-forward-kinematics/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/eql-robotic-arm-forward-kinematics/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/eql-robotic-arm-forward-kinematics/evals_2097152.pkl']}
   erbench-densities:
@@ -541,6 +559,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/erbench-densities/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/erbench-densities/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/erbench-densities/evals_2097152.pkl']}
   erbench-eponymous:
@@ -569,6 +588,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/erbench-eponymous/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/erbench-eponymous/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/erbench-eponymous/evals_2097152.pkl']}
   erbench-oeis:
@@ -597,6 +617,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/erbench-oeis/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/erbench-oeis/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/erbench-oeis/evals_2097152.pkl']}
   erbench-phybench:
@@ -625,6 +646,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/erbench-phybench/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/erbench-phybench/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/erbench-phybench/evals_2097152.pkl']}
   erbench-public-legacy-formulas:
@@ -653,6 +675,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/erbench-public-legacy-formulas/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/erbench-public-legacy-formulas/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/erbench-public-legacy-formulas/evals_2097152.pkl']}
   erbench-syneq:
@@ -681,6 +704,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/erbench-syneq/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/erbench-syneq/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/erbench-syneq/evals_2097152.pkl']}
   errless-synthetic-posterior-set:
@@ -709,6 +733,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/errless-synthetic-posterior-set/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/errless-synthetic-posterior-set/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/errless-synthetic-posterior-set/evals_2097152.pkl']}
   esr-cosmology-datasets:
@@ -737,6 +762,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/esr-cosmology-datasets/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/esr-cosmology-datasets/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/esr-cosmology-datasets/evals_2097152.pkl']}
   evomo-sr-random-expression-datasets-p1-p4:
@@ -765,6 +791,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/evomo-sr-random-expression-datasets-p1-p4/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/evomo-sr-random-expression-datasets-p1-p4/evals_0131072.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/evomo-sr-random-expression-datasets-p1-p4/evals_2097152.pkl']}
@@ -794,6 +821,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/fastsrb/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/fastsrb/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/fastsrb/evals_2097152.pkl']}
   feynman:
@@ -822,6 +850,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/feynman/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/feynman/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/feynman/evals_2097152.pkl']}
   feynman-bonus:
@@ -850,6 +879,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/feynman-bonus/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/feynman-bonus/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/feynman-bonus/evals_2097152.pkl']}
   friedman-functions:
@@ -878,6 +908,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/friedman-functions/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/friedman-functions/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/friedman-functions/evals_2097152.pkl']}
   friedman-random-function-generator-instances:
@@ -906,6 +937,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/friedman-random-function-generator-instances/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/friedman-random-function-generator-instances/evals_0131072.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/friedman-random-function-generator-instances/evals_2097152.pkl']}
@@ -935,6 +967,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/geobench/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/geobench/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/geobench/evals_2097152.pkl']}
   gfn-sr-noisy-near-twin-set:
@@ -963,6 +996,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/gfn-sr-noisy-near-twin-set/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/gfn-sr-noisy-near-twin-set/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/gfn-sr-noisy-near-twin-set/evals_2097152.pkl']}
   gp-benchmarks-sr-table:
@@ -991,6 +1025,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/gp-benchmarks-sr-table/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/gp-benchmarks-sr-table/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/gp-benchmarks-sr-table/evals_2097152.pkl']}
   gplearn-documentation-examples:
@@ -1019,6 +1054,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/gplearn-documentation-examples/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/gplearn-documentation-examples/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/gplearn-documentation-examples/evals_2097152.pkl']}
   gpu-lm-inner-constant-recovery-problems:
@@ -1047,6 +1083,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/gpu-lm-inner-constant-recovery-problems/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/gpu-lm-inner-constant-recovery-problems/evals_0131072.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/gpu-lm-inner-constant-recovery-problems/evals_2097152.pkl']}
@@ -1076,6 +1113,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/gsr-symset/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/gsr-symset/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/gsr-symset/evals_2097152.pkl']}
   hep-llm-sr-angular-distribution-problems:
@@ -1104,6 +1142,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/hep-llm-sr-angular-distribution-problems/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/hep-llm-sr-angular-distribution-problems/evals_0131072.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/hep-llm-sr-angular-distribution-problems/evals_2097152.pkl']}
@@ -1133,6 +1172,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/heuristiclab-physics-instances/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/heuristiclab-physics-instances/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/heuristiclab-physics-instances/evals_2097152.pkl']}
   heuristiclab-regression-instance-providers:
@@ -1161,6 +1201,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/heuristiclab-regression-instance-providers/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/heuristiclab-regression-instance-providers/evals_0131072.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/heuristiclab-regression-instance-providers/evals_2097152.pkl']}
@@ -1190,6 +1231,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/hierbosss-single-atom-catalysis-and-synthetic-polynomial/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/hierbosss-single-atom-catalysis-and-synthetic-polynomial/evals_0131072.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/hierbosss-single-atom-catalysis-and-synthetic-polynomial/evals_2097152.pkl']}
@@ -1219,6 +1261,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/jin/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/jin/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/jin/evals_2097152.pkl']}
   kan-feynman-no-units-subset:
@@ -1247,6 +1290,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/kan-feynman-no-units-subset/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/kan-feynman-no-units-subset/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/kan-feynman-no-units-subset/evals_2097152.pkl']}
   kan-toy-functions:
@@ -1275,6 +1319,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/kan-toy-functions/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/kan-toy-functions/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/kan-toy-functions/evals_2097152.pkl']}
   keijzer:
@@ -1303,6 +1348,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/keijzer/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/keijzer/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/keijzer/evals_2097152.pkl']}
   kim-et-al-eql-benchmark-functions:
@@ -1331,6 +1377,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/kim-et-al-eql-benchmark-functions/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/kim-et-al-eql-benchmark-functions/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/kim-et-al-eql-benchmark-functions/evals_2097152.pkl']}
   knowledge-integration-newtonian-cases:
@@ -1359,6 +1406,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/knowledge-integration-newtonian-cases/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/knowledge-integration-newtonian-cases/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/knowledge-integration-newtonian-cases/evals_2097152.pkl']}
   korns:
@@ -1387,6 +1435,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/korns/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/korns/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/korns/evals_2097152.pkl']}
   koza:
@@ -1415,6 +1464,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/koza/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/koza/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/koza/evals_2097152.pkl']}
   lasr-noisy-feynman-with-distractors:
@@ -1443,6 +1493,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/lasr-noisy-feynman-with-distractors/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/lasr-noisy-feynman-with-distractors/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/lasr-noisy-feynman-with-distractors/evals_2097152.pkl']}
   lasr-synthetic-equations:
@@ -1471,6 +1522,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/lasr-synthetic-equations/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/lasr-synthetic-equations/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/lasr-synthetic-equations/evals_2097152.pkl']}
   livermore:
@@ -1499,6 +1551,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/livermore/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/livermore/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/livermore/evals_2097152.pkl']}
   livermore2:
@@ -1527,6 +1580,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/livermore2/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/livermore2/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/livermore2/evals_2097152.pkl']}
   llm-lex-random-mathematica-functions:
@@ -1555,6 +1609,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/llm-lex-random-mathematica-functions/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/llm-lex-random-mathematica-functions/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/llm-lex-random-mathematica-functions/evals_2097152.pkl']}
   meier:
@@ -1583,6 +1638,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/meier/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/meier/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/meier/evals_2097152.pkl']}
   neat:
@@ -1611,6 +1667,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/neat/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/neat/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/neat/evals_2097152.pkl']}
   nguyen:
@@ -1639,6 +1696,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/nguyen/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/nguyen/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/nguyen/evals_2097152.pkl']}
   nsrwh-only-five-variables-nc:
@@ -1667,6 +1725,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/nsrwh-only-five-variables-nc/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/nsrwh-only-five-variables-nc/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/nsrwh-only-five-variables-nc/evals_2097152.pkl']}
   nsrwh-only-five-variables-wc:
@@ -1695,6 +1754,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/nsrwh-only-five-variables-wc/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/nsrwh-only-five-variables-wc/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/nsrwh-only-five-variables-wc/evals_2097152.pkl']}
   nsrwh-train-nc:
@@ -1723,6 +1783,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/nsrwh-train-nc/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/nsrwh-train-nc/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/nsrwh-train-nc/evals_2097152.pkl']}
   nsrwh-train-wc:
@@ -1751,6 +1812,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/nsrwh-train-wc/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/nsrwh-train-wc/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/nsrwh-train-wc/evals_2097152.pkl']}
   phye2e-llm-generated-synthetic-formulas:
@@ -1779,6 +1841,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/phye2e-llm-generated-synthetic-formulas/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/phye2e-llm-generated-synthetic-formulas/evals_0131072.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/phye2e-llm-generated-synthetic-formulas/evals_2097152.pkl']}
@@ -1808,6 +1871,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/physo-astro/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/physo-astro/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/physo-astro/evals_2097152.pkl']}
   physo-astrophysical-case-studies:
@@ -1836,6 +1900,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/physo-astrophysical-case-studies/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/physo-astrophysical-case-studies/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/physo-astrophysical-case-studies/evals_2097152.pkl']}
   poly:
@@ -1864,6 +1929,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/poly/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/poly/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/poly/evals_2097152.pkl']}
   pse-high-dimensional-distractor-set:
@@ -1892,6 +1958,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/pse-high-dimensional-distractor-set/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/pse-high-dimensional-distractor-set/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/pse-high-dimensional-distractor-set/evals_2097152.pkl']}
   pysr-empiricalbench-formulas:
@@ -1920,6 +1987,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/pysr-empiricalbench-formulas/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/pysr-empiricalbench-formulas/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/pysr-empiricalbench-formulas/evals_2097152.pkl']}
   reproduction-bias-not-included-test-sets:
@@ -1948,6 +2016,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/reproduction-bias-not-included-test-sets/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/reproduction-bias-not-included-test-sets/evals_0131072.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/reproduction-bias-not-included-test-sets/evals_2097152.pkl']}
@@ -1977,6 +2046,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/rils-rols-random-instances/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/rils-rols-random-instances/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/rils-rols-random-instances/evals_2097152.pkl']}
   rsrm-constant-optimization-benchmark:
@@ -2005,6 +2075,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/rsrm-constant-optimization-benchmark/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/rsrm-constant-optimization-benchmark/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/rsrm-constant-optimization-benchmark/evals_2097152.pkl']}
   scimed-settling-sphere-configurations:
@@ -2033,6 +2104,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/scimed-settling-sphere-configurations/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/scimed-settling-sphere-configurations/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/scimed-settling-sphere-configurations/evals_2097152.pkl']}
   scrbenchmark:
@@ -2061,6 +2133,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/scrbenchmark/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/scrbenchmark/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/scrbenchmark/evals_2097152.pkl']}
   shape-constrained-sr-synthetic:
@@ -2089,6 +2162,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/shape-constrained-sr-synthetic/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/shape-constrained-sr-synthetic/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/shape-constrained-sr-synthetic/evals_2097152.pkl']}
   soose-fc:
@@ -2117,6 +2191,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/soose-fc/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/soose-fc/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/soose-fc/evals_2097152.pkl']}
   soose-nc:
@@ -2145,6 +2220,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/soose-nc/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/soose-nc/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/soose-nc/evals_2097152.pkl']}
   soose-wc:
@@ -2173,6 +2249,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/soose-wc/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/soose-wc/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/soose-wc/evals_2097152.pkl']}
   spl-noise-data-scarcity-grid:
@@ -2201,6 +2278,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/spl-noise-data-scarcity-grid/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/spl-noise-data-scarcity-grid/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/spl-noise-data-scarcity-grid/evals_2097152.pkl']}
   srsd-dummy:
@@ -2229,6 +2307,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/srsd-dummy/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/srsd-dummy/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/srsd-dummy/evals_2097152.pkl']}
   sym-q-ai-feynman-with-drift-terms:
@@ -2257,6 +2336,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/sym-q-ai-feynman-with-drift-terms/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/sym-q-ai-feynman-with-drift-terms/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/sym-q-ai-feynman-with-drift-terms/evals_2097152.pkl']}
   symantic-synthetic-set:
@@ -2285,6 +2365,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/symantic-synthetic-set/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/symantic-synthetic-set/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/symantic-synthetic-set/evals_2097152.pkl']}
   symbolicgpt-bivariate-set:
@@ -2313,6 +2394,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/symbolicgpt-bivariate-set/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/symbolicgpt-bivariate-set/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/symbolicgpt-bivariate-set/evals_2097152.pkl']}
   symbolicgpt-test-sets:
@@ -2341,6 +2423,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/symbolicgpt-test-sets/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/symbolicgpt-test-sets/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/symbolicgpt-test-sets/evals_2097152.pkl']}
   symbolicregression-com-toy-test-suite-1:
@@ -2369,6 +2452,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/symbolicregression-com-toy-test-suite-1/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/symbolicregression-com-toy-test-suite-1/evals_0131072.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/symbolicregression-com-toy-test-suite-1/evals_2097152.pkl']}
@@ -2398,6 +2482,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/symformer-in-domain-synthetic-evaluation/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/symformer-in-domain-synthetic-evaluation/evals_0131072.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/symformer-in-domain-synthetic-evaluation/evals_2097152.pkl']}
@@ -2427,6 +2512,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/symtree-benchmark-functions/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/symtree-benchmark-functions/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/symtree-benchmark-functions/evals_2097152.pkl']}
   torchsisso-synthetic-expressions:
@@ -2455,6 +2541,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/torchsisso-synthetic-expressions/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/torchsisso-synthetic-expressions/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/torchsisso-synthetic-expressions/evals_2097152.pkl']}
   vladislavleva:
@@ -2483,6 +2570,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/vladislavleva/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/vladislavleva/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/vladislavleva/evals_2097152.pkl']}
   ai-descartes-real-data:
@@ -2511,6 +2599,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/ai-descartes-real-data/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/ai-descartes-real-data/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/ai-descartes-real-data/evals_2097152.pkl']}
   ai-hilbert-real-data:
@@ -2539,6 +2628,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/ai-hilbert-real-data/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/ai-hilbert-real-data/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/ai-hilbert-real-data/evals_2097152.pkl']}
   black-hole-spiral-plane:
@@ -2567,6 +2657,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/black-hole-spiral-plane/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/black-hole-spiral-plane/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/black-hole-spiral-plane/evals_2097152.pkl']}
   bms-real-data:
@@ -2595,6 +2686,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/bms-real-data/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/bms-real-data/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/bms-real-data/evals_2097152.pkl']}
   bms-rossler:
@@ -2623,6 +2715,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/bms-rossler/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/bms-rossler/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/bms-rossler/evals_2097152.pkl']}
   bms-synthetic-prior-expression-and-bessel-functions-points:
@@ -2651,6 +2744,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/bms-synthetic-prior-expression-and-bessel-functions-points/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/bms-synthetic-prior-expression-and-bessel-functions-points/evals_0131072.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/bms-synthetic-prior-expression-and-bessel-functions-points/evals_2097152.pkl']}
@@ -2680,6 +2774,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/coevolved-fitness-predictors-test-problems-points/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/coevolved-fitness-predictors-test-problems-points/evals_0131072.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/coevolved-fitness-predictors-test-problems-points/evals_2097152.pkl']}
@@ -2709,6 +2804,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/cp3-bench/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/cp3-bench/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/cp3-bench/evals_2097152.pkl']}
   cp3-bench-standard-tuning-datasets-points:
@@ -2737,6 +2833,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/cp3-bench-standard-tuning-datasets-points/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/cp3-bench-standard-tuning-datasets-points/evals_0131072.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/cp3-bench-standard-tuning-datasets-points/evals_2097152.pkl']}
@@ -2766,6 +2863,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/dimensionless-learning/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/dimensionless-learning/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/dimensionless-learning/evals_2097152.pkl']}
   dow-chemical-evostar-2010:
@@ -2794,6 +2892,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/dow-chemical-evostar-2010/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/dow-chemical-evostar-2010/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/dow-chemical-evostar-2010/evals_2097152.pkl']}
   dow-distillation-tower:
@@ -2822,6 +2921,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/dow-distillation-tower/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/dow-distillation-tower/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/dow-distillation-tower/evals_2097152.pkl']}
   dow-emulator:
@@ -2850,6 +2950,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/dow-emulator/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/dow-emulator/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/dow-emulator/evals_2097152.pkl']}
   drsr-debcat:
@@ -2878,6 +2979,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/drsr-debcat/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/drsr-debcat/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/drsr-debcat/evals_2097152.pkl']}
   dso-benchmark-registry-points:
@@ -2906,6 +3008,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/dso-benchmark-registry-points/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/dso-benchmark-registry-points/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/dso-benchmark-registry-points/evals_2097152.pkl']}
   eql-double-pendulum:
@@ -2934,6 +3037,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/eql-double-pendulum/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/eql-double-pendulum/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/eql-double-pendulum/evals_2097152.pkl']}
   esr-cosmology:
@@ -2962,6 +3066,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/esr-cosmology/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/esr-cosmology/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/esr-cosmology/evals_2097152.pkl']}
   evogp-uci:
@@ -2990,6 +3095,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/evogp-uci/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/evogp-uci/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/evogp-uci/evals_2097152.pkl']}
   falling-balls:
@@ -3018,6 +3124,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/falling-balls/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/falling-balls/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/falling-balls/evals_2097152.pkl']}
   ffx-cmos-ota:
@@ -3046,6 +3153,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/ffx-cmos-ota/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/ffx-cmos-ota/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/ffx-cmos-ota/evals_2097152.pkl']}
   ffx-high-dimensional-circuits:
@@ -3074,6 +3182,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/ffx-high-dimensional-circuits/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/ffx-high-dimensional-circuits/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/ffx-high-dimensional-circuits/evals_2097152.pkl']}
   gecco-2013-2017-real:
@@ -3102,6 +3211,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/gecco-2013-2017-real/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/gecco-2013-2017-real/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/gecco-2013-2017-real/evals_2097152.pkl']}
   gecco-2013-2017-real-restricted:
@@ -3130,6 +3240,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/gecco-2013-2017-real-restricted/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/gecco-2013-2017-real-restricted/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/gecco-2013-2017-real-restricted/evals_2097152.pkl']}
   gecco-2013-2017-real-share-alike:
@@ -3158,6 +3269,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/gecco-2013-2017-real-share-alike/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/gecco-2013-2017-real-share-alike/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/gecco-2013-2017-real-share-alike/evals_2097152.pkl']}
   gecco-2022-covid-ny:
@@ -3186,6 +3298,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/gecco-2022-covid-ny/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/gecco-2022-covid-ny/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/gecco-2022-covid-ny/evals_2097152.pkl']}
   gecco-2022-exact-rediscovery:
@@ -3214,6 +3327,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/gecco-2022-exact-rediscovery/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/gecco-2022-exact-rediscovery/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/gecco-2022-exact-rediscovery/evals_2097152.pkl']}
   gecco-2022-extrapolation:
@@ -3242,6 +3356,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/gecco-2022-extrapolation/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/gecco-2022-extrapolation/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/gecco-2022-extrapolation/evals_2097152.pkl']}
   gecco-2022-feature-selection:
@@ -3270,6 +3385,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/gecco-2022-feature-selection/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/gecco-2022-feature-selection/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/gecco-2022-feature-selection/evals_2097152.pkl']}
   gecco-2022-local-optima:
@@ -3298,6 +3414,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/gecco-2022-local-optima/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/gecco-2022-local-optima/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/gecco-2022-local-optima/evals_2097152.pkl']}
   gecco-2022-noise:
@@ -3326,6 +3443,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/gecco-2022-noise/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/gecco-2022-noise/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/gecco-2022-noise/evals_2097152.pkl']}
   gecco-2023-performance:
@@ -3354,6 +3472,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/gecco-2023-performance/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/gecco-2023-performance/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/gecco-2023-performance/evals_2097152.pkl']}
   gp-benchmarks-sr-table-points:
@@ -3382,6 +3501,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/gp-benchmarks-sr-table-points/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/gp-benchmarks-sr-table-points/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/gp-benchmarks-sr-table-points/evals_2097152.pkl']}
   gp-gomea-real-world:
@@ -3410,6 +3530,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/gp-gomea-real-world/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/gp-gomea-real-world/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/gp-gomea-real-world/evals_2097152.pkl']}
   gp-gomea-real-world-restricted:
@@ -3438,6 +3559,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/gp-gomea-real-world-restricted/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/gp-gomea-real-world-restricted/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/gp-gomea-real-world-restricted/evals_2097152.pkl']}
   gplearn-diabetes:
@@ -3466,6 +3588,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/gplearn-diabetes/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/gplearn-diabetes/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/gplearn-diabetes/evals_2097152.pkl']}
   grammarvae-points:
@@ -3494,6 +3617,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/grammarvae-points/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/grammarvae-points/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/grammarvae-points/evals_2097152.pkl']}
   gsgp-real-world:
@@ -3522,6 +3646,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/gsgp-real-world/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/gsgp-real-world/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/gsgp-real-world/evals_2097152.pkl']}
   heuristiclab-real-world:
@@ -3550,6 +3675,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/heuristiclab-real-world/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/heuristiclab-real-world/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/heuristiclab-real-world/evals_2097152.pkl']}
   heuristiclab-regression-instance-providers-points:
@@ -3578,6 +3704,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/heuristiclab-regression-instance-providers-points/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/heuristiclab-regression-instance-providers-points/evals_0131072.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/heuristiclab-regression-instance-providers-points/evals_2097152.pkl']}
@@ -3607,6 +3734,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/hierbosss-single-atom/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/hierbosss-single-atom/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/hierbosss-single-atom/evals_2097152.pkl']}
   ideasearch-pdf:
@@ -3635,6 +3763,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/ideasearch-pdf/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/ideasearch-pdf/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/ideasearch-pdf/evals_2097152.pkl']}
   keijzer-points:
@@ -3663,6 +3792,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/keijzer-points/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/keijzer-points/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/keijzer-points/evals_2097152.pkl']}
   langlaw-perovskites:
@@ -3691,6 +3821,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/langlaw-perovskites/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/langlaw-perovskites/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/langlaw-perovskites/evals_2097152.pkl']}
   langlaw-perovskites-restricted:
@@ -3719,6 +3850,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/langlaw-perovskites-restricted/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/langlaw-perovskites-restricted/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/langlaw-perovskites-restricted/evals_2097152.pkl']}
   lasr-bigbench:
@@ -3747,6 +3879,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/lasr-bigbench/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/lasr-bigbench/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/lasr-bigbench/evals_2097152.pkl']}
   llm-lex-random-mathematica-functions-points:
@@ -3775,6 +3908,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/llm-lex-random-mathematica-functions-points/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/llm-lex-random-mathematica-functions-points/evals_0131072.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/llm-lex-random-mathematica-functions-points/evals_2097152.pkl']}
@@ -3804,6 +3938,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/llm-pysr-battery/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/llm-pysr-battery/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/llm-pysr-battery/evals_2097152.pkl']}
   llm-sr-bactgrow:
@@ -3832,6 +3967,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/llm-sr-bactgrow/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/llm-sr-bactgrow/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/llm-sr-bactgrow/evals_2097152.pkl']}
   llm-sr-oscillators:
@@ -3860,6 +3996,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/llm-sr-oscillators/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/llm-sr-oscillators/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/llm-sr-oscillators/evals_2097152.pkl']}
   llm-sr-stress-strain:
@@ -3888,6 +4025,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/llm-sr-stress-strain/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/llm-sr-stress-strain/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/llm-sr-stress-strain/evals_2097152.pkl']}
   llm-srbench:
@@ -3916,6 +4054,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/llm-srbench/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/llm-srbench/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/llm-srbench/evals_2097152.pkl']}
   materials-laws-multi-agent:
@@ -3944,6 +4083,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/materials-laws-multi-agent/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/materials-laws-multi-agent/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/materials-laws-multi-agent/evals_2097152.pkl']}
   mcdermott-predictive-modelling:
@@ -3972,6 +4112,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/mcdermott-predictive-modelling/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/mcdermott-predictive-modelling/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/mcdermott-predictive-modelling/evals_2097152.pkl']}
   mcdermott-predictive-modelling-restricted:
@@ -4000,6 +4141,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/mcdermott-predictive-modelling-restricted/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/mcdermott-predictive-modelling-restricted/evals_0131072.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/mcdermott-predictive-modelling-restricted/evals_2097152.pkl']}
@@ -4029,6 +4171,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/neat-points/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/neat-points/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/neat-points/evals_2097152.pkl']}
   nguyen-c-points:
@@ -4057,6 +4200,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/nguyen-c-points/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/nguyen-c-points/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/nguyen-c-points/evals_2097152.pkl']}
   nikuradse:
@@ -4085,6 +4229,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/nikuradse/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/nikuradse/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/nikuradse/evals_2097152.pkl']}
   nonic-points:
@@ -4113,6 +4258,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/nonic-points/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/nonic-points/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/nonic-points/evals_2097152.pkl']}
   nuclear-misr:
@@ -4141,6 +4287,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/nuclear-misr/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/nuclear-misr/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/nuclear-misr/evals_2097152.pkl']}
   nuclear-misr-restricted:
@@ -4169,6 +4316,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/nuclear-misr-restricted/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/nuclear-misr-restricted/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/nuclear-misr-restricted/evals_2097152.pkl']}
   oxygen-ion-conductors:
@@ -4197,6 +4345,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/oxygen-ion-conductors/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/oxygen-ion-conductors/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/oxygen-ion-conductors/evals_2097152.pkl']}
   pagie-points:
@@ -4225,6 +4374,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/pagie-points/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/pagie-points/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/pagie-points/evals_2097152.pkl']}
   phye2e-space-physics:
@@ -4253,6 +4403,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/phye2e-space-physics/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/phye2e-space-physics/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/phye2e-space-physics/evals_2097152.pkl']}
   phye2e-space-physics-restricted:
@@ -4281,6 +4432,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/phye2e-space-physics-restricted/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/phye2e-space-physics-restricted/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/phye2e-space-physics-restricted/evals_2097152.pkl']}
   pysr-empiricalbench:
@@ -4309,6 +4461,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/pysr-empiricalbench/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/pysr-empiricalbench/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/pysr-empiricalbench/evals_2097152.pkl']}
   r-rationals-points:
@@ -4337,6 +4490,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/r-rationals-points/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/r-rationals-points/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/r-rationals-points/evals_2097152.pkl']}
   rsrm-gaussian-cdf-extrapolation-test-points:
@@ -4365,6 +4519,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/rsrm-gaussian-cdf-extrapolation-test-points/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/rsrm-gaussian-cdf-extrapolation-test-points/evals_0131072.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/rsrm-gaussian-cdf-extrapolation-test-points/evals_2097152.pkl']}
@@ -4394,6 +4549,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/scilaws-real/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/scilaws-real/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/scilaws-real/evals_2097152.pkl']}
   scilaws-real-restricted:
@@ -4422,6 +4578,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/scilaws-real-restricted/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/scilaws-real-restricted/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/scilaws-real-restricted/evals_2097152.pkl']}
   scilaws-real-share-alike:
@@ -4450,6 +4607,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/scilaws-real-share-alike/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/scilaws-real-share-alike/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/scilaws-real-share-alike/evals_2097152.pkl']}
   shadow-economies:
@@ -4478,6 +4636,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/shadow-economies/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/shadow-economies/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/shadow-economies/evals_2097152.pkl']}
   shape-constrained-real-world:
@@ -4506,6 +4665,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/shape-constrained-real-world/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/shape-constrained-real-world/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/shape-constrained-real-world/evals_2097152.pkl']}
   shape-constrained-real-world-restricted:
@@ -4534,6 +4694,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/shape-constrained-real-world-restricted/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/shape-constrained-real-world-restricted/evals_0131072.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/shape-constrained-real-world-restricted/evals_2097152.pkl']}
@@ -4563,6 +4724,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/sine-points/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/sine-points/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/sine-points/evals_2097152.pkl']}
   sisso-octet-binaries:
@@ -4591,6 +4753,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/sisso-octet-binaries/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/sisso-octet-binaries/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/sisso-octet-binaries/evals_2097152.pkl']}
   sparc-radial-acceleration:
@@ -4619,6 +4782,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/sparc-radial-acceleration/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/sparc-radial-acceleration/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/sparc-radial-acceleration/evals_2097152.pkl']}
   sr-dynamical-systems:
@@ -4647,6 +4811,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/sr-dynamical-systems/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/sr-dynamical-systems/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/sr-dynamical-systems/evals_2097152.pkl']}
   srbench-2.0-blackbox:
@@ -4675,6 +4840,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/srbench-2.0-blackbox/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/srbench-2.0-blackbox/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/srbench-2.0-blackbox/evals_2097152.pkl']}
   srbench-2.0-blackbox-restricted:
@@ -4703,6 +4869,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/srbench-2.0-blackbox-restricted/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/srbench-2.0-blackbox-restricted/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/srbench-2.0-blackbox-restricted/evals_2097152.pkl']}
   srbench-2.0-first-principles:
@@ -4731,6 +4898,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/srbench-2.0-first-principles/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/srbench-2.0-first-principles/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/srbench-2.0-first-principles/evals_2097152.pkl']}
   srbench-2.0-first-principles-restricted:
@@ -4759,6 +4927,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/srbench-2.0-first-principles-restricted/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/srbench-2.0-first-principles-restricted/evals_0131072.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/srbench-2.0-first-principles-restricted/evals_2097152.pkl']}
@@ -4788,6 +4957,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/srbench-2021-blackbox/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/srbench-2021-blackbox/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/srbench-2021-blackbox/evals_2097152.pkl']}
   srbench-2021-blackbox-restricted:
@@ -4816,6 +4986,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/srbench-2021-blackbox-restricted/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/srbench-2021-blackbox-restricted/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/srbench-2021-blackbox-restricted/evals_2097152.pkl']}
   srbench-2021-strogatz:
@@ -4844,6 +5015,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/srbench-2021-strogatz/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/srbench-2021-strogatz/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/srbench-2021-strogatz/evals_2097152.pkl']}
   superconductor-tc:
@@ -4872,6 +5044,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/superconductor-tc/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/superconductor-tc/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/superconductor-tc/evals_2097152.pkl']}
   symbolfit-lhc-spectra:
@@ -4900,6 +5073,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/symbolfit-lhc-spectra/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/symbolfit-lhc-spectra/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/symbolfit-lhc-spectra/evals_2097152.pkl']}
   tisr-air-density:
@@ -4928,6 +5102,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/tisr-air-density/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/tisr-air-density/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/tisr-air-density/evals_2097152.pkl']}
   torchsisso-specific-energy:
@@ -4956,6 +5131,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/torchsisso-specific-energy/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/torchsisso-specific-energy/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/torchsisso-specific-energy/evals_2097152.pkl']}
   vladislavleva-points:
@@ -4984,6 +5160,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/vladislavleva-points/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/vladislavleva-points/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/vladislavleva-points/evals_2097152.pkl']}
   white-2013-proposed:
@@ -5012,6 +5189,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/white-2013-proposed/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/white-2013-proposed/evals_0131072.pkl', '{{ROOT}}/results/evaluation/release-2026-12/bingo/white-2013-proposed/evals_2097152.pkl']}
   white-et-al-2013-proposed-sr-set-points:
@@ -5040,6 +5218,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/bingo/white-et-al-2013-proposed-sr-set-points/evals_0016384.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/white-et-al-2013-proposed-sr-set-points/evals_0131072.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/bingo/white-et-al-2013-proposed-sr-set-points/evals_2097152.pkl']}

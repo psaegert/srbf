@@ -73,8 +73,13 @@ class ResultStore:
         """Return a shallow-copied dict-of-lists of the accumulated records."""
         return {key: list(values) for key, values in self._store.items()}
 
-    def save(self, path: str | Path, meta: Mapping[str, Any] | None = None) -> None:
-        """Persist the dict-of-lists snapshot, atomically.
+    def truncate(self, rows: int) -> None:
+        """Drop every record after the first ``rows``."""
+        for values in self._store.values():
+            del values[rows:]
+
+    def save(self, path: str | Path, meta: Mapping[str, Any] | None = None, *, rows: int | None = None) -> None:
+        """Persist the dict-of-lists snapshot, atomically; its first ``rows`` records only when that is given.
 
         Writes to a per-process temp file then `os.replace` (atomic on POSIX), so a
         process killed mid-write (e.g. the supervisor's stall-kill) never leaves a
@@ -83,7 +88,7 @@ class ResultStore:
         """
         resolved = Path(substitute_root_path(str(path)))
         resolved.parent.mkdir(parents=True, exist_ok=True)
-        snapshot: Dict[str, Any] = self.snapshot()
+        snapshot: Dict[str, Any] = {key: values[:rows] for key, values in self.snapshot().items()}
         if meta is not None:
             snapshot["__meta__"] = dict(meta)
         tmp = resolved.with_name(f"{resolved.name}.tmp.{os.getpid()}")

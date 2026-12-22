@@ -59,6 +59,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/fastsrb/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/fastsrb/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/fastsrb/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/fastsrb/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/fastsrb/choices_004096.pkl']
@@ -115,6 +116,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/feynman/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/feynman/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/feynman/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/feynman/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/feynman/choices_004096.pkl']
@@ -171,6 +173,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/feynman-bonus/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/feynman-bonus/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/feynman-bonus/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/feynman-bonus/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/feynman-bonus/choices_004096.pkl']
@@ -227,6 +230,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/srsd-dummy/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/srsd-dummy/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/srsd-dummy/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/srsd-dummy/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/srsd-dummy/choices_004096.pkl']
@@ -283,6 +287,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/erbench-syneq/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/erbench-syneq/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/erbench-syneq/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/erbench-syneq/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/erbench-syneq/choices_004096.pkl']
@@ -339,6 +344,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/erbench-densities/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/erbench-densities/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/erbench-densities/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/erbench-densities/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/erbench-densities/choices_004096.pkl']
@@ -395,6 +401,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/erbench-phybench/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/erbench-phybench/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/erbench-phybench/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/erbench-phybench/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/erbench-phybench/choices_004096.pkl']
@@ -451,6 +458,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/soose-fc/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/soose-fc/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/soose-fc/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/soose-fc/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/soose-fc/choices_004096.pkl']
@@ -507,6 +515,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/soose-nc/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/soose-nc/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/soose-nc/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/soose-nc/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/soose-nc/choices_004096.pkl']
@@ -563,6 +572,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/soose-wc/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/soose-wc/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/soose-wc/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/soose-wc/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/soose-wc/choices_004096.pkl']
@@ -619,6 +629,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/physo-astro/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/physo-astro/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/physo-astro/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/physo-astro/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/physo-astro/choices_004096.pkl']
@@ -675,6 +686,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/physo-class/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/physo-class/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/physo-class/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/physo-class/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/physo-class/choices_004096.pkl']
@@ -731,6 +743,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/nguyen/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/nguyen/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/nguyen/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/nguyen/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/nguyen/choices_004096.pkl']
@@ -787,6 +800,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/keijzer/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/keijzer/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/keijzer/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/keijzer/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/keijzer/choices_004096.pkl']
@@ -843,6 +857,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/korns/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/korns/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/korns/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/korns/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/korns/choices_004096.pkl']
@@ -899,6 +914,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/koza/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/koza/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/koza/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/koza/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/koza/choices_004096.pkl']
@@ -955,6 +971,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/livermore/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/livermore/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/livermore/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/livermore/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/livermore/choices_004096.pkl']
@@ -1011,6 +1028,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/livermore2/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/livermore2/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/livermore2/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/livermore2/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/livermore2/choices_004096.pkl']
@@ -1067,6 +1085,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/vladislavleva/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/vladislavleva/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/vladislavleva/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/vladislavleva/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/vladislavleva/choices_004096.pkl']
@@ -1123,6 +1142,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/jin/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/jin/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/jin/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/jin/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/jin/choices_004096.pkl']
@@ -1179,6 +1199,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/neat/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/neat/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/neat/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/neat/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/neat/choices_004096.pkl']
@@ -1235,6 +1256,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/pagie/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/pagie/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/pagie/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/pagie/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/pagie/choices_004096.pkl']
@@ -1291,6 +1313,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/poly/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/poly/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/poly/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/poly/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/poly/choices_004096.pkl']
@@ -1347,6 +1370,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/nonic/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/nonic/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/nonic/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/nonic/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/nonic/choices_004096.pkl']
@@ -1403,6 +1427,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/sine/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/sine/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/sine/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/sine/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/sine/choices_004096.pkl']
@@ -1459,6 +1484,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/meier/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/meier/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/meier/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/meier/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/meier/choices_004096.pkl']
@@ -1515,6 +1541,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/r-rationals/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/r-rationals/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/r-rationals/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/r-rationals/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/r-rationals/choices_004096.pkl']
@@ -1571,6 +1598,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/constant/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/constant/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/constant/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/constant/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/constant/choices_004096.pkl']
@@ -1627,6 +1655,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/grammarvae/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/grammarvae/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/grammarvae/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/grammarvae/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/grammarvae/choices_004096.pkl']

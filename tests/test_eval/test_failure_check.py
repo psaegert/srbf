@@ -1,0 +1,175 @@
+"""``runner.check_failures``: problems in a row without an answer are the method's failures when it still answers srbf's
+warm-up problem, and a fault of the machine when it does not. A fault stops the run, and none of its rows is kept."""
+import pickle
+import textwrap
+
+import numpy as np
+import pytest
+from simplipy import SimpliPyEngine
+
+from srbf.benchmark import Benchmark, MethodUnavailable, _FailureCheck, check_failures_setting
+from srbf.core import EvaluationResult, EvaluationSample
+from srbf.store import ResultStore
+from srbf.subprocess_adapter import SubprocessAdapter
+
+META = {"config_provenance": "harness_tuned"}
+
+
+@pytest.fixture(scope="module")
+def engine() -> SimpliPyEngine:
+    return SimpliPyEngine.load("acj-4-llm_0.15", install=True)
+
+
+def _sample(eq_id: str) -> EvaluationSample:
+    x = np.random.default_rng(0).uniform(-2.0, 2.0, size=(16, 2))
+    y = (x[:, 0] + x[:, 1]).reshape(-1, 1)
+    return EvaluationSample(x_support=x, y_support=y, x_validation=x[:4], y_validation=y[:4],
+                            metadata={"eq_id": eq_id, "variables": ["x1", "x2"]})
+
+
+class _Source:
+    def __init__(self, names):
+        self.names = names
+
+    def __iter__(self):
+        yield from map(_sample, self.names)
+
+    def size_hint(self):
+        return len(self.names)
+
+
+class _Method:
+    """Fails every problem named ``hard``, and everything, the warm-up too, once it has been given ``breaks_at``."""
+
+    def __init__(self, breaks_at=None):
+        self.breaks_at, self.broken, self.warmups = breaks_at, False, 0
+
+    def evaluate_sample(self, sample):
+        record = sample.clone_metadata()
+        name = record["eq_id"]
+        self.warmups += bool(record.get("warmup"))
+        self.broken = self.broken or name == self.breaks_at
+        record["prediction_success"] = not self.broken and name != "hard"
+        if not record["prediction_success"]:
+            record["error"] = "CUDA error: device lost" if self.broken else "no model found"
+        return EvaluationResult(record)
+
+
+def _run(names, adapter, out, **kwargs):
+    bench = Benchmark(_Source(names), adapter, result_store=ResultStore(), candidates=False,
+                      **{"check_failures": True, **kwargs})
+    return bench, lambda: bench.run(progress=False, verbose=False, output_path=str(out), meta=dict(META))
+
+
+def _saved(path):
+    rows = pickle.loads(path.read_bytes())
+    return rows["eq_id"], rows["__meta__"]["setup"]["checks"]
+
+
+def test_a_method_that_never_worked_stops_the_run_after_three_problems(tmp_path):
+    out = tmp_path / "run.pkl"
+    bench, run = _run(["a", "b", "c", "d", "e"], _Method(breaks_at="a"), out, save_every=1)
+    with pytest.raises(MethodUnavailable, match="none of the last 3 problem.*CUDA error: device lost.*continues after row 0"):
+        run()
+    assert bench.result_store.size == 0 and not out.exists()          # nothing is recorded as the method's failure
+
+
+def test_a_machine_that_breaks_during_a_run_costs_no_row(tmp_path):
+    out = tmp_path / "run.pkl"
+    _, run = _run(["a", "hard", "b", "c", "d", "e", "f"], _Method(breaks_at="c"), out)
+    with pytest.raises(MethodUnavailable, match="keeps none of the 3 row.*continues after row 3"):
+        run()
+    names, (check,) = _saved(out)
+    assert names == ["a", "hard", "b"]                                 # its own failure before the fault stays
+    assert (check["after_unanswered"], check["rows"], check["warmup_error"]) == (3, 6, "CUDA error: device lost")
+
+
+def test_a_fault_in_the_last_problems_is_found_at_the_end(tmp_path):
+    out = tmp_path / "run.pkl"
+    _, run = _run(["a", "b", "c"], _Method(breaks_at="c"), out)
+    with pytest.raises(MethodUnavailable, match="none of the last 1 problem"):
+        run()
+    assert _saved(out)[0] == ["a", "b"]
+
+
+def test_a_method_that_fails_hard_problems_keeps_its_failures(tmp_path):
+    out = tmp_path / "run.pkl"
+    names = ["hard"] * 7 + ["a", "hard", "hard", "b", "hard"]
+    method = _Method()
+    _, run = _run(names, method, out)
+    snapshot = run()
+    assert snapshot["eq_id"] == names
+    assert [bool(ok) for ok in snapshot["prediction_success"]] == [name != "hard" for name in names]
+    checks = _saved(out)[1]
+    # after 3 and 6 in a row; two in a row that an answer follows need none; the last row is checked at the end
+    assert [(c["after_unanswered"], c["rows"]) for c in checks] == [(3, 3), (6, 6), (1, 12)]
+    assert method.warmups == 3 and all(c["warmup_error"] is None for c in checks)
+
+
+def test_a_save_in_the_middle_leaves_out_the_failures_nothing_confirms(tmp_path):
+    """A run that is killed right after a save runs them again."""
+    out = tmp_path / "run.pkl"
+    seen = []
+
+    class Watched(_Method):
+        def evaluate_sample(self, sample):
+            seen.append(_saved(out)[0] if out.exists() else [])
+            return super().evaluate_sample(sample)
+
+    _, run = _run(["a", "hard", "hard", "b", "c"], Watched(), out, save_every=1)
+    run()
+    assert seen == [[], ["a"], ["a"], ["a"], ["a", "hard", "hard", "b"]]
+
+
+def test_the_checks_of_a_long_row_of_failures_stay_below_a_hundred_problems_apart():
+    """A worker's 100 crashes in a row (``max_restarts``) are counted from its last answer, and a check is one."""
+    asked = []
+    check = _FailureCheck(lambda sample: {"prediction_success": True}, rows=0)
+    for row in range(1, 201):
+        before = len(check.checks)
+        check.row({"prediction_success": False}, row)
+        asked += [row] * (len(check.checks) - before)
+    assert asked == [3, 6, 12, 24, 48, 96, 144, 192]
+    check.row({"prediction_success": False, "placeholder": True}, 201)
+    assert check.unanswered == 200                                      # a problem the method was never given
+
+
+def test_the_check_is_off_unless_the_config_asks_for_it(tmp_path):
+    names = ["a", "b", "c", "d"]
+    method = _Method(breaks_at="a")
+    _, run = _run(names, method, tmp_path / "run.pkl", check_failures=False)
+    assert run()["eq_id"] == names and method.warmups == 0
+    with pytest.raises(ValueError, match="runner.check_failures is true or false"):
+        check_failures_setting("yes")
+
+
+WORKER = '''
+import os
+
+
+def fit(x, y, *, x_val, variables, meta, options, state):
+    if options.get("broken") or meta.get("eq_id") == "hard":
+        if options.get("raises"):
+            raise RuntimeError("CUDA error: device lost")
+        os._exit(3)
+    return {"expression": "%s + %s" % (variables[0], variables[1])}
+'''
+
+
+@pytest.mark.parametrize("raises", [False, True], ids=["the worker dies", "the worker reports an error"])
+@pytest.mark.parametrize("broken", [False, True], ids=["hard problems", "a broken machine"])
+def test_a_worker_on_a_broken_machine_and_one_that_fails_hard_problems(tmp_path, engine, raises, broken):
+    worker = tmp_path / "worker.py"
+    worker.write_text(textwrap.dedent(WORKER))
+    adapter = SubprocessAdapter(worker=str(worker), simplipy_engine=engine, max_restarts=100,
+                                options={"broken": broken, "raises": raises})
+    names = ["hard"] * 4 + ["a"]
+    bench, run = _run(names, adapter, tmp_path / "run.pkl")
+    if broken:
+        with pytest.raises(MethodUnavailable):
+            run()
+        assert bench.result_store.size == 0
+    else:
+        snapshot = run()
+        assert snapshot["prediction_success"] == [False] * 4 + [True]
+        assert snapshot["error_class"][:4] == ["method"] * 4

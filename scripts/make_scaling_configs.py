@@ -146,6 +146,7 @@ def oracle_experiment(catalog: str) -> str:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: [{outs}]
@@ -202,6 +203,7 @@ def experiment(model: str, repo: str, catalog: str, *, kind: str = 'softmax', py
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: [{outs}]

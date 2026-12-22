@@ -141,7 +141,7 @@ def main(argv: list[str] | None = None) -> None:
 
     match args.command_name:
         case 'run':
-            from srbf.benchmark import Benchmark
+            from srbf.benchmark import Benchmark, MethodUnavailable
             from srbf.paths import substitute_root_path
 
             config_path = substitute_root_path(args.config)
@@ -191,11 +191,14 @@ def main(argv: list[str] | None = None) -> None:
                     print(f"--> {tag}")
                 # `run()` is a no-op (prints "already completed") when the configured target is reached.
                 inputs = run_inputs(benchmark.run_section) if benchmark.run_section is not None else base_prov["inputs"]
-                benchmark.run(
-                    verbose=args.verbose,
-                    progress=args.verbose,
-                    meta={**base_prov, "inputs": inputs, **benchmark.label},
-                )
+                try:
+                    benchmark.run(
+                        verbose=args.verbose,
+                        progress=args.verbose,
+                        meta={**base_prov, "inputs": inputs, **benchmark.label},
+                    )
+                except MethodUnavailable as exc:   # no later run of the config can work here either
+                    sys.exit(f"run: {label}{exc}")
                 if args.verbose and not benchmark.completed:
                     destination = substitute_root_path(str(benchmark.output_path)) if benchmark.output_path else 'memory'
                     print(f"{label}Evaluation finished with {benchmark.result_store.size} samples "

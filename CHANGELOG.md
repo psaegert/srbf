@@ -511,6 +511,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   PySR's own limit, and a log of every hang. Every shipped config of a worker now sets `max_restarts: 100`. The
   default of 1 gave up a run at the second crash or timeout in a row and recorded every later problem as failed
   without trying it. The time limits of the other methods stay as they were.
+- **A broken machine stops a run and is no longer recorded as the method's failures** (`runner.check_failures`, on in
+  every shipped scaling and release config, off by default). A method on a lost GPU fails every problem, and each
+  failure counted against it. After three problems in a row without an answer the run now sends the method srbf's
+  warm-up problem. If the method answers it, the failures are its own. If it does not, the run stops and keeps none of
+  the rows since the last confirmed one ([Running](docs/running.md#when-a-run-stops-itself)).
 
 - **The Bingo worker starts again.** Its start call still passed an argument that had been removed from the function it
   calls, so every Bingo run stopped before its first problem, with that error. No released version is affected. A new

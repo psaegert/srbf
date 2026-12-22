@@ -27,6 +27,7 @@ run:
     limit: null
     save_every: 8
     resume: true
+    check_failures: true
     output: !sweep
       name: ladder
       values: ['{{ROOT}}/results/evaluation/scaling/qlattice/fastsrb/epochs_00001.pkl',
