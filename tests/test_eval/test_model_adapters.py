@@ -221,6 +221,20 @@ def test_pysr_worker_sets_julias_threads_before_juliacall_and_checks_them(monkey
         pysr_worker.start_julia(6)
 
 
+def test_pysr_gets_rootn_by_name_and_it_is_defined_once_when_julia_starts(monkeypatch):
+    """PySR evaluates an operator given as a definition in every fit; the worker defines it once."""
+    import sys
+    from srbf.worker.models import pysr_worker
+    assert not any("(" in name for name in pysr_worker.UNARY_OPERATORS + pysr_worker.BINARY_OPERATORS)
+    assert "rootn" in pysr_worker.BINARY_OPERATORS
+    _fake_pysr(monkeypatch, 2)
+    evaluated = []
+    answer = sys.modules["pysr.julia_import"].jl.seval
+    monkeypatch.setattr(sys.modules["pysr.julia_import"].jl, "seval", lambda code: evaluated.append(code) or answer(code))
+    pysr_worker.start_julia(2)
+    assert evaluated.count(pysr_worker.ROOTN_JULIA) == 1
+
+
 class _FittedPySRModel:
     """PySRRegressor after fit, as far as the worker reads it: ``equations_`` (a DataFrame with the columns
     ``complexity``, ``loss``, ``score``, ``equation``, ...), ``get_best()`` (one of its rows) and ``predict``."""
