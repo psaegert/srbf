@@ -230,10 +230,9 @@ after hours shows up within a minute. The [Quickstart](quickstart.md) shows its 
 
 ## Resuming
 
-With `resume: true`, `srbf run` loads the existing result file, counts its rows and evaluates only
-the problems after them. A finished run is recognized before the method is loaded, so re-running a
-whole suite costs nothing for the parts that are done. `--no-resume` ignores the existing file and
-overwrites it.
+With `resume: true`, `srbf run` loads the existing result file, counts its rows and evaluates only the problems
+after them. A finished run is recognized before the method is loaded, so for the parts of a suite that are done,
+running it again loads no model. `--no-resume` ignores the existing file and overwrites it.
 
 Resuming is positional: it relies on the catalog yielding the expressions in the same order, which holds
 for the default `method: iterate`.
@@ -245,6 +244,19 @@ first problem, a run that differs stops and names each entry with both values. T
 for example under a commit that fixes the harness, pass `--allow-differing KEY` for each such entry.
 The file then keeps every earlier run's identity in `__meta__['runs']`, oldest first, each with the
 number of rows the file held when that run ended, so the rows each run wrote can be told apart.
+
+A finished result file is compared in the same way before `srbf run` says that the run is already completed. With
+that line `srbf run` tells you that this config, this code and this method gave these rows, and a file that was
+written under an earlier version of the config would make it wrong. All finished files that the command selects are
+compared first, so a difference shows before anything is fitted, and `srbf run` names every file that differs. No
+worker is started for it: srbf hashes the worker's script and the checkpoint's weights, reads the engine from the
+checkpoint's `model.yaml`, and asks the worker's interpreter which packages it has. What is not on this machine,
+such as the weights of a run that was made elsewhere, cannot be compared, and the run names it. After a config was
+extended, for example by one more rung, its finished runs differ in `config_sha`: pass `--allow-differing
+config_sha`, and only the new runs are fitted.
+
+Reading results asks for none of this. `srbf status`, `srbf analyze` and `srbf table` read the files of any earlier
+run or srbf as they are.
 
 A problem whose fit failed is a result like any other: it is stored with its error, counts as a
 miss and is not tried again. To evaluate a run afresh, for example after fixing a bug in your

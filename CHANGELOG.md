@@ -35,6 +35,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   partial: `srbf status` calls it a `partial merge`, `srbf analyze` says so, and `srbf run` no longer continues such a
   file, whose rows are not the first problems of the run. The answer-path fingerprint of every method moves (the runner
   records the number); the judges' do not.
+- **A finished result file is compared with the run before `srbf run` calls it completed.** A partial file was already
+  refused when another srbf, config, worker, checkpoint, protocol or other draws had written it; a full one counted as
+  done whatever had written it, unless its draws or its selection differed. It is now compared in the same entries,
+  before anything is fitted, and `--allow-differing KEY` lets an entry differ as it does for a partial file. No model
+  is loaded for it (`srbf.finished`). Running a suite again after an edit of its config therefore needs
+  `--allow-differing config_sha`. `srbf status`, `analyze` and `table` read every file as before.
 
 - **The timing order (`srbf.timing_order`, `scripts/build_timing_order.py`).** The order of the suite's problems
   whose prefixes a budget is timed on, drawn once per release from a recorded seed of the order (it seeds no

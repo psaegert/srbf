@@ -5,6 +5,7 @@ model load. This is the 0.5.0 replacement for the old run_config.build_evaluatio
 old `type: skeleton_dataset`/`type: fastsrb`/skeleton-pin behaviours are gone (the data source is a
 `symbolic_data` catalog now), so only the still-relevant behaviours are ported.
 """
+import hashlib
 import pickle
 from types import SimpleNamespace
 from typing import Any
@@ -16,8 +17,8 @@ from srbf.benchmark import Benchmark
 from srbf import config as run_config
 
 
-def _write_results(path, length: int) -> None:
-    payload = {"expression": list(range(length)), "y_pred": list(range(length))}
+def _write_results(path, length: int, **payload: Any) -> None:
+    payload.update(expression=list(range(length)), y_pred=list(range(length)))
     with path.open("wb") as handle:
         pickle.dump(payload, handle)
 
@@ -166,8 +167,11 @@ def test_from_config_completed_when_size_hint_exhausted(tmp_path, monkeypatch):
 
 
 def test_completed_benchmark_run_is_a_noop(tmp_path, monkeypatch):
+    from srbf.subprocess_adapter import BUILTIN_WORKERS
+
     results_path = tmp_path / "existing.pkl"
-    _write_results(results_path, length=3)
+    worker = hashlib.sha256(BUILTIN_WORKERS["flash_ansr"].read_bytes()).hexdigest()
+    _write_results(results_path, length=3, __meta__={"worker": {"worker_sha256": worker}})   # this config's worker
     monkeypatch.setattr(run_config, "build_catalog_source", lambda *a, **k: object())
     monkeypatch.setattr(run_config, "build_model_adapter", lambda *a, **k: object())
 

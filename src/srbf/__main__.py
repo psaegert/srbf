@@ -10,6 +10,7 @@ training catalog's holdout covers the benchmark set (fail-closed; see ``srbf.dec
 import argparse
 import os
 import sys
+from typing import Any
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -32,10 +33,10 @@ def build_parser() -> argparse.ArgumentParser:
                             help='Evaluate every N-th problem starting at K (0-based) and write <output>.shard-K-of-N.<ext>; '
                                  'put the shards back together with `srbf merge`')
     run_parser.add_argument('--allow-differing', action='append', default=[], choices=identity_keys(), metavar='KEY',
-                            help='When continuing a result file, let this identity entry differ from the run that '
-                                 'wrote it (repeat for more). Without it, a run whose code, libraries, worker, config, '
-                                 'draws, experiment or protocol differ stops before its first problem. Every earlier '
-                                 "run's identity is kept in __meta__['runs']")
+                            help='When continuing a result file, or when it is finished already, let this identity '
+                                 'entry differ from the run that wrote it (repeat for more). Without it, a run whose '
+                                 'code, libraries, worker, weights, config, draws, experiment or protocol differ stops '
+                                 "before its first problem. Every earlier run's identity is kept in __meta__['runs']")
     run_parser.add_argument('-v', '--verbose', action='store_true', help='Print a progress bar')
 
     merge_parser = subparsers.add_parser("merge", help="Merge the shard result files of one run into its unsharded output")
@@ -187,7 +188,7 @@ def main(argv: list[str] | None = None) -> None:
                     print(f"Shard {shard[0]} of {shard[1]}: every {shard[1]}-th problem from {shard[0]}")
 
             from srbf.provenance import collect_provenance, format_provenance, run_inputs
-            from srbf.result_checks import RUN_AGAIN, infra_message, infra_rows
+            from srbf.result_checks import RUN_AGAIN, infra_message, infra_rows, listed
             from srbf.result_report import format_report, report_rows
             # code, system and environment once; the input files are every run's own (below)
             base_prov = collect_provenance(config_path, None)
@@ -212,6 +213,24 @@ def main(argv: list[str] | None = None) -> None:
             if args.verbose:
                 print(f"Resolved {len(benchmarks)} run(s) from config.")
 
+            def provenance(benchmark: Benchmark) -> dict[str, Any]:
+                inputs = run_inputs(benchmark.run_section) if benchmark.run_section is not None else base_prov["inputs"]
+                return {**base_prov, "inputs": inputs, **benchmark.label}
+
+            # Every finished file is compared with its run before the first problem of any run is fitted.
+            others = []
+            for benchmark in benchmarks:
+                try:
+                    unknown = benchmark.check_finished(provenance(benchmark))
+                except ValueError as exc:
+                    others.append(str(exc))
+                else:
+                    for key, reason in unknown.items():
+                        print(f"{benchmark.output_path}: finished; {key} not compared with this run ({reason})")
+            if others:
+                sys.exit(f"run: nothing was fitted; {len(others)} finished result file(s) of other runs:\n"
+                         f"{listed(others)}")
+
             infra: dict[str, int] = {}
             for benchmark in benchmarks:
                 tag = ", ".join(f"{k}={v}" for k, v in benchmark.label.items())
@@ -219,13 +238,8 @@ def main(argv: list[str] | None = None) -> None:
                 if args.verbose and tag:
                     print(f"--> {tag}")
                 # `run()` is a no-op (prints "already completed") when the configured target is reached.
-                inputs = run_inputs(benchmark.run_section) if benchmark.run_section is not None else base_prov["inputs"]
                 try:
-                    results = benchmark.run(
-                        verbose=args.verbose,
-                        progress=args.verbose,
-                        meta={**base_prov, "inputs": inputs, **benchmark.label},
-                    )
+                    results = benchmark.run(verbose=args.verbose, progress=args.verbose, meta=provenance(benchmark))
                 except MethodUnavailable as exc:   # no later run of the config can work here either
                     earlier = f"\nrun: not done: {infra_message(infra)}\n{RUN_AGAIN}." if any(infra.values()) else ""
                     sys.exit(f"run: {label}{exc}{earlier}")

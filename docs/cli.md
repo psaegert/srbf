@@ -20,7 +20,7 @@ Evaluate a config: every experiment and every sweep rung it defines, one after t
 | `-o`, `--output-file` | the result file, overriding `runner.output` |
 | `--save-every` | write the result file every N problems |
 | `--no-resume` | start over and overwrite an existing result file |
-| `--allow-differing KEY` | when continuing a result file: an identity entry this run may differ in from the run that wrote it, such as `git.commit` for a run continued under a fixed commit (repeat for more); without it, a run that differs stops before its first problem ([Resuming](running.md#resuming)) |
+| `--allow-differing KEY` | when continuing a result file, or finding it finished: an identity entry this run may differ in from the run that wrote it, such as `git.commit` for a run continued under a fixed commit (repeat for more); without it, a run that differs stops before its first problem ([Resuming](running.md#resuming)) |
 | `-v`, `--verbose` | a progress bar and one line per run |
 
 A filter that matches no rung runs nothing. As each run ends, the command prints how many of its problems have an

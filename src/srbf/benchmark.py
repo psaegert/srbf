@@ -280,7 +280,8 @@ class Benchmark:
         One ordering invariant carries weight: the
         model adapter (which loads the model, possibly onto a GPU) is built LAST -- after resume-load,
         the resolved-total/completed check, and the cheap model-free source build -- so resuming a
-        mostly-finished sweep never reloads the model for an already-complete experiment.
+        mostly-finished sweep never reloads the model for an already-complete experiment. :meth:`run` compares such an
+        experiment's file with the config first (:meth:`check_finished`), without the model too.
         """
         from srbf import config as run_config
 
@@ -353,11 +354,14 @@ class Benchmark:
         if limit_value is not None:
             total_limit = limit_value
             remaining = max(0, limit_value - existing)
-            if remaining == 0:
+            # A finished file is compared with this run before it counts as its result (check_finished). Its draws and
+            # its selection are compared with the source below, so where either is in play the source is still built.
+            compared = [data_cfg, resumed_from or {}] if build_adapter else []
+            if remaining == 0 and not any(section.get(key) for section in compared for key in ("draws", "select")):
                 return built(cls(None, None, result_store=store, output_path=output_path,
                                  save_every=save_every, completed=True, total_limit=total_limit,
                                  existing_results=existing, config_provenance=config_provenance, shard=shard,
-                                 resumed_from=resumed_from))
+                                 resumed_from=resumed_from, allow_differing=allow_differing))
             target_override = remaining
         else:
             total_limit = None
@@ -389,7 +393,7 @@ class Benchmark:
             return built(cls(None, None, result_store=store, output_path=output_path, save_every=save_every,
                              completed=True, total_limit=total_limit if total_limit is not None else existing,
                              existing_results=existing, config_provenance=config_provenance, shard=shard,
-                             resumed_from=resumed_from))
+                             resumed_from=resumed_from, allow_differing=allow_differing))
         if total_limit is None and pending is not None:
             # Frozen catalog with no explicit total: the source's own count is the total. Set an explicit
             # remaining cap too (belt-and-braces with the source's bound). An OPEN generative source has
@@ -506,6 +510,7 @@ class Benchmark:
 
         # A `from_config` Benchmark whose target is already reached: nothing to do.
         if self.completed:
+            self.check_finished(meta)
             if verbose:
                 target = self.total_limit if self.total_limit is not None else "configured"
                 print(f"Evaluation already completed ({self.existing_results}/{target}). Nothing to do.")
@@ -513,9 +518,8 @@ class Benchmark:
             return self.result_store.snapshot()
         if self.model_adapter is None:
             raise RuntimeError("this Benchmark was built with build_adapter=False: it reports progress and cannot run")
-        if meta is None and self.config_path is not None:
-            from srbf.provenance import collect_provenance
-            meta = {**collect_provenance(self.config_path, None, run=self.run_section), **self.label}
+        if meta is None:
+            meta = self._provenance()
 
         # The label declared in the config wins (from_config sets it); a directly-constructed
         # Benchmark falls back to a caller-supplied meta label (validated), then to the
@@ -670,6 +674,42 @@ class Benchmark:
 
         return final_snapshot
 
+    def _provenance(self) -> dict[str, Any] | None:
+        """The provenance of this run where the caller gives none; None for a Benchmark that no config file made."""
+        if self.config_path is None:
+            return None
+        from srbf.provenance import collect_provenance
+        return {**collect_provenance(self.config_path, None, run=self.run_section), **self.label}
+
+    def check_finished(self, meta: Optional[Mapping[str, Any]] = None) -> dict[str, str]:
+        """Compare a finished result file with this run, as :meth:`_continue_runs` compares a partial one, before it is
+        called this run's result: a file that other code, another config, worker, checkpoint or protocol wrote stops
+        the run (ValueError), except for the entries ``allow_differing`` names. ``meta`` is the run's provenance, as
+        :meth:`run` takes it. No method is started: what its worker would report is read from the worker's script,
+        interpreter and checkpoint (:mod:`srbf.finished`). Returns the entries that could not be compared, each with
+        the reason (a checkpoint that is not on this machine). A run that is not finished has nothing to compare."""
+        if not self.completed or self.resumed_from is None:
+            return {}
+        from srbf.finished import finished_identity
+        now, unknown = finished_identity((self._provenance() if meta is None else meta) or {}, self.resumed_from,
+                                         (self.run_section or {}).get("model_adapter") or {})
+        self._refuse_other_run(self.resumed_from, now)
+        return unknown
+
+    def _refuse_other_run(self, earlier: Mapping[str, Any], now: Mapping[str, Any]) -> dict[str, Any]:
+        """Raise ValueError where the identity ``now`` is not that of the run that wrote the result file (``earlier``,
+        its ``__meta__``), but for the entries ``allow_differing`` names; returns that run's identity."""
+        from srbf.shards import _identity
+        before = _identity(earlier)
+        refused = [key for key in sorted(now) if now[key] != before[key] and key not in self.allow_differing]
+        if refused:
+            where = substitute_root_path(str(self.output_path)) if self.output_path else "the result file"
+            changes = "; ".join(f"{key}: {before[key]!r} -> {now[key]!r}" for key in refused)
+            raise ValueError(f"{where}: its {self.existing_results} rows were written by another run ({changes}). "
+                             f"Write to another output, run from scratch (--no-resume), or pass --allow-differing KEY "
+                             f"for each entry that may differ")
+        return before
+
     def _continue_runs(self, meta: dict[str, Any]) -> None:
         """A run that continues a result file adds rows to what another run wrote. That run's identity (the
         :data:`srbf.shards.RUN_IDENTITY` entries of its ``__meta__``: srbf's version and commit, the libraries, the
@@ -682,15 +722,7 @@ class Benchmark:
         if earlier is None:
             return
         from srbf.shards import _identity
-        before, now = _identity(earlier), _identity(meta)
-        differ = sorted(key for key in now if now[key] != before[key])
-        refused = [key for key in differ if key not in self.allow_differing]
-        if refused:
-            where = substitute_root_path(str(self.output_path)) if self.output_path else "the result file"
-            changes = "; ".join(f"{key}: {before[key]!r} -> {now[key]!r}" for key in refused)
-            raise ValueError(f"{where}: its {self.existing_results} rows were written by another run ({changes}). Write "
-                             f"to another output, run from scratch (--no-resume), or pass --allow-differing KEY for "
-                             f"each entry that may differ")
+        before = self._refuse_other_run(earlier, _identity(meta))
         meta["runs"] = [*(earlier.get("runs") or []),
                         {"rows": self.existing_results, "identity": before, "timestamp": earlier.get("timestamp"),
                          "system": earlier.get("system")}]
