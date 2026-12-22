@@ -302,6 +302,14 @@ def flash_ansr_settings(config: Mapping[str, Any]) -> dict[str, Any]:
         # without the key, or with `emission: null` (which names none), leaves the installed flash-ansr's own default
         # in force ('fittable' in 0.17 to 0.20), and a flash-ansr that has no such option is never handed one.
         generation_kwargs.setdefault("emission", str(config["emission"]))
+    generation: dict[str, Any] = {"method": method, "kwargs": generation_kwargs}
+    # The training prior's held-out catalogs at the versions the checkpoint was trained with: the catalog beside the
+    # checkpoint names them without a version, and an unversioned name reads whatever version is the newest today.
+    holdout_pools = generation_section.get("holdout_pools")
+    if holdout_pools is not None:
+        if method != "prior_sampling":
+            raise ValueError(f"generation_config.holdout_pools is for method: prior_sampling, not {method}")
+        generation["holdout_pools"] = [str(pool) for pool in holdout_pools]
 
     # The estimator's policy in flash-ansr's config objects (0.17): the refiner, the ranking (resolved
     # by flash-ansr, knob by knob for ITS mode), the compute. Keys keep srbf's spelling in the YAML.
@@ -348,7 +356,7 @@ def flash_ansr_settings(config: Mapping[str, Any]) -> dict[str, Any]:
 
     return {
         "model_path": substitute_root_path(str(model_path)),
-        "generation": {"method": method, "kwargs": generation_kwargs},
+        "generation": generation,
         "refine": refine,
         "compute": compute,
         "ranking": dict(ranking_block),

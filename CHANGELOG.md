@@ -504,6 +504,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The T8 prior runs again, and holds out what it held out in training.** The training prior beside the T8 checkpoints
+  names the benchmarks it holds out without a version, which reads the newest one. In December 2026 the benchmarks got new
+  versions with laws that the T8 models' environment (flash-ansr 0.19.1, symbolic-data 0.18.0) cannot read, and the prior's
+  worker stopped at its start. `generation_config.holdout_pools` names each held-out benchmark with its version
+  (`name@version`), and both configs of the prior name the versions the models were trained with. The worker refuses a list
+  that is not exactly the prior's own benchmarks, each with a version.
 - **PySR's release config has the guard against stalled fits again, and a worker that fails twice in a row no longer
   ends its run.** The config generated for the release had lost PySR's hang policy: a fit whose search had ended but
   whose worker still ran had no limit. It is back with the values of the earlier suite config (hung after 60 seconds
