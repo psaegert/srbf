@@ -19,6 +19,7 @@ from srbf import Benchmark
 from srbf import config as run_config
 from srbf.data_sources import CatalogSource
 from srbf.frozen_draws import FrozenDrawsError, check_resume, noised
+from srbf.result_checks import OtherRun
 from srbf.shards import merge_shards
 
 SETTINGS = {"n_support": 6, "n_validation": 4, "layout": "random", "max_trials": 100, "seed_root": "test",
@@ -235,7 +236,7 @@ def test_a_result_file_from_other_draws_is_not_continued(tmp_path, catalog, draw
     assert again.existing_results == 2
     other = tmp_path / "other"
     _render(other, catalog, seed=5)                                 # another render of the same catalog
-    with pytest.raises(FrozenDrawsError, match="this run reads"):
+    with pytest.raises(OtherRun, match="run.pkl: .*this run reads"):       # the refusal names the file
         Benchmark.runs_from_config(_config(tmp_path, catalog, other, output))
     with pytest.raises(FrozenDrawsError, match="drawn afresh"):     # drawn afresh into a file of frozen rows
         check_resume(_load(output), None)
