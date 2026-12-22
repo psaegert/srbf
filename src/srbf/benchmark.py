@@ -742,9 +742,10 @@ class Benchmark:
         if refused:
             where = substitute_root_path(str(self.output_path)) if self.output_path else "the result file"
             changes = "; ".join(f"{key}: {before[key]!r} -> {now[key]!r}" for key in refused)
+            flags = " ".join(f"--allow-differing {key}" for key in refused)
             raise ValueError(f"{where}: its {self.existing_results} rows were written by another run ({changes}). "
-                             f"Write to another output, run from scratch (--no-resume), or pass --allow-differing KEY "
-                             f"for each entry that may differ")
+                             f"Write to another output, run from scratch (--no-resume), or, if the results belong together "
+                             f"all the same, pass {flags}")
         return before
 
     def _continue_runs(self, meta: dict[str, Any]) -> None:

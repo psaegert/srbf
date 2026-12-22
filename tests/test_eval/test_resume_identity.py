@@ -97,6 +97,8 @@ def test_a_run_under_other_code_stops_before_its_first_problem_and_leaves_the_fi
     with pytest.raises(ValueError, match=r"2 rows were written by another run \(git\.commit: 'aaa' -> 'bbb'\)"):
         run(3, _meta(commit="bbb"))
     assert run.adapters[-1].calls == 0 and run.out.read_bytes() == before
+    with pytest.raises(ValueError, match=r"pass --allow-differing config_sha --allow-differing git\.commit$"):
+        run(3, _meta(commit="bbb", config_sha="c2"))         # the whole line to type, one flag per entry
 
 
 def test_allowed_differences_continue_and_every_earlier_run_is_kept_oldest_first(run):

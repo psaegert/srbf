@@ -40,7 +40,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   done whatever had written it, unless its draws or its selection differed. It is now compared in the same entries,
   before anything is fitted, and `--allow-differing KEY` lets an entry differ as it does for a partial file. No model
   is loaded for it (`srbf.finished`). Running a suite again after an edit of its config therefore needs
-  `--allow-differing config_sha`. `srbf status`, `analyze` and `table` read every file as before.
+  `--allow-differing config_sha`; the message prints the flags to type. `srbf status`, `analyze` and `table` read every
+  file as before. The two ladder scripts passed over a finished unit because it had a marker, whatever had written it.
+  A marker now names the code and the config it was written under, and after a change of either the unit goes through
+  `srbf run` again, which compares the file and fits nothing. The scripts never pass `--allow-differing`, and
+  `scripts/run_calibrated_ladder.py` now ends with exit code 1 when a unit failed.
 - **A problem run again without candidates no longer keeps those of the earlier run.** A result file that is run again
   from scratch keeps its candidate store, in which the newest record of a problem counts. A problem that the method
   failed the second time wrote no record, so the first run's candidates stood beside the new row. The run now writes an

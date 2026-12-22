@@ -92,6 +92,37 @@ def test_the_timing_ladder_does_not_mark_a_unit_done_that_srbf_itself_failed(tmp
     assert "srbf itself failed (error_class infra)" in (marks / "line_000001.log").read_text()
 
 
+def test_a_finished_unit_is_compared_again_after_a_change_of_code_or_config(tmp_path: Path) -> None:
+    """A marker lets the ladder pass over a unit only while the code and the config are those it was written under. A
+    marker of other code sends the unit through ``srbf run``, which finds the file to be this run's and fits nothing.
+    With another config the file is not this run's: the unit fails, the log says what to type, and the file stays."""
+    config = _config(tmp_path)
+    marks = tmp_path / "suite" / "m" / "marks"
+    marker, result = marks / "line_000001.done", tmp_path / "results" / "evaluation" / "suite" / "m" / "line" / "ridge_1.pkl"
+
+    def ladder() -> subprocess.CompletedProcess:
+        return subprocess.run([sys.executable, str(ROOT / "scripts" / "run_timing_ladder.py"), "-c", str(config),
+                               "--full-suite", "--model-name", "m", "--root", str(tmp_path), "--rungs", "1"],
+                              capture_output=True, text=True, timeout=600)
+
+    first = ladder()
+    assert first.returncode == 0, first.stdout + first.stderr
+    written, seconds, stamp = marker.read_text().split()
+    before = result.read_bytes()
+    assert "0 units run, 1 already done, 0 failed" in ladder().stdout
+
+    marker.write_text(f"{written} {seconds} {'0' * 16}\n")
+    assert "1 units run, 0 already done, 0 failed" in ladder().stdout
+    assert marker.read_text().split()[2] == stamp and float(marker.read_text().split()[1]) > float(seconds)
+    assert result.read_bytes() == before
+
+    config.write_text(config.read_text().replace("upstream_default", "harness_tuned"))
+    changed = ladder()
+    assert changed.returncode == 1 and "0 units run, 0 already done, 1 failed" in changed.stdout, changed.stdout
+    assert "pass --allow-differing config_sha\n" in (marks / "line_000001.log").read_text()
+    assert not marker.exists() and result.read_bytes() == before
+
+
 def test_the_calibrated_ladder_starts_srbf_as_its_interpreters_module(tmp_path: Path, monkeypatch) -> None:
     """run_calibrated_ladder.py reads its ladder from an older Flash-ANSR config shape; its command line is checked."""
     rcl = _module("run_calibrated_ladder")
@@ -116,6 +147,16 @@ def test_the_calibrated_ladder_starts_srbf_as_its_interpreters_module(tmp_path: 
     monkeypatch.setattr(sys, "argv", ["run_calibrated_ladder.py", "-c", str(config), "--root", str(tmp_path), "--rungs", "1"])
     assert rcl.main() == 0
     assert seen and seen[0][:4] == [sys.executable, "-m", "srbf", "run"]
+    assert rcl.main() == 0 and len(seen) == 1                 # done under the same code and config: passed over
+    config.write_text(config.read_text() + "# edited\n")
+    monkeypatch.setattr(rcl.subprocess, "call", lambda cmd, **kwargs: 1)
+    assert rcl.main() == 1                                    # another config: asked again, and a failed unit is said
+
+
+@pytest.mark.parametrize("script", ["run_timing_ladder", "run_calibrated_ladder"])
+def test_no_ladder_runner_lets_results_differ_by_itself(script: str) -> None:
+    code = (ROOT / "scripts" / f"{script}.py").read_text().split('"""', 2)[2]
+    assert "--allow" not in code and "--no-resume" not in code
 
 
 @pytest.mark.parametrize("script", ["run_timing_ladder", "run_calibrated_ladder"])

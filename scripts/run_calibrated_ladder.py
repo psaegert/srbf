@@ -5,7 +5,9 @@ recorded fit times are comparable across models: every rung up to ``--full-up-to
 rung above it on a stratified subset -- shard 0 of N per catalog, N chosen by the catalog's size
 (``--subset-rule "50:10,10:2"``: 50 or more problems -> every 10th, 10 to 49 -> every 2nd, fewer -> all).
 The subset is deterministic, so it is the same problems for every model and rung. Resumable: a finished
-unit leaves a marker under ``<root>/calibrated/<model>/``, and ``srbf run`` resumes a partial file itself.
+unit leaves a marker under ``<root>/calibrated/<model>/``, and ``srbf run`` resumes a partial file itself. A marker names
+the code and the config it was written under: after a change of either, ``srbf run`` compares the finished file with the
+run and fails the unit, without a fit, where they differ. The script ends with exit code 1 when a unit failed.
 
     SRBF_ROOT=/path/to/root CUDA_VISIBLE_DEVICES=0 python scripts/run_calibrated_ladder.py \
         -c configs/evaluation/scaling/flash-ansr-v25.0-T8-3M_srbf.yaml --refiner-workers 16 [--dry-run]
@@ -23,6 +25,7 @@ from typing import Any, Mapping
 
 
 from srbf.config import build_catalog_source, load_run_config, select_experiment
+from srbf.finished import is_done, unit_stamp
 
 
 THREAD_CAPS = ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMEXPR_NUM_THREADS", "VECLIB_MAXIMUM_THREADS",
@@ -107,11 +110,12 @@ def main() -> int:
     # workers pin their own BLAS pools) sets them itself.
     for cap in THREAD_CAPS:
         env.pop(cap, None)
-    done = skipped = 0
+    stamp = unit_stamp(config_path)
+    done = skipped = failed = 0
     for e, c, n in plan:
         tag = f"{e}_{c:06d}" + (f".subset-1-of-{n}" if n > 1 else "")
         marker = mark_dir / f"{tag}.done"
-        if marker.exists():
+        if is_done(marker, stamp):
             skipped += 1
             continue
         # srbf as this interpreter's module: the env need not be activated, and PATH may name another srbf or none
@@ -126,12 +130,15 @@ def main() -> int:
             rc = subprocess.call(cmd, env=env, stdout=log, stderr=subprocess.STDOUT)
         print(time.strftime("%H:%M:%S"), f"{e} ladder={c}{' subset 1/' + str(n) if n > 1 else ''} rc={rc} {time.time() - t0:.0f}s", flush=True)
         if rc == 0:
-            marker.write_text(f"{rc}\n")
+            marker.write_text(f"{rc} {stamp}\n")
             done += 1
         else:
+            marker.unlink(missing_ok=True)
             (mark_dir / f"{tag}.failed").write_text(f"{rc}\n")
-    print(f"finished: {done} units run, {skipped} already done", flush=True)
-    return 0
+            failed += 1
+            print(f"  not done, see {mark_dir / f'{tag}.log'}", flush=True)
+    print(f"finished: {done} units run, {skipped} already done, {failed} failed", flush=True)
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

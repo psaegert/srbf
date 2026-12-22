@@ -22,7 +22,9 @@ file, model_path overridden when given, refiner_workers pinned, the warm-up on, 
 {{ROOT}}/results/evaluation/timing/<model-name>/<catalog>/<rung file>) and runs `srbf run` per unit, with markers
 and logs under <root>/timing/<model-name>/marks/. A unit is marked done only when `srbf run` ended with exit code 0: a
 unit whose file holds problems srbf itself failed (error_class infra) counts as failed, and its log says how to run it
-again. It is resumable; `srbf run` resumes a partial file itself.
+again. It is resumable; `srbf run` resumes a partial file itself. A marker names the code and the config it was written
+under: after a change of either, a finished unit goes through `srbf run` again, which compares its file with the run and
+fails the unit, without a fit, where they differ. This script never passes `--allow-differing`.
 With --host, it refuses to measure on any other machine.
 """
 from __future__ import annotations
@@ -39,6 +41,7 @@ from pathlib import Path
 import yaml
 
 from srbf.config import load_config, select_experiment
+from srbf.finished import is_done, unit_stamp
 from srbf.sweep import Sweep
 
 
@@ -194,6 +197,7 @@ def main() -> int:
     header = (f"# Timing ladder of {a.model_name} on {scope}; derived from {a.config} by "
               f"scripts/run_timing_ladder.py; do not edit by hand.\n")
     config_path.write_text(header + yaml.dump(derived, sort_keys=False, width=200))
+    stamp = unit_stamp(config_path)
     plan = [(e, c) for c in ladder for e in experiments]
     budget_s = a.budget_hours * 3600.0 if a.budget_hours else None
     print(f"{len(plan)} units: {len(experiments)} catalogs x {len(ladder)} rungs {ladder}; root {a.root}; host {host}; "
@@ -216,7 +220,7 @@ def main() -> int:
     stopped = False
     for c in ladder:
         units = [(e, cc) for e, cc in plan if cc == c]
-        if all((marks / f"{e}_{c:06d}.done").exists() for e, _ in units):
+        if all(is_done(marks / f"{e}_{c:06d}.done", stamp) for e, _ in units):
             skipped += len(units)
             done_rungs.append(c)
             continue
@@ -230,7 +234,7 @@ def main() -> int:
         for e, _ in units:
             tag = f"{e}_{c:06d}"
             marker = marks / f"{tag}.done"
-            if marker.exists():
+            if is_done(marker, stamp):
                 skipped += 1
                 continue
             # srbf as this interpreter's module: the runner's env need not be activated, and PATH may name another
@@ -246,14 +250,17 @@ def main() -> int:
             dt = time.time() - t0
             print(time.strftime("%H:%M:%S"), f"{e} ladder={c} rc={rc} {dt:.0f}s", flush=True)
             if rc == 0:
-                marker.write_text(f"{time.strftime('%Y-%m-%dT%H:%M:%S')} {dt:.1f}\n")
+                was = marker.read_text().split() if marker.exists() else []         # checked again, not run again
+                spent = dt + (float(was[1]) if len(was) > 1 else 0.0)
+                marker.write_text(f"{time.strftime('%Y-%m-%dT%H:%M:%S')} {spent:.1f} {stamp}\n")
                 rung_seconds[c] = rung_seconds.get(c, 0.0) + dt
                 done += 1
             else:
+                marker.unlink(missing_ok=True)
                 (marks / f"{tag}.failed").write_text(f"{rc}\n")
                 failed += 1
                 print(f"  not done, see {marks / f'{tag}.log'}", flush=True)
-        if all((marks / f"{e}_{c:06d}.done").exists() for e, _ in units):
+        if all(is_done(marks / f"{e}_{c:06d}.done", stamp) for e, _ in units):
             done_rungs.append(c)
     if stopped:
         print(f"budget stop: rungs measured {done_rungs}, spent {sum(rung_seconds.values()) / 3600:.1f} h", flush=True)

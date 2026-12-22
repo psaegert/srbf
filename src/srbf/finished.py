@@ -23,7 +23,7 @@ from typing import Any, Mapping
 import yaml
 
 from srbf.paths import substitute_root_path
-from srbf.provenance import hash_file
+from srbf.provenance import env_provenance, git_provenance, hash_file
 from srbf.shards import RUN_IDENTITY, _identity
 
 #: The entries that the source's checks in ``Benchmark.from_config`` compare.
@@ -132,4 +132,22 @@ def finished_identity(meta: Mapping[str, Any], recorded: Mapping[str, Any],
     return now, unknown
 
 
-__all__ = ["finished_identity"]
+def unit_stamp(config_path: str | Path) -> str:
+    """A digest of what a unit's result was made with, as far as it is known without its worker: the versions, the commit
+    and the uncommitted changes of srbf's code, SimpliPy, symbolic-data, the protocol and the config file. The ladder
+    scripts keep it in a finished unit's marker (:func:`is_done`)."""
+    from srbf.releases import PROTOCOL_DEV
+
+    identity = _identity({"env": env_provenance(), "git": git_provenance(), "protocol_dev": PROTOCOL_DEV,
+                          "config_sha": (hash_file(config_path) or {}).get("sha256")})
+    return hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()[:16]
+
+
+def is_done(marker: Path, stamp: str) -> bool:
+    """Whether a ladder script may pass over the unit of ``marker`` without a look at its result file: the marker was
+    written under this ``stamp``. Any other marker sends the unit through ``srbf run``, which compares the finished file
+    with the run (:meth:`srbf.benchmark.Benchmark.check_finished`) and stops, before any fit, where they differ."""
+    return marker.exists() and stamp in marker.read_text().split()
+
+
+__all__ = ["finished_identity", "is_done", "unit_stamp"]
