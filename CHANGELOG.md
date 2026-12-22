@@ -686,7 +686,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **E2E at 512 candidates per bag no longer fills a GPU of 24 GiB.** E2E decodes ever longer sequences, and PyTorch's
   default keeps the blocks of memory of every length it has seen: it reserved 31 GiB while at most 11 were in use. The
   adapter now lets PyTorch grow the blocks it holds (`expandable_segments`), with which it reserved 12 GiB on the same
-  problems. No computation changes. A setting in `PYTORCH_CUDA_ALLOC_CONF` or `PYTORCH_ALLOC_CONF` is kept as it is.
+  problems, and 14.5 GiB on problems with ten or more columns. No computation changes. A setting in `PYTORCH_CUDA_ALLOC_CONF` or `PYTORCH_ALLOC_CONF` is kept as it is.
 - **The Bingo worker starts again.** Its start call still passed an argument that had been removed from the function it
   calls, so every Bingo run stopped before its first problem, with that error. No released version is affected. A new
   test starts every shipped worker through srbf's runner with a stand-in for the method's library

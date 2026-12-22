@@ -384,6 +384,13 @@ without a ground truth (a data catalog) gets no answer.
 strict for the oracle as for every method: where the refitted law comes back in another form, a constant factor or a
 root spelled differently, that is another structure.
 
+**How much a repeat can differ.** A least-squares fit adds up over the points, and sums of rounded numbers depend on
+their order. With the same starting values but the points in another order, the oracle's answer cost another number of
+bits on 16 % of 1,601 problems sampled from the suite. Its mean front area moved by 0.001, with a standard error of
+0.0015. With the numerical libraries limited to other processor instructions, 0.7 % changed and the mean moved by at
+most 0.0001. So averages over many problems can be compared between runs; the bits of a single law can not without
+repeats. Six formulas of more than 500 tokens were left out of this check.
+
 `fit_time` is the time of the fit alone: the oracle loads nothing and runs no model. A `flash_ansr_worker` block
 refuses `generation_config.method: oracle`; the oracle is this type.
 
@@ -776,10 +783,6 @@ the beam fails the whole problem, its other hypotheses included, so a wider beam
 and 92 of 6,660 rows at beam widths 1, 8 and 64 in runs on earlier draws. On the draws of Release 2026-12 the number was
 not measured.
 
-The second cause is a formula without a constant that contains a logarithm. The BFGS step then hands the formula to
-NumPy as text, with the logarithm written `ln`, a name NumPy does not have, and stops with `name 'ln' is not defined`.
-One such formula in the beam loses the whole problem, so a wider beam loses more problems to it.
-
 ## E2E
 
 The end-to-end transformer of Kamienny et al. (`facebookresearch/symbolicregression`), in an
@@ -841,7 +844,8 @@ writing them as text is not ([When the clock stops](fairness.md#when-the-clock-s
 **GPU memory.** At 512 candidates per bag E2E used at most 11 GiB of the card (measured on two one-column problems with
 512 points). With PyTorch's default allocator 31 GiB were reserved for it, more than many cards have, because the blocks
 of every sequence length are kept. The adapter therefore turns on PyTorch's `expandable_segments`, with which 12 GiB were
-reserved; no computation changes. If you set `PYTORCH_CUDA_ALLOC_CONF` (or `PYTORCH_ALLOC_CONF`) yourself, your setting takes
+reserved; no computation changes. On four problems with ten or more columns 14.5 GiB were reserved with it, and at most
+13.3 used. If you set `PYTORCH_CUDA_ALLOC_CONF` (or `PYTORCH_ALLOC_CONF`) yourself, your setting takes
 precedence and the adapter changes nothing.
 
 ## DSO
