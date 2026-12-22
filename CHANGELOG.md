@@ -428,6 +428,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   worker. Set `max_restarts` lower for a method whose start is slow, or `runner.check_failures: true`, which stops the
   run after three failures in a row when the method fails its warm-up problem too. The error of a problem that was not
   tried now says that the worker was given up, after how many crashes, and names the setting.
+- **PySR, TiSR and Operon search over the operators of the families that cover the benchmarks.** srbf groups its
+  judge's operators into families (`src/srbf/worker/srbf_worker_operators.py`; docs/models.md, "The operators a method
+  searches over"). PySR and TiSR, which take any function as an operator, gain `max min erf erfc harmonic besselj
+  bessely besseli besselk` and lose `asinh acosh atanh`, a family no formula of the suite uses. Operon, whose operators
+  are chosen from a built-in list, gains its maximum, minimum, square and `log(x + 1)` and loses none. `harmonic` and
+  the Bessel functions are defined in Julia as the judge evaluates them and return NaN outside their domain, since an
+  error would end a search. They call the library SpecialFunctions.jl loads, which both environments hold already: no
+  lock changes. TiSR's constant fits get their derivatives, a Bessel function's order included. The answer-path
+  fingerprints of `pysr`, `subprocess:pysr`, `subprocess:tisr` and `subprocess:operon` move; the other methods' and the
+  judges' do not.
 - **The headline index is weighted as every srbf average, and its interval counts the budget times' error** (ruled
   2026-12-21). `srbf.headline.average_over_problems` and `difference_over_problems` take each problem's benchmark,
   subset and problem type (`benchmarks=`, `subsets=`, `types=`, required keywords; `q=` and `split=` as in

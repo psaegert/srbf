@@ -9,6 +9,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import scipy.special
 
 from srbf.worker import runner
 from srbf.worker.models import tisr_worker as w
@@ -51,12 +52,15 @@ class _Julia:
         self.calls = []
         self.compiled = []
         self.sources = []
+        self.functions = {}
         self.SrbfTiSR = _SrbfTiSR(self)
-        # 2.5*v1*v2 + 1.0 as TiSR's tree, + (1.0) (* (2.5) (* v1 v2)), and v1*v2; binops are + - * / ^ rootn
+        # 2.5*v1*v2 + 1.0 as TiSR's tree, + (1.0) (* (2.5) (* v1 v2)), and v1*v2; binops start with + - * /
         self.report = lambda X: _report([(["b1", "p1.0", "b3", "p2.5", "b3", "v1", "v2"], 2.5 * X[:, 0] * X[:, 1] + 1.0),
                                          (["b3", "v1", "v2"], X[:, 0] * X[:, 1])])
 
     def seval(self, code):
+        if code.startswith("(arguments...) -> SrbfTiSR."):              # an operator NumPy lacks
+            return lambda *arguments: self.functions[code.split("SrbfTiSR.")[1].split(".(")[0]](*arguments)
         if code.startswith("source ->"):
             def evaluate(source):
                 self.sources.append(source)
@@ -119,8 +123,9 @@ def test_tisr_runs_at_its_defaults_with_the_benchmark_operators_the_budget_and_o
     out = w.fit(X, y, x_val=[], variables=["a", "b"], meta={}, options={}, state=state)
     source = julia.sources[-1]
     assert source.startswith("(data_matr, n_gens, t_lim) -> Options(data_matr; ")
-    assert "binops = (+, -, *, /, ^, rootn,)" in source
-    assert "unaops = (neg, abs, inv, sin, cos, tan, asin, acos, atan, sinh, cosh, tanh, asinh, acosh, atanh, exp, log,)" in source
+    assert "binops = (+, -, *, /, ^, rootn, max, min, besselj, bessely, besseli, besselk,)" in source
+    assert ("unaops = (neg, inv, abs, exp, log, sin, cos, tan, asin, acos, atan, sinh, cosh, tanh, erf, erfc, harmonic,)"
+            in source)
     assert ("general = general_params(; n_gens = n_gens, t_lim = t_lim, multithreading = false, print_progress = false, "
             "show_hall_of_fame = false)") in source
     assert "callback" not in source and "early_stop_iter" not in source          # TiSR's defaults: no early stop
@@ -170,6 +175,17 @@ def test_a_string_that_does_not_compute_tisrs_values_shows_in_the_deviation(juli
     assert out["extra"]["hall_of_fame"][0]["string_deviation"] > 0.1
 
 
+def test_an_operator_numpy_lacks_is_checked_with_the_function_of_the_search(julia):
+    X, y = _data()
+    julia.functions = {"besselj": scipy.special.jv}
+    order_first = ["b9", "p0.0", "v1"]                                # besselj(0, a), as TiSR's tree
+    julia.report = lambda X: _report([(order_first, scipy.special.jv(0.0, X[:, 0])), (order_first, X[:, 0])])
+    out = w.fit(X, y, x_val=[], variables=["a", "b"], meta={}, options={}, state=w.load({"warmup": False}))
+    right, wrong = out["extra"]["hall_of_fame"]
+    assert right["expression"] == wrong["expression"] == "besselj(0.0, a)"
+    assert right["string_deviation"] < 1e-12 and wrong["string_deviation"] > 0.1
+
+
 def test_constants_are_written_at_full_precision_and_negative_ones_in_parentheses():
     names, binops, unaops = ["x", "y"], w.BINARY_OPERATORS, w.UNARY_OPERATORS
     tokens = ["b2", "p-6.6743e-11", "b3", "p0.30000000000000004", "v2"]
@@ -185,8 +201,9 @@ def test_constants_are_written_at_full_precision_and_negative_ones_in_parenthese
 
 def test_every_operator_is_written_as_the_benchmark_reads_it():
     names = ["x"]
-    binops = ("+", "-", "*", "/", "^", "rootn")
-    unaops = ("neg", "sqrt", "pow2", "pow3", "asin", "log")
+    binops = ("+", "-", "*", "/", "^", "rootn", "max", "besselj")
+    unaops = ("neg", "sqrt", "pow2", "pow3", "asin", "log", "erf")
+    functions = {"erf": scipy.special.erf, "besselj": scipy.special.jv}
     cases = {
         ("b5", "v1", "p0.5"): "((x)**(0.5))",
         ("b6", "v1", "p3.0"): "rootn(x, 3.0)",
@@ -196,13 +213,16 @@ def test_every_operator_is_written_as_the_benchmark_reads_it():
         ("u4", "b1", "v1", "p1.0"): "(((x + 1.0))**3)",
         ("u5", "v1"): "asin(x)",
         ("u6", "b4", "v1", "p2.0"): "log((x/2.0))",
+        ("b7", "v1", "p-0.5"): "max(x, (-0.5))",
+        ("b8", "p0.0", "v1"): "besselj(0.0, x)",                      # the order first
+        ("u7", "v1"): "erf(x)",
     }
     X = np.linspace(0.1, 0.9, 9).reshape(-1, 1)
     for tokens, expected in cases.items():
         text = w.infix(list(tokens), names, binops, unaops)
         assert text == expected
         with np.errstate(all="ignore"):
-            assert np.all(np.isfinite(eval(text, {"__builtins__": {}}, {**w._NAMESPACE, "x": X[:, 0]})))
+            assert np.all(np.isfinite(eval(text, {"__builtins__": {}}, {**w._NAMESPACE, **functions, "x": X[:, 0]})))
 
 
 def test_rootn_follows_the_benchmark():
@@ -274,7 +294,7 @@ def test_a_side_experiment_replaces_settings_and_sets_per_problem_values_at_run_
     ({"config": {"general": {"callback": "(h, p, g, t, d, o) -> true"}}}, "cannot set callback"),
     ({"config": {"fitting": {"early_stop_iter": 5}}}, "cannot set early_stop_iter"),
     ({"config": {"fit_weights": "ones(3)"}}, "config sets fit_weights"),
-    ({"config": {"unaops": ["erf"]}}, "unary operators the worker knows: erf"),
+    ({"config": {"unaops": ["asinh"]}}, "unary operators the worker knows: asinh"),
     ({"config": {"binops": ["-", "*"]}}, r"needs \+"),
     ({"config": {"grammar": {"illegal_dict": ["^"]}}}, "Julia source"),
     ({"config_by_problem": {"B1": {"grammar": {"max_compl": 9}}}}, "which config does not set"),

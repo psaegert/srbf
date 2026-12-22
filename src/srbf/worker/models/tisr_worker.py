@@ -12,11 +12,17 @@ residuals weighted by 1/|y|, constants fitted on half of the islands, recently s
 probability 0.9, the hall of fame on (weighted squared error, weighted node count), one thread. srbf sets only what it
 sets for every method:
 
-* the operators: the benchmark's 23 (``+ - * / ^ rootn`` and ``neg abs inv sin cos tan asin acos atan sinh cosh
-  tanh asinh acosh atanh exp log``). TiSR takes any Julia function as an operator; its evaluator guards log, sqrt,
-  division and powers itself and stops the whole search when any other function throws, so the worker gives it
-  ``asin acos acosh atanh`` as total functions (NaN outside their domain, as the benchmark evaluates them),
-  ``neg`` as ``-x`` and ``rootn`` with the benchmark's semantics (an integer index, NaN otherwise);
+* the operators: every operator of the families that cover the benchmarks (``srbf_worker_operators.py``, the one list,
+  with the rule): ``+ - * / ^ rootn max min besselj bessely besseli besselk`` and ``neg inv abs exp log sin cos tan
+  asin acos atan sinh cosh tanh erf erfc harmonic``. TiSR takes any Julia function as an operator; its evaluator guards
+  log, sqrt, division and powers itself and stops the whole search when any other function throws, so the worker gives
+  it ``asin acos`` as total functions (NaN outside their domain, as the benchmark evaluates them), ``neg`` as ``-x``,
+  ``rootn`` with the benchmark's semantics (an integer index, NaN otherwise), and ``harmonic`` and the Bessel functions
+  (order first) as ``srbf_worker_operators.JULIA_MODULE`` defines them, NaN where they have no real value;
+* the derivatives those five need in TiSR's Levenberg-Marquardt fit, which differentiates with ForwardDiff: the exact
+  ones in the argument, and a central difference in a Bessel function's order. ForwardDiff's own rule returns NaN for
+  the order, and one NaN ends the fit of every constant of the expression; with the difference, an order that is a
+  constant is fitted like any other constant;
 * the budget, a count of generations (``n_gens``).
 
 Output only: TiSR's progress printing and hall-of-fame display are off.
@@ -100,6 +106,9 @@ for _variable in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
 
 import numpy as np  # noqa: E402
 
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # srbf_worker_operators.py
+import srbf_worker_operators as operators  # noqa: E402
+
 COMMIT = "9e628e68ee0b0e05b3736b3f25321e502ea03d6f"   # TiSR main, 2026-01-08
 #: The most input columns TiSR can be handed: it indexes variables with an ``Int8`` (``node_n_eval_n_utilities.jl:8,13``),
 #: and its first draw of variable 128 raises ``InexactError`` (``genetic_ops.jl:18``). TiSR has no rule of its own for
@@ -109,33 +118,65 @@ TREE = "d7f805458ee067ff63405c655490de0870ac17fe"     # the git tree of COMMIT, 
 TISR_UUID = "e1088136-a916-4db6-8e31-3a049800401f"
 JULIA_VERSION = "1.12.7"
 
-BINARY_OPERATORS = ("+", "-", "*", "/", "^", "rootn")
-UNARY_OPERATORS = ("neg", "abs", "inv", "sin", "cos", "tan", "asin", "acos", "atan", "sinh", "cosh", "tanh",
-                   "asinh", "acosh", "atanh", "exp", "log")
+BINARY_OPERATORS = tuple({"pow": "^"}.get(name, name) for name in operators.BINARY_OPERATORS)
+UNARY_OPERATORS = operators.UNARY_OPERATORS
 
 # Every operator the worker can hand TiSR: (arity, how the benchmark writes it). The Julia functions behind the names
 # are Base's, except for those JULIA_OPERATORS defines. sqrt, pow2 and pow3 are not among the benchmark's operators;
 # they are here for published protocols that use them (TiSR's paper), and are written in the benchmark's syntax.
-OPERATORS = {
-    "+": (2, "({} + {})"), "-": (2, "({} - {})"), "*": (2, "({}*{})"), "/": (2, "({}/{})"),
-    "^": (2, "(({})**({}))"), "rootn": (2, "rootn({}, {})"),
-    "pow2": (1, "(({})**2)"), "pow3": (1, "(({})**3)"),
-}
+OPERATORS = {name: (2, name + "({}, {})") for name in BINARY_OPERATORS}
 OPERATORS.update({name: (1, name + "({})") for name in UNARY_OPERATORS + ("sqrt",)})
+OPERATORS.update({
+    "+": (2, "({} + {})"), "-": (2, "({} - {})"), "*": (2, "({}*{})"), "/": (2, "({}/{})"), "^": (2, "(({})**({}))"),
+    "pow2": (1, "(({})**2)"), "pow3": (1, "(({})**3)"),
+})
 
 # TiSR's evaluator refuses log and sqrt below zero, division by zero and powers of negative bases before it calls
 # them (eval_equation); a function that throws on any other argument would stop the whole search. The benchmark
 # evaluates these in NumPy, which returns NaN outside the domain; so do these (TiSR then drops the expression, as it
 # drops every expression that is not finite on the data). They take ForwardDiff's dual numbers, which TiSR's
 # Levenberg-Marquardt step passes, and mixed argument types (a variable's column next to a fitted constant).
+#
+# harmonic and the Bessel functions come from srbf_worker_operators.JULIA_MODULE, which defines them on floats; here
+# they get their values and derivatives on dual numbers. A partial derivative is computed only where the argument has
+# one, so an order that is data costs nothing and its missing derivative reaches no fit.
 JULIA_OPERATORS = r"""
+using .SrbfOperators
+import .SrbfOperators: harmonic, besselj, bessely, besseli, besselk
+using TiSR.ForwardDiff: Dual, value, partials
+const erf = SrbfOperators.SpecialFunctions.erf
+const erfc = SrbfOperators.SpecialFunctions.erfc
+
+harmonic(x::Dual{T}) where {T} =
+    Dual{T}(harmonic(value(x)), partials(x) * SrbfOperators.SpecialFunctions.trigamma(value(x) + 1))
+
+besselj_slope(n, x) = (besselj(n - 1, x) - besselj(n + 1, x)) / 2
+bessely_slope(n, x) = (bessely(n - 1, x) - bessely(n + 1, x)) / 2
+besseli_slope(n, x) = (besseli(n - 1, x) + besseli(n + 1, x)) / 2
+besselk_slope(n, x) = -(besselk(n - 1, x) + besselk(n + 1, x)) / 2
+
+function order_slope(bessel, n, x)
+    h = cbrt(eps(Float64)) * max(1.0, abs(n))
+    return (bessel(n + h, x) - bessel(n - h, x)) / ((n + h) - (n - h))
+end
+
+for (bessel, slope) in ((:besselj, :besselj_slope), (:bessely, :bessely_slope), (:besseli, :besseli_slope),
+                        (:besselk, :besselk_slope))
+    @eval function $bessel(n::Dual{T,V,N}, x::Dual{T,V,N}) where {T,V,N}
+        a, b = value(n), value(x)
+        change = zero(partials(x))
+        iszero(partials(x)) || (change += partials(x) * $slope(a, b))
+        iszero(partials(n)) || (change += partials(n) * order_slope($bessel, a, b))
+        return Dual{T}($bessel(a, b), change)
+    end
+    @eval $bessel(n::Real, x::Real) = $bessel(promote(n, x)...)
+end
+
 neg(x) = -x
 pow2(x) = x^2
 pow3(x) = x^3
 asin(x) = abs(x) <= one(x) ? Base.asin(x) : oftype(x, NaN)
 acos(x) = abs(x) <= one(x) ? Base.acos(x) : oftype(x, NaN)
-acosh(x) = x >= one(x) ? Base.acosh(x) : oftype(x, NaN)
-atanh(x) = abs(x) <= one(x) ? Base.atanh(x) : oftype(x, NaN)
 rootn(x::Real, n::Real) = _rootn(promote(x, n)...)
 function _rootn(x::T, n::T) where {T}
     k = TiSR.ForwardDiff.value(n)
@@ -153,6 +194,7 @@ using PythonCall
 import Pkg
 
 BLAS.set_num_threads(1)
+%(functions)s
 %(operators)s
 
 tisr_tree() = string(Pkg.dependencies()[Base.UUID("%(uuid)s")].tree_hash)
@@ -398,15 +440,18 @@ def _rootn(x, n):
 
 _NAMESPACE = {"neg": np.negative, "abs": np.abs, "inv": lambda a: 1.0 / a, "sin": np.sin, "cos": np.cos, "tan": np.tan,
               "asin": np.arcsin, "acos": np.arccos, "atan": np.arctan, "sinh": np.sinh, "cosh": np.cosh,
-              "tanh": np.tanh, "asinh": np.arcsinh, "acosh": np.arccosh, "atanh": np.arctanh, "exp": np.exp,
-              "log": np.log, "sqrt": np.sqrt, "rootn": _rootn}
+              "tanh": np.tanh, "exp": np.exp, "log": np.log, "sqrt": np.sqrt, "rootn": _rootn, "max": np.maximum,
+              "min": np.minimum}
+# The operators NumPy lacks: string_deviation evaluates them with the Julia functions (load, state["functions"]).
+JULIA_ONLY = ("erf", "erfc") + operators.JULIA_OPERATORS
 
 
-def string_deviation(expression, names, X, reference):
+def string_deviation(expression, names, X, reference, functions):
     """The largest deviation of the written expression from TiSR's own values on X, relative to the values' scale,
-    or None when it cannot be evaluated here (a variable name that is no Python identifier, say)."""
+    or None when it cannot be evaluated here (a variable name that is no Python identifier, say). ``functions`` are the
+    operators NumPy lacks (:data:`JULIA_ONLY`)."""
     try:
-        namespace = dict(_NAMESPACE)
+        namespace = {**_NAMESPACE, **functions}
         namespace.update({name: X[:, i] for i, name in enumerate(names)})
         with np.errstate(all="ignore"):
             values = np.broadcast_to(np.asarray(eval(expression, {"__builtins__": {}}, namespace), dtype=np.float64),
@@ -467,7 +512,7 @@ def _require_julia(threads=1):
         raise ImportError("juliacall and TiSR are required in the worker's environment: build it with "
                           "scripts/envs/build_tisr_env.sh") from exc
     jl.seval("import TiSR")
-    jl.seval(JULIA_MODULE % {"operators": JULIA_OPERATORS, "uuid": TISR_UUID})
+    jl.seval(JULIA_MODULE % {"functions": operators.JULIA_MODULE, "operators": JULIA_OPERATORS, "uuid": TISR_UUID})
     return jl
 
 
@@ -489,6 +534,7 @@ def load(options):
         raise RuntimeError("Julia started with %d threads, not %d: juliacall was imported before the worker set "
                            "its threads" % (int(jl.seval("Threads.nthreads()")), state["threads"]))
     state.update(jl=jl, run=jl.SrbfTiSR.run, julia=str(jl.seval("string(VERSION)")),
+                 functions={name: operators.julia_function(jl, "SrbfTiSR." + name) for name in JULIA_ONLY},
                  make=_make(jl, state["config"], state["keys"], state["threads"]))
     return state
 
@@ -562,7 +608,8 @@ def fit(x, y, *, x_val, variables, meta, options, state):
         try:
             entry["expression"] = infix([str(t) for t in member["tokens"]], names, state["binops"], state["unaops"])
             entry["string_deviation"] = string_deviation(entry["expression"], names, X,
-                                                         np.asarray(list(member["values"]), dtype=np.float64))
+                                                         np.asarray(list(member["values"]), dtype=np.float64),
+                                                         state["functions"])
         except ValueError as exc:
             entry["expression"] = None
             entry["error"] = str(exc)
