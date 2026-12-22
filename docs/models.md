@@ -510,9 +510,9 @@ turning the result into SymPy, for more than an hour in the worst case. srbf let
   overflows. On such a problem PySR cannot tell a good formula from a bad one. Some physics problems in SI units have
   targets this small or this large.
 - The answer's values are PySR's own (its `predict`), while a candidate's FVU is computed from its formula. The two
-  differ where PySR's export writes an operator in another way: `rootn`, which it writes as a power. A power has no
-  value for a negative number under an odd root, where the formula has one, and it has a value at an index that is no
-  whole number, where the formula has none.
+  differ in how one operator is defined, `rootn`: the worker hands it to PySR's export as a power. A power has no value
+  for a negative number under an odd root, where the formula has one, and it has a value at an index that is no whole
+  number, where the formula has none.
 
 ## Operon
 
@@ -742,7 +742,7 @@ model_adapter:
 | `options.generations` | `512` | TiSR's number of generations: the budget |
 | `options.threads` | `1` | the threads Julia starts with, or `all`; with more than one, TiSR breeds and fits its islands in parallel |
 | `options.time_guard` | `86400` | TiSR's wall-clock limit in seconds, 24 hours, where it returns what it has so far; the `hit_time_guard` column marks a run it stopped |
-| `options.warmup` | `true` | compile TiSR in the worker's `setup`, before the clock, so that compiling is part of no problem's time: the constant fit once for every operator and every number of constants a tree can hold, then one short search with TiSR's rare steps brought forward. Julia compiles each of these pairs when a search first meets it, so no single search compiles them all, srbf's warm-up problem included; it runs whether or not that problem follows (`runner.warmup`). The setup takes about 130 CPU seconds; with the search alone it would be 80 |
+| `options.warmup` | `true` | compile TiSR in the worker's `setup`, before the clock, so that compiling is part of no problem's time: the constant fit once for every operator and every number of constants a tree can hold, then one short search with TiSR's rare steps brought forward. Julia compiles each of these pairs when a search first meets it, so no single search compiles them all, srbf's warm-up problem included; it runs whether or not that problem follows (`runner.warmup`). The setup takes one and a half to two minutes of CPU time |
 | `options.config`, `options.config_by_problem` | none | TiSR settings that replace its defaults, for every problem or per problem; for side experiments only, which are then `harness_tuned`; they cannot set a stop |
 | `python`, `env`, `timeout`, `max_restarts`, `worker_log` | | as for every worker ([the config keys](adapters.md#the-config-keys)) |
 

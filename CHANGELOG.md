@@ -85,6 +85,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a catalog whose files differ in either and names them; `--allow-mixed` goes on with a warning. Two renders of one
   catalog that hold the same points, as those of measured data do, count as the same draws.
 
+- **A check that PySR, TiSR and Operon compute what the judge reads (`scripts/check_operator_parity.py`).** It evaluates
+  every operator with the method's own evaluator on ordinary, edge and out-of-domain arguments, writes it as the
+  method's answers are written, and compares the values with the judge's reading of that text and with NumPy or SciPy.
+  It needs the method's environment (`scripts/envs/`).
 - **The timing order (`srbf.timing_order`, `scripts/build_timing_order.py`).** The order of the suite's problems
   whose prefixes a budget is timed on, drawn once per release from a recorded seed of the order (it seeds no
   method). Per problem type, every problem gets the key U / w, U uniform on (0, 1] and w its weight in the srbf
