@@ -16,10 +16,12 @@ bench/envs/mymethod/bin/pip install -r bench/adapters/mymethod/requirements.txt
 $EDITOR bench/adapters/mymethod/worker.py             # put your method into fit()
 srbf check   -c bench/adapters/mymethod/config.yaml   # a few real problems, step by step
 srbf run     -c bench/adapters/mymethod/config.yaml -v
-srbf analyze -c bench/adapters/mymethod/config.yaml -o report
+srbf analyze -c bench/adapters/mymethod/config.yaml --partial-types -o report
 ```
 
-The [Quickstart](quickstart.md) runs these commands with the placeholder that `srbf new` writes.
+The [Quickstart](quickstart.md) runs these commands with the placeholder that `srbf new` writes. The report needs
+`--partial-types` because the suite has no measured problems, one of the four types a published average covers
+([Results](results.md#the-standard-report)).
 
 ## The worker
 
@@ -396,16 +398,17 @@ and you add a section to [Models](models.md). No other srbf code changes. Before
 - [ ] the config declares its `config_provenance`
 - [ ] `pre-commit run --all-files` and `pytest tests` pass
 
-After the merge we aim to run the method on the whole suite under the standard protocol and to
-publish its numbers on the [results explorer](https://psaegert.github.io/srbf/), as compute
-allows. Your own runs use the same config, so up to sampling noise the recovery numbers you measure
-are the numbers that get published; only the times depend on the machine
+After the merge we aim to run the method under the standard protocol, on the problems of the current release, and to
+publish its numbers on the [results explorer](https://psaegert.github.io/srbf/), as compute allows. These are not the
+numbers of your own suite run. The method's configuration is the same, but a release covers more problem sets, measured
+data among them, and reads frozen points, while `suite: srbf` draws its own. To measure the published numbers yourself,
+run the method on [the release's configs](running.md#a-releases-configs). Times always depend on the machine
 ([Fairness](fairness.md#how-time-is-measured)).
 
 ## An adapter inside srbf's environment
 
-A method that installs next to srbf without conflicts (Python 3.12 or newer, `simplipy` 0.14,
-`torch` 2) can skip the subprocess with an adapter class. The contract is two methods:
+A method that installs next to srbf without conflicts (Python 3.12 or newer, `torch` 2 and the `simplipy`
+version srbf's `pyproject.toml` asks for) can skip the subprocess with an adapter class. The contract is two methods:
 
 ```python
 class EvaluationModelAdapter(Protocol):
