@@ -278,7 +278,7 @@ def load(options):
 
 
 def info(state):
-    out = {"worker": "bingo", "operators": build_params(1, 0, state["config"])["operators"]}
+    out = {"worker": "bingo", "operators": build_params(1, state["config"])["operators"]}
     try:
         from importlib.metadata import version as _version
         out["bingo-nasa"] = _version("bingo-nasa")

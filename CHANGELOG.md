@@ -504,6 +504,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The Bingo worker starts again.** Its start call still passed an argument that had been removed from the function it
+  calls, so every Bingo run stopped before its first problem, with that error. No released version is affected. A new
+  test starts every shipped worker through srbf's runner with a stand-in for the method's library
+  (`tests/test_eval/test_worker_start.py`); a worker without a stand-in fails it.
+
 - **The NeSymReS weights download from the authors' Hugging Face repository.** docs/models.md said the authors'
   download link was unavailable as of 2026-12. The link that failed is the one in the README at the commit srbf pins
   (2021); the authors have since published the weights on Hugging Face, and the current upstream README links there.
