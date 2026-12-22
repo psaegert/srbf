@@ -63,6 +63,29 @@ _REFINE_TODAY = {"n_restarts": 8, "method": "curve_fit_lm", "p0_noise": "normal"
                  "scope": "fittable", "prune_constant_budget": 0, "constant_ladder": True}
 
 
+def test_the_priors_held_out_catalogs_are_read_at_the_versions_the_config_names(no_engine_download, tmp_path):
+    """The prior beside the checkpoint names its held-out catalogs without a version, which reads the newest one; the
+    config's list pins them, and it has to name each of them once and with a version."""
+    from srbf.worker.models import flash_ansr_worker as worker
+
+    def options(pools, method="prior_sampling"):
+        block = _block()
+        generation = {"method": method, "kwargs": {"draws": 8}, "holdout_pools": pools}
+        block["evaluation_config"] = {**block["evaluation_config"], "generation_config": generation}
+        return run_config.build_model_adapter(block).options["generation"]
+
+    assert options(["b@1", "a@2"]) == {"method": "prior_sampling", "kwargs": {"draws": 64}, "holdout_pools": ["b@1", "a@2"]}
+    with pytest.raises(ValueError, match="holdout_pools is for method: prior_sampling"):
+        options(["a@2", "b@1"], method="softmax_sampling")
+
+    (tmp_path / "catalog_train.yaml").write_text("type: lample_charton\nholdout_pools: [a, b]\nallow_nan: false\n")
+    assert worker._prior_with_versions(str(tmp_path), ["b@1", "a@2"]) == {
+        "type": "lample_charton", "holdout_pools": ["b@1", "a@2"], "allow_nan": False}
+    for pools in (["a@2"], ["a@2", "b"], ["a@2", "b@"], ["a@2", "b@1", "c@1"], ["a@2", "b@1", "b@3"]):
+        with pytest.raises(ValueError, match="each catalog the training prior holds out once"):
+            worker._prior_with_versions(str(tmp_path), pools)
+
+
 def test_a_refine_mapping_reaches_the_worker_as_written(no_engine_download):
     """`refine:` names flash-ansr's RefineConfig fields in flash-ansr's own spelling: srbf forwards them unchanged over
     the fields its own keys set, so an option srbf has no key for (here one only a newer flash-ansr knows) reaches the

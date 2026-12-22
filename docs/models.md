@@ -172,7 +172,7 @@ The block takes the keys below and the keys of every worker (`env`, `timeout`, `
 | `model_path` | required | the checkpoint directory |
 | `model` | none | the checkpoint's pin ([Pinned checkpoints](#pinned-checkpoints)); without it the checkpoint loads unchecked |
 | `evaluation_config` | required | a mapping, or the path of a YAML file that holds it |
-| `evaluation_config.generation_config` | required | `method` (`softmax_sampling`, or `prior_sampling` for the prior reference) and its `kwargs`; `draws` is the budget |
+| `evaluation_config.generation_config` | required | `method` (`softmax_sampling`, or `prior_sampling` for the prior reference) and its `kwargs`; `draws` is the budget. With `prior_sampling` also `holdout_pools`, the versions of the held-out benchmarks |
 | `evaluation_config.n_restarts`, `refiner_p0_noise` | required | restarts of the constant fit and the distribution of its starting points |
 | `evaluation_config.refiner_method` | `curve_fit_lm` | the optimizer of the constant fit |
 | `evaluation_config.ranking` | required | how the prediction is chosen among the fitted candidates; see below. A `ranking` block directly under `model_adapter` replaces it |
@@ -223,7 +223,11 @@ different values are never compared as one run.
 **The prior reference.** With `generation_config.method: prior_sampling` the model is not used: the
 candidates are drawn from the training prior that ships beside the checkpoint
 (`catalog_train.yaml`) and then fitted and ranked like any other. It measures what the prior alone
-is worth (`configs/evaluation/scaling/flash-ansr-v25.0-T8-prior_srbf.yaml`).
+is worth (`configs/evaluation/scaling/flash-ansr-v25.0-T8-prior_srbf.yaml`). The prior never proposes a law of the
+benchmarks it holds out. The file beside the checkpoint names those benchmarks without a version, so it would read
+their newest one and the prior would change with every new version. `generation_config.holdout_pools` therefore names
+each with the version the model was trained with (`name@version`), and the worker refuses a list that leaves one out,
+adds one or gives no version.
 
 ## Flash-ANSR v23
 

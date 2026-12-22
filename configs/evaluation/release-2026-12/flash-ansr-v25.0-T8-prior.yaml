@@ -55,6 +55,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -119,6 +149,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -183,6 +243,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -247,6 +337,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -311,6 +431,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -373,6 +523,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -435,6 +615,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -499,6 +709,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -563,6 +803,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -627,6 +897,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -691,6 +991,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -755,6 +1085,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -819,6 +1179,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -883,6 +1273,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -947,6 +1367,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -1011,6 +1461,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -1075,6 +1555,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -1139,6 +1649,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -1203,6 +1743,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -1267,6 +1837,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -1331,6 +1931,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -1393,6 +2023,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -1455,6 +2115,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -1519,6 +2209,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -1581,6 +2301,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -1645,6 +2395,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -1709,6 +2489,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -1771,6 +2581,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -1831,6 +2671,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -1893,6 +2763,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -1955,6 +2855,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -2019,6 +2949,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -2081,6 +3041,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -2143,6 +3133,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -2207,6 +3227,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -2271,6 +3321,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -2335,6 +3415,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -2399,6 +3509,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -2461,6 +3601,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -2525,6 +3695,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -2589,6 +3789,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -2653,6 +3883,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -2715,6 +3975,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -2777,6 +4067,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -2841,6 +4161,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -2903,6 +4253,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -2965,6 +4345,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -3029,6 +4439,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -3091,6 +4531,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -3151,6 +4621,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -3213,6 +4713,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -3277,6 +4807,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -3339,6 +4899,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -3401,6 +4991,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -3463,6 +5083,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -3525,6 +5175,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -3585,6 +5265,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -3645,6 +5355,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -3707,6 +5447,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -3771,6 +5541,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -3835,6 +5635,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -3897,6 +5727,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -3959,6 +5819,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -4023,6 +5913,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -4085,6 +6005,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -4147,6 +6097,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -4209,6 +6189,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -4273,6 +6283,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -4337,6 +6377,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -4401,6 +6471,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -4465,6 +6565,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -4529,6 +6659,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -4593,6 +6753,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -4655,6 +6845,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -4717,6 +6937,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -4777,6 +7027,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -4837,6 +7117,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -4899,6 +7209,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -4963,6 +7303,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -5025,6 +7395,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -5089,6 +7489,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -5153,6 +7583,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -5217,6 +7677,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -5281,6 +7771,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -5345,6 +7865,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -5409,6 +7959,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -5473,6 +8053,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -5537,6 +8147,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -5599,6 +8239,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -5663,6 +8333,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -5727,6 +8427,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -5791,6 +8521,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -5853,6 +8613,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -5915,6 +8705,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -5979,6 +8799,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -6041,6 +8891,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -6103,6 +8983,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -6167,6 +9077,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -6231,6 +9171,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -6295,6 +9265,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -6359,6 +9359,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -6421,6 +9451,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -6483,6 +9543,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -6547,6 +9637,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -6611,6 +9731,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -6671,6 +9821,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -6733,6 +9913,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -6795,6 +10005,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -6857,6 +10097,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -6921,6 +10191,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -6985,6 +10285,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -7049,6 +10379,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -7113,6 +10473,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -7177,6 +10567,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -7241,6 +10661,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -7305,6 +10755,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -7369,6 +10849,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -7433,6 +10943,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -7495,6 +11035,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -7559,6 +11129,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -7623,6 +11223,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -7687,6 +11317,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -7751,6 +11411,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -7813,6 +11503,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -7877,6 +11597,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -7939,6 +11689,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -8003,6 +11783,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -8067,6 +11877,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -8131,6 +11971,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -8193,6 +12063,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -8255,6 +12155,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -8319,6 +12249,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -8383,6 +12343,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -8445,6 +12435,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -8509,6 +12529,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -8571,6 +12621,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -8633,6 +12713,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -8697,6 +12807,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -8761,6 +12901,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -8823,6 +12993,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -8887,6 +13087,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -8951,6 +13181,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -9015,6 +13275,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -9077,6 +13367,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -9137,6 +13457,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -9199,6 +13549,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -9261,6 +13641,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -9323,6 +13733,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -9387,6 +13827,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -9451,6 +13921,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -9513,6 +14013,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -9577,6 +14107,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -9641,6 +14201,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -9705,6 +14295,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -9769,6 +14389,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -9833,6 +14483,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -9895,6 +14575,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -9959,6 +14669,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -10023,6 +14763,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -10085,6 +14855,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -10149,6 +14949,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -10213,6 +15043,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -10275,6 +15135,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -10339,6 +15229,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -10403,6 +15323,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -10467,6 +15417,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -10531,6 +15511,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -10595,6 +15605,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -10659,6 +15699,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -10723,6 +15793,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -10787,6 +15887,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -10851,6 +15981,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -10915,6 +16075,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -10979,6 +16169,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -11043,6 +16263,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -11105,6 +16355,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -11169,6 +16449,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -11233,6 +16543,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
@@ -11297,6 +16637,36 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288
+          holdout_pools:
+          - fastsrb@2
+          - feynman@1
+          - feynman-bonus@1
+          - nguyen@1
+          - keijzer@1
+          - korns@1
+          - koza@1
+          - livermore@1
+          - livermore2@1
+          - vladislavleva@1
+          - jin@1
+          - neat@1
+          - pagie@1
+          - poly@1
+          - nonic@1
+          - sine@1
+          - meier@1
+          - r-rationals@1
+          - constant@1
+          - grammarvae@1
+          - physo-astro@1
+          - physo-class@1
+          - srsd-dummy@1
+          - soose-fc@1
+          - soose-nc@1
+          - soose-wc@1
+          - erbench-densities@1
+          - erbench-phybench@1
+          - erbench-syneq@1
         device: cpu
       generation_overrides:
         kwargs:
