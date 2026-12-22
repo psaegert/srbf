@@ -1,0 +1,219 @@
+"""The timing order (srbf.timing_order): sequential Poisson keys per problem type, the interleaving that makes the
+prefixes 16 * 8^k nest, the inclusion probabilities, and the gate that refuses an order that is not exactly the one
+its problems and seed give (each of its checks shown failing on a tampered manifest)."""
+from __future__ import annotations
+
+import copy
+import random
+
+import numpy as np
+import pytest
+
+from srbf import timing_order as to
+
+# the release suite's problems per type (2026-12): the interleaving must give the counts the design note states
+RELEASE_COUNTS = {"handcrafted": 696, "measured": 314, "scientific": 3087, "synthetic": 10164}
+
+
+def _suite(sizes_by_type: dict[str, int], seed: int = 0):
+    """A small typed suite: benchmarks of mixed sizes, some split into subsets, each catalog one type."""
+    rng = random.Random(seed)
+    sizes, bench, subs, types = {}, {}, {}, {}
+    k = 0
+    for t, total in sizes_by_type.items():
+        left = total
+        while left:
+            n = min(left, rng.choice([1, 1, 2, 3, 5, 8, 13, 40]))
+            c = f"cat{k:03d}"
+            sizes[c], types[c] = n, t
+            bench[c] = f"bench{k // 2:03d}"            # two catalogs per benchmark, so benchmarks span types
+            subs[c] = [f"s{i % 2}" for i in range(n)] if n > 3 else None
+            left -= n
+            k += 1
+    return dict(sizes=sizes, benchmarks=bench, subsets=subs, types=types)
+
+
+@pytest.fixture(scope="module")
+def suite():
+    return _suite({"handcrafted": 40, "measured": 20, "scientific": 150, "synthetic": 400})
+
+
+@pytest.fixture(scope="module")
+def manifest(suite):
+    return to.build_order(to.suite_problems(**suite), seed=7, source="test")
+
+
+def test_inclusion_sums_to_m_caps_at_one_and_is_proportional_below():
+    rng = np.random.default_rng(1)
+    w = rng.lognormal(0, 1.5, 300)
+    for m in (0, 1, 4, 32, 150, 299, 300, 400):
+        lam = to.inclusion(w, m)
+        assert lam.sum() == pytest.approx(min(m, w.size), abs=1e-9)
+        assert (lam <= 1 + 1e-12).all() and (lam >= 0).all()
+        free = lam < 1 - 1e-12
+        if free.sum() > 1:                              # below the cap, proportional to the weight
+            ratio = lam[free] / w[free]
+            assert ratio.max() - ratio.min() <= 1e-9 * ratio.max()
+        if (~free).any() and free.any():                # certainty goes to the largest weights
+            assert w[~free].min() >= w[free].max() * (1 - 1e-12)
+    with pytest.raises(ValueError):
+        to.inclusion([1.0, 0.0], 1)
+    with pytest.raises(ValueError):
+        to.inclusion([1.0, 2.0], -1)
+
+
+def test_inclusion_matches_the_frequencies_of_sequential_poisson_sampling():
+    """The first m problems by U / w are included with probability close to lambda (Ohlsson 1998: approximately)."""
+    rng = np.random.default_rng(2)
+    w = rng.lognormal(0, 0.8, 200)
+    m, reps = 20, 4000
+    hits = np.zeros(w.size)
+    for _ in range(reps):
+        hits[np.argsort(rng.random(w.size) / w)[:m]] += 1
+    lam = to.inclusion(w, m)
+    assert np.abs(hits / reps - lam).max() < 0.05
+    assert np.abs(hits / reps - lam).mean() < 0.01
+
+
+def test_interleaving_gives_four_per_type_at_16_and_exhausts_the_small_types_at_8192():
+    want = {16: 4, 128: 32, 1024: 256}
+    for m, each in want.items():
+        assert to.type_counts(RELEASE_COUNTS, m) == {t: each for t in to.INTERLEAVE}
+    at_8192 = {"handcrafted": 696, "measured": 314, "scientific": 3087, "synthetic": 4095}
+    assert to.type_counts(RELEASE_COUNTS, 8192) == at_8192
+    assert to.type_counts(RELEASE_COUNTS, 14261) == RELEASE_COUNTS
+    assert to.interleave(RELEASE_COUNTS, 8)[:4] == list(to.INTERLEAVE)
+
+
+def test_every_prefix_gives_each_type_its_quarter_or_all_its_problems():
+    """The share every prefix holds by construction (the gate checks a manifest's counts against this function): m / 4
+    per type, a type that has run out all of its problems and its turns to the others, m in all."""
+    rng = random.Random(3)
+    for _ in range(300):
+        counts = {t: rng.choice([1, 2, 3, 4, 5, 17, 100, 700]) for t in to.INTERLEAVE}
+        m = rng.randrange(0, sum(counts.values()) + 3)
+        got = to.type_counts(counts, m)
+        assert sum(got.values()) == min(m, sum(counts.values()))
+        for t, n in counts.items():
+            assert min(n, m // len(to.INTERLEAVE)) <= got[t] <= n, (counts, m, got)
+
+
+def test_every_prefix_contains_every_smaller_one(manifest):
+    full = to.prefix(manifest, manifest["suite_size"])
+    assert len(full) == len(set(full)) == manifest["suite_size"]
+    type_of = {x: t for t, d in manifest["types"].items() for x in to.type_prefix(manifest, t, len(d["row"]))}
+    previous: list = []
+    for m in manifest["prefixes"]:
+        p = to.prefix(manifest, m)
+        assert p[:len(previous)] == previous
+        assert len(p) == min(m, manifest["suite_size"])
+        counts = {t: sum(1 for x in p if type_of[x] == t) for t in manifest["types"]}
+        assert counts == manifest["per_prefix"][str(m)]
+        previous = p
+
+
+def test_a_short_type_extends_along_its_own_order(manifest):
+    t = "scientific"
+    four = to.type_prefix(manifest, t, 4)
+    assert to.type_prefix(manifest, t, 9)[:4] == four
+    in_16 = [x for x in to.prefix(manifest, 16) if x in set(to.type_prefix(manifest, t, 150))]
+    assert in_16 == four
+
+
+def test_the_order_is_fixed_for_a_fixed_seed_and_independent_of_the_listing(suite):
+    problems = to.suite_problems(**suite)
+    a = to.build_order(problems, seed=7)
+    shuffled = list(problems)
+    random.Random(3).shuffle(shuffled)
+    assert to.build_order(shuffled, seed=7) == a
+    b = to.build_order(problems, seed=8)
+    assert b["types"]["synthetic"]["row"] != a["types"]["synthetic"]["row"] or \
+        b["types"]["synthetic"]["catalog"] != a["types"]["synthetic"]["catalog"]
+
+
+def test_weights_are_srbf_design_weights_with_equal_type_shares(suite, manifest):
+    shares = {t: sum(d["weight"]) for t, d in manifest["types"].items()}
+    assert sum(shares.values()) == pytest.approx(1.0, abs=1e-12)
+    assert all(s == pytest.approx(0.25, abs=1e-12) for s in shares.values())
+    assert to.check_order(manifest, weights_from=suite) == []
+
+
+def test_suite_problems_refuses_untyped_or_unknown_types(suite):
+    bad = copy.deepcopy(suite)
+    c = next(iter(bad["sizes"]))
+    bad["types"][c] = None
+    with pytest.raises(ValueError, match="problem types"):
+        to.suite_problems(**bad)
+    bad["types"][c] = "physics"
+    with pytest.raises(ValueError, match="problem types"):
+        to.suite_problems(**bad)
+
+
+def _swap_first_two(d):
+    """Swap a type's first two problems in every list of its entry: each key stays U / w of its own problem and each
+    lambda its own inclusion probability, so only the order is wrong."""
+    for k in ("catalog", "row", "subset", "weight", "key"):
+        d[k][0], d[k][1] = d[k][1], d[k][0]
+    for lam in d["lambda"].values():
+        lam[0], lam[1] = lam[1], lam[0]
+
+
+def _tampered(manifest, change):
+    m = copy.deepcopy(manifest)
+    change(m)
+    return m
+
+
+@pytest.mark.parametrize("change, message", [
+    (lambda m: m["per_prefix"]["16"].update({"handcrafted": 8, "measured": 0}), "prefix 16"),
+    (lambda m: m.update({"interleave": list(reversed(to.INTERLEAVE))}), "interleave"),
+    (lambda m: m["types"]["measured"]["key"].reverse(), "U / w"),
+    (lambda m: _swap_first_two(m["types"]["measured"]), "ascending order"),
+    (lambda m: m["types"]["synthetic"]["lambda"]["128"].__setitem__(0, 0.5), "lambda"),
+    (lambda m: m.update({"seed": m["seed"] + 1}), "U / w"),
+    (lambda m: m.update({"format": "srbf timing order 0"}), "format"),
+    (lambda m: [m["types"]["synthetic"][k].pop() for k in ("catalog", "row", "subset", "weight", "key")], "rows"),
+    (lambda m: m["types"].pop("measured"), "no problems"),
+])
+def test_the_gate_refuses_a_tampered_order(manifest, change, message):
+    assert to.check_order(manifest) == []
+    problems = to.check_order(_tampered(manifest, change))
+    assert problems and any(message in p for p in problems), problems
+
+
+def test_the_gate_refuses_weights_that_are_not_the_design_weights(suite, manifest):
+    def scale(m):
+        d = m["types"]["scientific"]
+        d["weight"] = [w * 1.000001 for w in d["weight"]]
+        d["key"] = [k / 1.000001 for k in d["key"]]
+    problems = to.check_order(_tampered(manifest, scale), weights_from=suite)
+    assert any("problem_weights" in p for p in problems), problems
+    assert any("sum to" in p for p in problems), problems
+
+
+def test_the_gate_refuses_an_order_whose_prefix_misses_a_type(suite):
+    """A suite without measured problems gives an order whose prefixes miss a type: refused."""
+    keep = {c for c, t in suite["types"].items() if t != "measured"}
+    partial = {k: {c: v for c, v in d.items() if c in keep} for k, d in suite.items()}
+    problems = to.check_order(to.build_order(to.suite_problems(**partial), seed=7))
+    assert any("measured" in p for p in problems), problems
+
+
+def test_labels_follow_the_catalog_row_each_render_row_reads():
+    """A render may hold a sample of its catalog's rows: render row i takes the label of catalog row rows[i], not of
+    catalog row i."""
+    labels = ["synthetic", "scientific", "measured", "handcrafted"]
+    assert to.labels_of_rows(labels, [3, 1], 2, catalog="c") == ["handcrafted", "scientific"]
+    assert to.labels_of_rows(labels, None, 4, catalog="c") == labels
+    assert to.labels_of_rows("scientific", [5, 21], 2, catalog="c") == "scientific"
+    assert to.labels_of_rows(None, [5, 21], 2, catalog="c") is None
+
+
+@pytest.mark.parametrize("labels, rows, size, message", [
+    (["a", "b", "c"], None, 2, "3 labels for 2 problems"),
+    (["a", "b", "c"], [0, 3], 2, "beyond its 3 labels"),
+    (["a", "b", "c"], [0, 1, 2], 2, "3 catalog rows for 2 problems"),
+])
+def test_labels_of_rows_refuses_rows_it_cannot_label(labels, rows, size, message):
+    with pytest.raises(ValueError, match=message):
+        to.labels_of_rows(labels, rows, size, catalog="c")

@@ -259,7 +259,8 @@ def main(argv: list[str] | None = None) -> None:
                 sys.exit(f"analyze: {exc}")
             print(f"Wrote {out}")
         case 'table':
-            from srbf.suites import UnreadableCatalogs, UntypedCatalogs, catalog_problem_types, catalog_structure
+            from srbf.suites import (UnreadableCatalogs, UntypedCatalogs, catalog_problem_ids, catalog_problem_types,
+                                     catalog_structure)
             from srbf.table import CatalogNotRecorded, ResultTree, build_table, parse_index_bases, run_catalogs, tree_catalogs
 
             try:
@@ -293,6 +294,10 @@ def main(argv: list[str] | None = None) -> None:
             except UntypedCatalogs as exc:
                 sys.exit(f"table: {exc}. Use catalogs whose problems name their problem_type (symbolic-data's problem "
                          "types), or pass --lenient-metadata to write the table with those cells empty")
+            try:                                   # how each row finds its problem's labels: by its eq_id
+                problem_ids = catalog_problem_ids(catalogs)
+            except ValueError as exc:
+                sys.exit(f"table: {exc}")
             benchmarks = {c: ("" if subsets[c] is None else b) for c, b in benchmarks.items()}
             for c in unresolved:                   # --lenient-metadata: a catalog its runs did not record stays empty
                 benchmarks[c], subsets[c], types[c] = "", None, None
@@ -300,7 +305,7 @@ def main(argv: list[str] | None = None) -> None:
             print(f"{len(benchmarks)} catalogs in {len({b or c for c, b in benchmarks.items()})} benchmarks, {n_subsets} subsets")
             report = build_table(trees, args.out, engine=args.engine, workers=args.workers, cache_dir=args.cache,
                                  max_rung=args.max_rung, stall_timeout=args.stall_timeout, progress_path=args.progress,
-                                 benchmarks=benchmarks, subsets=subsets, types=types)
+                                 benchmarks=benchmarks, subsets=subsets, types=types, problem_ids=problem_ids)
             if report.stalled:
                 sys.exit(1)
         case 'rejudge':

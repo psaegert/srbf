@@ -12,8 +12,11 @@ averaged over (docs/averaging.md), the problem's subset within it and its proble
 ``subsets`` and ``types`` mappings :func:`build_table` is given, which ``srbf table`` reads from the catalogs
 (:func:`srbf.suites.catalog_benchmarks`, the ``benchmark`` field of a catalog's metadata;
 :func:`srbf.suites.catalog_subsets`, the ``subset`` field of each of its problems;
-:func:`srbf.suites.catalog_problem_types`, the ``problem_type`` field). A catalog the mappings do not name is a
-benchmark of its own and one subset, named after itself, its type empty. All three are properties of the catalog, not
+:func:`srbf.suites.catalog_problem_types`, the ``problem_type`` field). A row finds its problem among its catalog's by
+the problem's eq_id (the ``eq_id`` column, :func:`srbf.suites.catalog_problem_ids`), never by its position: a run's
+rows are those of the problems it read, and a render that samples its catalog holds them at other rows than the
+catalog's. A catalog the mappings do not name is a benchmark of its own and one subset, named after itself, its type
+empty. All three are properties of the catalog, not
 of the result file, so the judge's rows and the per-file cache do not hold them (:data:`JUDGED_COLUMNS`): they are added
 when the table is written, and a catalog whose benchmark, subsets or types change needs no file judged again.
 
@@ -52,7 +55,7 @@ import tempfile
 import time
 import warnings
 from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import multiprocessing
 from multiprocessing import TimeoutError as PoolTimeout
 from pathlib import Path
@@ -61,7 +64,7 @@ from typing import Any, Mapping
 from srbf.rungs import RESULT_FILE, RUNG_PREFIXES  # a result file's name: the rung and, for a shard, its index and count
 
 
-ID_COLUMNS = ["model", "draw", "catalog", "benchmark", "subset", "problem_type", "rung", "shard", "row", "sha"]
+ID_COLUMNS = ["model", "draw", "catalog", "benchmark", "subset", "problem_type", "rung", "shard", "row", "eq_id", "sha"]
 RATE_COLUMNS = ["success", "numeric_recovery_val", "numeric_recovery_fit", "numeric_recovery_relative_val",
                 "numeric_recovery_relative_fit", "symbolic_recovery", "symbolic_recovery_mask_fittable",
                 "symbolic_recovery_mask_none", "skeleton_match_raw"]
@@ -86,7 +89,7 @@ CATALOG_COLUMNS = ["benchmark", "subset", "problem_type"]
 #: benchmark, the subset and the problem type, which :func:`build_table` adds from the catalog when it writes the table.
 JUDGED_COLUMNS = [c for c in COLUMNS if c not in CATALOG_COLUMNS]
 #: Bumped whenever a row's content changes without a change to srbf's source (it is part of the cache key).
-TABLE_VERSION = 3   # 2: n_validation, constant targets, and empty rates where they are not defined; 3: gt_kind
+TABLE_VERSION = 4   # 2: n_validation, constant targets, and empty rates where they are not defined; 3: gt_kind; 4: eq_id
 # A fresh pool counts as stalled when nothing is in flight and nothing finishes for stall_timeout; before its first file
 # has started it gets at least this long, since its workers may still be starting (over 3 s at load 16, 2026-11-17). A
 # worker that has taken a file and is still loading its engine counts as in flight for this long too (stall_timeout at
@@ -282,8 +285,9 @@ def judge_result_file(path: str, *, method: str, draw: int = 1, engine: Any, fir
     rows: list[list[Any]] = []
     for i in range(n):
         ok = bool(raw("prediction_success", i))
+        eq_id = raw("benchmark_eq_id", i)
         r: dict[str, Any] = {"model": method, "draw": draw, "catalog": catalog, "rung": rung, "shard": shard,
-                             "row": int(snap["eval_row_index"][i]), "sha": sha}
+                             "row": int(snap["eval_row_index"][i]), "eq_id": "" if eq_id is None else str(eq_id), "sha": sha}
         sk = raw("skeleton", i)
         sk = list(sk) if sk is not None else None
         sks = got("skeleton_simplified", i)
@@ -360,30 +364,55 @@ def judge_result_file(path: str, *, method: str, draw: int = 1, engine: Any, fir
 
 
 _CATALOG_AT = JUDGED_COLUMNS.index("catalog")
-_ROW_AT = JUDGED_COLUMNS.index("row")
+_EQ_ID_AT = JUDGED_COLUMNS.index("eq_id")
 _BENCHMARK_AT = COLUMNS.index("benchmark")
 assert COLUMNS[_BENCHMARK_AT:_BENCHMARK_AT + 3] == CATALOG_COLUMNS
 
 
 def with_benchmark(row: Sequence[Any], benchmarks: Mapping[str, str],
                    subsets: Mapping[str, Sequence[str] | None] | None = None,
-                   types: Mapping[str, Sequence[str | None] | str | None] | None = None) -> list[Any]:
+                   types: Mapping[str, Sequence[str | None] | str | None] | None = None,
+                   problem_rows: Mapping[str, Mapping[str, int]] | None = None) -> list[Any]:
     """A judged row (:data:`JUDGED_COLUMNS`) as a table row (:data:`COLUMNS`): its catalog's benchmark, its problem's
     subset and its problem type put in, from ``benchmarks`` ({catalog: benchmark}), ``subsets`` ({catalog: the subset
-    of each problem, in row order}) and ``types`` ({catalog: the type of each problem, in row order, or one type for
-    every row}), or the catalog itself where they do not name it (the type empty). A catalog ``subsets`` maps to None,
-    or a benchmark mapped to "", was not read: its cells stay empty, which the site export refuses unless told to fall
+    of each problem, in the catalog's row order}) and ``types`` ({catalog: the type of each problem, in that order, or
+    one type for every row}), or the catalog itself where they do not name it (the type empty). The row's problem is
+    the catalog row ``problem_rows`` ({catalog: {eq_id: catalog row}}) gives its eq_id; a problem it does not list is
+    in none of the catalog's subsets and has no type (:func:`unmatched`): its subset and type stay empty, never the
+    catalog's name, and the site export refuses it. A catalog ``subsets`` and ``types`` do not label problem by problem
+    is one subset named after itself, its type the one ``types`` gives or empty. A catalog ``subsets`` maps to None, or
+    a benchmark mapped to "", was not read: its cells stay empty, which the site export refuses unless told to fall
     back; so is a type that is None or missing."""
     catalog = row[_CATALOG_AT]
     labels = (subsets or {}).get(catalog, ())
-    index = int(row[_ROW_AT])
+    kinds = (types or {}).get(catalog)
+    if unmatched(row, subsets, types, problem_rows):
+        return [*row[:_BENCHMARK_AT], benchmarks.get(catalog, catalog), "", "", *row[_BENCHMARK_AT:]]
+    index = _problem_index(row, problem_rows)
     if labels is None:
         subset = ""
     else:
         subset = labels[index] if 0 <= index < len(labels) else catalog
-    kinds = (types or {}).get(catalog)
     kind = kinds if isinstance(kinds, str) else ((kinds[index] if 0 <= index < len(kinds) else None) if kinds else None)
     return [*row[:_BENCHMARK_AT], benchmarks.get(catalog, catalog), subset, kind or "", *row[_BENCHMARK_AT:]]
+
+
+def _problem_index(row: Sequence[Any], problem_rows: Mapping[str, Mapping[str, int]] | None) -> int:
+    """The catalog row of a judged row's problem, found by its eq_id in ``problem_rows``; -1 where it is not there."""
+    return (problem_rows or {}).get(row[_CATALOG_AT], {}).get(str(row[_EQ_ID_AT]), -1)
+
+
+def unmatched(row: Sequence[Any], subsets: Mapping[str, Sequence[str] | None] | None,
+              types: Mapping[str, Sequence[str | None] | str | None] | None,
+              problem_rows: Mapping[str, Mapping[str, int]] | None) -> bool:
+    """Whether a judged row's catalog labels its problems one by one (a non-empty list in ``subsets`` or ``types``, as
+    :func:`_problem_rows` reads them) and the row's eq_id is empty or not among them: the row cannot be given its
+    problem's subset and type (:func:`with_benchmark`). A generative catalog lists no problems (an empty list): its rows
+    are in the subset named after it."""
+    catalog = row[_CATALOG_AT]
+    per_problem = any(v and not isinstance(v, str)
+                      for v in ((subsets or {}).get(catalog), (types or {}).get(catalog)))
+    return per_problem and _problem_index(row, problem_rows) < 0
 
 
 # ---- the judge's fingerprint and the per-file cache ---------------------------------------------------------------
@@ -498,7 +527,8 @@ def _cache_load(cache_dir: str, key: str) -> list[list[Any]] | None:
     try:
         with open(p, "rb") as fh:
             rows = pickle.load(fh)
-        return rows if isinstance(rows, list) else None
+        # rows of another width were judged for other columns (an entry carried across a column change): a miss
+        return rows if isinstance(rows, list) and all(len(r) == len(JUDGED_COLUMNS) for r in rows) else None
     except Exception:  # noqa: BLE001 - a damaged entry is a miss
         return None
 
@@ -558,13 +588,15 @@ def _judge_job(job: tuple[int, ResultTree, str, str, str | None]) -> tuple[int, 
         _mark(progress_path, "D", index, path)
 
 
-def _in_flight(progress_path: str | None) -> tuple[dict[int, tuple[float, str]], dict[int, float]]:
-    """The jobs in flight: ({job index: (start time, path)} for the files being judged, {job index: time taken} for
-    the files taken by a worker that is still loading its engine)."""
+def _in_flight(progress_path: str | None) -> tuple[dict[int, tuple[float, str]], dict[int, float], dict[int, float]]:
+    """The jobs in flight and the jobs done: ({job index: (start time, path)} for the files being judged, {job index:
+    time taken} for the files taken by a worker that is still loading its engine, {job index: time done} for the files
+    whose worker is done with them; such a file's answer may not have reached the pool yet)."""
     running: dict[int, tuple[float, str]] = {}
     loading: dict[int, float] = {}
+    done: dict[int, float] = {}
     if not progress_path or not os.path.exists(progress_path):
-        return running, loading
+        return running, loading, done
     for line in open(progress_path):
         parts = line.rstrip("\n").split(" ", 3)
         if len(parts) < 4:
@@ -578,7 +610,8 @@ def _in_flight(progress_path: str | None) -> tuple[dict[int, tuple[float, str]],
         elif tag == "D":
             loading.pop(int(index), None)
             running.pop(int(index), None)
-    return running, loading
+            done[int(index)] = float(stamp)
+    return running, loading, done
 
 
 @dataclass
@@ -594,6 +627,27 @@ class TableReport:
     stalled: bool
     seconds: float
     table_judge: str = ""
+    unmatched: dict[str, int] = field(default_factory=dict)   # catalog -> rows whose eq_id finds none of its problems
+
+
+def _problem_rows(subsets: Mapping[str, Sequence[str] | None] | None,
+                  types: Mapping[str, Sequence[str | None] | str | None] | None,
+                  problem_ids: Mapping[str, Sequence[str] | None] | None) -> dict[str, dict[str, int]]:
+    """{catalog: {eq_id: catalog row}} from ``problem_ids``, for :func:`with_benchmark`. Raises where a catalog has a
+    label for each problem (a list in ``subsets`` or ``types``) and no ids, or as many ids as it has problems: its rows
+    could not find their labels."""
+    ids = problem_ids or {}
+    bad = []
+    for catalog in sorted(set(subsets or {}) | set(types or {})):
+        sizes = {len(v) for v in ((subsets or {}).get(catalog), (types or {}).get(catalog)) if v and not isinstance(v, str)}
+        listed = ids.get(catalog)
+        if sizes and (listed is None or sizes != {len(listed)}):
+            have = "no" if listed is None else len(listed)
+            bad.append(f"{catalog!r} ({have} ids for {' and '.join(map(str, sorted(sizes)))} labels)")
+    if bad:
+        raise ValueError("a row's subset and type are its problem's, found by its eq_id; problem_ids does not give "
+                         f"one for each problem of {len(bad)} catalog(s): " + "; ".join(bad))
+    return {c: {str(e): k for k, e in enumerate(v)} for c, v in ids.items() if v}
 
 
 def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-4-llm_0.16", workers: int = 4,
@@ -601,20 +655,25 @@ def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-4-l
                 progress_path: str | None = None, log: Callable[[str], None] | None = print,
                 benchmarks: Mapping[str, str] | None = None, subsets: Mapping[str, Sequence[str] | None] | None = None,
                 types: Mapping[str, Sequence[str | None] | str | None] | None = None,
+                problem_ids: Mapping[str, Sequence[str] | None] | None = None,
                 _judge: Callable[..., tuple[int, list[list[Any]], str | None]] = _judge_job) -> TableReport:
     """Judge every result file of ``trees`` and write the table to ``out`` (CSV, written atomically).
 
     ``benchmarks`` maps a catalog to the benchmark it belongs to, the table's ``benchmark`` column, ``subsets`` a
-    catalog to the subset of each of its problems (in row order), the ``subset`` column, and ``types`` to the problem
-    type of each, the ``problem_type`` column; a catalog they do not name (every catalog, without them) is a benchmark
-    of its own and one subset named after itself, its type empty (:func:`with_benchmark`).
+    catalog to the subset of each of its problems (in the catalog's row order), the ``subset`` column, and ``types`` to
+    the problem type of each, the ``problem_type`` column; a catalog they do not name (every catalog, without them) is
+    a benchmark of its own and one subset named after itself, its type empty (:func:`with_benchmark`). ``problem_ids``
+    maps a catalog to the eq_id of each of its problems, in the same order (:func:`srbf.suites.catalog_problem_ids`):
+    a row's labels are its problem's, found by the eq_id its run recorded, so a catalog with a label for each problem
+    needs its ids, and a ValueError says which do not have them.
 
     Files are judged by ``workers`` processes, largest first, and taken as they finish. A file still running
     ``stall_timeout`` seconds after it started is stopped with its pool and judged once more in a fresh one; a file
     that does not finish twice is left out and reported (``STALLED``, ``stalled``), and every other file is judged. A
     pool in which nothing is in flight and nothing finishes for ``stall_timeout`` (``POOL_START_GRACE`` at least, until
     its first file has started) is stopped too, and each of its files not judged is reported in ``errors``; a file
-    whose worker is still loading its engine is in flight for ``POOL_START_GRACE`` (``stall_timeout`` at least). A
+    whose worker is still loading its engine is in flight for ``POOL_START_GRACE`` (``stall_timeout`` at least), and a
+    file finishes when its worker is done with it, before its answer reaches the pool. A
     file that cannot be read or judged is reported in ``errors`` and left out (a result file that is still being
     written is the usual cause). ``progress_path`` (a temporary file when not given) records which files are in flight.
 
@@ -626,6 +685,7 @@ def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-4-l
     ``_judge`` is the job function (a test stands in a slow one).
     """
     say = log or (lambda _msg: None)
+    problem_rows = _problem_rows(subsets, types, problem_ids)
     t0 = time.time()
     jobs: list[tuple[ResultTree, str]] = []
     for tree in trees:
@@ -682,7 +742,13 @@ def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-4-l
                         i, rows, err = results.next(timeout=poll)  # type: ignore[attr-defined]
                     except PoolTimeout:
                         now = time.time()
-                        judging, taken = _in_flight(progress)
+                        judging, taken, done = _in_flight(progress)
+                        # a file whose worker is done with it has finished, though on a busy machine its answer can
+                        # take a while to reach the pool: its done mark counts as the answer would (the progress file
+                        # starts empty for every pool, so each mark in it is this pool's)
+                        finished = [at for i, at in done.items() if i in remaining]
+                        if finished:
+                            last, begun = max(last, *finished), True
                         running = {i: v for i, v in judging.items() if i in remaining}
                         load_limit = max(stall_timeout, POOL_START_GRACE)
                         loading = [i for i, at in taken.items() if i in remaining and now - at <= load_limit]
@@ -731,6 +797,7 @@ def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-4-l
             open(progress, "w").close()
 
         n_rows, from_cache = 0, 0
+        missed: dict[str, int] = {}
         tmp = out + ".tmp"
         with open(tmp, "w", newline="") as fh:
             writer = csv.writer(fh)
@@ -750,7 +817,10 @@ def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-4-l
                     judged += 1
                     if err:
                         continue
-                writer.writerows(with_benchmark(row, benchmarks or {}, subsets, types) for row in stored)
+                writer.writerows(with_benchmark(row, benchmarks or {}, subsets, types, problem_rows) for row in stored)
+                for row in stored:
+                    if unmatched(row, subsets, types, problem_rows):
+                        missed[row[_CATALOG_AT]] = missed.get(row[_CATALOG_AT], 0) + 1
                 n_rows += len(stored)
         os.replace(tmp, out)
     finally:
@@ -760,9 +830,12 @@ def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-4-l
             except OSError:
                 pass
     report = TableReport(files=len(jobs), judged=judged, from_cache=from_cache, rows=n_rows, errors=errors,
-                         stalled=stalled, seconds=time.time() - t0, table_judge=fingerprint)
+                         stalled=stalled, seconds=time.time() - t0, table_judge=fingerprint, unmatched=dict(sorted(missed.items())))
     for e in errors:
         say(f"ERR {e}")
+    for catalog, n in report.unmatched.items():
+        say(f"UNMATCHED {catalog}: {n} row(s) whose eq_id is empty or not among the catalog's problems; their subset and "
+            "type are left empty, which the site export refuses")
     say(f"done: {n_rows} rows, {len(errors)} errors, {report.seconds:.0f}s -> {out}")
     return report
 

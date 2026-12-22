@@ -687,19 +687,22 @@ default, and the version pins of its `setup.py`, which name `hydra-core==1.0.0`.
 installed Hydra, OmegaConf and ANTLR packages import on current Python; run it again after reinstalling any of them. The
 model itself is untouched. The build checks the environment against the lock (`scripts/envs/check_lock.py`) and imports
 NeSymReS, and stops at any step that fails. Then put the checkpoint into `$SRBF_ROOT/models/nesymres/`: the weights,
-`100M.ckpt`, from the 100M link of the upstream repository's README, and `config.yaml` and `eq_setting.json` from the
-clone:
+`100M.ckpt`, from the authors' [Hugging Face repository](https://huggingface.co/TommasoBendinelli/NeuralSymbolicRegressionThatScales),
+which the upstream README links to (the README at the pinned commit names an older download link, which does not
+work), and `config.yaml` and `eq_setting.json` from the clone:
 
 ```bash
 mkdir -p "$SRBF_ROOT/models/nesymres"
+curl -L -o "$SRBF_ROOT/models/nesymres/100M.ckpt" \
+  https://huggingface.co/TommasoBendinelli/NeuralSymbolicRegressionThatScales/resolve/1ebb2e3cd64519739f11c2506b5dfaa779d1ee37/100M.ckpt
 cp "$SRBF_ROOT/envs/nesymres/src/nesymres/jupyter/100M/config.yaml" \
    "$SRBF_ROOT/envs/nesymres/src/nesymres/jupyter/100M/eq_setting.json" "$SRBF_ROOT/models/nesymres/"
 ```
 
 Loading the weights unpickles them, so the adapter checks all three files against their pin, `nesymres/100M`, before
 it loads them ([Pinned checkpoints](#pinned-checkpoints)); the weights' SHA-256 is
-`62aedc41fdb67ecbe3679f5ef030e7ef2bf0f4471c461b68d8814358968b324f` (317,003,151 bytes). The authors' download link
-was unavailable as of 2026-12; srbf pins the file by SHA-256. A copy of `eq_setting.json`
+`62aedc41fdb67ecbe3679f5ef030e7ef2bf0f4471c461b68d8814358968b324f` (317,003,151 bytes), the file the authors'
+repository serves at the revision in the command above. A copy of `eq_setting.json`
 saved again with other formatting holds the same settings and is refused all the same: take the clone's file.
 
 ```yaml

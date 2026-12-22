@@ -8,6 +8,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The timing order (`srbf.timing_order`, `scripts/build_timing_order.py`).** The order of the suite's problems
+  whose prefixes a budget is timed on, drawn once per release from a recorded seed of the order (it seeds no
+  method). Per problem type, every problem gets the key U / w, U uniform on (0, 1] and w its weight in the srbf
+  average (`srbf.aggregate.problem_weights`), and the type's order sorts the keys: sequential Poisson sampling
+  (Ohlsson 1998), whose first m problems are a sample with inclusion probabilities lambda(m) = min(1, c w), capped
+  iteratively to sum to m (`inclusion`). The four types take turns in alphabetical order, a type that runs out
+  leaving its turns to the others, so the prefixes 16, 128, 1,024 and 8,192 hold 4, 32, 256 and 2,048 problems of
+  each type until the small types are exhausted, and every prefix contains every smaller one. The manifest records
+  per type each problem's catalog, row, subset, weight, key and lambda at every prefix, the counts per prefix and
+  each catalog's benchmark and size. `check_order` is its gate: it refuses a manifest that is not exactly the
+  order of its problems and seed (each check named: the format, every problem once, every type present, each type's
+  count in every prefix, the keys, the lambdas, the weights and, given the metadata, the weights against
+  `problem_weights`). The script reads the catalogs of a run config strictly (an unreadable catalog or an untyped
+  problem is refused), never overwrites an existing manifest and checks one with `--check`. A problem's row is the
+  run's (`eval_row_index`); a render that samples its catalog (erbench-oeis, erbench-syneq) holds its problems at
+  other rows than the catalog's, so each problem takes the subset and type of the catalog row its render record names
+  (`labels_of_rows`). Nothing reads the order yet: the timing measurement and the headline's time move to it in the
+  following changes. The keys are U / w, not Rosén's Pareto keys: those depend on the sample size and would break the
+  nesting. The seed is fixed before the first build by a stated rule, never chosen by looking at orders: the first 4
+  bytes, big-endian, of the SHA-256 of "srbf timing order " followed by the release's name (below 2^53, so every JSON
+  reader reads it exactly). Release 2026-12's seed is 3717154459. The order is built once and never redrawn; a
+  rebuild with another seed is a new release of the order, with its reason stated here.
 - **A Flash-ANSR block's `refine:` mapping.** `refine:` names refiner settings in flash-ansr's own spelling (the
   fields of its `RefineConfig`) and is passed to the worker as written, merged over the fields srbf's keys set
   (`n_restarts`, `refiner_method`, `refine_scope`, ...), so a refiner option srbf has no key for reaches the worker.
@@ -262,6 +284,50 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The headline index is weighted as every srbf average, and its interval counts the budget times' error** (ruled
+  2026-12-21). `srbf.headline.average_over_problems` and `difference_over_problems` take each problem's benchmark,
+  subset and problem type (`benchmarks=`, `subsets=`, `types=`, required keywords; `q=` and `split=` as in
+  `srbf.aggregate.average`) and average through `srbf.aggregate.average`: each benchmark weighs the square root of its
+  number of problems, the four problem types a quarter each, a benchmark split across types in proportion. Before,
+  every catalog was a benchmark of its own and the types were ignored. `difference_over_problems` takes its metadata
+  keyed by problem (`{catalog: {problem: label}}`).
+  - **The budget time.** `budget_time(times, weights)` is a weighted geometric mean (the weights are required).
+    `budget_times(measurements, ...)` gives each budget's time over the timing subset, each timing problem carrying its
+    benchmark's weight in the whole suite, shared equally by the benchmark's timing problems. A benchmark with no
+    timing problem is left out and its type's other benchmarks share the type's weight; a type with none is left out
+    and the types present share the whole. A problem whose index is undefined does not enter the time.
+  - **Failed fits leave the budget time.** This corrects docs/headline.md, which since 2026-11-26 said "failed runs
+    included". That sentence contradicted the rule srbf's times have followed since 2026-09-18, that failures do not
+    count towards the time (docs/fairness.md, "How time is measured"). The page and `budget_times` now follow the rule;
+    it is a correction, not a new rule.
+  - **The interval.** `index_over_problems(Measurements(budgets, areas, times), ...)` averages a method's time indices
+    and widens the interval by two-phase linearisation: each problem's index is replaced by the pseudo-value
+    z_p = I_p + (v_p / w_p) sum_b G_b (log10 t_pb - c_pb), with G_b the average's derivative with respect to budget
+    b's log10 time (`time_index_gradient`, exact for the piecewise-linear curve) and c_pb the mean log10 time of the
+    timed problems in p's timing cell (its catalog's timing problems within its unit; the timing subset is drawn per
+    catalog, so the catalogs' mean times are not sampled and their differences are no error). A cell's terms carry the
+    factor sqrt(m (n - 1) / ((m - 1) n)), m its timed problems and n its problems with an index: centred on its own
+    mean, a cell keeps m - 1 degrees of freedom, and without the factor a cell of 5 among 200 gives 4/5 of the delta
+    method's variance. The pseudo-values go through the same average, strata and degrees of freedom; those degrees of
+    freedom overstate the times' where a few small cells carry the time error (docs/headline.md, Limits). The corrections sum to 0, so the index does not move. On
+    100 problems with one budget, area 60 % and a run time of 0.1 s or 10 s, the old interval has width 0 and covers the
+    true 30 % in 7.96 % of samples; the new one covers it in 94.3 %, with the delta method's half-width exactly.
+    `index_difference(a, b, ...)` pairs two methods' pseudo-values, each with its own times. Which budgets count is
+    held fixed; the best known front's interval does not count the time error yet, so a method's gap to it counts no
+    time error on either side. `srbf.aggregate.problem_weights` gives each problem its weight in
+    `average(kind="mean")`.
+  - **Unknown time errors are reported as unknown.** Timing cells of one problem pool as the average's strata of one
+    problem do; a cell left with a single timed problem that stands for others (its unit has one, among more problems)
+    at a budget that moves the index has no spread of its own, and the interval is (-inf, inf) rather than one that
+    counts no time error. A benchmark of one problem, timed, is measured in full: no time error, and no unknown.
+  - **A budget without a successful timed fit** has no time; srbf has no rule for it yet, so the index is refused with
+    an error naming the method (`Measurements.method`) and the budget.
+  - **Typed problems lacking one of the four types are refused** by every headline average, as `srbf analyze` refuses
+    them (`IncompleteTypes`, now defined in `srbf.aggregate` and still importable from `srbf.analysis`), unless
+    `partial=True`.
+  - Both judges' fingerprints move: they reach `srbf.headline` and, through it, `srbf.aggregate`. Stored results are
+    re-judged when read. No answer path moves.
+
 - **The docs give the square root its own argument and a test of it.** docs/averaging.md (Why the square root) derives
   the power 1/2. With weights \(n_b^q\) a benchmark adds a share \(n_b^{2q-1}\sigma_b^2\) of the average's variance,
   and that share is the same for every benchmark of equal spread only at \(q = 1/2\). On the public 2026-09 results the
@@ -475,6 +541,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The NeSymReS weights download from the authors' Hugging Face repository.** docs/models.md said the authors'
+  download link was unavailable as of 2026-12. The link that failed is the one in the README at the commit srbf pins
+  (2021); the authors have since published the weights on Hugging Face, and the current upstream README links there.
+  Their `100M.ckpt` is the file srbf pins (same SHA-256, 317,003,151 bytes). The install steps now download it from
+  that repository at a fixed revision; the pin and its check are unchanged.
+
 - **`srbf table` no longer leaves out a file whose worker is still loading its engine, and names every file a stalled
   pool leaves out.** A file counted as in flight only once its worker had loaded the SimpliPy engine. When one
   worker's file finished while another worker was still loading, nothing was in flight; after `stall_timeout` the pool
@@ -486,6 +558,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   outlast it; a test with a 3 s timeout did, at load 12. The table judge's and the candidate judge's fingerprints
   move (both judges reach `srbf/table.py`), so cached table rows and judged candidate stores are judged again once;
   no judgement changes. The 19 answer-path fingerprints do not move.
+- **`srbf table` does not count a pool as stalled while a finished file's answer is on its way.** A worker marks a
+  file done before its answer reaches the pool, and on a busy machine the answer can take a while. In between, the
+  file was neither loading nor being judged; when the last answer had come more than `stall_timeout` earlier, the
+  pool counted as stalled and the finished file was left out (a CI run with a 3 s `stall_timeout` did this 15 s after
+  the other file's answer). A done mark now counts as a finish, as an answer does. A file whose answer never comes
+  still stalls the pool `stall_timeout` after its done mark. The table judge's and the candidate judge's fingerprints
+  move (both judges reach `srbf/table.py`), so cached table rows and judged candidate stores are judged again once; no
+  judgement changes. The 19 answer-path fingerprints do not move.
+- **`srbf table` labels each row with its own problem's subset and type.** A run's rows are those of the problems it
+  read (`eval_row_index`), and a render that samples its catalog holds them at other rows than the catalog's:
+  erbench-oeis renders 1,024 of its 10,497 problems, erbench-syneq 1,024 of 15,903. The table took a row's subset and
+  problem type from the catalog's problem at the row's position, which for a sampled catalog with more than one
+  subset or type is another problem's. A row now finds its problem by the eq_id its run recorded (`benchmark_eq_id`),
+  in a new `eq_id` column after `row`, among the catalog's problems (`srbf.suites.catalog_problem_ids`); both sides are
+  compared as strings. A row whose eq_id is empty or names none of its catalog's problems, in a catalog labelled problem
+  by problem, is left without a subset and a type, where the catalog's name used to stand in for its subset:
+  `build_table` counts such rows per catalog (`TableReport.unmatched`) and logs one `UNMATCHED` line for each, and the
+  site export refuses the table, as for a catalog that was not read. A generative catalog lists no problems and keeps
+  the subset named after it and its one type. On the result and timing trees at hand (two methods on the formula part:
+  1,759 files, 133,496 rows) every recorded eq_id is a string, and none is empty or missing from its catalog. In Release
+  2026-12's config no problem was mislabelled: only erbench-oeis and erbench-syneq sample, each with one type and one
+  subset (179 renders, 14,261 rows: 0 subsets and 0 types differ between the two ways of reading them).
+  `build_table` takes the ids as `problem_ids` and refuses a catalog labelled per problem without them;
+  `srbf.suites.catalog_problem_ids` refuses a catalog that lists an eq_id twice. The cached rows gain the column
+  (`TABLE_VERSION` 4), and a cache entry whose rows are not the judged columns wide is a miss, so a cache carried
+  across this change with `scripts/rekey_table_cache.py` is judged again rather than read. The table judge's and the
+  candidate judge's fingerprints move (both reach `srbf/table.py`); the 19 answer-path fingerprints do not.
 - **Worker answers with a fraction over a decimal are written.** Since SimpliPy 0.16 an exact fraction's denominator
   may be a decimal numeral, read as one number: `1/2e35` is 1/(2*10**35), `1/1.01` and `7/.5` are numbers too. The
   workers' renderer (`srbf_worker_helpers`) took only an integer over an integer for a fraction, so a candidate with
