@@ -312,6 +312,28 @@ def test_a_row_whose_eq_id_names_none_of_its_catalogs_problems_is_not_labelled(t
         export.load_rows(str(root), benchmarks={}, subsets={}, types={}, strict=True)
 
 
+def test_a_generative_catalog_keeps_the_subset_named_after_it_and_its_one_type(tmp_path):
+    """A generative catalog lists no problems: its subsets are an empty list and its type one string (or an empty list
+    of types), and it has no ids. None of its rows is unmatched: each is in the subset named after the catalog, with the
+    catalog's type, whatever eq_id the run recorded."""
+    snapshot = _snapshot([["+", "x1", "x2"], ["x1"], ["*", "x1", "x2"]])
+    snapshot["benchmark_eq_id"] = ["g0", "", "g2"]
+    for catalog in ("gen", "gen_untyped"):
+        _write(tmp_path, catalog, "choices_000001.pkl", snapshot)
+    tree, out, said = ResultTree("m", 1, str(tmp_path / "tree")), str(tmp_path / "t.csv"), []
+    report = build_table([tree], out, engine=ENGINE, workers=1, log=said.append,
+                         benchmarks={"gen": "gen", "gen_untyped": "gen_untyped"},
+                         subsets={"gen": [], "gen_untyped": []}, types={"gen": "synthetic", "gen_untyped": []},
+                         problem_ids={})
+    header, *rows = _read(out)
+    at = header.index
+    got = {(r[at("catalog")], int(r[at("row")])): (r[at("subset")], r[at("problem_type")]) for r in rows}
+    assert got == {("gen", i): ("gen", "synthetic") for i in range(3)} | {("gen_untyped", i): ("gen_untyped", "")
+                                                                          for i in range(3)}
+    assert report.unmatched == {}
+    assert not [line for line in said if line.startswith("UNMATCHED")]
+
+
 def test_a_numeric_eq_id_finds_its_problem_as_the_string_it_is_written_as(tmp_path):
     """Both sides of the match are str(): an eq_id a run recorded as a number (an integer key of a declarative
     catalog, numpy's int64) finds the problem the catalog lists under the same digits. One recorded as a float (5.0)
