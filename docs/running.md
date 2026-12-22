@@ -312,6 +312,9 @@ holds such a row is `to be run again`, whatever else it holds
 ([Results](results.md#problems-srbf-itself-failed)); `srbf run` exits non-zero for it too, and running it once more
 without `--no-resume` fits nothing.
 
+A file that was merged from shards of which some were missing or not finished is a `partial merge`, never `done`
+([Sharding](#sharding-a-run-across-gpus)).
+
 It takes the selectors of `srbf run` (`--experiment`, `--sweep-filter`, `--shard`), and its exit
 code is 0 only when every selected run is done, so a script can wait on it; a filter that selects
 no run is an error, not "0 of 0 run(s) done". `srbf analyze` reads
@@ -340,9 +343,16 @@ must still agree, and the merged file records each shard's identity. A
 result file holds a column once a row carries it (`error_detail` appears once a fit fails with a
 message), so a column can be missing from a shard: the merge stores None in it for that shard's
 rows, as an unsharded run does. It orders the rows by their position in the catalog and writes the
-file an unsharded run would have written. Missing shards are an error unless `--allow-partial` is given, which records the gap
-in the merged file. `--shard` applies to every run that the command selects, and a catalog with
-fewer expressions than shards leaves some shards empty.
+file an unsharded run would have written.
+
+A shard that is missing, or that was not finished, is an error that names the shard, its rows and its problems. A
+shard's file is there from its first save on, so a shard that was stopped by a time limit has one too; srbf finds
+it by the number of problems the shard recorded and by what the other shards show. `--allow-partial` merges what is
+there and marks the merged file as partial. No run continues such a file, since its rows are not the first problems
+of the run: `srbf status` calls it a `partial merge`, and `srbf run` stops and says so.
+
+`--shard` applies to every run that the command selects, and a catalog with fewer expressions than shards leaves
+some shards empty.
 
 ## On a cluster
 

@@ -223,7 +223,8 @@ class Benchmark:
         # (srbf.shards.identity_keys) that may differ from it: see _continue_runs.
         self.resumed_from = dict(resumed_from) if resumed_from is not None else None
         self.allow_differing = tuple(allow_differing)
-        # (index, count) when this run is one shard of a unit (`srbf run --shard`); stamped into __meta__.
+        # (index, count) when this run is one shard of a unit (`srbf run --shard`); stamped into __meta__ with the
+        # number of problems the shard has, by which `srbf merge` tells a shard that was not finished.
         self.shard = (int(shard[0]), int(shard[1])) if shard is not None else None
         self.model_adapter = model_adapter
         self.result_store = result_store or ResultStore()
@@ -333,6 +334,9 @@ class Benchmark:
         existing = store.size
         # A run that continues a result file is checked against the run that wrote it (Benchmark._continue_runs).
         resumed_from = run_config.load_existing_meta(output_path) if existing and output_path else None
+        if build_adapter and resumed_from is not None:
+            from srbf.shards import refuse_partial_merge
+            refuse_partial_merge(resumed_from, substitute_root_path(str(output_path)))
 
         # Explicit total: CLI override, runner.limit, or data_source.target_size. When none is set, the
         # source's own size_hint bounds the run (finite for a frozen catalog; unbounded otherwise).
@@ -352,7 +356,8 @@ class Benchmark:
             if remaining == 0:
                 return built(cls(None, None, result_store=store, output_path=output_path,
                                  save_every=save_every, completed=True, total_limit=total_limit,
-                                 existing_results=existing, config_provenance=config_provenance, shard=shard))
+                                 existing_results=existing, config_provenance=config_provenance, shard=shard,
+                                 resumed_from=resumed_from))
             target_override = remaining
         else:
             total_limit = None
@@ -383,7 +388,8 @@ class Benchmark:
         if pending is not None and pending <= 0:
             return built(cls(None, None, result_store=store, output_path=output_path, save_every=save_every,
                              completed=True, total_limit=total_limit if total_limit is not None else existing,
-                             existing_results=existing, config_provenance=config_provenance, shard=shard))
+                             existing_results=existing, config_provenance=config_provenance, shard=shard,
+                             resumed_from=resumed_from))
         if total_limit is None and pending is not None:
             # Frozen catalog with no explicit total: the source's own count is the total. Set an explicit
             # remaining cap too (belt-and-braces with the source's bound). An OPEN generative source has
@@ -482,7 +488,7 @@ class Benchmark:
         from srbf import config as run_config
         provenance = self.config_provenance or run_config.coerce_config_provenance(dict(meta).get("config_provenance") if meta else None)
         self.result_store.save(path, meta={**(meta or {}), "config_provenance": provenance,
-                                           "shard": {"index": self.shard[0], "count": self.shard[1]}})
+                                           "shard": {"index": self.shard[0], "count": self.shard[1], "problems": 0}})
 
     def run(
         self,
@@ -520,8 +526,6 @@ class Benchmark:
             provenance = run_config.coerce_config_provenance(
                 dict(meta).get("config_provenance") if meta else None)
         meta = {**(meta or {}), "config_provenance": provenance}
-        if self.shard is not None:
-            meta["shard"] = {"index": self.shard[0], "count": self.shard[1]}
         # The frozen draws the problems were read from; as a data input, a paired comparison checks both sides read them.
         draws_fn = getattr(self.source, "draws_identity", None)
         draws = draws_fn() if callable(draws_fn) else None
@@ -540,6 +544,10 @@ class Benchmark:
         limit = limit if limit is not None else self.limit
         save_every = save_every if save_every is not None else self.save_every
         output_path = output_path if output_path is not None else self.output_path
+        if self.shard is not None:
+            bounds = [int(n) for n in (limit, getattr(self.source, "size_hint", lambda: None)()) if n is not None]
+            problems = self.result_store.size + max(0, min(bounds)) if bounds else None   # None: an endless source
+            meta["shard"] = {"index": self.shard[0], "count": self.shard[1], "problems": problems}
 
         if save_every is not None and output_path is None:
             raise ValueError("output_path must be provided when save_every is configured")

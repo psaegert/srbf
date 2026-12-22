@@ -27,6 +27,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `scripts/run_timing_ladder.py` does not mark such a unit done, and `srbf merge`, `srbf analyze` and `srbf table`
   refuse the file, name it and count the rows. `--allow-infra` makes these three go on; the rows then count as misses.
   A file written before srbf recorded `error_class` is read as before.
+- **`srbf merge` refuses a shard that was not finished.** A shard's file is there from its first save on, so a shard
+  that a time limit stopped was merged as if it were whole. A shard now records how many problems it has
+  (`__meta__['shard']['problems']`), and the merge refuses one with fewer rows, naming it, its rows and its problems.
+  Shards are also measured against each other, which finds an unfinished shard among files that record no number.
+  `--allow-partial` merges what is there, for unfinished shards as for missing ones, and marks the merged file as
+  partial: `srbf status` calls it a `partial merge`, `srbf analyze` says so, and `srbf run` no longer continues such a
+  file, whose rows are not the first problems of the run. The answer-path fingerprint of every method moves (the runner
+  records the number); the judges' do not.
 
 - **The timing order (`srbf.timing_order`, `scripts/build_timing_order.py`).** The order of the suite's problems
   whose prefixes a budget is timed on, drawn once per release from a recorded seed of the order (it seeds no

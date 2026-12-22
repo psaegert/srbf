@@ -41,7 +41,9 @@ def build_parser() -> argparse.ArgumentParser:
     merge_parser = subparsers.add_parser("merge", help="Merge the shard result files of one run into its unsharded output")
     merge_parser.add_argument('shards', type=str, nargs='+', help='The <output>.shard-K-of-N.<ext> files of one run')
     merge_parser.add_argument('-o', '--output', type=str, required=True, help='The unsharded output path to write')
-    merge_parser.add_argument('--allow-partial', action='store_true', help='Merge even if some shards are missing (marked in __meta__)')
+    merge_parser.add_argument('--allow-partial', action='store_true',
+                              help='Merge even if some shards are missing or were not finished. The merged file is '
+                                   'marked partial in __meta__, and srbf run does not continue it')
     merge_parser.add_argument('--allow-infra', action='store_true',
                               help='Merge shards that hold problems srbf itself failed (error_class infra); without it '
                                    'they are refused, since such a shard is to be run again')
@@ -256,6 +258,8 @@ def main(argv: list[str] | None = None) -> None:
                 total = "?" if run.total_limit is None else str(run.total_limit)
                 if report.failed["infra"]:             # whatever else it holds: the run starts over
                     state, again = "to be run again", again + 1
+                elif ((run.resumed_from or {}).get("shards") or {}).get("partial"):
+                    state = "partial merge"              # rows of some shards: no run continues it
                 elif run.completed:
                     state, done = "done", done + 1
                 else:
@@ -281,6 +285,8 @@ def main(argv: list[str] | None = None) -> None:
             for key, values in summary["differing"].items():
                 print(f"merge: the shards differ in {key} (--allow-differing): {', '.join(map(str, values))}")
             missing = f", missing {summary['missing']}" if summary['missing'] else ""
+            missing += "".join(f", shard {index} not finished: {rows} of {problems} problems"
+                               for index, (rows, problems) in summary["unfinished"].items())
             print(f"Merged shards {summary['shards']} of {summary['count']} ({summary['rows']} rows{missing}) into {summary['output']}")
         case 'analyze':
             from srbf.analysis import build_report, load_runs, runs_from_config

@@ -10,7 +10,8 @@ from symbolic_data import Problem
 from srbf.benchmark import Benchmark
 from srbf.core import EvaluationResult, EvaluationSample
 from srbf.data_sources import CatalogSource
-from srbf.shards import identity_keys, merge_shards, parse_shard, read_shards, shard_output_path, shard_share
+from srbf.shards import (ShardsNotDone, identity_keys, merge_shards, parse_shard, read_shards, shard_output_path,
+                         shard_share, unfinished_shards)
 from srbf.store import ResultStore
 
 
@@ -106,9 +107,10 @@ def _sample(i: int) -> EvaluationSample:
     return EvaluationSample(x_support=x, y_support=y, x_validation=x, y_validation=y, metadata={"eval_row_index": i, "eq_id": f"E{i}"})
 
 
-def _write_shard(path, rows, index, count, extra_meta=None):
+def _write_shard(path, rows, index, count, extra_meta=None, problems=None):
+    shard = {"index": index, "count": count, **({} if problems is None else {"problems": problems})}
     store = ResultStore({"eval_row_index": rows, "value": [r * 10.0 for r in rows], "prediction_success": [True] * len(rows)})
-    store.save(path, meta={"config_provenance": "harness_tuned", "shard": {"index": index, "count": count}, **(extra_meta or {})})
+    store.save(path, meta={"config_provenance": "harness_tuned", "shard": shard, **(extra_meta or {})})
 
 
 class TestMetaAndMerge:
@@ -118,7 +120,7 @@ class TestMetaAndMerge:
         bench.run(output_path=str(out), verbose=False, progress=False, meta={"config_provenance": "harness_tuned"})
         with out.open("rb") as f:
             payload = pickle.load(f)
-        assert payload["__meta__"]["shard"] == {"index": 1, "count": 2}
+        assert payload["__meta__"]["shard"] == {"index": 1, "count": 2, "problems": 2}
         assert payload["eval_row_index"] == [1, 3]
 
     def test_merge_orders_rows_and_records_provenance(self, tmp_path) -> None:
@@ -164,6 +166,83 @@ class TestMetaAndMerge:
             merge_shards([str(plain)], str(tmp_path / "o.pkl"))
 
 
+class TestUnfinishedShards:
+    """A shard's file is there from its first save on. One that was stopped after it looks like a finished one, but for
+    the number of problems it records, or for what the other shards show."""
+
+    def test_every_split_of_every_size_is_finished_and_one_row_less_is_not(self) -> None:
+        for total in range(1, 40):
+            for count in (1, 2, 3, 8):
+                shares = [(k, shard_share(total, k, count)) for k in range(count)]
+                assert unfinished_shards([(k, n, n) for k, n in shares], count) == {}
+                assert unfinished_shards([(k, n, None) for k, n in shares], count) == {}   # written without the number
+                k, n = shares[total % count]
+                if n:
+                    cut = [(i, m - (i == k), m) for i, m in shares]
+                    assert unfinished_shards(cut, count) == {k: (n - 1, n)}
+
+    def test_a_shard_is_measured_against_the_others_where_it_records_no_number(self) -> None:
+        assert unfinished_shards([(0, 5, None), (1, 2, None)], 2) == {1: (2, 4)}    # shard 0 has problem 8 of 9 or more
+        assert unfinished_shards([(0, 2, 2), (1, 5, 5)], 2) == {0: (2, 5)}          # shard 0 ran with --limit 4
+
+    def _stopped(self, tmp_path):
+        """Shard 0 of 2 with two of its three problems, as a stopped run leaves it, and shard 1 whole."""
+
+        class Stopped(_Adapter):
+            def evaluate_sample(self, sample):
+                if sample.metadata["eval_row_index"] == 4:
+                    raise KeyboardInterrupt
+                return super().evaluate_sample(sample)
+
+        paths = [tmp_path / f"r.shard-{k}-of-2.pkl" for k in (0, 1)]
+        for k, (path, rows) in enumerate(zip(paths, ([0, 2, 4], [1, 3]))):
+            bench = Benchmark(_ListSource([_sample(i) for i in rows]), Stopped(), shard=(k, 2), candidates=False)
+            try:
+                bench.run(output_path=str(path), save_every=1, verbose=False, progress=False, meta=dict(_RUN))
+            except KeyboardInterrupt:
+                assert k == 0
+        return [str(path) for path in paths]
+
+    def test_merge_refuses_a_shard_that_was_stopped(self, tmp_path, capsys) -> None:
+        from srbf.__main__ import main
+
+        a, b = self._stopped(tmp_path)
+        out = tmp_path / "r.pkl"
+        with pytest.raises(ShardsNotDone, match=re.escape(f"1 shard(s) were not finished:\n  {a}: 2 of 3 problems\n")):
+            merge_shards([a, b], str(out))
+        with pytest.raises(SystemExit) as refused:
+            main(["merge", "-o", str(out), a, b])
+        assert "2 of 3 problems" in str(refused.value) and "--allow-partial" in str(refused.value) and not out.exists()
+        main(["merge", "-o", str(out), a, b, "--allow-partial"])
+        assert "shard 0 not finished: 2 of 3 problems" in capsys.readouterr().out
+        with out.open("rb") as handle:
+            shards = pickle.load(handle)["__meta__"]["shards"]
+        assert shards["partial"] is True and shards["unfinished"] == {0: {"rows": 2, "problems": 3}}
+        assert read_shards([a, b])[1]["unfinished"] == {0: (2, 3)}                      # read as it is, and reported
+
+    def test_no_run_continues_a_partial_merge(self, tmp_path, capsys, monkeypatch) -> None:
+        """The merged file holds rows 0, 1, 2, 3 or 0, 2: a run that continues it would go on after as many problems as
+        it has rows, whichever they are, and call it done. ``srbf status`` does not call it done either."""
+        from srbf import config as run_config
+        from srbf.__main__ import main
+
+        a, _b = self._stopped(tmp_path)
+        out = tmp_path / "r.pkl"
+        merge_shards([a], str(out), allow_partial=True)
+        monkeypatch.setattr(run_config, "build_catalog_source",
+                            lambda cfg, *, target_size, skip, **_: _ListSource([_sample(i) for i in range(5)][skip:]))
+        monkeypatch.setattr(run_config, "build_model_adapter", lambda cfg: _Adapter())
+        config = tmp_path / "config.yaml"
+        for limit in ("", ", limit: 2"):                                    # with rows to add, and with rows enough
+            config.write_text("run:\n  data_source: {catalog: toy}\n  model_adapter: {type: fake}\n"
+                              f"  runner: {{output: '{out}', candidates: false{limit}}}\n")
+            with pytest.raises(ValueError, match="merged with --allow-partial .* cannot be continued"):
+                main(["run", "-c", str(config)])
+            with pytest.raises(SystemExit) as code:
+                main(["status", "-c", str(config)])
+            assert code.value.code == 1 and "partial merge" in capsys.readouterr().out
+
+
 class TestEmptyShards:
     """A one-law catalog split eight ways has seven shards without a problem. They are complete, not missing."""
 
@@ -173,7 +252,7 @@ class TestEmptyShards:
         bench.run(verbose=False, progress=False, meta={"config_provenance": "harness_tuned"})
         with out.open("rb") as f:
             payload = pickle.load(f)
-        assert payload["__meta__"]["shard"] == {"index": 1, "count": 2}
+        assert payload["__meta__"]["shard"] == {"index": 1, "count": 2, "problems": 0}
         assert all(len(v) == 0 for k, v in payload.items() if k != "__meta__")
 
     def test_an_unsharded_finished_run_writes_nothing(self, tmp_path) -> None:

@@ -52,12 +52,12 @@ Report how far every run of a config is, from its result files. No model and no 
 | `--sweep-filter` | report the rungs whose axis labels match, as for `run`; a filter that matches no rung exits non-zero |
 | `--shard` | `K/N`: report the shard files of that shard |
 
-Each run is `done`, `started`, `not started` or `to be run again` (it holds a problem that srbf itself failed,
-[Results](results.md#problems-srbf-itself-failed)), with the problems on disk out of its total. Below a run that holds
-problems without an answer stand their number by class and each distinct error text with its count
-([Results](results.md#the-report-of-a-result-file)), and the last lines compare the budgets of a ladder. The
-exit code is 0 only when every selected run is done. See
-[Running evaluations](running.md#progress).
+Each run is `done`, `started`, `not started`, `partial merge` (merged with `--allow-partial`) or `to be run again`
+(it holds a problem that srbf itself failed, [Results](results.md#problems-srbf-itself-failed)), with the problems
+on disk out of its total. Below a run that holds problems without an answer stand their number by class and each
+distinct error text with its count ([Results](results.md#the-report-of-a-result-file)), and the last lines compare
+the budgets of a ladder. The exit code is 0 only when every selected run is done. See [Running
+evaluations](running.md#progress).
 
 ## `srbf new`
 
@@ -83,7 +83,7 @@ Put the shard files of one run back together: `srbf merge -o <output> <shards...
 | flag | meaning |
 |---|---|
 | `-o`, `--output` | the unsharded result file to write (required) |
-| `--allow-partial` | merge although shards are missing, and record which |
+| `--allow-partial` | merge although shards are missing or were not finished; without it they are refused, named with their rows and problems. The merged file records which and is marked partial, and `srbf run` does not continue it ([Running](running.md#sharding-a-run-across-gpus)) |
 | `--allow-infra` | merge shards that hold problems srbf itself failed (`error_class: infra`); without it they are refused and named, since such a shard is to be run again ([Results](results.md#problems-srbf-itself-failed)) |
 | `--allow-differing KEY` | an identity entry the shards may differ in, such as `config_sha` for shards run again under a changed config (repeat for more); every other entry must still agree, each differing entry is printed with its values, and every shard's identity is recorded in the merged file (`shard_identities`) |
 

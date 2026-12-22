@@ -5,7 +5,8 @@ two to three minutes each) is split by ``srbf run --shard K/N``: shard ``K`` eva
 ``N``-th problem starting at ``K`` (interleaved, so the shards balance across a catalog's
 ordering), writes ``<output>.shard-K-of-N.<ext>`` and resumes on its own. ``srbf merge`` puts the
 shards back into the unsharded output file the analysis reads. Each shard's ``__meta__`` carries
-``shard: {index, count}``; the merged file carries ``shards`` instead.
+``shard: {index, count, problems}`` (``problems``: how many the shard has, of which its file may hold fewer rows); the
+merged file carries ``shards`` instead.
 """
 from __future__ import annotations
 
@@ -16,14 +17,15 @@ from typing import Any, Mapping, Sequence
 
 from srbf.paths import substitute_root_path
 
-from srbf.result_checks import RUN_AGAIN, infra_message, infra_rows
+from srbf.result_checks import RUN_AGAIN, infra_message, infra_rows, listed
 from srbf.store import ResultStore
 
 _SHARD_SUFFIX = re.compile(r"\.shard-(\d+)-of-(\d+)$")
 
 
 class ShardsNotDone(ValueError):
-    """Shards that belong together and are not ready to be merged: one is missing, or is to be run again."""
+    """Shards that belong together and are not ready to be merged: one is missing, was not finished, or is to be run
+    again."""
 
 
 def parse_shard(text: str) -> tuple[int, int]:
@@ -72,8 +74,8 @@ def shard_files(path: str) -> list[str]:
 
 def read_shards(paths: Sequence[str], *, allow_differing: Sequence[str] = ()) -> tuple[dict[str, Any], dict[str, Any]]:
     """The shard files ``paths`` of one run as one snapshot, in memory, as :func:`merge_shards` would write it (rows
-    ordered by ``eval_row_index``, ``__meta__`` with ``shards``), and the summary; shards may be missing (the summary
-    names them). ``allow_differing`` as in :func:`merge_shards`."""
+    ordered by ``eval_row_index``, ``__meta__`` with ``shards``), and the summary; shards may be missing or not finished
+    (the summary names them). ``allow_differing`` as in :func:`merge_shards`."""
     merged, meta, summary = _combine(paths, allow_partial=True, allow_differing=allow_differing, allow_infra=True)
     return {**merged, "__meta__": meta}, summary
 
@@ -83,7 +85,9 @@ def merge_shards(paths: Sequence[str], output: str, *, allow_partial: bool = Fal
     """Merge shard result files into ``output``; returns a summary of what was merged.
 
     Every input must carry ``__meta__.shard`` with one common ``count``; indices must be distinct
-    and, unless ``allow_partial``, complete. Rows are concatenated and ordered by
+    and, unless ``allow_partial``, complete, and every shard finished (:func:`unfinished_shards`). A merge that went on
+    without a shard or with an unfinished one is marked ``partial`` in ``__meta__['shards']``, and no run continues it
+    (:func:`refuse_partial_merge`). Rows are concatenated and ordered by
     ``eval_row_index`` (which must be disjoint across shards). The shards that hold rows must be one
     run (:data:`RUN_IDENTITY`); their columns are joined, with None where a shard has no row that
     carried a column (:func:`_join_columns`). Shards that read frozen draws must have read the same
@@ -100,6 +104,32 @@ def merge_shards(paths: Sequence[str], output: str, *, allow_partial: bool = Fal
                                           allow_infra=allow_infra)
     ResultStore(merged).save(output, meta=base_meta)
     return {"output": str(output), **summary}
+
+
+def unfinished_shards(shards: Sequence[tuple[int, int, int | None]], count: int) -> dict[int, tuple[int, int]]:
+    """The shards that hold fewer rows than they have problems: {index: (rows, problems)}.
+
+    ``shards`` are (index, rows, problems) with ``problems`` as the shard recorded it, None for one written without it.
+    The problems are dealt out in turn, so a shard that has its n-th problem says that the run has at least
+    ``index + (n - 1) * count + 1``, and with that every other shard has its share of as many. A shard is therefore
+    also measured against the others: one that was run for fewer problems (``srbf run --limit``), or one that recorded
+    no number, is found where another shard shows that the run is larger."""
+    total = 0
+    for index, rows, problems in shards:
+        n = max(rows, problems or 0)
+        if n:
+            total = max(total, index + (n - 1) * count + 1)
+    return {index: (rows, shard_share(total, index, count)) for index, rows, _ in sorted(shards)
+            if rows < shard_share(total, index, count)}
+
+
+def refuse_partial_merge(meta: Mapping[str, Any], path: str) -> None:
+    """Raise ValueError for a file that was merged from shards of which some were missing or not finished: its rows are
+    not the first problems of the run, and a run that continues a file goes on after as many problems as it has rows."""
+    if (meta.get("shards") or {}).get("partial"):
+        raise ValueError(f"{path}: merged with --allow-partial from shards that were missing or not finished; it "
+                         f"cannot be continued. Finish the shards (srbf run --shard) and merge them again, or run from "
+                         f"scratch (--no-resume)")
 
 
 def _combine(paths: Sequence[str], *, allow_partial: bool, allow_differing: Sequence[str],
@@ -125,8 +155,17 @@ def _combine(paths: Sequence[str], *, allow_partial: bool, allow_differing: Sequ
     if len(set(indices)) != len(indices):
         raise ValueError(f"duplicate shard indices: {sorted(indices)}")
     missing = sorted(set(range(count)) - set(indices))
-    if missing and not allow_partial:
-        raise ShardsNotDone(f"missing shards {missing} of {count}; pass --allow-partial to merge what is there")
+    unfinished = unfinished_shards([(index, max((len(values) for values in rows.values()), default=0),
+                                     meta["shard"].get("problems")) for index, rows, meta, _ in loaded], count)
+    if (missing or unfinished) and not allow_partial:
+        names = {index: path for index, _, _, path in loaded}
+        found = [f"missing shards {missing} of {count}."] if missing else []
+        if unfinished:
+            found.append(f"{len(unfinished)} shard(s) were not finished:\n" + listed(
+                f"{names[index]}: {rows} of {problems} problems" for index, (rows, problems) in unfinished.items()))
+        found.append("Run the rest (srbf run --shard K/N goes on with a shard), or pass --allow-partial to merge what "
+                     "is there")
+        raise ShardsNotDone("\n".join(found))
     infra = {path: infra_rows(rows) for _, rows, _, path in loaded}
     if any(infra.values()) and not allow_infra:
         raise ShardsNotDone(f"{infra_message(infra)}\n{RUN_AGAIN}, or pass --allow-infra to merge them as they are")
@@ -146,17 +185,20 @@ def _combine(paths: Sequence[str], *, allow_partial: bool, allow_differing: Sequ
     # A shard's earlier runs (a shard that was continued, srbf.benchmark.Benchmark._continue_runs) are that shard's
     # alone: they go with its identity, not into the merged file's own entries.
     base_meta = {k: v for k, v in loaded[0][2].items() if k not in ("shard", "runs")}
-    base_meta["shards"] = {"count": count, "merged": sorted(indices), "partial": bool(missing),
+    base_meta["shards"] = {"count": count, "merged": sorted(indices), "partial": bool(missing or unfinished),
                            "sources": [Path(p).name for _, _, _, p in sorted(loaded, key=lambda item: item[0])],
                            # where each shard ran (``system``: host, processor), in the order of ``sources``
                            "systems": [meta.get("system") for _, _, meta, _ in sorted(loaded, key=lambda item: item[0])]}
+    if unfinished:
+        base_meta["shards"]["unfinished"] = {index: {"rows": rows, "problems": problems}
+                                             for index, (rows, problems) in unfinished.items()}
     if allow_differing or any(meta.get("runs") for _, _, meta, _ in loaded):
         base_meta["shard_identities"] = [{"index": index, "path": Path(p).name, "identity": _identity(meta),
                                           "runs": list(meta.get("runs") or [])}
                                          for index, _, meta, p in sorted(loaded, key=lambda item: item[0])]
     n_rows = len(next(iter(merged.values()))) if merged else 0
     return merged, base_meta, {"rows": n_rows, "shards": sorted(indices), "count": count, "missing": missing,
-                               "differing": differing}
+                               "unfinished": unfinished, "differing": differing}
 
 
 #: The ``__meta__`` entries that make shard files one run: srbf's version and commit (with its uncommitted diff), the
@@ -233,4 +275,4 @@ def _join_columns(shards: Sequence[Mapping[str, list[Any]]], *, order: Sequence[
 
 
 __all__ = ["RUN_IDENTITY", "ShardsNotDone", "identity_keys", "merge_shards", "parse_shard", "read_shards",
-           "shard_files", "shard_output_path", "shard_share"]
+           "refuse_partial_merge", "shard_files", "shard_output_path", "shard_share", "unfinished_shards"]

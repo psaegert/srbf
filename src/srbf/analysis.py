@@ -772,15 +772,19 @@ def _model_name(model_cfg: Mapping[str, Any]) -> str:
 
 def _read_output(path: str, warn: Any = None, allow_differing: Sequence[str] = ()) -> dict[str, Any] | None:
     """A run's results: its output file, or where the run was sharded (``srbf run --shard``) and not merged, its shard
-    files read as one (:func:`srbf.shards.read_shards`, with ``allow_differing``; missing shards and the identity
-    entries the shards differ in are reported through ``warn``). None when neither exists yet."""
+    files read as one (:func:`srbf.shards.read_shards`, with ``allow_differing``). Shards that are missing or were not
+    finished, and the identity entries the shards differ in, are reported through ``warn``. None when neither exists
+    yet."""
     import pickle
 
     from srbf.shards import read_shards, shard_files
 
     if os.path.isfile(path):
         with open(path, "rb") as handle:
-            return pickle.load(handle)
+            snapshot = pickle.load(handle)
+        if warn is not None and ((snapshot.get("__meta__") or {}).get("shards") or {}).get("partial"):
+            warn(f"{path}: merged from shards that were missing or not finished (srbf merge --allow-partial)")
+        return snapshot
     shards = shard_files(path)
     if not shards:
         if warn is not None:
@@ -793,6 +797,9 @@ def _read_output(path: str, warn: Any = None, allow_differing: Sequence[str] = (
     if summary["missing"] and warn is not None:
         warn(f"{path}: read {len(summary['shards'])} of {summary['count']} shards; shards {summary['missing']} have no "
              "results yet")
+    if summary["unfinished"] and warn is not None:
+        warn(f"{path}: not finished: " + ", ".join(f"shard {index} ({rows} of {problems} problems)"
+                                                   for index, (rows, problems) in summary["unfinished"].items()))
     return snapshot
 
 
