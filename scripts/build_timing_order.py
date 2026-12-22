@@ -1,6 +1,6 @@
 """Build, or check, the timing order of a suite (srbf.timing_order; docs/headline.md, A budget's time).
 
-  build_timing_order.py -c configs/evaluation/release-2026-12/pysr.yaml --seed SEED --out configs/timing/timing_order.json
+  build_timing_order.py -c configs/evaluation/release-2026-12/pysr.yaml --seed 3717154459 --out configs/timing/timing_order.json
   build_timing_order.py -c ... --check configs/timing/timing_order.json
 
 The config names every catalog of the suite (one experiment per catalog, as the release configs do); each catalog's
@@ -8,6 +8,16 @@ size, benchmark, subsets and problem types are read from it and its metadata, st
 or a problem without a type, is refused: the order must not guess). The seed is the order's own, recorded in the
 manifest; it seeds no method. An existing file is never overwritten: it is checked instead, and the build fails if it
 is not the order this config and seed give.
+
+Who picks the seed, and when. The order is a sample, and a seed picked after a look at the orders, or redrawn until a
+prefix looks right, would bias every timed budget. So the seed is fixed before any manifest of a release is built, by
+one rule: the first 4 bytes, big-endian, of the SHA-256 of "srbf timing order " followed by the release's name (below
+2**53, so every JSON reader reads it exactly). Release 2026-12's seed is 3717154459:
+
+  int.from_bytes(hashlib.sha256(b"srbf timing order Release 2026-12").digest()[:4], "big")
+
+The seed is recorded in the CHANGELOG, the order is built once, and it is never redrawn. A rebuild with another seed
+is a new release of the order, with its reason stated in the CHANGELOG.
 """
 from __future__ import annotations
 
@@ -65,7 +75,9 @@ def main() -> int:
 
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("-c", "--config", required=True, help="a run config naming every catalog of the suite")
-    ap.add_argument("--seed", type=int, help="the order's seed (required to build)")
+    ap.add_argument("--seed", type=int, help="the order's seed, required to build: the first 4 bytes (big-endian) of "
+                    "sha256('srbf timing order ' + the release's name), fixed before the first build and never "
+                    "redrawn (Release 2026-12: 3717154459)")
     ap.add_argument("--out", help="where the manifest goes")
     ap.add_argument("--check", metavar="MANIFEST", help="check an existing manifest against the config and exit")
     a = ap.parse_args()

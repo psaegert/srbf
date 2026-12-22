@@ -26,7 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   other rows than the catalog's, so each problem takes the subset and type of the catalog row its render record names
   (`labels_of_rows`). Nothing reads the order yet: the timing measurement and the headline's time move to it in the
   following changes. The keys are U / w, not Rosén's Pareto keys: those depend on the sample size and would break the
-  nesting.
+  nesting. The seed is fixed before the first build by a stated rule, never chosen by looking at orders: the first 4
+  bytes, big-endian, of the SHA-256 of "srbf timing order " followed by the release's name (below 2^53, so every JSON
+  reader reads it exactly). Release 2026-12's seed is 3717154459. The order is built once and never redrawn; a
+  rebuild with another seed is a new release of the order, with its reason stated here.
 - **A Flash-ANSR block's `refine:` mapping.** `refine:` names refiner settings in flash-ansr's own spelling (the
   fields of its `RefineConfig`) and is passed to the worker as written, merged over the fields srbf's keys set
   (`n_restarts`, `refiner_method`, `refine_scope`, ...), so a refiner option srbf has no key for reaches the worker.

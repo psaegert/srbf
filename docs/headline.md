@@ -462,6 +462,13 @@ the problems and a recorded seed, `check_order` refuses a manifest that is not e
 `type_prefix` read problems off it, and `inclusion` gives each problem's inclusion probability at a prefix. The
 budget times above do not read it yet.
 
+The order is a sample, so its seed is fixed before any manifest of a release is built, by a stated rule, and never
+chosen by looking: a seed picked after a look at the orders, or redrawn until a prefix looks right, would bias every
+timed budget. The rule is the first 4 bytes, big-endian, of the SHA-256 of `srbf timing order ` followed by the
+release's name, which stays below 2<sup>53</sup> so that every JSON reader reads it exactly. For Release 2026-12 that
+is 3717154459. The seed is recorded in the CHANGELOG, the order is built once, and it is never redrawn: a rebuild with
+another seed is a new release of the order, with its reason stated.
+
 ## Sources
 
 - Cover, T. M. and Thomas, J. A. (2006). *Elements of Information Theory*, 2nd ed. Wiley. Thm. 10.3.2 (the
