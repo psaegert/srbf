@@ -1,7 +1,7 @@
 # The environment srbf runs in (scripts/envs/build_runner_env.sh PREFIX runner): srbf's dependencies with the
 # [baselines] extra, resolved with torch 2.14.1 (its CUDA 13.0 wheel), triton and the CUDA libraries at
 # flash-ansr-0.19.1-requirements.txt's pins, so every GPU environment runs one torch. Every package with its exact
-# version. A draft: it carries SimpliPy 0.15.1, and is written again from srbf's SimpliPy 0.16 pin.
+# version.
 # Python 3.13.1; written by scripts/envs/freeze_lock.py; installed with --no-deps
 anyio==4.16.0
 click==8.5.1
@@ -53,9 +53,9 @@ scikit-learn==1.9.1
 scipy==1.18.1
 semver==3.2.1
 setuptools==84.2.1
-simplipy==0.15.1
+simplipy==0.16.3
 six==1.17.0
-symbolic-data==0.19.0
+symbolic-data==0.20.0
 sympy==1.14.0
 threadpoolctl==3.8.0
 tomli==2.5.0

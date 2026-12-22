@@ -263,7 +263,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   NeSymReS's code from its repository at its commit, patched and installed without its dependencies (E2E also the
   authors' `sympytorch` fork at `cb4cd0f`). It then runs pip check, `check_lock.py` and an import of the method, and
   stops at any step that fails. The three locks share the Flash-ANSR lock's torch build (torch 2.14.1, its CUDA 13.0
-  wheel from PyPI), so every GPU environment runs one torch. docs/models.md installs E2E and NeSymReS with the script;
+  wheel from PyPI), so every GPU environment runs one torch. They pin SimpliPy 0.16.3 and symbolic-data 0.20.0, the
+  versions srbf's fits are tested and its results judged with. docs/models.md installs E2E and NeSymReS with the script;
   `scripts/freeze_paths.py` requires the three locks. `scripts/envs/freeze_lock.py` pins setuptools and wheel like any
   package when they are installed and leaves out pip alone: torch requires setuptools, which a virtual environment of
   Python 3.12 or newer lacks, so a lock without it fails the build's pip check.
