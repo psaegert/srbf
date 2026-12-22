@@ -28,29 +28,35 @@ carries a label for who chose it, and the labels are shown wherever methods are 
 
 ## How time is measured
 
-Seconds depend on the machine, its GPU and whatever shares it. Published times therefore come from
-one reference machine that runs one problem at a time with nothing else on it, on a fixed subset of
-the suite: 262 problems, stratified by catalog, the same instances for every method and every
-budget. The results explorer averages each benchmark's mean time over the benchmarks like every other
-number it shows (the problem types the same, and within a type each benchmark weighing the square root of its number
-of problems in the sample, see [How results are averaged](averaging.md)). A fit that returns no prediction does not enter the mean time; how often that happens
-is a metric of its own, the success rate. A fit's time includes producing every expression the
-method returns, its front with its answer, and leaves out srbf's judging of them
-([Candidates](adapters.md#candidates)).
+Seconds depend on the machine, its GPU and whatever shares it. Published times therefore come from one reference machine
+that runs one problem at a time with nothing else on it. All methods are timed on the problems of one random order, the
+timing order, drawn once per release. A budget starts with the first 16 problems of the order, four of each problem type.
+Only while it is fast does it go on: to 128 problems below 64 seconds per problem, to 1,024 below 8, to 8,192 below 1 and
+to the whole suite below 1/8. A slow budget is therefore timed on few problems, and its time is less certain than a fast
+one's.
 
-Three scripts in the repository implement the protocol. They expect a config with one experiment
-per catalog and a sweep named `ladder`, like the configs under `configs/evaluation/scaling/`:
+A budget's time is the geometric mean of its fits' seconds, within each problem type with the problems weighted as in the
+suite's average, and over the four types with equal weights ([The headline index](headline.md#a-budgets-time)). A
+problem's weight comes from the number of problems its benchmark has in the whole suite, not in the sample. A fit that
+returns no prediction does not enter the time; how often that happens is a metric of its own, the success rate. A type
+with fewer than four answered fits goes on along its own part of the order until it has them. If it runs out, the time
+covers the other types, and every table, chart and record that shows it says "timed on 3 of 4 types".
+A fit's time includes producing every expression the method returns, its front with its answer, and leaves out srbf's
+judging of them ([Candidates](adapters.md#candidates)).
+
+Three scripts in the repository implement the protocol. They expect a config with one experiment per catalog and a sweep
+named `ladder`, like [the configs of a release](running.md#a-releases-configs):
 
 ```bash
-python scripts/freeze_timing_subset.py -c <config> --out-dir <root>/timing_data   # draw the subset once
-python scripts/run_timing_ladder.py    -c <config> --data-dir <root>/timing_data --model-name mymethod
-python scripts/timing_readout.py --root <root> --manifest <root>/timing_data/timing_subset.json --models mymethod
+python scripts/build_timing_order.py --help    # draws the order, once per release
+python scripts/run_timing_ladder.py -c <config> --order <root>/data/timing_order.json --model-name mymethod
+python scripts/site_timing.py --order <root>/data/timing_order.json --out timing.json \
+    --timed mymethod=<root>/results/evaluation/timing/mymethod/order
 ```
 
-The subset the published times were measured on is `configs/timing/timing_subset.json`. The results
-explorer's time axis is rebuilt from the timing result files with
-`python scripts/site_timing.py --manifest configs/timing/timing_subset.json --subset <key>=<results dir> --out timing.json`;
-a rung is placed on the axis only once every catalog has all of its problems.
+The last one makes the time axis of the results explorer. A budget has a place on it once the ladder has finished timing
+it. Releases up to 2026-09 were timed in another way, on a fixed sample of 262 problems, with the arithmetic mean of the
+seconds.
 
 The reference machine is no virtual machine. On one of those, almost idle, a process that did nothing but compute was
 credited with only 92 % of the wall time as CPU time. Times measured there, wall or CPU, are not comparable with those

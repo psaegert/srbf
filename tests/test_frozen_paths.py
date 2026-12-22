@@ -61,7 +61,7 @@ def tree(tmp_path: Path) -> tuple[Path, Path]:
     (repo / "scripts" / "envs").mkdir(parents=True)
     (repo / "scripts" / "envs" / "pysr-requirements.txt").write_text("pysr==1.5.9\n")
     (repo / "configs" / "timing").mkdir(parents=True)
-    (repo / "configs" / "timing" / "timing_subset.json").write_text("{}\n")
+    (repo / "configs" / "timing" / "machine.json").write_text("{}\n")
     (repo / "configs" / "evaluation").mkdir(parents=True)
     (repo / "configs" / "evaluation" / "toy.yaml").write_text(TOY_CONFIG)
     return root, repo
@@ -158,10 +158,10 @@ def test_the_gate_fails_on_a_moved_or_removed_file(tree: tuple[Path, Path]) -> N
     root, repo = tree
     frozen = freeze(root, repo)
     (repo / "scripts" / "envs" / "pysr-requirements.txt").write_text("pysr==1.6.0\n")
-    (repo / "configs" / "timing" / "timing_subset.json").unlink()
+    (repo / "configs" / "timing" / "machine.json").unlink()
     result = check_frozen(frozen, root, repo)
     assert result.moved == ["files/scripts/envs/pysr-requirements.txt"]
-    assert result.removed == ["files/configs/timing/timing_subset.json"]
+    assert result.removed == ["files/configs/timing/machine.json"]
 
 
 def test_a_new_method_and_a_new_lock_are_new_not_moved(tree: tuple[Path, Path]) -> None:

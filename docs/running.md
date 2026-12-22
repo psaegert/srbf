@@ -194,8 +194,8 @@ in `srbf.releases` and a rerun of the script.
 
 Each method's ladder multiplies its budget by 8 from one rung to the next and ends at the first rung whose time on the
 reference machine passes 100 s per problem. A rung's time is its place on the results site's time axis
-(`scripts/site_timing.py`): the mean fit time over the problems the method answered, with the problem sets weighted as
-in every other average, not the median. Where a step of 8 would land short of 100 s and a step of 16
+(`scripts/site_timing.py`): the geometric mean of the fit times over the problems the method answered, weighted as
+[Fairness](fairness.md#how-time-is-measured) describes, not the median. Where a step of 8 would land short of 100 s and a step of 16
 reaches it, the last step is 16: one larger step instead of an 8 followed by a 2 or a 4. The top rung costs the most and
 the end of a recovery curve is flat, so the time axis, which interpolates between rungs in log time, loses little.
 Each step is decided on the time at the budget it would add: measured on the reference machine, or, where it has not

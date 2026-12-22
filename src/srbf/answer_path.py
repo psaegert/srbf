@@ -425,7 +425,7 @@ def method_of(block: Mapping[str, Any]) -> tuple[str, str | None]:
 #: scripts, the shipped configs, the scripts that run and pick the timing ladder, the patches applied to methods' code.
 #: A YAML config is frozen by its rungs (:func:`config_rungs`), every other file by its bytes.
 FROZEN_FILES = ("configs/**/*", "scripts/envs/**/*", "scripts/run_timing_ladder.py", "scripts/run_calibrated_ladder.py",
-                "scripts/freeze_timing_subset.py", "scripts/patch_*.py")
+                "scripts/build_timing_order.py", "scripts/patch_*.py")
 #: The first srbf release the gate holds: every release from it on ships the frozen set of its protocol.
 GATED_SINCE = (0, 23, 0)
 _CONFIG_SUFFIXES = (".yaml", ".yml")

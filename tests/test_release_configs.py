@@ -209,30 +209,14 @@ def test_a_manifest_the_release_does_not_pin_is_refused(tmp_path):
         generator.release_parts(TAG, tmp_path / "missing")
 
 
-def test_a_timing_ladder_over_a_frozen_subset_reads_the_subset_alone(configs, tmp_path):
-    """freeze_timing_subset.py writes the problems as the config drew them; the ladder reads that file, not the draws
-    (the subset is no catalog of the release's manifest)."""
-    ladder = _module("run_timing_ladder")
-    catalog = next(iter(configs["qlattice.yaml"]["experiments"]))
-    config = {"experiments": {catalog: configs["qlattice.yaml"]["experiments"][catalog]}}
-    (tmp_path / f"{catalog}.npz").write_bytes(b"")
-    derived = ladder.timing_config(config, [catalog], tmp_path, "qlattice", None, None)
-    source = derived["experiments"][catalog]["data_source"]
-    assert source["catalog"] == str(tmp_path / f"{catalog}.npz") and "draws" not in source
-    assert source["sampling"] == config["experiments"][catalog]["data_source"]["sampling"]
-    whole = ladder.timing_config(config, [catalog], None, "qlattice", None, None)
-    assert whole["experiments"][catalog]["data_source"]["draws"]["manifest_sha256"] == RELEASES[TAG].manifest_sha256
-
-
-def test_the_timing_ladder_writes_results_and_worker_logs_under_its_own_directory(configs, tmp_path):
+def test_the_timing_ladder_writes_results_and_worker_logs_under_its_own_directory(configs):
     """A release config writes its workers' logs beside the board's results; a timing ladder over it writes both under
-    results/evaluation/timing/<model>/, so a timing run never writes into the board's results."""
+    results/evaluation/timing/<model>/order/, so a timing run never writes into the board's results."""
     ladder = _module("run_timing_ladder")
     catalog = next(iter(configs["dso_dsr.yaml"]["experiments"]))
     config = {"experiments": {catalog: configs["dso_dsr.yaml"]["experiments"][catalog]}}
-    (tmp_path / f"{catalog}.npz").write_bytes(b"")
-    derived = ladder.timing_config(config, [catalog], tmp_path, "dsr", None, None)["experiments"][catalog]
-    timing = f"{{{{ROOT}}}}/results/evaluation/timing/dsr/{catalog}/"
+    derived = ladder.timing_config(config, [catalog], "dsr", None, None, place="order")["experiments"][catalog]
+    timing = "{{ROOT}}/results/evaluation/timing/dsr/order/"
     keys = [key for key in ("worker_log", "hang_log") if key in config["experiments"][catalog]["model_adapter"]]
     assert keys, "dso_dsr.yaml names no worker log: pick a config that does"
     for key in keys:

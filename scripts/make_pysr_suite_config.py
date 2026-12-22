@@ -9,7 +9,7 @@ ladder differ. PySR runs with upstream defaults -- no maxsize, no parsimony, its
 operator set the srbf worker fixes, one problem at a time with the whole machine (PySR's own threading). The
 budget is the iteration count; `timeout_in_seconds` is a guard against a runaway search, not the budget.
 
-Run on the machine that measures time, the full-suite evaluation is also PySR's time measurement.
+A method's time is measured on the suite's timing order (scripts/run_timing_ladder.py --order), not by this evaluation.
 """
 from __future__ import annotations
 

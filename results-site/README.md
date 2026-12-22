@@ -34,26 +34,26 @@ The paper-era release 2026-07 (`explorer.js`, `results_data.js`, `paired_data.js
 remains in the git history. Its links (`?release=2026-07`, `?view=`, `?bench=`, `?baseline=`, `?metric=`,
 `?budget=`) open the current page, and the explorer drops their keys from the URL.
 
-The 2026-09 release is rebuilt from the result files with srbf alone, in three steps:
+A release is built from the result files with srbf alone, in three steps:
 
 ```bash
 # 1. judge every result file: one row per problem and rung, every metric (a --tree per method and draw)
 srbf table --tree T8-20M:1:<draw 1>/flash-ansr-v25.0-T8-20M --tree T8-20M:2:<draw 2>/flash-ansr-v25.0-T8-20M ... \
            --index-variables e2e=0 --index-variables nesymres-100M=1 -o <root>/rows_full_all.csv
 # 2. the time axis, from the reference machine's timing result files
-python scripts/site_timing.py --manifest configs/timing/timing_subset.json \
-    --subset T8-20M=<timing results>/t8-20m ... --suite PySR=<PySR results> --out <root>/timing.json
+python scripts/site_timing.py --order <root>/data/timing_order.json --out <root>/timing.json \
+    --timed T8-20M=<root>/results/evaluation/timing/t8-20m/order --timed PySR=<root>/results/evaluation/timing/pysr/order ...
 # 3. the release
-python scripts/site_export_v2.py <root> 2026-09 results-site/data/2026-09/results.js \
+python scripts/site_export_v2.py <root> <id> results-site/data/<id>/results.js \
     --public e2e,nesymres-100M,PySR,T8-3M,T8-20M,T8-120M,T8-120M-pysr,prior
 ```
 
-The method names in `--tree`, `--subset` and `--suite` are the site's method keys (`METHODS` in the exporter).
+The method names in `--tree` and `--timed` are the site's method keys (`METHODS` in the exporter).
 Steps 1 and 3 are strict by default: `srbf table` stops on a catalog whose benchmark and subsets it cannot read, and the
 exporter refuses rows that name no benchmark or subset (a table written before the `subset` column, or with
 `srbf table --lenient-metadata`). `--lenient-metadata` on either takes each catalog's own name instead, for local builds.
-`--pattern KEY=PATTERN` names one method's rung files when they are not `choices_<rung>.pkl`: a ladder that counts
-iterations keeps its `niter_{rung:05d}.pkl` files on the timing subset too.
+The times of release 2026-09 were measured on a fixed sample of 262 problems, before the timing order existed. The script
+that read them and the sample's manifest are in srbf 0.22.
 `--index-variables` is for the E2E and NeSymReS result files written before srbf renamed their variables at the
 source. The catalog table reads `data/catalog_mu.json` (`scripts/catalog_mu.py`). A cell holds every run it has, grouped by problem;
 it is complete once every problem has at least one run. The progress shown per method reads optional unit lists and completion marks in the root

@@ -28,7 +28,7 @@
   var D = JSON.parse(JSON.stringify(window.RESULTS_V2));
   var REL = D.release.id;
   // another release is on screen (the routing script decided before this file ran): leave the page and its URL alone
-  D.status = D.status || {}; D.timing = D.timing || {};
+  D.status = D.status || {}; D.timing = D.timing || {}; D.timing_labels = D.timing_labels || {};
   var SOURCES = [{ base: D.base, local: false }];
   // An overlay adds methods to the release: the same schema, merged into the tables every view reads. Private methods
   // come as units, one overlay per method and one per pair of them (the pair's has no methods, only their cells against
@@ -41,7 +41,7 @@
     (P.methods || []).forEach(function (m) {
       if (!D.methods.some(function (x) { return x.key === m.key; })) { D.methods.push(Object.assign({}, m, { local: !!withBase, overlay: true })); added.push(m.key); }
     });
-    Object.assign(D.cells, P.cells || {}); Object.assign(D.status, P.status || {}); Object.assign(D.timing, P.timing || {});
+    Object.assign(D.cells, P.cells || {}); Object.assign(D.status, P.status || {}); Object.assign(D.timing, P.timing || {}); Object.assign(D.timing_labels, P.timing_labels || {});
     // its values and formulas problem by problem: indexed like the release's, and, when it arrived with a key, each file
     // sealed on its own under the overlay's file keys (sealedFile below)
     ["pp", "pred", "pv"].forEach(function (k) { if (P[k]) { D[k] = Object.assign(D[k] || {}, P[k]); } });
@@ -123,7 +123,7 @@
     pairdiff: "Each problem gives one difference: the method's value minus the baseline's, over every combination of their runs. The differences are averaged over problem sets like any value, with a 95 % interval. p asks whether the average difference could be zero. For a rate it tests the difference itself. For other metrics it tests how often the method does better than the baseline on a problem, so a few very large differences cannot decide it; \u0394 shows the size. A p-value below 0.05 means a difference this large is unlikely to be chance.",
     pairtest: "Each pair of methods is tested: on a problem, is one of them better more often than it is worse, averaged over the problem sets? The p-values are corrected for testing every pair (Holm's method), so the chance that chance alone separates any pair stays below 5 %. A method that is shown only with an access key is tested among its own pairs, so it never changes the verdict between the published methods.",
     draw1: "Every method is run twice on each problem, each time on newly sampled points from the same ranges. This view shows one run's prediction at a time. Everywhere else a problem's value is the average of its finished runs, and a comparison sets every run of one method against every run of the other.",
-    time: "Seconds per problem, measured for every method on the same workstation (16 CPU cores, one RTX 4090 GPU), one method at a time, on a fixed sample of 262 problems. Timings from the compute cluster that produces most of the results depend on which machine a job ran on, so they are never shown. A method that has not been timed on the workstation yet has no place on a time axis; it is named below the chart instead.",
+    get time() { return "Seconds per problem. " + (D.timing_note || "") + " Timings from the compute cluster that produces most of the results depend on which machine a job ran on, so they are never shown. A method that has not been timed on the workstation yet has no place on a time axis; it is named below the chart instead."; },
     candidates: "The budget of the methods that generate candidate formulas: how many candidates they may generate per problem. NeSymReS is placed here by its beam width, the number of partial formulas its search keeps. PySR counts search iterations, which cannot be placed on this axis, so it appears on the time axis only.",
     rungs: "A budget is how much search a method may spend on one problem, in the method's own unit: candidate formulas, beam width or search iterations. Most methods double their budget (1, 2, 4, 8 and so on), each over its own range; a method that works in batches doubles from its batch (DSR samples 1,000 formulas at a time). Each point on a curve is one budget a method was run at. Because the units differ, the same budget number means different amounts of work for different methods; the time axis shows what each budget costs.",
     predat: "A formula cannot be blended between two budgets, so each method shows the formula from its last budget at or below the position: the largest budget it was run at that is no larger than the budget set here, or, by time, the largest whose measured time per problem fits within the time set here. The budget column names it, with its time. Slide to any time or budget, or type one into the box; the arrows step to the next time limit or budget.",
@@ -1071,6 +1071,15 @@
   // position on this axis: it is left out of the chart and named underneath, exactly as a method whose budget is
   // a time limit is left out of the candidate axis. The rest of the chart is unaffected.
   function refTime(m, r) { var t = (D.timing[m] || {})[String(r)]; return t > 0 ? t : null; }
+  // what the timing says beside a budget's time ("timed on 3 of 4 types"), or why the budget has none
+  function timeLabel(m, r) { return (D.timing_labels[m] || {})[String(r)] || ""; }
+  function secText(m, r) { var l = timeLabel(m, r); return fmtSec(refTime(m, r)) + " s" + (l ? ", " + l : ""); }
+  // the labels of the methods shown, below a chart on the time axis
+  function timeLabelNote(ms) {
+    var said = [];
+    ms.forEach(function (m) { Object.keys(D.timing_labels[m.key] || {}).map(Number).sort(function (a, b) { return a - b; }).forEach(function (r) { said.push(m.label + " at budget " + fmtBudget(r) + ": " + timeLabel(m.key, r)); }); });
+    return said.length ? '<p class="v2hint v2timelabels">' + esc(said.join("; ")) + ".</p>" : "";
+  }
   function hasRefTime(k) { return !!(D.timing[k] && Object.keys(D.timing[k]).length); }
   function timeSource(keys) { return keys.length && keys.every(hasRefTime) ? "ref" : null; }
   function timeOf(m, r, cs, src) { return src === "ref" ? refTime(m, r) : null; }
@@ -1173,9 +1182,9 @@
     shown.forEach(function (m) { var pts = [];
       D.rungs.forEach(function (r) { var use = poolCats(m.key, r, keys); if (!use.length) { return; } var x = xOf(m.key, r, use, src); if (x === null) { return; }
         var st = stat(metric, m.key, r, use); if (!st) { return; } if (st.pending) { pending = true; return; } if (!isFinite(st.v)) { return; }
-        var title = m.label + " at budget " + r + (state.xaxis === "time" ? " (" + x.toFixed(2) + " s per problem)" : "") + ": " + fmt(metric, st.v, st.edge) + " (95 % interval " + fmt(metric, st.lo) + " to " + fmt(metric, st.hi) + "). " + problemsText(st, use) + (st.share < 1 ? "; " + shareText(st) : "") + ".";
+        var title = m.label + " at budget " + r + (state.xaxis === "time" ? " (" + x.toFixed(2) + " s per problem" + (timeLabel(m.key, r) ? ", " + timeLabel(m.key, r) : "") + ")" : "") + ": " + fmt(metric, st.v, st.edge) + " (95 % interval " + fmt(metric, st.lo) + " to " + fmt(metric, st.hi) + "). " + problemsText(st, use) + (st.share < 1 ? "; " + shareText(st) : "") + ".";
         if (thin(st)) { thinDrawn = true; }
-        pts.push({ x: x, v: st.v, lo: st.lo, hi: st.hi, hollow: thin(st), end: endsAt(m.key, r), title: withEnd(m.key, r, title) });   // a budget has no interval: the candidate count is exact, and the measured time is within a pixel of its mean (0.4-1.1 px, measured)
+        pts.push({ x: x, v: st.v, lo: st.lo, hi: st.hi, hollow: thin(st), end: endsAt(m.key, r), title: withEnd(m.key, r, title) });   // no interval along x: a candidate count is exact, and the error of a measured time is in the headline index's interval (the note says which budgets are timed on few problems)
         [st.v, anyCI() ? st.lo : st.v, anyCI() ? st.hi : st.v].forEach(function (v) { if (isFinite(v)) { ymin = Math.min(ymin, v); ymax = Math.max(ymax, v); } });
         if (state.xaxis === "time") { tmin = Math.min(tmin, x); tmax = Math.max(tmax, x); } });
       if (pts.length) { series.push({ key: m.key, label: m.label + (m.local ? " (local)" : ""), color: colorOf(m), dash: !!m.dash, pts: pts }); } });
@@ -1255,6 +1264,7 @@
     });
     if (thinDrawn) { note += '<p class="v2hint v2hollownote">' + term("valid", thinNote()) + ": on the others this metric has no value, because the method returned no usable formula or the value could not be computed.</p>"; }
     if (endDrawn) { note += '<p class="v2hint v2endnote">' + endNote() + ".</p>"; }
+    if (state.plots.some(function (p) { return p.x === "time"; })) { note += timeLabelNote(shown); }
     return note + '<div class="v2charts">' + cards + add + "</div>";
   }
 
@@ -1299,7 +1309,7 @@
                 (off.length > 1 ? "they are" : "it is") + " not in the first chart" : "")
             : "The x-axis is the budget per problem. " + term("time", "A time axis appears once a method shown has been timed") +
               ": seconds measured wherever a unit happened to run are not comparable between methods, so this release does not publish them") + "." +
-            (thinDrawn ? " " + term("valid", thinNote()) + "." : "") + (endDrawn ? " " + endNote() + "." : "") + "</p>";
+            (thinDrawn ? " " + term("valid", thinNote()) + "." : "") + (endDrawn ? " " + endNote() + "." : "") + "</p>" + (src === "ref" ? timeLabelNote(drawn) : "");
       }); });
     } finally { HL_DRAWING = false; }
   }
@@ -1648,6 +1658,7 @@
       if (pts.length) { series.push({ key: m.key, label: m.label + (m.local ? " (local)" : ""), color: colorOf(m), dash: !!m.dash, pts: pts }); } });
     var title = narrow() ? p.short + ": median, middle half" : p.label + ": median and middle half, by budget", off = offAxis(shown);
     var note = off.length ? '<p class="v2hint">' + esc(off.map(function (m) { return m.label; }).join(", ")) + (off.length > 1 ? " have" : " has") + " no place on this axis; choose the other x-axis above.</p>" : "";
+    if (state.xaxis === "time") { note += timeLabelNote(shown); }
     if (!series.length) { return chartSVG({ title: title, aria: title, series: [], empty: "nothing to draw on this axis yet", width: wideWidth() }) + note; }
     var pad = (ymax - ymin) * 0.08 || 0.1; ymin -= pad; ymax += pad; var tr = state.xaxis === "time" ? timeRange(tmin, tmax) : [0, 0];
     var svg = withState({ band: true, cross: false }, function () { return chartSVG({ title: title, aria: title, width: wideWidth(), series: series, ymin: ymin, ymax: ymax, ticks: ticksFor(p, ymin, ymax), tick: function (g) { return tickLabel(p, g); }, ylabel: axisName(p), timeAxis: state.xaxis === "time", timeSource: src, tmin: tr[0], tmax: tr[1], zero: tfOf(p) === "log2" ? 0 : undefined }); });
@@ -1831,7 +1842,7 @@
       var r = at[m.key], why = r === null ? predWhy(m, c, run, pos) : "";
       var v = why ? undefined : get(m.key + "|" + c + "|" + r + "|" + run);
       var formula = why ? '<span class="v2predna">' + esc(why) + "</span>" : v === undefined ? wait : v === null ? '<span class="v2predna">no usable formula</span>' : typeset(v[0]);
-      var budget = r === null ? '<span class="v2predna">–</span>' : fmtBudget(r) + (time && refTime(m.key, r) ? ' <span class="v2ci-txt">' + fmtSec(refTime(m.key, r)) + " s</span>" : "");
+      var budget = r === null ? '<span class="v2predna">–</span>' : fmtBudget(r) + (time && refTime(m.key, r) ? ' <span class="v2ci-txt">' + secText(m.key, r) + "</span>" : "");
       return '<tr><th><span class="v2sw" style="background:' + colorOf(m) + '"></span>' + esc(m.label) + '</th><td class="v2predat">' + budget + '</td><td class="v2predmarks">' + (v ? predMarks(v[1]) : "") + '</td><td class="v2predf">' + formula + "</td></tr>";
     }).join("");
     return bar + '<p class="v2hint">The formula each method returned for one problem of ' + esc(c) + ", run " + run + ", from its last budget " + (time ? "that takes at most " + fmtSec(posValue(pos)) + " s per problem" : "at or below budget " + fmtBudget(posValue(pos))) + " (named in each row)" +
@@ -1889,7 +1900,7 @@
     var seen = {}, list = [];
     Object.keys(places).forEach(function (c) { var b = places[c], t = b.r1 === b.r2 ? fmtBudget(b.r1) : "≈ " + fmtBudget(b.r1) + "–" + fmtBudget(b.r2); if (!seen[t]) { seen[t] = 1; list.push(b); } });
     if (list.length > 1) { return "varies by problem set"; }
-    var b = list[0], one = function (r) { return fmtBudget(r) + (time && refTime(m.key, r) ? ' <span class="v2ci-txt">' + fmtSec(refTime(m.key, r)) + " s</span>" : ""); };
+    var b = list[0], one = function (r) { return fmtBudget(r) + (time && refTime(m.key, r) ? ' <span class="v2ci-txt">' + secText(m.key, r) + "</span>" : ""); };
     return b.r1 === b.r2 ? one(b.r1) : "≈ " + one(b.r1) + " – " + one(b.r2);
   }
   // A ranking at the position on one metric. out.wait: files are still arriving (they are requested here).

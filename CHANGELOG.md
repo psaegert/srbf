@@ -118,8 +118,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   parts of it that were run and the draws of every catalog. The ladder refuses a config whose catalogs are not the
   order's or do not share one adapter and runner, a file measured on another order or by another srbf, run, worker or
   checkpoint (unless `--allow-differing` names the entry), draws of another protocol's release, and a budget with a row that failed outside the method (`error_class`
-  infra). The published times and the `--data-dir` mode do not change. The judges' fingerprints do not move; the answer-path fingerprint of every method does, since every method's
+  infra). The judges' fingerprints do not move; the answer-path fingerprint of every method does, since every method's
   answer path reaches the data source.
+- **The site's times come from the timing order.** `scripts/site_timing.py --order FILE --timed KEY=DIR` reads the
+  ladder's result files with the ladder's own rule, so the time on the page is the time the ladder measured: the
+  geometric mean over the problems, no longer the arithmetic mean over a fixed sample of 262. A budget the ladder has
+  not finished is left out and named, and a file measured on another order is refused. The label of a budget timed on
+  fewer than four types travels with its time (`timing_labels` in the release's data) into the tables, the tooltips and
+  a line under every chart that has a time axis; a budget without a time shows its label in the time's place. The
+  frozen sample's tools are gone: `scripts/freeze_timing_subset.py`, `scripts/timing_readout.py`,
+  `configs/timing/timing_subset.json` and the `--data-dir` mode of `scripts/run_timing_ladder.py`. Release 2026-09's
+  times were measured with them and keep their note; srbf 0.22 has the scripts. docs/fairness.md describes the order.
 - **A Flash-ANSR block's `refine:` mapping.** `refine:` names refiner settings in flash-ansr's own spelling (the
   fields of its `RefineConfig`) and is passed to the worker as written, merged over the fields srbf's keys set
   (`n_restarts`, `refiner_method`, `refine_scope`, ...), so a refiner option srbf has no key for reaches the worker.
@@ -806,9 +815,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   worker still cannot name a class in the dict it returns; only the runner classes a failure. The run's summary
   line counts the dropped candidates (`candidates_dropped=N in M rows`). No stored v23, v7 or T8 row of Release
   2026-12 was affected: none of those models has one of the 13 operators in its vocabulary.
-- **The timing ladder over a frozen subset reads the subset alone.** With `--data-dir`, `run_timing_ladder.py` drops
-  `data_source.draws` from the config it derives: the subset file holds the problems as the config drew them, and it is
-  no catalog of the release's manifest. The workers' logs (`worker_log`, `hang_log`) move with the results into the
+- **A timing run keeps its workers' logs to itself.** The logs (`worker_log`, `hang_log`) move with the results into the
   timing directory, instead of being written beside the board's results the config names.
 - **The ladder runners start srbf with their own interpreter.** `scripts/run_timing_ladder.py` and
   `scripts/run_calibrated_ladder.py` ran each unit as `srbf run` found on PATH. Called as `<env>/bin/python
