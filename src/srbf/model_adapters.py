@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 
+import os
 import time
 import traceback
 import warnings
@@ -26,6 +27,9 @@ PySRRegressor = None
 
 E2ERegressor: type[Any] | None  # pragma: no cover - assigned lazily
 E2ERegressor = None
+
+#: The environment variables from which torch takes how it allocates GPU memory.
+ALLOCATOR_VARIABLES = ("PYTORCH_CUDA_ALLOC_CONF", "PYTORCH_ALLOC_CONF")
 
 _torch_module: Any | None  # pragma: no cover - assigned lazily
 _torch_module = None
@@ -307,6 +311,7 @@ class E2EAdapter(EvaluationModelAdapter):
 
     def prepare(self, *, data_source: Any | None = None) -> None:  # type: ignore[override]
         torch_mod = _require_torch()
+        _grow_memory_segments(torch_mod, self.device)
         Estimator = _require_e2e_regressor()
 
         # The checkpoint is E2E's pickled model, which torch loads only with weights_only=False: unpickling runs code
@@ -678,6 +683,18 @@ def _first_non_none(value: Any) -> Any:
                 return item
         return None
     return value
+
+
+def _grow_memory_segments(torch_mod: Any, device: Any) -> None:
+    """Let PyTorch grow the blocks of GPU memory it holds instead of reserving new ones (``expandable_segments``), unless
+    the environment says how it is to allocate. No computation changes. E2E decodes ever longer sequences, and PyTorch's
+    default keeps the blocks of every length: at 512 candidates per bag it reserved 31 GiB while at most 11 were in use.
+    torch reads the variable when it is imported, which is before an adapter runs, hence the call."""
+    if not str(device).startswith("cuda") or any(os.environ.get(name) for name in ALLOCATOR_VARIABLES):
+        return
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", FutureWarning)      # later versions of torch announce another name for it
+        torch_mod.cuda.memory._set_allocator_settings("expandable_segments:True")
 
 
 def _require_torch() -> Any:

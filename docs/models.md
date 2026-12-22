@@ -838,6 +838,12 @@ stored beside each candidate, says which it is: `NoRef` (as decoded) or `BFGS` (
 problem has at most 12, 37, 205 and 1,549 candidates. Decoding, refining and ranking them is part of `fit_time`;
 writing them as text is not ([When the clock stops](fairness.md#when-the-clock-stops)).
 
+**GPU memory.** At 512 candidates per bag E2E used at most 11 GiB of the card (measured on two one-column problems with
+512 points). With PyTorch's default allocator 31 GiB were reserved for it, more than many cards have, because the blocks
+of every sequence length are kept. The adapter therefore turns on PyTorch's `expandable_segments`, with which 12 GiB were
+reserved; no computation changes. If you set `PYTORCH_CUDA_ALLOC_CONF` (or `PYTORCH_ALLOC_CONF`) yourself, your setting takes
+precedence and the adapter changes nothing.
+
 ## DSO
 
 ```bash

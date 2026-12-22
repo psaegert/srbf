@@ -648,10 +648,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   applies the engine's operators token by token: the same operations on the same numbers, equal bit for bit, for a
   formula of any length and depth. A whole number beyond 2^53 is read as its nearest float64, as the engine's own
   compile entry reads it (`cos` of an integer beyond 64 bits raised an error).
-
-  their fitting data (`ffx-cmos-ota`). docs/averaging.md says how high average numeric recovery can get, and
-  docs/fairness.md how to check the holdout of the published T8 models. docs/models.md and the other pages had
-  outdated ladders, versions, credits and descriptions of the methods.
 - **Above ten input columns, E2E's expressions name the columns E2E fitted them on.** E2E reads the ten columns most
   correlated with the target and numbers them x_0 to x_9 in that order. It also offers its trees in the problem's own
   columns, but renames them one name after another in one tree: with x_0 to x_7 and then x_7 to x_12, two columns end
@@ -661,6 +657,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   columns from E2E's selection (`top_k_features`), all at once, for the answer and every candidate. 1,102 of the
   14,261 problems of Release 2026-12 have more than ten columns; with ten or fewer every text is the one it was. The
   judges' fingerprints do not move; of the answer-path fingerprints, `e2e` does.
+- **E2E at 512 candidates per bag no longer fills a GPU of 24 GiB.** E2E decodes ever longer sequences, and PyTorch's
+  default keeps the blocks of memory of every length it has seen: it reserved 31 GiB while at most 11 were in use. The
+  adapter now lets PyTorch grow the blocks it holds (`expandable_segments`), with which it reserved 12 GiB on the same
+  problems. No computation changes. A setting in `PYTORCH_CUDA_ALLOC_CONF` or `PYTORCH_ALLOC_CONF` is kept as it is.
 - **The Bingo worker starts again.** Its start call still passed an argument that had been removed from the function it
   calls, so every Bingo run stopped before its first problem, with that error. No released version is affected. A new
   test starts every shipped worker through srbf's runner with a stand-in for the method's library

@@ -1,5 +1,6 @@
 
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -666,3 +667,24 @@ def test_pysr_worker_times_the_search_and_not_the_predictions(monkeypatch):
     elapsed = time.perf_counter() - started
     assert out["expression"] == "x1" and len(out["y_pred_val"]) == 16
     assert elapsed - out["fit_time"] >= 2 * _SlowPredictPySRModel.delay
+
+
+@pytest.mark.parametrize("device, variables, asked", [
+    ("cuda", {}, ["expandable_segments:True"]), ("cuda:1", {}, ["expandable_segments:True"]), ("cpu", {}, []),
+    ("cuda", {"PYTORCH_CUDA_ALLOC_CONF": "max_split_size_mb:128"}, []), ("cuda", {"PYTORCH_ALLOC_CONF": "backend:native"}, [])])
+def test_e2e_lets_torch_grow_its_blocks_of_gpu_memory(monkeypatch, device, variables, asked) -> None:
+    """On a GPU, unless the user has said how torch is to allocate: with torch's default, 512 candidates per bag reserve
+    more than a card of 24 GiB has."""
+    for name in model_adapters.ALLOCATOR_VARIABLES:
+        monkeypatch.delenv(name, raising=False)
+    for name, value in variables.items():
+        monkeypatch.setenv(name, value)
+    calls: list[str] = []
+    torch_mod = SimpleNamespace(cuda=SimpleNamespace(memory=SimpleNamespace(_set_allocator_settings=calls.append)))
+    model_adapters._grow_memory_segments(torch_mod, device)
+    assert calls == asked
+
+
+def test_torch_has_the_call_for_growing_blocks() -> None:
+    torch = pytest.importorskip("torch")
+    assert callable(torch.cuda.memory._set_allocator_settings)
