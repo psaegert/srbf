@@ -405,10 +405,12 @@ def _problem_index(row: Sequence[Any], problem_rows: Mapping[str, Mapping[str, i
 def unmatched(row: Sequence[Any], subsets: Mapping[str, Sequence[str] | None] | None,
               types: Mapping[str, Sequence[str | None] | str | None] | None,
               problem_rows: Mapping[str, Mapping[str, int]] | None) -> bool:
-    """Whether a judged row's catalog labels its problems one by one (a list in ``subsets`` or ``types``) and the row's
-    eq_id is empty or not among them: the row cannot be given its problem's subset and type (:func:`with_benchmark`)."""
+    """Whether a judged row's catalog labels its problems one by one (a non-empty list in ``subsets`` or ``types``, as
+    :func:`_problem_rows` reads them) and the row's eq_id is empty or not among them: the row cannot be given its
+    problem's subset and type (:func:`with_benchmark`). A generative catalog lists no problems (an empty list): its rows
+    are in the subset named after it."""
     catalog = row[_CATALOG_AT]
-    per_problem = any(v is not None and not isinstance(v, str)
+    per_problem = any(v and not isinstance(v, str)
                       for v in ((subsets or {}).get(catalog), (types or {}).get(catalog)))
     return per_problem and _problem_index(row, problem_rows) < 0
 

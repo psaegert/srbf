@@ -512,14 +512,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   erbench-oeis renders 1,024 of its 10,497 problems, erbench-syneq 1,024 of 15,903. The table took a row's subset and
   problem type from the catalog's problem at the row's position, which for a sampled catalog with more than one
   subset or type is another problem's. A row now finds its problem by the eq_id its run recorded (`benchmark_eq_id`),
-  in a new `eq_id` column after `row`, among the catalog's problems (`srbf.suites.catalog_problem_ids`); both sides
-  are compared as strings. A row whose eq_id is empty or names none of its catalog's problems, in a catalog labelled
-  problem by problem, is left without a subset and a type, where the catalog's name used to stand in for its subset:
-  `build_table` counts such rows per catalog (`TableReport.unmatched`) and logs one `UNMATCHED` line for each, and
-  the site export refuses the table, as for a catalog that was not read. On the result and timing trees at hand
-  (two methods on the formula part: 1,759 files, 133,496 rows) every recorded eq_id is a string, and none is empty
-  or missing from its catalog. In Release 2026-12's config no problem was mislabelled: only erbench-oeis and erbench-syneq sample, each with one type
-  and one subset (179 renders, 14,261 rows: 0 subsets and 0 types differ between the two ways of reading them).
+  in a new `eq_id` column after `row`, among the catalog's problems (`srbf.suites.catalog_problem_ids`); both sides are
+  compared as strings. A row whose eq_id is empty or names none of its catalog's problems, in a catalog labelled problem
+  by problem, is left without a subset and a type, where the catalog's name used to stand in for its subset:
+  `build_table` counts such rows per catalog (`TableReport.unmatched`) and logs one `UNMATCHED` line for each, and the
+  site export refuses the table, as for a catalog that was not read. A generative catalog lists no problems and keeps
+  the subset named after it and its one type. On the result and timing trees at hand (two methods on the formula part:
+  1,759 files, 133,496 rows) every recorded eq_id is a string, and none is empty or missing from its catalog. In Release
+  2026-12's config no problem was mislabelled: only erbench-oeis and erbench-syneq sample, each with one type and one
+  subset (179 renders, 14,261 rows: 0 subsets and 0 types differ between the two ways of reading them).
   `build_table` takes the ids as `problem_ids` and refuses a catalog labelled per problem without them;
   `srbf.suites.catalog_problem_ids` refuses a catalog that lists an eq_id twice. The cached rows gain the column
   (`TABLE_VERSION` 4), and a cache entry whose rows are not the judged columns wide is a miss, so a cache carried
