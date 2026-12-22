@@ -163,12 +163,28 @@ the CPUs of its lane (`--cpus-per-task`, `taskset`). Every path in them is under
 {{ROOT}}/results/evaluation/release-2026-12/<method>/<catalog>/   the results, with the workers' logs beside them
 ```
 
-A cluster job and a timing machine therefore run the same file and differ only in what their root holds:
+[Download a release's data](benchmarks.md#download-a-releases-data) has the commands that fill `data/`;
+[Models](models.md) has those for the environments and checkpoints. A cluster job and a timing machine run the same
+file and differ only in what their root holds:
 
 ```bash
 python scripts/make_scaling_configs.py --draws "$SRBF_ROOT/data/draws"   # refuses manifests the release does not pin
 srbf run -c configs/evaluation/release-2026-12/pysr.yaml --experiment feynman --sweep-filter ladder=64
 ```
+
+**Comparing with the published values.** `srbf analyze` averages the way the
+[results explorer](https://psaegert.github.io/srbf/) does:
+
+```bash
+srbf analyze -c configs/evaluation/release-2026-12/pysr.yaml -o report
+```
+
+`report/results.md` has each method at its largest budget; `srbf.analysis.scaling_table` gives every budget
+([Results](results.md#from-python)). The explorer's Table view exports the published values as TSV or CSV. Compare the
+same release (`release=` in the explorer's address), the same budget and the same problem sets: a selection of problem
+sets in the explorer changes its averages. Most methods draw random numbers without a seed
+([Repeatability](models.md#repeatability)), so expect values within each other's intervals, not equal ones. Times
+compare only on the same machine ([Fairness](fairness.md#how-time-is-measured)).
 
 `tests/test_release_configs.py` fails when a config is not what the script writes from the scaling configs, reads a
 render the release does not pin, or names a path outside `{{ROOT}}`. A new render of the release is a change of its pins
@@ -338,7 +354,7 @@ check the status before you read a report as final.
 
 ## Sharding a run across GPUs
 
-One run can be too long for one GPU: `erbench-syneq` has 5,301 problems. `--shard K/N` makes a run
+One run can be too long for one GPU: `erbench-syneq` has thousands of problems. `--shard K/N` makes a run
 evaluate every N-th problem starting at the K-th, write its own file
 `<output>.shard-K-of-N.<ext>`, and resume on its own. Submit the N shards as N jobs and put them
 back together:
@@ -421,7 +437,7 @@ from srbf import Benchmark
 for benchmark in Benchmark.runs_from_config(
     "configs/evaluation/scaling/flash-ansr-v25.0-T8-3M_srbf.yaml",
     experiment="nguyen",
-    sweep_filter={"ladder": 32},
+    sweep_filter={"ladder": 64},
 ):
     snapshot = benchmark.run()      # a dict of columns, one entry per problem
 ```
@@ -430,5 +446,5 @@ A run started from Python resumes, saves and records what ran exactly like `srbf
 `Benchmark.runs_from_config` expands experiments, suites and sweeps into one `Benchmark` per run
 and takes the command line's options as keyword arguments: `limit_override`, `output_override`,
 `save_every_override`, `resume`, `experiment`, `sweep_filter`, `shard` and `allow_differing`. Each benchmark carries
-its `label`, for example `{"experiment": "nguyen", "ladder": 32}`. `Benchmark.from_config` builds a
+its `label`, for example `{"experiment": "nguyen", "ladder": 64}`. `Benchmark.from_config` builds a
 single run from a config without sweeps.
