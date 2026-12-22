@@ -612,6 +612,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   their names load, has the commands that download a release's draws and catalogs, and says which test data contradict
   their fitting data (`ffx-cmos-ota`). docs/averaging.md says how high average numeric recovery can get.
   docs/models.md and the other pages had outdated ladders, versions, credits and descriptions of the methods.
+- **A sum of 200 terms or more is evaluated.** srbf evaluated a formula by compiling the engine's code for it, in
+  which every operator is a call, so each further term of a sum nested one bracket deeper. Python's parser refuses more
+  than 200 nested brackets, and such an answer counted as failed ("too many nested parentheses"). `evaluate_prefix` now
+  applies the engine's operators token by token: the same operations on the same numbers, equal bit for bit, for a
+  formula of any length and depth. A whole number beyond 2^53 is read as its nearest float64, as the engine's own
+  compile entry reads it (`cos` of an integer beyond 64 bits raised an error).
+
 - **The Bingo worker starts again.** Its start call still passed an argument that had been removed from the function it
   calls, so every Bingo run stopped before its first problem, with that error. No released version is affected. A new
   test starts every shipped worker through srbf's runner with a stand-in for the method's library
