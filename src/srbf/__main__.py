@@ -254,10 +254,11 @@ def main(argv: list[str] | None = None) -> None:
                 # `run()` is a no-op (prints "already completed") when the configured target is reached. A started file
                 # that holds a problem srbf itself failed is to be run again from its first problem: nothing is added.
                 try:
+                    benchmark.look_again()
                     results = benchmark.result_store.snapshot()
                     if benchmark.completed or not infra_rows(results):
                         results = benchmark.run(verbose=args.verbose, progress=args.verbose, meta=provenance(benchmark))
-                except MethodUnavailable as exc:   # no later run of the config can work here either
+                except (MethodUnavailable, OtherRun) as exc:   # the method cannot work here, or the file is another's
                     earlier = f"\nrun: not done: {infra_message(infra)}\n{RUN_AGAIN}." if any(infra.values()) else ""
                     sys.exit(f"run: {label}{exc}{earlier}")
                 destination = substitute_root_path(str(benchmark.output_path)) if benchmark.output_path else 'memory'

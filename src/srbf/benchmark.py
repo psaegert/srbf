@@ -225,6 +225,17 @@ class SharedOutput(ValueError):
     """Several runs of a config name one result file."""
 
 
+def _file_version(path: Path) -> Optional[tuple[int, int]]:
+    """What tells one version of a result file from the next, or None where there is no file: every save puts a new file
+    in the old one's place (inode), with its rows (size). The time of the last change is left out, since a network file
+    system may still settle it after the save."""
+    try:
+        stat = path.stat()
+    except FileNotFoundError:
+        return None
+    return stat.st_ino, stat.st_size
+
+
 def _refuse_shared_outputs(runs: Sequence[tuple[Mapping[str, Any], Any]]) -> None:
     """Raise :class:`SharedOutput` where two of ``runs`` (label, output) write to one file."""
     of: dict[str, list[str]] = {}
@@ -306,6 +317,10 @@ class Benchmark:
         self.check_failures = check_failures_setting(check_failures)
         self.build_time: Optional[float] = None
         self._setup: dict[str, Any] = {}
+        # The version of the result file this run has read or written last (_file_version): the only one it replaces
+        # (_save). `from_config` sets it with the call that builds the run again from a newer version (look_again).
+        self._file_seen: Optional[tuple[int, int]] = None
+        self._build_again: Optional[Callable[[], "Benchmark"]] = None
 
     @classmethod
     def from_config(
@@ -338,6 +353,12 @@ class Benchmark:
         def built(benchmark: "Benchmark") -> "Benchmark":
             benchmark.config_path = str(config) if isinstance(config, (str, os.PathLike)) else None
             benchmark.run_section, benchmark.run_settings = run_cfg, settings
+            if resume_flag and output_path and build_adapter:
+                benchmark._file_seen = file_seen
+                benchmark._build_again = lambda: cls.from_config(
+                    config_dict, limit_override=limit_override, output_override=output_override,
+                    save_every_override=save_every_override, resume=resume, shard=shard,
+                    allow_differing=allow_differing, allow_other_release=allow_other_release)
             return benchmark
 
         raw_config = run_config.load_run_config(config)
@@ -380,6 +401,8 @@ class Benchmark:
         if unknown:
             raise ValueError(f"allow_differing names {unknown}, which are not identity entries {identity_keys()}")
         initial_results = None
+        # taken before the file is read: a save in between is then found when the run starts (look_again)
+        file_seen = _file_version(Path(substitute_root_path(str(output_path)))) if output_path else None
         if resume_flag and output_path:
             initial_results = run_config.load_existing_results(output_path)
         store = ResultStore(initial_results)
@@ -548,6 +571,30 @@ class Benchmark:
             raise OtherRun("\n".join(others))
         return benchmarks
 
+    def look_again(self) -> None:
+        """Take the result file as it is now, where another job has written it since this run read it. All runs of a
+        config read their files at the start, and the last of them may begin days later: a file another job has finished
+        by then is done, and one it has continued is continued from there."""
+        if self._build_again is None or _file_version(Path(substitute_root_path(str(self.output_path)))) == self._file_seen:
+            return
+        close_adapter = getattr(self.model_adapter, "close", None)
+        if callable(close_adapter):
+            close_adapter()
+        self.model_adapter = None                   # before the next is built: never two models in memory
+        now = self._build_again()
+        for name in ("source", "model_adapter", "result_store", "limit", "completed", "total_limit", "existing_results",
+                     "resumed_from", "build_time", "_file_seen"):
+            setattr(self, name, getattr(now, name))
+
+    def _save(self, path: Path, meta: Mapping[str, Any], *, rows: Optional[int] = None) -> None:
+        """Save the results, unless another job has written the file since this run last read or wrote it."""
+        if _file_version(path) != self._file_seen:
+            raise OtherRun(f"{path}: another job has written this file since this run last read or wrote it. The run "
+                           f"stops and leaves the file as it is; the {self.result_store.size} rows this run holds are "
+                           f"not saved. Run it again once no other job writes to this output: it continues the file")
+        self.result_store.save(path, meta=meta, rows=rows)
+        self._file_seen = _file_version(path)
+
     def _leave_empty_shard_file(self, meta: Optional[Mapping[str, Any]]) -> None:
         """A shard can hold no problem at all (a one-expression catalog split eight ways). It is complete, not missing:
         it writes its empty file, so that `srbf merge` finds every index of the run."""
@@ -575,6 +622,8 @@ class Benchmark:
     ) -> dict[str, list[Any]]:
         """Execute the serial evaluation loop and return accumulated results."""
 
+        if output_path is None or str(output_path) == str(self.output_path):
+            self.look_again()
         # A `from_config` Benchmark whose target is already reached: nothing to do.
         if self.completed:
             self.check_finished(meta)
@@ -630,6 +679,8 @@ class Benchmark:
         resolved_output: Optional[Path] = None
         if output_path is not None:
             resolved_output = Path(substitute_root_path(output_path))
+            if self._build_again is None or str(output_path) != str(self.output_path):
+                self._file_seen = _file_version(resolved_output)    # not read: what is there now is written over
 
         # Before the method is prepared or fits anything: a run that cannot keep its candidates fails here.
         recorder = self._candidate_recorder(resolved_output, meta)
@@ -702,7 +753,7 @@ class Benchmark:
                     if check is not None:
                         self._setup["rows_held_back"] = self.result_store.size - rows
                     meta["setup"] = self._setup_meta()
-                    self.result_store.save(resolved_output, meta=meta, rows=rows)
+                    self._save(resolved_output, meta, rows=rows)
 
                 if (
                     tracker is not None
@@ -722,7 +773,7 @@ class Benchmark:
             self.result_store.truncate(check.confirmed)
             if resolved_output is not None and check.confirmed:
                 meta["setup"] = self._setup_meta()
-                self.result_store.save(resolved_output, meta=meta)
+                self._save(resolved_output, meta)
             raise
         finally:
             if progress_bar is not None:
@@ -738,7 +789,7 @@ class Benchmark:
 
         if resolved_output is not None:
             meta["setup"] = self._setup_meta()
-            self.result_store.save(resolved_output, meta=meta)
+            self._save(resolved_output, meta)
 
         if tracker is not None:
             tracker.print_summary("Final summary")

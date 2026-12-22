@@ -250,6 +250,11 @@ With `resume: true`, `srbf run` loads the existing result file, counts its rows 
 after them. A finished run is recognized before the method is loaded, so for the parts of a suite that are done,
 running it again loads no model. `--no-resume` ignores the existing file and overwrites it.
 
+A config's result files are all read when `srbf run` starts, and each is looked at once more when its run begins. A file
+that another job has finished by then is done, and one it has continued is continued from there. Two jobs should not
+write to one output at the same time ([shards](#sharding-a-run-across-gpus) have a file each). If it happens, the run that finds at a save
+that the other has written the file stops, leaves the file as it is and does not save its own rows.
+
 Resuming is positional: it relies on the catalog yielding the expressions in the same order, which holds
 for the default `method: iterate`.
 

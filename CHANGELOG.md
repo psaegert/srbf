@@ -629,6 +629,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   warm-up problem. If the method answers it, the failures are its own. If it does not, the run stops and keeps none of
   the rows since the last confirmed one ([Running](docs/running.md#when-a-run-stops-itself)).
 
+- **A long suite no longer overwrites a result file that another job finished meanwhile.** `srbf run` reads the result
+  files of all its runs at the start. A file that another job had finished after that was written over with fewer rows
+  when the suite reached it. Each file is now looked at again when its run begins, and a run replaces only the version
+  of the file it has read or written itself: if another job writes to the same output at the same time, the run stops at
+  its next save and leaves the file as it is. The answer-path fingerprint of every method moves (the runner does this);
+  the judges' do not.
 - **A paired report's p-value is exact.** `paired_report` and `paired_report_at_time` took it from the bootstrap of the
   interval. Where expressions tied it could exceed 1 (2 for two identical columns), and on few expressions it found a
   difference between equally good methods too often (16 % of the time on 5 expressions at a threshold of 5 %). It now

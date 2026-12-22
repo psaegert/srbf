@@ -7,6 +7,7 @@ import pytest
 from srbf import config as run_config
 from srbf.benchmark import Benchmark
 from srbf.core import EvaluationResult, EvaluationSample
+from srbf.result_checks import OtherRun
 from srbf.shards import merge_shards
 
 
@@ -62,15 +63,17 @@ def run(tmp_path, monkeypatch):
     monkeypatch.setattr(run_config, "build_model_adapter", build_adapter)
     out = tmp_path / "out.pkl"
 
+    def build(limit, **kwargs):
+        return Benchmark.from_config({"run": {"data_source": {"catalog": "x"}, "model_adapter": {"type": "fake"},
+                                              "runner": {"limit": limit, "output": str(out), "resume": True,
+                                                         "save_every": 1, "candidates": False}}}, **kwargs)
+
     def go(limit, meta, **kwargs):
-        bench = Benchmark.from_config({"run": {"data_source": {"catalog": "x"}, "model_adapter": {"type": "fake"},
-                                               "runner": {"limit": limit, "output": str(out), "resume": True,
-                                                          "save_every": 1, "candidates": False}}}, **kwargs)
-        bench.run(verbose=False, progress=False, meta=meta)
+        build(limit, **kwargs).run(verbose=False, progress=False, meta=meta)
         with out.open("rb") as fh:
             return pickle.load(fh)
 
-    go.adapters, go.out = adapters, out
+    go.adapters, go.out, go.build = adapters, out, build
     return go
 
 
@@ -131,6 +134,75 @@ def test_an_unknown_identity_entry_is_refused(run):
 
 def test_a_fresh_run_is_not_checked(run, tmp_path):
     assert "runs" not in run(2, _meta())["__meta__"]
+
+
+def _start(bench, meta):
+    return bench.run(verbose=False, progress=False, meta=meta)
+
+
+def test_a_file_another_job_finished_since_this_run_read_it_is_done(run):
+    """The last run of a long suite starts days after its file was read."""
+    run(1, _meta())
+    waiting = run.build(3)
+    assert waiting.existing_results == 1 and not waiting.completed
+    run(3, _meta())                                                                    # the other job
+    kept, ours = run.out.read_bytes(), waiting.model_adapter
+    assert _start(waiting, _meta())["sample_id"] == [0, 1, 2]
+    assert waiting.completed and waiting.existing_results == 3 and ours.calls == 0
+    assert run.out.read_bytes() == kept
+
+
+def test_a_file_another_job_started_or_continued_is_continued_from_there(run):
+    waiting = run.build(4)
+    run(1, _meta())
+    run(3, _meta())
+    assert _start(waiting, _meta())["sample_id"] == [0, 1, 2, 3] and waiting.model_adapter.calls == 1
+    with run.out.open("rb") as fh:
+        assert [earlier["rows"] for earlier in pickle.load(fh)["__meta__"]["runs"]] == [1, 3]
+
+
+def test_a_file_that_was_moved_away_since_is_begun_again(run):
+    run(2, _meta())
+    waiting = run.build(3)
+    run.out.unlink()
+    assert _start(waiting, _meta())["sample_id"] == [0, 1, 2] and waiting.model_adapter.calls == 3
+
+
+@pytest.mark.parametrize("rows", [2, 3])                               # the other run's file is started, or finished
+def test_a_file_another_run_wrote_since_is_left_alone(run, rows):
+    waiting = run.build(3)
+    run(rows, _meta(commit="bbb"))
+    kept = run.out.read_bytes()
+    with pytest.raises(OtherRun, match=rf"its {rows} rows were written by another run \(git\.commit: 'bbb' -> 'aaa'\)"):
+        _start(waiting, _meta())
+    assert run.out.read_bytes() == kept
+
+
+@pytest.mark.parametrize("resume", [True, False])
+def test_a_run_stops_at_its_save_when_another_job_wrote_the_file_meanwhile(run, monkeypatch, resume):
+    ours, other = run.build(4, resume=resume), run.build(3)
+    evaluate = ours.model_adapter.evaluate_sample
+
+    def fit(problem):
+        if ours.model_adapter.calls == 2:                              # our file holds two rows; the other job's three
+            run.out.unlink()
+            _start(other, _meta())
+        return evaluate(problem)
+
+    monkeypatch.setattr(ours.model_adapter, "evaluate_sample", fit)
+    with pytest.raises(OtherRun, match="another job has written this file .* the 3 rows this run holds are not saved"):
+        _start(ours, _meta())
+    with run.out.open("rb") as fh:
+        assert pickle.load(fh)["sample_id"] == [0, 1, 2]
+    assert run(4, _meta())["sample_id"] == [0, 1, 2, 3]                # run again, it continues the file
+
+
+def test_a_run_from_scratch_writes_over_what_is_there_when_it_starts(run):
+    waiting = run.build(2, resume=False)
+    run(3, _meta(commit="bbb"))
+    assert _start(waiting, _meta())["sample_id"] == [0, 1]
+    with run.out.open("rb") as fh:
+        assert pickle.load(fh)["__meta__"]["git"]["commit"] == "aaa"
 
 
 def test_a_merge_keeps_each_shards_earlier_runs_with_that_shard(tmp_path):

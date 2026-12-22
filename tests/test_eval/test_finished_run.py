@@ -234,6 +234,26 @@ def test_the_same_run_is_done_however_the_config_spells_it(suite, tmp_path, caps
     assert ended.value.code == 0 and "3 of 3 run(s) done" in capsys.readouterr().out
 
 
+def test_a_suite_leaves_a_file_another_job_finished_while_it_ran(suite, tmp_path, monkeypatch):
+    """`srbf run` reads every result file at its start; the second run's is finished by another job during the first."""
+    from srbf.__main__ import main
+
+    suite.path.write_text(_swept(tmp_path, 1, 2))
+    evaluate, seen = _Adapter.evaluate_sample, []
+
+    def fit(self, problem):
+        seen.append(problem)
+        if len(seen) == 1:
+            main(["run", "-c", str(suite.path), "--sweep-filter", "ladder=2"])
+            seen.append((tmp_path / "k2.pkl").read_bytes())
+        return evaluate(self, problem)
+
+    monkeypatch.setattr(_Adapter, "evaluate_sample", fit)
+    main(["run", "-c", str(suite.path)])
+    assert [item for item in seen if isinstance(item, bytes)] == [(tmp_path / "k2.pkl").read_bytes()]
+    assert len(seen) == 3 + 3 + 1                                             # three problems a run, none fitted twice
+
+
 def test_the_file_of_another_rung_is_not_this_runs(suite, tmp_path):
     """The rungs of one config share its file and its hash; what tells them apart is what each asks for."""
     from srbf.__main__ import main
