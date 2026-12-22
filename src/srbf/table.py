@@ -55,7 +55,7 @@ import tempfile
 import time
 import warnings
 from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import multiprocessing
 from multiprocessing import TimeoutError as PoolTimeout
 from pathlib import Path
@@ -378,19 +378,39 @@ def with_benchmark(row: Sequence[Any], benchmarks: Mapping[str, str],
     of each problem, in the catalog's row order}) and ``types`` ({catalog: the type of each problem, in that order, or
     one type for every row}), or the catalog itself where they do not name it (the type empty). The row's problem is
     the catalog row ``problem_rows`` ({catalog: {eq_id: catalog row}}) gives its eq_id; a problem it does not list is
-    in the subset named after the catalog, its type empty. A catalog ``subsets`` maps to None, or a benchmark mapped to
-    "", was not read: its cells stay empty, which the site export refuses unless told to fall back; so is a type that
-    is None or missing."""
+    in none of the catalog's subsets and has no type (:func:`unmatched`): its subset and type stay empty, never the
+    catalog's name, and the site export refuses it. A catalog ``subsets`` and ``types`` do not label problem by problem
+    is one subset named after itself, its type the one ``types`` gives or empty. A catalog ``subsets`` maps to None, or
+    a benchmark mapped to "", was not read: its cells stay empty, which the site export refuses unless told to fall
+    back; so is a type that is None or missing."""
     catalog = row[_CATALOG_AT]
     labels = (subsets or {}).get(catalog, ())
-    index = (problem_rows or {}).get(catalog, {}).get(str(row[_EQ_ID_AT]), -1)
+    kinds = (types or {}).get(catalog)
+    if unmatched(row, subsets, types, problem_rows):
+        return [*row[:_BENCHMARK_AT], benchmarks.get(catalog, catalog), "", "", *row[_BENCHMARK_AT:]]
+    index = _problem_index(row, problem_rows)
     if labels is None:
         subset = ""
     else:
         subset = labels[index] if 0 <= index < len(labels) else catalog
-    kinds = (types or {}).get(catalog)
     kind = kinds if isinstance(kinds, str) else ((kinds[index] if 0 <= index < len(kinds) else None) if kinds else None)
     return [*row[:_BENCHMARK_AT], benchmarks.get(catalog, catalog), subset, kind or "", *row[_BENCHMARK_AT:]]
+
+
+def _problem_index(row: Sequence[Any], problem_rows: Mapping[str, Mapping[str, int]] | None) -> int:
+    """The catalog row of a judged row's problem, found by its eq_id in ``problem_rows``; -1 where it is not there."""
+    return (problem_rows or {}).get(row[_CATALOG_AT], {}).get(str(row[_EQ_ID_AT]), -1)
+
+
+def unmatched(row: Sequence[Any], subsets: Mapping[str, Sequence[str] | None] | None,
+              types: Mapping[str, Sequence[str | None] | str | None] | None,
+              problem_rows: Mapping[str, Mapping[str, int]] | None) -> bool:
+    """Whether a judged row's catalog labels its problems one by one (a list in ``subsets`` or ``types``) and the row's
+    eq_id is empty or not among them: the row cannot be given its problem's subset and type (:func:`with_benchmark`)."""
+    catalog = row[_CATALOG_AT]
+    per_problem = any(v is not None and not isinstance(v, str)
+                      for v in ((subsets or {}).get(catalog), (types or {}).get(catalog)))
+    return per_problem and _problem_index(row, problem_rows) < 0
 
 
 # ---- the judge's fingerprint and the per-file cache ---------------------------------------------------------------
@@ -605,6 +625,7 @@ class TableReport:
     stalled: bool
     seconds: float
     table_judge: str = ""
+    unmatched: dict[str, int] = field(default_factory=dict)   # catalog -> rows whose eq_id finds none of its problems
 
 
 def _problem_rows(subsets: Mapping[str, Sequence[str] | None] | None,
@@ -774,6 +795,7 @@ def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-4-l
             open(progress, "w").close()
 
         n_rows, from_cache = 0, 0
+        missed: dict[str, int] = {}
         tmp = out + ".tmp"
         with open(tmp, "w", newline="") as fh:
             writer = csv.writer(fh)
@@ -794,6 +816,9 @@ def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-4-l
                     if err:
                         continue
                 writer.writerows(with_benchmark(row, benchmarks or {}, subsets, types, problem_rows) for row in stored)
+                for row in stored:
+                    if unmatched(row, subsets, types, problem_rows):
+                        missed[row[_CATALOG_AT]] = missed.get(row[_CATALOG_AT], 0) + 1
                 n_rows += len(stored)
         os.replace(tmp, out)
     finally:
@@ -803,9 +828,12 @@ def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-4-l
             except OSError:
                 pass
     report = TableReport(files=len(jobs), judged=judged, from_cache=from_cache, rows=n_rows, errors=errors,
-                         stalled=stalled, seconds=time.time() - t0, table_judge=fingerprint)
+                         stalled=stalled, seconds=time.time() - t0, table_judge=fingerprint, unmatched=dict(sorted(missed.items())))
     for e in errors:
         say(f"ERR {e}")
+    for catalog, n in report.unmatched.items():
+        say(f"UNMATCHED {catalog}: {n} row(s) whose eq_id is empty or not among the catalog's problems; their subset and "
+            "type are left empty, which the site export refuses")
     say(f"done: {n_rows} rows, {len(errors)} errors, {report.seconds:.0f}s -> {out}")
     return report
 
