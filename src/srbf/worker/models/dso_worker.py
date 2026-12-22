@@ -572,16 +572,19 @@ def _kill_group(pid):
         pass
 
 
-def _describe(status):
-    if os.WIFSIGNALED(status):
-        return "killed by signal %d" % os.WTERMSIG(status)
-    return "exit status %d" % os.WEXITSTATUS(status)
+class FitProcessDied(RuntimeError):
+    """A fit's process ended without a whole answer. ``exit_code`` is its exit code, negative for a signal."""
+
+    def __init__(self, what, status):
+        self.exit_code = -os.WTERMSIG(status) if os.WIFSIGNALED(status) else os.WEXITSTATUS(status)
+        how = "killed by signal %d" if os.WIFSIGNALED(status) else "exit status %d"
+        super().__init__("%s (%s)" % (what, how % abs(self.exit_code)))
 
 
 def run_in_child(func, *args, timeout=None, **kwargs):
     """``func(*args, **kwargs)`` in a forked child process; its return value comes back pickled through a pipe. An
-    exception in the child, a child that dies without an answer, or one that runs past ``timeout`` seconds (killed,
-    with its process group) raises RuntimeError here, with the reason."""
+    exception in the child, a child that dies without an answer (:class:`FitProcessDied`), or one that runs past
+    ``timeout`` seconds (killed, with its process group) raises RuntimeError here, with the reason."""
     for stream in (sys.stdout, sys.stderr):   # nothing buffered here may be written twice, once by the child
         try:
             stream.flush()
@@ -641,11 +644,11 @@ def run_in_child(func, *args, timeout=None, **kwargs):
         raise RuntimeError("the fit process did not finish within %.0f s and was killed" % float(timeout))
     _, status = os.waitpid(pid, 0)
     if not chunks:
-        raise RuntimeError("the fit process died without an answer (%s)" % _describe(status))
+        raise FitProcessDied("the fit process died without an answer", status)
     try:
         kind, value = pickle.loads(b"".join(chunks))
     except Exception:  # noqa: BLE001 - a child killed while it wrote its answer
-        raise RuntimeError("the fit process died while it wrote its answer (%s)" % _describe(status))
+        raise FitProcessDied("the fit process died while it wrote its answer", status)
     if kind == "error":
         raise RuntimeError("the fit process failed:\n" + value)
     return value
@@ -712,7 +715,7 @@ def warmup_fit(state):
     rng = np.random.RandomState(0)
     X = rng.uniform(1.0, 2.0, size=(32, 2))
     small = dict(state, config=merge(state["config"], WARMUP), max_seconds=float("inf"))
-    fit(X, X[:, 0] * X[:, 1] + 1.0, x_val=[], variables=["a", "b"], meta={}, options={}, state=small)
+    fit_in_child(X, X[:, 0] * X[:, 1] + 1.0, x_val=[], variables=["a", "b"], meta={}, options={}, state=small)
 
 
 def _source_commit(dso_module):
@@ -745,14 +748,23 @@ def info(state):
 
 
 def fit(x, y, *, x_val, variables, meta, options, state):
-    """One fit, in a child process of its own (see "One process per fit" above)."""
+    """One fit, in a child process of its own. A child that died is this problem's error, with the exit code from which
+    srbf records what the system says about the death."""
+    try:
+        return fit_in_child(x, y, x_val=x_val, variables=variables, meta=meta, options=options, state=state)
+    except FitProcessDied as exc:
+        return {"error": str(exc), "exit_code": exc.exit_code}
+
+
+def fit_in_child(x, y, *, x_val, variables, meta, options, state):
+    """:func:`fit_here` in a child process of its own (see "One process per fit" above)."""
     guard = float(state["max_seconds"])   # infinite for the warm-up
     return run_in_child(fit_here, x, y, x_val=x_val, variables=variables, meta=meta, options=options, state=state,
                         timeout=guard + FIT_TIMEOUT_MARGIN_S if np.isfinite(guard) else None)
 
 
 def fit_here(x, y, *, x_val, variables, meta, options, state):
-    """One fit in this process (the child's side of :func:`fit`)."""
+    """One fit in this process (the child's side of :func:`fit_in_child`)."""
     blas = blas_threads_in_use()   # what this fit's BLAS runs on, before it starts
     blas_kernels = blas_architecture()
     X = np.asarray(x, dtype=np.float64)

@@ -24,6 +24,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -31,6 +32,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/ai-feynman-2-0-modular-equations/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/ai-feynman-2-0-modular-equations/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/ai-feynman-2-0-modular-equations/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/ai-feynman-2-0-modular-equations/epochs_00512.pkl']}
@@ -53,6 +55,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -60,6 +63,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/ai-feynman-database-100-main-equations/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/ai-feynman-database-100-main-equations/epochs_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/ai-feynman-database-100-main-equations/epochs_00064.pkl',
@@ -83,6 +87,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -90,6 +95,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/ai-hilbert-problem-set/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/ai-hilbert-problem-set/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/ai-hilbert-problem-set/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/ai-hilbert-problem-set/epochs_00512.pkl']}
@@ -112,6 +118,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -119,6 +126,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/bms-synthetic-prior-expression-and-bessel-functions/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/bms-synthetic-prior-expression-and-bessel-functions/epochs_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/bms-synthetic-prior-expression-and-bessel-functions/epochs_00064.pkl',
@@ -142,6 +150,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -149,6 +158,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/chen-luo-jiang-block-building-test-cases/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/chen-luo-jiang-block-building-test-cases/epochs_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/chen-luo-jiang-block-building-test-cases/epochs_00064.pkl',
@@ -172,6 +182,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -179,6 +190,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/constant/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/constant/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/constant/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/constant/epochs_00512.pkl']}
@@ -201,6 +213,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -208,6 +221,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/cvgp-trigonometric-control-variable-datasets/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/cvgp-trigonometric-control-variable-datasets/epochs_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/cvgp-trigonometric-control-variable-datasets/epochs_00064.pkl',
@@ -231,6 +245,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -238,6 +253,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/ddrsr-simple-test-and-complex-test/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/ddrsr-simple-test-and-complex-test/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/ddrsr-simple-test-and-complex-test/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/ddrsr-simple-test-and-complex-test/epochs_00512.pkl']}
@@ -260,6 +276,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -267,6 +284,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/decomposable-nsr-synthetic-e1-e13/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/decomposable-nsr-synthetic-e1-e13/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/decomposable-nsr-synthetic-e1-e13/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/decomposable-nsr-synthetic-e1-e13/epochs_00512.pkl']}
@@ -289,6 +307,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -296,6 +315,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/dgsr-additional-feynman/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/dgsr-additional-feynman/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/dgsr-additional-feynman/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/dgsr-additional-feynman/epochs_00512.pkl']}
@@ -318,6 +338,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -325,6 +346,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/dgsr-feynman-d-2-d-5-subsets/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/dgsr-feynman-d-2-d-5-subsets/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/dgsr-feynman-d-2-d-5-subsets/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/dgsr-feynman-d-2-d-5-subsets/epochs_00512.pkl']}
@@ -347,6 +369,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -354,6 +377,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/dgsr-synthetic-d-12/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/dgsr-synthetic-d-12/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/dgsr-synthetic-d-12/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/dgsr-synthetic-d-12/epochs_00512.pkl']}
@@ -376,6 +400,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -383,6 +408,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/dso-benchmark-registry/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/dso-benchmark-registry/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/dso-benchmark-registry/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/dso-benchmark-registry/epochs_00512.pkl']}
@@ -405,6 +431,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -412,6 +439,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/e2e-in-domain-synthetic-validation-set/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/e2e-in-domain-synthetic-validation-set/epochs_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/e2e-in-domain-synthetic-validation-set/epochs_00064.pkl',
@@ -435,6 +463,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -442,6 +471,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/eql-cart-pendulum/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/eql-cart-pendulum/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/eql-cart-pendulum/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/eql-cart-pendulum/epochs_00512.pkl']}
@@ -464,6 +494,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -471,6 +502,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/eql-formulas-f-1-f-4-and-division-formula/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/eql-formulas-f-1-f-4-and-division-formula/epochs_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/eql-formulas-f-1-f-4-and-division-formula/epochs_00064.pkl',
@@ -494,6 +526,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -501,6 +534,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/eql-pendulum-vector-field/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/eql-pendulum-vector-field/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/eql-pendulum-vector-field/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/eql-pendulum-vector-field/epochs_00512.pkl']}
@@ -523,6 +557,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -530,6 +565,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/eql-robotic-arm-forward-kinematics/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/eql-robotic-arm-forward-kinematics/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/eql-robotic-arm-forward-kinematics/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/eql-robotic-arm-forward-kinematics/epochs_00512.pkl']}
@@ -552,6 +588,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -559,6 +596,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/erbench-densities/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/erbench-densities/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/erbench-densities/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/erbench-densities/epochs_00512.pkl']}
@@ -581,6 +619,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -588,6 +627,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/erbench-eponymous/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/erbench-eponymous/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/erbench-eponymous/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/erbench-eponymous/epochs_00512.pkl']}
@@ -610,6 +650,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -617,6 +658,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/erbench-oeis/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/erbench-oeis/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/erbench-oeis/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/erbench-oeis/epochs_00512.pkl']}
@@ -639,6 +681,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -646,6 +689,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/erbench-phybench/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/erbench-phybench/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/erbench-phybench/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/erbench-phybench/epochs_00512.pkl']}
@@ -668,6 +712,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -675,6 +720,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/erbench-public-legacy-formulas/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/erbench-public-legacy-formulas/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/erbench-public-legacy-formulas/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/erbench-public-legacy-formulas/epochs_00512.pkl']}
@@ -697,6 +743,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -704,6 +751,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/erbench-syneq/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/erbench-syneq/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/erbench-syneq/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/erbench-syneq/epochs_00512.pkl']}
@@ -726,6 +774,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -733,6 +782,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/errless-synthetic-posterior-set/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/errless-synthetic-posterior-set/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/errless-synthetic-posterior-set/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/errless-synthetic-posterior-set/epochs_00512.pkl']}
@@ -755,6 +805,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -762,6 +813,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/esr-cosmology-datasets/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/esr-cosmology-datasets/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/esr-cosmology-datasets/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/esr-cosmology-datasets/epochs_00512.pkl']}
@@ -784,6 +836,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -791,6 +844,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/evomo-sr-random-expression-datasets-p1-p4/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/evomo-sr-random-expression-datasets-p1-p4/epochs_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/evomo-sr-random-expression-datasets-p1-p4/epochs_00064.pkl',
@@ -814,6 +868,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -821,6 +876,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/fastsrb/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/fastsrb/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/fastsrb/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/fastsrb/epochs_00512.pkl']}
@@ -843,6 +899,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -850,6 +907,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/feynman/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/feynman/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/feynman/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/feynman/epochs_00512.pkl']}
@@ -872,6 +930,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -879,6 +938,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/feynman-bonus/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/feynman-bonus/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/feynman-bonus/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/feynman-bonus/epochs_00512.pkl']}
@@ -901,6 +961,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -908,6 +969,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/friedman-functions/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/friedman-functions/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/friedman-functions/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/friedman-functions/epochs_00512.pkl']}
@@ -930,6 +992,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -937,6 +1000,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/friedman-random-function-generator-instances/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/friedman-random-function-generator-instances/epochs_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/friedman-random-function-generator-instances/epochs_00064.pkl',
@@ -960,6 +1024,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -967,6 +1032,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/geobench/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/geobench/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/geobench/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/geobench/epochs_00512.pkl']}
@@ -989,6 +1055,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -996,6 +1063,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/gfn-sr-noisy-near-twin-set/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gfn-sr-noisy-near-twin-set/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gfn-sr-noisy-near-twin-set/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gfn-sr-noisy-near-twin-set/epochs_00512.pkl']}
@@ -1018,6 +1086,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -1025,6 +1094,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/gp-benchmarks-sr-table/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gp-benchmarks-sr-table/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gp-benchmarks-sr-table/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gp-benchmarks-sr-table/epochs_00512.pkl']}
@@ -1047,6 +1117,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -1054,6 +1125,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/gplearn-documentation-examples/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gplearn-documentation-examples/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gplearn-documentation-examples/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gplearn-documentation-examples/epochs_00512.pkl']}
@@ -1076,6 +1148,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -1083,6 +1156,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/gpu-lm-inner-constant-recovery-problems/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gpu-lm-inner-constant-recovery-problems/epochs_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gpu-lm-inner-constant-recovery-problems/epochs_00064.pkl',
@@ -1106,6 +1180,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -1113,6 +1188,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/gsr-symset/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gsr-symset/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gsr-symset/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gsr-symset/epochs_00512.pkl']}
@@ -1135,6 +1211,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -1142,6 +1219,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/hep-llm-sr-angular-distribution-problems/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/hep-llm-sr-angular-distribution-problems/epochs_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/hep-llm-sr-angular-distribution-problems/epochs_00064.pkl',
@@ -1165,6 +1243,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -1172,6 +1251,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/heuristiclab-physics-instances/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/heuristiclab-physics-instances/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/heuristiclab-physics-instances/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/heuristiclab-physics-instances/epochs_00512.pkl']}
@@ -1194,6 +1274,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -1201,6 +1282,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/heuristiclab-regression-instance-providers/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/heuristiclab-regression-instance-providers/epochs_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/heuristiclab-regression-instance-providers/epochs_00064.pkl',
@@ -1224,6 +1306,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -1231,6 +1314,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/hierbosss-single-atom-catalysis-and-synthetic-polynomial/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/hierbosss-single-atom-catalysis-and-synthetic-polynomial/epochs_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/hierbosss-single-atom-catalysis-and-synthetic-polynomial/epochs_00064.pkl',
@@ -1254,6 +1338,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -1261,6 +1346,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/jin/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/jin/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/jin/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/jin/epochs_00512.pkl']}
@@ -1283,6 +1369,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -1290,6 +1377,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/kan-feynman-no-units-subset/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/kan-feynman-no-units-subset/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/kan-feynman-no-units-subset/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/kan-feynman-no-units-subset/epochs_00512.pkl']}
@@ -1312,6 +1400,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -1319,6 +1408,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/kan-toy-functions/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/kan-toy-functions/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/kan-toy-functions/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/kan-toy-functions/epochs_00512.pkl']}
@@ -1341,6 +1431,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -1348,6 +1439,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/keijzer/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/keijzer/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/keijzer/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/keijzer/epochs_00512.pkl']}
@@ -1370,6 +1462,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -1377,6 +1470,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/kim-et-al-eql-benchmark-functions/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/kim-et-al-eql-benchmark-functions/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/kim-et-al-eql-benchmark-functions/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/kim-et-al-eql-benchmark-functions/epochs_00512.pkl']}
@@ -1399,6 +1493,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -1406,6 +1501,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/knowledge-integration-newtonian-cases/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/knowledge-integration-newtonian-cases/epochs_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/knowledge-integration-newtonian-cases/epochs_00064.pkl',
@@ -1429,6 +1525,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -1436,6 +1533,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/korns/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/korns/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/korns/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/korns/epochs_00512.pkl']}
@@ -1458,6 +1556,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -1465,6 +1564,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/koza/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/koza/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/koza/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/koza/epochs_00512.pkl']}
@@ -1487,6 +1587,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -1494,6 +1595,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/lasr-noisy-feynman-with-distractors/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/lasr-noisy-feynman-with-distractors/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/lasr-noisy-feynman-with-distractors/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/lasr-noisy-feynman-with-distractors/epochs_00512.pkl']}
@@ -1516,6 +1618,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -1523,6 +1626,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/lasr-synthetic-equations/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/lasr-synthetic-equations/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/lasr-synthetic-equations/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/lasr-synthetic-equations/epochs_00512.pkl']}
@@ -1545,6 +1649,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -1552,6 +1657,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/livermore/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/livermore/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/livermore/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/livermore/epochs_00512.pkl']}
@@ -1574,6 +1680,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -1581,6 +1688,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/livermore2/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/livermore2/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/livermore2/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/livermore2/epochs_00512.pkl']}
@@ -1603,6 +1711,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -1610,6 +1719,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/llm-lex-random-mathematica-functions/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/llm-lex-random-mathematica-functions/epochs_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/llm-lex-random-mathematica-functions/epochs_00064.pkl',
@@ -1633,6 +1743,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -1640,6 +1751,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/meier/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/meier/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/meier/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/meier/epochs_00512.pkl']}
@@ -1662,6 +1774,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -1669,6 +1782,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/neat/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/neat/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/neat/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/neat/epochs_00512.pkl']}
@@ -1691,6 +1805,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -1698,6 +1813,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/nguyen/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/nguyen/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/nguyen/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/nguyen/epochs_00512.pkl']}
@@ -1720,6 +1836,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -1727,6 +1844,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/nsrwh-only-five-variables-nc/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/nsrwh-only-five-variables-nc/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/nsrwh-only-five-variables-nc/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/nsrwh-only-five-variables-nc/epochs_00512.pkl']}
@@ -1749,6 +1867,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -1756,6 +1875,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/nsrwh-only-five-variables-wc/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/nsrwh-only-five-variables-wc/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/nsrwh-only-five-variables-wc/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/nsrwh-only-five-variables-wc/epochs_00512.pkl']}
@@ -1778,6 +1898,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -1785,6 +1906,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/nsrwh-train-nc/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/nsrwh-train-nc/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/nsrwh-train-nc/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/nsrwh-train-nc/epochs_00512.pkl']}
@@ -1807,6 +1929,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -1814,6 +1937,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/nsrwh-train-wc/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/nsrwh-train-wc/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/nsrwh-train-wc/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/nsrwh-train-wc/epochs_00512.pkl']}
@@ -1836,6 +1960,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -1843,6 +1968,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/phye2e-llm-generated-synthetic-formulas/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/phye2e-llm-generated-synthetic-formulas/epochs_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/phye2e-llm-generated-synthetic-formulas/epochs_00064.pkl',
@@ -1866,6 +1992,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -1873,6 +2000,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/physo-astro/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/physo-astro/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/physo-astro/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/physo-astro/epochs_00512.pkl']}
@@ -1895,6 +2023,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -1902,6 +2031,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/physo-astrophysical-case-studies/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/physo-astrophysical-case-studies/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/physo-astrophysical-case-studies/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/physo-astrophysical-case-studies/epochs_00512.pkl']}
@@ -1924,6 +2054,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -1931,6 +2062,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/poly/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/poly/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/poly/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/poly/epochs_00512.pkl']}
@@ -1953,6 +2085,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -1960,6 +2093,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/pse-high-dimensional-distractor-set/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/pse-high-dimensional-distractor-set/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/pse-high-dimensional-distractor-set/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/pse-high-dimensional-distractor-set/epochs_00512.pkl']}
@@ -1982,6 +2116,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -1989,6 +2124,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/pysr-empiricalbench-formulas/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/pysr-empiricalbench-formulas/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/pysr-empiricalbench-formulas/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/pysr-empiricalbench-formulas/epochs_00512.pkl']}
@@ -2011,6 +2147,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -2018,6 +2155,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/reproduction-bias-not-included-test-sets/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/reproduction-bias-not-included-test-sets/epochs_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/reproduction-bias-not-included-test-sets/epochs_00064.pkl',
@@ -2041,6 +2179,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -2048,6 +2187,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/rils-rols-random-instances/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/rils-rols-random-instances/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/rils-rols-random-instances/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/rils-rols-random-instances/epochs_00512.pkl']}
@@ -2070,6 +2210,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -2077,6 +2218,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/rsrm-constant-optimization-benchmark/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/rsrm-constant-optimization-benchmark/epochs_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/rsrm-constant-optimization-benchmark/epochs_00064.pkl',
@@ -2100,6 +2242,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -2107,6 +2250,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/scimed-settling-sphere-configurations/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/scimed-settling-sphere-configurations/epochs_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/scimed-settling-sphere-configurations/epochs_00064.pkl',
@@ -2130,6 +2274,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -2137,6 +2282,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/scrbenchmark/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/scrbenchmark/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/scrbenchmark/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/scrbenchmark/epochs_00512.pkl']}
@@ -2159,6 +2305,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -2166,6 +2313,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/shape-constrained-sr-synthetic/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/shape-constrained-sr-synthetic/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/shape-constrained-sr-synthetic/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/shape-constrained-sr-synthetic/epochs_00512.pkl']}
@@ -2188,6 +2336,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -2195,6 +2344,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/soose-fc/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/soose-fc/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/soose-fc/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/soose-fc/epochs_00512.pkl']}
@@ -2217,6 +2367,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -2224,6 +2375,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/soose-nc/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/soose-nc/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/soose-nc/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/soose-nc/epochs_00512.pkl']}
@@ -2246,6 +2398,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -2253,6 +2406,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/soose-wc/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/soose-wc/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/soose-wc/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/soose-wc/epochs_00512.pkl']}
@@ -2275,6 +2429,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -2282,6 +2437,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/spl-noise-data-scarcity-grid/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/spl-noise-data-scarcity-grid/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/spl-noise-data-scarcity-grid/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/spl-noise-data-scarcity-grid/epochs_00512.pkl']}
@@ -2304,6 +2460,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -2311,6 +2468,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/srsd-dummy/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/srsd-dummy/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/srsd-dummy/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/srsd-dummy/epochs_00512.pkl']}
@@ -2333,6 +2491,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -2340,6 +2499,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/sym-q-ai-feynman-with-drift-terms/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/sym-q-ai-feynman-with-drift-terms/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/sym-q-ai-feynman-with-drift-terms/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/sym-q-ai-feynman-with-drift-terms/epochs_00512.pkl']}
@@ -2362,6 +2522,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -2369,6 +2530,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/symantic-synthetic-set/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/symantic-synthetic-set/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/symantic-synthetic-set/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/symantic-synthetic-set/epochs_00512.pkl']}
@@ -2391,6 +2553,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -2398,6 +2561,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/symbolicgpt-bivariate-set/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/symbolicgpt-bivariate-set/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/symbolicgpt-bivariate-set/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/symbolicgpt-bivariate-set/epochs_00512.pkl']}
@@ -2420,6 +2584,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -2427,6 +2592,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/symbolicgpt-test-sets/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/symbolicgpt-test-sets/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/symbolicgpt-test-sets/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/symbolicgpt-test-sets/epochs_00512.pkl']}
@@ -2449,6 +2615,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -2456,6 +2623,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/symbolicregression-com-toy-test-suite-1/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/symbolicregression-com-toy-test-suite-1/epochs_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/symbolicregression-com-toy-test-suite-1/epochs_00064.pkl',
@@ -2479,6 +2647,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -2486,6 +2655,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/symformer-in-domain-synthetic-evaluation/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/symformer-in-domain-synthetic-evaluation/epochs_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/symformer-in-domain-synthetic-evaluation/epochs_00064.pkl',
@@ -2509,6 +2679,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -2516,6 +2687,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/symtree-benchmark-functions/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/symtree-benchmark-functions/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/symtree-benchmark-functions/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/symtree-benchmark-functions/epochs_00512.pkl']}
@@ -2538,6 +2710,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -2545,6 +2718,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/torchsisso-synthetic-expressions/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/torchsisso-synthetic-expressions/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/torchsisso-synthetic-expressions/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/torchsisso-synthetic-expressions/epochs_00512.pkl']}
@@ -2567,6 +2741,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -2574,6 +2749,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/vladislavleva/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/vladislavleva/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/vladislavleva/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/vladislavleva/epochs_00512.pkl']}
@@ -2596,6 +2772,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -2603,6 +2780,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/ai-descartes-real-data/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/ai-descartes-real-data/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/ai-descartes-real-data/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/ai-descartes-real-data/epochs_00512.pkl']}
@@ -2625,6 +2803,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -2632,6 +2811,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/ai-hilbert-real-data/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/ai-hilbert-real-data/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/ai-hilbert-real-data/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/ai-hilbert-real-data/epochs_00512.pkl']}
@@ -2654,6 +2834,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -2661,6 +2842,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/black-hole-spiral-plane/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/black-hole-spiral-plane/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/black-hole-spiral-plane/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/black-hole-spiral-plane/epochs_00512.pkl']}
@@ -2683,6 +2865,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -2690,6 +2873,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/bms-real-data/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/bms-real-data/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/bms-real-data/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/bms-real-data/epochs_00512.pkl']}
@@ -2712,6 +2896,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -2719,6 +2904,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/bms-rossler/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/bms-rossler/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/bms-rossler/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/bms-rossler/epochs_00512.pkl']}
@@ -2741,6 +2927,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -2748,6 +2935,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/bms-synthetic-prior-expression-and-bessel-functions-points/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/bms-synthetic-prior-expression-and-bessel-functions-points/epochs_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/bms-synthetic-prior-expression-and-bessel-functions-points/epochs_00064.pkl',
@@ -2771,6 +2959,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -2778,6 +2967,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/coevolved-fitness-predictors-test-problems-points/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/coevolved-fitness-predictors-test-problems-points/epochs_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/coevolved-fitness-predictors-test-problems-points/epochs_00064.pkl',
@@ -2801,6 +2991,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -2808,6 +2999,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/cp3-bench/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/cp3-bench/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/cp3-bench/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/cp3-bench/epochs_00512.pkl']}
@@ -2830,6 +3022,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -2837,6 +3030,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/cp3-bench-standard-tuning-datasets-points/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/cp3-bench-standard-tuning-datasets-points/epochs_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/cp3-bench-standard-tuning-datasets-points/epochs_00064.pkl',
@@ -2860,6 +3054,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -2867,6 +3062,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/dimensionless-learning/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/dimensionless-learning/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/dimensionless-learning/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/dimensionless-learning/epochs_00512.pkl']}
@@ -2889,6 +3085,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -2896,6 +3093,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/dow-chemical-evostar-2010/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/dow-chemical-evostar-2010/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/dow-chemical-evostar-2010/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/dow-chemical-evostar-2010/epochs_00512.pkl']}
@@ -2918,6 +3116,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -2925,6 +3124,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/dow-distillation-tower/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/dow-distillation-tower/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/dow-distillation-tower/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/dow-distillation-tower/epochs_00512.pkl']}
@@ -2947,6 +3147,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -2954,6 +3155,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/dow-emulator/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/dow-emulator/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/dow-emulator/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/dow-emulator/epochs_00512.pkl']}
@@ -2976,6 +3178,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -2983,6 +3186,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/drsr-debcat/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/drsr-debcat/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/drsr-debcat/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/drsr-debcat/epochs_00512.pkl']}
@@ -3005,6 +3209,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -3012,6 +3217,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/dso-benchmark-registry-points/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/dso-benchmark-registry-points/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/dso-benchmark-registry-points/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/dso-benchmark-registry-points/epochs_00512.pkl']}
@@ -3034,6 +3240,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -3041,6 +3248,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/eql-double-pendulum/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/eql-double-pendulum/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/eql-double-pendulum/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/eql-double-pendulum/epochs_00512.pkl']}
@@ -3063,6 +3271,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -3070,6 +3279,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/esr-cosmology/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/esr-cosmology/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/esr-cosmology/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/esr-cosmology/epochs_00512.pkl']}
@@ -3092,6 +3302,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -3099,6 +3310,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/evogp-uci/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/evogp-uci/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/evogp-uci/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/evogp-uci/epochs_00512.pkl']}
@@ -3121,6 +3333,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -3128,6 +3341,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/falling-balls/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/falling-balls/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/falling-balls/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/falling-balls/epochs_00512.pkl']}
@@ -3150,6 +3364,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -3157,6 +3372,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/ffx-cmos-ota/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/ffx-cmos-ota/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/ffx-cmos-ota/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/ffx-cmos-ota/epochs_00512.pkl']}
@@ -3179,6 +3395,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -3186,6 +3403,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/ffx-high-dimensional-circuits/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/ffx-high-dimensional-circuits/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/ffx-high-dimensional-circuits/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/ffx-high-dimensional-circuits/epochs_00512.pkl']}
@@ -3208,6 +3426,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -3215,6 +3434,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/gecco-2013-2017-real/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gecco-2013-2017-real/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gecco-2013-2017-real/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gecco-2013-2017-real/epochs_00512.pkl']}
@@ -3237,6 +3457,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -3244,6 +3465,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/gecco-2013-2017-real-restricted/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gecco-2013-2017-real-restricted/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gecco-2013-2017-real-restricted/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gecco-2013-2017-real-restricted/epochs_00512.pkl']}
@@ -3266,6 +3488,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -3273,6 +3496,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/gecco-2013-2017-real-share-alike/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gecco-2013-2017-real-share-alike/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gecco-2013-2017-real-share-alike/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gecco-2013-2017-real-share-alike/epochs_00512.pkl']}
@@ -3295,6 +3519,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -3302,6 +3527,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/gecco-2022-covid-ny/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gecco-2022-covid-ny/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gecco-2022-covid-ny/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gecco-2022-covid-ny/epochs_00512.pkl']}
@@ -3324,6 +3550,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -3331,6 +3558,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/gecco-2022-exact-rediscovery/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gecco-2022-exact-rediscovery/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gecco-2022-exact-rediscovery/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gecco-2022-exact-rediscovery/epochs_00512.pkl']}
@@ -3353,6 +3581,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -3360,6 +3589,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/gecco-2022-extrapolation/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gecco-2022-extrapolation/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gecco-2022-extrapolation/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gecco-2022-extrapolation/epochs_00512.pkl']}
@@ -3382,6 +3612,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -3389,6 +3620,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/gecco-2022-feature-selection/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gecco-2022-feature-selection/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gecco-2022-feature-selection/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gecco-2022-feature-selection/epochs_00512.pkl']}
@@ -3411,6 +3643,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -3418,6 +3651,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/gecco-2022-local-optima/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gecco-2022-local-optima/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gecco-2022-local-optima/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gecco-2022-local-optima/epochs_00512.pkl']}
@@ -3440,6 +3674,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -3447,6 +3682,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/gecco-2022-noise/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gecco-2022-noise/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gecco-2022-noise/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gecco-2022-noise/epochs_00512.pkl']}
@@ -3469,6 +3705,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -3476,6 +3713,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/gecco-2023-performance/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gecco-2023-performance/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gecco-2023-performance/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gecco-2023-performance/epochs_00512.pkl']}
@@ -3498,6 +3736,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -3505,6 +3744,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/gp-benchmarks-sr-table-points/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gp-benchmarks-sr-table-points/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gp-benchmarks-sr-table-points/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gp-benchmarks-sr-table-points/epochs_00512.pkl']}
@@ -3527,6 +3767,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -3534,6 +3775,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/gp-gomea-real-world/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gp-gomea-real-world/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gp-gomea-real-world/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gp-gomea-real-world/epochs_00512.pkl']}
@@ -3556,6 +3798,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -3563,6 +3806,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/gp-gomea-real-world-restricted/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gp-gomea-real-world-restricted/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gp-gomea-real-world-restricted/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gp-gomea-real-world-restricted/epochs_00512.pkl']}
@@ -3585,6 +3829,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -3592,6 +3837,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/gplearn-diabetes/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gplearn-diabetes/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gplearn-diabetes/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gplearn-diabetes/epochs_00512.pkl']}
@@ -3614,6 +3860,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -3621,6 +3868,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/grammarvae-points/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/grammarvae-points/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/grammarvae-points/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/grammarvae-points/epochs_00512.pkl']}
@@ -3643,6 +3891,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -3650,6 +3899,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/gsgp-real-world/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gsgp-real-world/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gsgp-real-world/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/gsgp-real-world/epochs_00512.pkl']}
@@ -3672,6 +3922,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -3679,6 +3930,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/heuristiclab-real-world/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/heuristiclab-real-world/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/heuristiclab-real-world/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/heuristiclab-real-world/epochs_00512.pkl']}
@@ -3701,6 +3953,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -3708,6 +3961,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/heuristiclab-regression-instance-providers-points/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/heuristiclab-regression-instance-providers-points/epochs_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/heuristiclab-regression-instance-providers-points/epochs_00064.pkl',
@@ -3731,6 +3985,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -3738,6 +3993,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/hierbosss-single-atom/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/hierbosss-single-atom/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/hierbosss-single-atom/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/hierbosss-single-atom/epochs_00512.pkl']}
@@ -3760,6 +4016,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -3767,6 +4024,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/ideasearch-pdf/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/ideasearch-pdf/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/ideasearch-pdf/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/ideasearch-pdf/epochs_00512.pkl']}
@@ -3789,6 +4047,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -3796,6 +4055,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/keijzer-points/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/keijzer-points/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/keijzer-points/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/keijzer-points/epochs_00512.pkl']}
@@ -3818,6 +4078,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -3825,6 +4086,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/langlaw-perovskites/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/langlaw-perovskites/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/langlaw-perovskites/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/langlaw-perovskites/epochs_00512.pkl']}
@@ -3847,6 +4109,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -3854,6 +4117,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/langlaw-perovskites-restricted/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/langlaw-perovskites-restricted/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/langlaw-perovskites-restricted/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/langlaw-perovskites-restricted/epochs_00512.pkl']}
@@ -3876,6 +4140,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -3883,6 +4148,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/lasr-bigbench/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/lasr-bigbench/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/lasr-bigbench/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/lasr-bigbench/epochs_00512.pkl']}
@@ -3905,6 +4171,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -3912,6 +4179,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/llm-lex-random-mathematica-functions-points/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/llm-lex-random-mathematica-functions-points/epochs_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/llm-lex-random-mathematica-functions-points/epochs_00064.pkl',
@@ -3935,6 +4203,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -3942,6 +4211,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/llm-pysr-battery/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/llm-pysr-battery/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/llm-pysr-battery/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/llm-pysr-battery/epochs_00512.pkl']}
@@ -3964,6 +4234,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -3971,6 +4242,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/llm-sr-bactgrow/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/llm-sr-bactgrow/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/llm-sr-bactgrow/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/llm-sr-bactgrow/epochs_00512.pkl']}
@@ -3993,6 +4265,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -4000,6 +4273,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/llm-sr-oscillators/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/llm-sr-oscillators/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/llm-sr-oscillators/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/llm-sr-oscillators/epochs_00512.pkl']}
@@ -4022,6 +4296,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -4029,6 +4304,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/llm-sr-stress-strain/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/llm-sr-stress-strain/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/llm-sr-stress-strain/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/llm-sr-stress-strain/epochs_00512.pkl']}
@@ -4051,6 +4327,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -4058,6 +4335,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/llm-srbench/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/llm-srbench/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/llm-srbench/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/llm-srbench/epochs_00512.pkl']}
@@ -4080,6 +4358,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -4087,6 +4366,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/materials-laws-multi-agent/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/materials-laws-multi-agent/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/materials-laws-multi-agent/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/materials-laws-multi-agent/epochs_00512.pkl']}
@@ -4109,6 +4389,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -4116,6 +4397,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/mcdermott-predictive-modelling/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/mcdermott-predictive-modelling/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/mcdermott-predictive-modelling/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/mcdermott-predictive-modelling/epochs_00512.pkl']}
@@ -4138,6 +4420,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -4145,6 +4428,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/mcdermott-predictive-modelling-restricted/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/mcdermott-predictive-modelling-restricted/epochs_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/mcdermott-predictive-modelling-restricted/epochs_00064.pkl',
@@ -4168,6 +4452,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -4175,6 +4460,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/neat-points/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/neat-points/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/neat-points/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/neat-points/epochs_00512.pkl']}
@@ -4197,6 +4483,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -4204,6 +4491,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/nguyen-c-points/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/nguyen-c-points/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/nguyen-c-points/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/nguyen-c-points/epochs_00512.pkl']}
@@ -4226,6 +4514,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -4233,6 +4522,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/nikuradse/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/nikuradse/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/nikuradse/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/nikuradse/epochs_00512.pkl']}
@@ -4255,6 +4545,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -4262,6 +4553,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/nonic-points/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/nonic-points/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/nonic-points/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/nonic-points/epochs_00512.pkl']}
@@ -4284,6 +4576,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -4291,6 +4584,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/nuclear-misr/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/nuclear-misr/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/nuclear-misr/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/nuclear-misr/epochs_00512.pkl']}
@@ -4313,6 +4607,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -4320,6 +4615,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/nuclear-misr-restricted/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/nuclear-misr-restricted/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/nuclear-misr-restricted/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/nuclear-misr-restricted/epochs_00512.pkl']}
@@ -4342,6 +4638,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -4349,6 +4646,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/oxygen-ion-conductors/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/oxygen-ion-conductors/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/oxygen-ion-conductors/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/oxygen-ion-conductors/epochs_00512.pkl']}
@@ -4371,6 +4669,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -4378,6 +4677,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/pagie-points/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/pagie-points/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/pagie-points/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/pagie-points/epochs_00512.pkl']}
@@ -4400,6 +4700,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -4407,6 +4708,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/phye2e-space-physics/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/phye2e-space-physics/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/phye2e-space-physics/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/phye2e-space-physics/epochs_00512.pkl']}
@@ -4429,6 +4731,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -4436,6 +4739,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/phye2e-space-physics-restricted/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/phye2e-space-physics-restricted/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/phye2e-space-physics-restricted/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/phye2e-space-physics-restricted/epochs_00512.pkl']}
@@ -4458,6 +4762,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -4465,6 +4770,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/pysr-empiricalbench/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/pysr-empiricalbench/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/pysr-empiricalbench/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/pysr-empiricalbench/epochs_00512.pkl']}
@@ -4487,6 +4793,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -4494,6 +4801,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/r-rationals-points/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/r-rationals-points/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/r-rationals-points/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/r-rationals-points/epochs_00512.pkl']}
@@ -4516,6 +4824,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -4523,6 +4832,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/rsrm-gaussian-cdf-extrapolation-test-points/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/rsrm-gaussian-cdf-extrapolation-test-points/epochs_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/rsrm-gaussian-cdf-extrapolation-test-points/epochs_00064.pkl',
@@ -4546,6 +4856,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -4553,6 +4864,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/scilaws-real/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/scilaws-real/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/scilaws-real/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/scilaws-real/epochs_00512.pkl']}
@@ -4575,6 +4887,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -4582,6 +4895,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/scilaws-real-restricted/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/scilaws-real-restricted/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/scilaws-real-restricted/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/scilaws-real-restricted/epochs_00512.pkl']}
@@ -4604,6 +4918,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -4611,6 +4926,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/scilaws-real-share-alike/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/scilaws-real-share-alike/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/scilaws-real-share-alike/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/scilaws-real-share-alike/epochs_00512.pkl']}
@@ -4633,6 +4949,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -4640,6 +4957,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/shadow-economies/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/shadow-economies/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/shadow-economies/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/shadow-economies/epochs_00512.pkl']}
@@ -4662,6 +4980,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -4669,6 +4988,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/shape-constrained-real-world/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/shape-constrained-real-world/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/shape-constrained-real-world/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/shape-constrained-real-world/epochs_00512.pkl']}
@@ -4691,6 +5011,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -4698,6 +5019,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/shape-constrained-real-world-restricted/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/shape-constrained-real-world-restricted/epochs_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/shape-constrained-real-world-restricted/epochs_00064.pkl',
@@ -4721,6 +5043,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -4728,6 +5051,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/sine-points/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/sine-points/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/sine-points/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/sine-points/epochs_00512.pkl']}
@@ -4750,6 +5074,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -4757,6 +5082,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/sisso-octet-binaries/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/sisso-octet-binaries/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/sisso-octet-binaries/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/sisso-octet-binaries/epochs_00512.pkl']}
@@ -4779,6 +5105,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -4786,6 +5113,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/sparc-radial-acceleration/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/sparc-radial-acceleration/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/sparc-radial-acceleration/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/sparc-radial-acceleration/epochs_00512.pkl']}
@@ -4808,6 +5136,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -4815,6 +5144,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/sr-dynamical-systems/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/sr-dynamical-systems/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/sr-dynamical-systems/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/sr-dynamical-systems/epochs_00512.pkl']}
@@ -4837,6 +5167,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -4844,6 +5175,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/srbench-2.0-blackbox/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/srbench-2.0-blackbox/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/srbench-2.0-blackbox/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/srbench-2.0-blackbox/epochs_00512.pkl']}
@@ -4866,6 +5198,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -4873,6 +5206,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/srbench-2.0-blackbox-restricted/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/srbench-2.0-blackbox-restricted/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/srbench-2.0-blackbox-restricted/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/srbench-2.0-blackbox-restricted/epochs_00512.pkl']}
@@ -4895,6 +5229,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -4902,6 +5237,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/srbench-2.0-first-principles/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/srbench-2.0-first-principles/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/srbench-2.0-first-principles/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/srbench-2.0-first-principles/epochs_00512.pkl']}
@@ -4924,6 +5260,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -4931,6 +5268,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/srbench-2.0-first-principles-restricted/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/srbench-2.0-first-principles-restricted/epochs_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/srbench-2.0-first-principles-restricted/epochs_00064.pkl',
@@ -4954,6 +5292,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -4961,6 +5300,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/srbench-2021-blackbox/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/srbench-2021-blackbox/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/srbench-2021-blackbox/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/srbench-2021-blackbox/epochs_00512.pkl']}
@@ -4983,6 +5323,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -4990,6 +5331,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/srbench-2021-blackbox-restricted/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/srbench-2021-blackbox-restricted/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/srbench-2021-blackbox-restricted/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/srbench-2021-blackbox-restricted/epochs_00512.pkl']}
@@ -5012,6 +5354,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -5019,6 +5362,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/srbench-2021-strogatz/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/srbench-2021-strogatz/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/srbench-2021-strogatz/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/srbench-2021-strogatz/epochs_00512.pkl']}
@@ -5041,6 +5385,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -5048,6 +5393,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/superconductor-tc/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/superconductor-tc/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/superconductor-tc/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/superconductor-tc/epochs_00512.pkl']}
@@ -5070,6 +5416,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -5077,6 +5424,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/symbolfit-lhc-spectra/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/symbolfit-lhc-spectra/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/symbolfit-lhc-spectra/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/symbolfit-lhc-spectra/epochs_00512.pkl']}
@@ -5099,6 +5447,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -5106,6 +5455,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/tisr-air-density/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/tisr-air-density/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/tisr-air-density/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/tisr-air-density/epochs_00512.pkl']}
@@ -5128,6 +5478,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -5135,6 +5486,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/torchsisso-specific-energy/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/torchsisso-specific-energy/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/torchsisso-specific-energy/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/torchsisso-specific-energy/epochs_00512.pkl']}
@@ -5157,6 +5509,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -5164,6 +5517,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/vladislavleva-points/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/vladislavleva-points/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/vladislavleva-points/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/vladislavleva-points/epochs_00512.pkl']}
@@ -5186,6 +5540,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -5193,6 +5548,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/white-2013-proposed/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/white-2013-proposed/epochs_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/qlattice/white-2013-proposed/epochs_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/white-2013-proposed/epochs_00512.pkl']}
@@ -5215,6 +5571,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         n_epochs: !sweep {name: ladder, values: [1, 8, 64, 512]}
@@ -5222,6 +5579,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/qlattice/white-et-al-2013-proposed-sr-set-points/epochs_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/white-et-al-2013-proposed-sr-set-points/epochs_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/qlattice/white-et-al-2013-proposed-sr-set-points/epochs_00064.pkl',

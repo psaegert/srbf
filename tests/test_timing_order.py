@@ -10,6 +10,7 @@ import numpy as np
 import pytest
 
 from srbf import timing_order as to
+from srbf.aggregate import problem_weights
 
 # the release suite's problems per type (2026-12): the interleaving must give the counts the design note states
 RELEASE_COUNTS = {"handcrafted": 696, "measured": 314, "scientific": 3087, "synthetic": 10164}
@@ -138,6 +139,49 @@ def test_weights_are_srbf_design_weights_with_equal_type_shares(suite, manifest)
     assert to.check_order(manifest, weights_from=suite) == []
 
 
+def _without(suite, share=0.1):
+    rng = random.Random(5)
+    return {c: [i for i in range(n) if rng.random() < share] for c, n in suite["sizes"].items()}
+
+
+def test_a_problem_without_an_index_is_not_in_the_order_and_counts_in_its_benchmark(suite):
+    """The weights are the index's own: srbf.headline gives a problem whose front area is undefined no weight and keeps
+    it in the size its benchmark's weight is taken from."""
+    without = _without(suite)
+    problems = to.suite_problems(**suite, without_index=without)
+    order = to.build_order(problems, seed=7)
+    gone = {(c, i) for c, rows in without.items() for i in rows}
+    assert len(gone) > 20 and {(p.catalog, p.row) for p in problems if p.weight == 0} == gone
+    listed = set(to.prefix(order, order["suite_size"]))
+    assert listed.isdisjoint(gone) and len(listed) == order["suite_size"] == sum(suite["sizes"].values()) - len(gone)
+    assert {c: e["without_index"] for c, e in order["catalogs"].items()} == without
+    assert {c: e["size"] for c, e in order["catalogs"].items()} == suite["sizes"]
+    assert to.check_order(order, weights_from={**suite, "without_index": without}) == []
+    areas = {c: {i: None if i in without[c] else 1.0 for i in range(n)} for c, n in suite["sizes"].items()}
+    design = {"benchmarks": suite["benchmarks"], "types": {c: [t] * suite["sizes"][c] for c, t in suite["types"].items()},
+              "subsets": {c: s for c, s in suite["subsets"].items() if s is not None}}
+    own = problem_weights({c: [[v] for v in rows.values()] for c, rows in areas.items()}, **design)
+    assert all(p.weight == own[p.catalog][p.row] for p in problems)
+
+
+def test_a_catalog_whose_problems_all_lack_an_index_stays_named(suite):
+    c = next(c for c, n in suite["sizes"].items() if n > 1)
+    order = to.build_order(to.suite_problems(**suite, without_index={c: range(suite["sizes"][c])}), seed=7)
+    assert order["catalogs"][c]["without_index"] == list(range(suite["sizes"][c]))
+    assert all(name != c for name, _ in to.prefix(order, order["suite_size"])) and to.check_order(order) == []
+    with pytest.raises(ValueError, match="without an index"):
+        to.suite_problems(**suite, without_index={c: [suite["sizes"][c]]})
+
+
+def test_the_gate_refuses_an_order_that_leaves_out_another_problem(suite, manifest):
+    """Both ways: a problem with an index that the order leaves out, and one without that it holds."""
+    c = next(c for c, n in suite["sizes"].items() if n > 1)
+    fewer = to.build_order(to.suite_problems(**suite, without_index={c: [1]}), seed=7)
+    assert to.check_order(fewer) == []
+    assert any("1 problem(s) with an index are not in the order" in p for p in to.check_order(fewer, weights_from=suite))
+    assert any("problem_weights" in p for p in to.check_order(manifest, weights_from={**suite, "without_index": {c: [1]}}))
+
+
 def test_suite_problems_refuses_untyped_or_unknown_types(suite):
     bad = copy.deepcopy(suite)
     c = next(iter(bad["sizes"]))
@@ -217,3 +261,152 @@ def test_labels_follow_the_catalog_row_each_render_row_reads():
 def test_labels_of_rows_refuses_rows_it_cannot_label(labels, rows, size, message):
     with pytest.raises(ValueError, match=message):
         to.labels_of_rows(labels, rows, size, catalog="c")
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# the rule that times a budget (next_step)
+
+def _sample_size(manifest, fits, problem_type, m):
+    order = to.type_prefix(manifest, problem_type, m)
+    return sum(fits[p] is not None for p in order)
+
+
+def _run(manifest, seconds):
+    """A budget run to its end under the rule: ``seconds(problem)`` is a fit's time, None where it fails. Returns the
+    outcome and the problems in the order they were fitted."""
+    fits, ran = {}, []
+    for _ in range(200):
+        step = to.next_step(manifest, fits)
+        if step.outcome is not None:
+            assert not step.missing and to.segment_rows(manifest, step.segments) == ran
+            return step.outcome, ran
+        assert to.segment_rows(manifest, step.segments) == ran + list(step.missing), "a step only adds problems at the end"
+        ran += step.missing
+        fits.update({p: seconds(p) for p in step.missing})
+    raise AssertionError("the rule did not end")
+
+
+def _by_hand(manifest, seconds):
+    """The rule written a second time, one problem at a time and without the module's own steps: (prefix, sizes, log10
+    time or None)."""
+    orders = {t: to.type_prefix(manifest, t, 10**9) for t in manifest["types"]}
+    counts = {t: len(o) for t, o in orders.items()}
+    suite = sum(counts.values())
+    levels = [m for m in (16, 128, 1024, 8192) if m < suite] + [suite]
+    for level, size in enumerate(levels):
+        sizes, caps = to.type_counts(counts, size), to.type_counts(counts, levels[min(level + 1, len(levels) - 1)])
+        num = den = 0.0
+        for t, order in orders.items():
+            k = sum(seconds(p) is not None for p in order[:sizes[t]])
+            while k < 4 and sizes[t] < caps[t]:
+                k += seconds(order[sizes[t]]) is not None
+                sizes[t] += 1
+            if k < 4:
+                continue
+            w = np.array(manifest["types"][t]["weight"])
+            lam = to.inclusion(w, sizes[t])
+            ok = [i for i in range(sizes[t]) if seconds(order[i]) is not None]
+            y = np.array([np.log10(seconds(order[i])) for i in ok])
+            num += w.sum() * float(np.average(y, weights=(w / lam)[ok]))
+            den += w.sum()
+        if not den:
+            return size, sizes, None
+        if size == suite or num / den >= np.log10((64, 8, 1, 1 / 8)[level]):
+            return size, sizes, num / den
+    raise AssertionError
+
+
+@pytest.fixture(scope="module")
+def large():
+    """A suite beyond the 8,192 prefix, so that every band has its prefix."""
+    return to.build_order(to.suite_problems(**_suite({"handcrafted": 300, "measured": 150, "scientific": 2000,
+                                                      "synthetic": 6500}, seed=3)), seed=11)
+
+
+@pytest.mark.parametrize("seconds, prefix", [(500.0, 16), (64.0, 16), (63.9, 128), (8.0, 128), (7.9, 1024), (1.0, 1024),
+                                             (0.99, 8192), (0.125, 8192), (0.124, 8950), (1e-3, 8950)])
+def test_a_budget_ends_on_the_prefix_of_its_time_band(large, seconds, prefix):
+    outcome, ran = _run(large, lambda p: seconds)
+    assert outcome.prefix == prefix == len(ran)
+    assert outcome.seconds == pytest.approx(seconds) and outcome.label is None
+    assert outcome.sizes == large["per_prefix"][str(prefix)] == outcome.answered
+    assert ran[:16] == to.prefix(large, 16), "every budget starts on the same 16 problems"
+
+
+@pytest.mark.parametrize("seed", range(40))
+def test_the_rule_stops_where_one_problem_at_a_time_would(manifest, seed):
+    """Random times and failures, some types failing often: the steps end on the same prefix and samples, with the same
+    time, as the rule applied problem by problem (_by_hand), and fit no problem beyond those samples."""
+    rng = np.random.default_rng(seed)
+    centre = rng.uniform(-2, 2.5)
+    failing = {t: rng.choice([0.0, 0.3, 0.8, 0.97]) for t in manifest["types"]}
+    kind = {p: t for t in manifest["types"] for p in to.type_prefix(manifest, t, 10**9)}
+    times = {p: None if rng.random() < failing[t] else float(10 ** (centre + 0.4 * rng.standard_normal()))
+             for p, t in sorted(kind.items())}
+    outcome, ran = _run(manifest, times.get)
+    size, sizes, time = _by_hand(manifest, times.get)
+    assert (outcome.prefix, outcome.sizes) == (size, sizes)
+    assert (outcome.log10_time is None) == (time is None)
+    if time is not None:
+        assert outcome.log10_time == pytest.approx(time, abs=1e-12)
+    assert len(set(ran)) == len(ran)
+    assert set(ran) == set(to.prefix(manifest, size)) | {p for t, m in sizes.items() for p in to.type_prefix(manifest, t, m)}
+    assert outcome.answered == {t: _sample_size(manifest, times, t, m) for t, m in sizes.items()}
+
+
+def test_a_short_type_goes_on_along_its_own_order_and_no_other_does(manifest):
+    """The first three measured problems fail: measured goes on until it has 4 answered fits, the other types stay."""
+    lost = set(to.type_prefix(manifest, "measured", 3))
+    outcome, ran = _run(manifest, lambda p: None if p in lost else 100.0)
+    assert outcome.prefix == 16 and outcome.sizes == {"handcrafted": 4, "measured": 7, "scientific": 4, "synthetic": 4}
+    assert ran[16:] == to.type_prefix(manifest, "measured", 7)[4:]
+    assert outcome.answered["measured"] == 4 and outcome.label is None
+
+
+def test_a_type_still_short_at_the_next_prefix_is_left_out_of_the_time_and_named(manifest):
+    """Case 1: no measured problem is answered. Its sample ends at its part of the 128 prefix (all of its 20 problems),
+    the time is the other three types', and the label says so."""
+    kind = {p: t for t in manifest["types"] for p in to.type_prefix(manifest, t, 10**9)}
+    seconds = {"handcrafted": 100.0, "measured": None, "scientific": 1000.0, "synthetic": 10000.0}
+    outcome, _ = _run(manifest, lambda p: seconds[kind[p]])
+    assert outcome.prefix == 16 and outcome.sizes["measured"] == manifest["per_prefix"]["128"]["measured"] == 20
+    assert outcome.counted == ("handcrafted", "scientific", "synthetic")
+    assert outcome.log10_time == pytest.approx(3.0)            # the types weigh the same: the mean of 2, 3 and 4
+    assert outcome.label == "timed on 3 of 4 types"
+
+
+def test_a_budget_without_enough_answered_fits_has_no_time(manifest):
+    """Case 2: three answered fits per type at most, so no type counts: no time, no move to a larger prefix."""
+    answered = {p for t in manifest["types"] for p in to.type_prefix(manifest, t, 3)}
+    outcome, _ = _run(manifest, lambda p: 1e-3 if p in answered else None)
+    assert outcome.seconds is None and outcome.log10_time is None and outcome.counted == ()
+    assert outcome.prefix == 16 and outcome.sizes == manifest["per_prefix"]["128"]
+    assert outcome.label == "could not be timed, too few answered fits"
+
+
+def test_a_types_time_weighs_each_fit_by_its_weight_over_its_chance_of_being_drawn():
+    """Weights 8, 1, 1, 1, 1 at a sample of 3: the heavy problem is drawn for certain (lambda 1), a light one with
+    probability 2/4. So the weights are 8 and 1 / (1/2) = 2; a failed fit leaves them as they are."""
+    w = [8.0, 1.0, 1.0, 1.0, 1.0]
+    assert to.type_log10_time(w, [1.0, 10.0, 100.0]) == pytest.approx((8 * 0 + 2 * 1 + 2 * 2) / 12)
+    assert to.type_log10_time(w, [1.0, None, 100.0]) == pytest.approx((8 * 0 + 2 * 2) / 10)
+    assert to.type_log10_time(w, [1.0, 10.0, 100.0, 10.0, 10.0]) == pytest.approx((0 + 1 + 2 + 1 + 1) / 12)   # timed in full
+    with pytest.raises(ValueError, match="no answered fit"):
+        to.type_log10_time(w, [None, None])
+
+
+def test_timed_fits_reads_failures_as_everywhere_and_refuses_what_is_not_the_methods():
+    rows = {"catalog": ["a"] * 5 + ["b"], "eval_row_index": [0, 1, 2, 3, 4, 0], "fit_time": [2.0, 3.0, 4.0, None, 5.0, 1.0],
+            "error": [None, "no result", None, None, None, None], "prediction_success": [True, False, False, True, True, True],
+            "error_class": [None, "method", "timeout", "method", None, None]}
+    assert to.timed_fits(rows) == {("a", 0): 2.0, ("a", 1): None, ("a", 2): None, ("a", 3): None, ("a", 4): 5.0, ("b", 0): 1.0}
+    assert to.timed_fits({}) == {}
+    with pytest.raises(ValueError, match=r"1 row\(s\) failed outside the method \(error_class infra\), first \('a', 1\)\. "
+                                         r"Fix the cause, move each file and its directory <name>\.candidates/ aside"):
+        to.timed_fits({**rows, "error_class": [None, "infra", None, None, None, None]})
+    with pytest.raises(ValueError, match=r"\('a', 0\) is listed twice"):
+        to.timed_fits({**rows, "catalog": ["a"] * 6})
+    with pytest.raises(ValueError, match="name no catalog"):
+        to.timed_fits({k: v for k, v in rows.items() if k != "catalog"})
+    with pytest.raises(ValueError, match="answered in 0.0 s"):
+        to.timed_fits({**rows, "fit_time": [0.0, 3.0, 4.0, None, 5.0, 1.0]})

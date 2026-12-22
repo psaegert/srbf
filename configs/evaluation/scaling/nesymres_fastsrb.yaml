@@ -24,6 +24,7 @@ run:
     limit: null
     save_every: 32
     resume: true
+    check_failures: true
     output: !sweep
       name: ladder
       values: ['{{ROOT}}/results/evaluation/scaling/nesymres/fastsrb/beam_width_00001.pkl',

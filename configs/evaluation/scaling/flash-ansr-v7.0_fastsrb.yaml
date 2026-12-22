@@ -26,6 +26,7 @@ run:
       beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
       device: cuda
     startup_timeout: 1800             # the first start loads the checkpoint
+    max_restarts: 100           # crashes or timeouts in a row before the rest of a run is given up (docs/adapters.md)
     hang_after_idle_s: 600            # a fit whose process tree idles 10 min is killed and retried once
     hang_overdue_factor: 30           # as is one past 30x the run's median fit (after 10 fits, never under 2 min)
     hang_overdue_floor_s: 120
@@ -35,4 +36,5 @@ run:
     limit: null
     save_every: 16
     resume: true
+    check_failures: true
     output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v7.0/fastsrb/beam_width_00001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v7.0/fastsrb/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v7.0/fastsrb/beam_width_00064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v7.0/fastsrb/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v7.0/fastsrb/beam_width_04096.pkl']}

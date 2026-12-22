@@ -29,6 +29,7 @@ frame = pd.DataFrame({key: snapshot[key] for key in ("benchmark_eq_id", "predict
 | columns | meaning |
 |---|---|
 | `benchmark_eq_id`, `eval_row_index` | the ground truth's id in its catalog and the problem's position in the run |
+| `catalog` | only in a run on a timing order, whose problems lie in many catalogs: the one this problem is in |
 | `subset` | the subset of its benchmark the problem belongs to, as its catalog names it (empty where it names none: the catalog's own name then stands for it) |
 | `skeleton`, `expression`, `ground_truth_prefix`, `ground_truth_infix` | the ground truth: its skeleton with constants masked, and the expression with its constants, in prefix and infix notation |
 | `variables` | the names of the columns as the catalog writes them, for example `v1, v2`; skeletons and predictions name the same columns `x1, x2, ...` by position |
@@ -37,12 +38,13 @@ frame = pd.DataFrame({key: snapshot[key] for key in ("benchmark_eq_id", "predict
 | `n_support`, `noise_level` | the sampling parameters of the problem |
 | `draws_sha256`, `draws_repeat`, `draws_attempt`, `draws_formula_inherent`, `draws_failures` | with [frozen draws](benchmarks.md#draws-the-same-data-for-every-method): the SHA-256 of the draws file the problem was read from, its repeat, the attempt the problem keeps, whether no attempt let its formula be recognized, and the kind of each failed attempt in order (`numeric`, `symbolic`, ...) |
 | `complexity` | the number of tokens of the ground truth's skeleton |
-| `predicted_expression` | the prediction as an infix string, in the names `x1, x2, ...` |
+| `predicted_expression` | the prediction as an infix string, in the names `x1, x2, ...` (the Oracle writes the catalog's names, such as `v1`; `predicted_expression_prefix` always has `x1, x2, ...`) |
 | `predicted_expression_prefix`, `predicted_skeleton_prefix` | the prediction in prefix notation, with its constants and with constants masked |
 | `y_pred`, `y_pred_val` | the prediction's values on the support and validation points |
 | `prediction_success`, `error` | whether a prediction could be parsed and evaluated, and why not |
 | `error_detail` | the whole message of a failure: the traceback of an exception, the method's or srbf's, or the worker's message in full; `error` is its last line |
-| `error_class` | why a problem has no answer: `method` (the method failed it: its own error, a crash or out-of-memory of its worker, an answer srbf could not read or evaluate), `timeout` (it ran out of time or hung twice, also the method's failure, kept apart), `infra` (the method never got to answer: a worker that could not be started again, a run whose config cannot pick an answer from candidates, an exception that escaped one of srbf's own adapters, a worker's `candidate_extras` that cannot be matched to its candidates); empty with an answer and for a placeholder. `infra` rows are not the method's misses: a run with any is rerun whole, its old result file moved aside first |
+| `worker_death` | for a problem on which the method's process died (the worker, or a process its worker ran the fit in): `exit_code`; `signal`, the number of the signal that killed it, None for one that ended by itself; `oom_kills`, how many processes the system killed for memory in the run's control group during the fit, None where the system does not say; `memory_limit`, the smallest memory limit over that group in bytes, None where there is none ([Killed from outside](#killed-from-outside)). The same in words ends the row's `error_detail` |
+| `error_class` | why a problem has no answer: `method` (the method failed it: its own error, a crash or out-of-memory of its worker, an answer srbf could not read or evaluate), `timeout` (it ran out of time or hung twice, also the method's failure, kept apart), `infra` (the method never got to answer: a worker that could not be started again, a run whose config cannot pick an answer from candidates, an exception that escaped one of srbf's own adapters, a worker's `candidate_extras` that cannot be matched to its candidates); empty with an answer and for a placeholder. `infra` rows are not the method's misses: a run with any is not done and is run again whole ([Problems srbf itself failed](#problems-srbf-itself-failed)) |
 | `fit_time` | seconds for the problem |
 | `n_inputs`, `inputs_used`, `n_inputs_used`, `inputs_cut_by` | how many input columns the problem hands the method, the indices of those the method read and how many, and who left the others out: `method` (the method's own rule, such as E2E's selection of the ten columns most correlated with the target or the first columns a Flash-ANSR encoder reads), `srbf` (for a method that has no rule and would fail on more columns, such as NeSymReS, which is handed its checkpoint's first three, and TiSR, which is handed the first 127), empty when it read every column. A method that chooses its columns without saying which has a count and an empty `inputs_used` (RILS-ROLS above 200 columns). A method answers in the problem's names whichever columns it read, and its answer is judged against the whole problem. A problem the method answered without saying which columns it read had every one read; on a problem without an answer the fields the adapter did not report are empty ([Wide problems](adapters.md#wide-problems)) |
 | `predicted_constants`, `predicted_score`, `predicted_log_prob` | what the method reports about its prediction, where it does |
@@ -56,7 +58,8 @@ An adapter may add columns of its own; the Flash-ANSR worker records `generation
 Every expression a method ends with, its answer among them, is stored next to the result file in
 `<name>.candidates/`, one record per problem, with srbf's judgement of each: its price in bits and its
 FVU on the support and validation points. `srbf.candidates.iter_candidates(path)` reads them back
-([Candidates](adapters.md#candidates)).
+([Candidates](adapters.md#candidates)). The directory belongs to the result file: whoever moves, copies or deletes
+one does the same to the other.
 
 ### Failures and placeholders
 
@@ -67,9 +70,56 @@ It counts as a miss in every success metric, takes the worst value of the analys
 have one, and has no value in the others
 ([Metrics](metrics.md#success-metrics-and-analysis-metrics)).
 
+#### The report of a result file
+
+`srbf run` prints what the file holds as each run ends, and `srbf status` for every run of a config: how many problems
+have an answer, how many have none by `error_class`, and each distinct error text with its count, the most frequent
+first within a class. A long text is cut, and a long list ends with the number of texts and rows it leaves out.
+
+```text
+[experiment=feynman, ladder=64] 100 rows: 63 answered, 37 without an answer (timeout 2, method 35)
+  18 killed by the system for memory, under a memory limit of 64.0 GiB
+  1 killed by signal 9, cause unknown
+  9 out-of-memory errors that the method raised itself
+      2 x timeout: WorkerTimeout: no reply within 3600 s
+     19 x method: WorkerCrashed: worker exited (returncode -9)
+      9 x method: MemoryError
+      7 x method: worker returned no expression
+```
+
+The lines on memory and signals count rows that the classes above count too. A process that another one ended with
+signal 15 (SIGTERM), 2 (SIGINT) or 1 (SIGHUP), or that reached its limit of CPU time (24, SIGXCPU), has a line of its
+own. In Python the same report is
+`srbf.result_report.report_rows(snapshot)`. In a result file without the column `worker_death`, deaths show in the
+error texts alone.
+
+#### Killed from outside
+
+Signal 9 ends a process that used more memory than its job may hold, and just as well one that a person or a scheduler
+stopped; the exit code (-9) is the same. The system tells them apart: a cluster job, a container or a systemd unit is a
+control group, for which Linux counts the processes it killed for memory. srbf reads that count before every fit and
+again when the fit's process has died, and stores the difference and the memory limit in `worker_death`. A death by
+signal 9 while the count rose is reported as killed for memory; every other one as cause unknown. Runs that share a
+control group (several runs in one cluster job) share the count, so a process of another run killed during the same fit
+counts too. `error_class` is `method` in every case: what the cause means for the result is for the person who
+publishes it to decide.
+
+#### Problems srbf itself failed
+
+A row whose `error_class` is `infra` says nothing about the method, which never got to answer. Counted as a miss it
+would lower the method's numbers for a fault of the campaign. So a result file that holds one is not done, however
+many rows it has: `srbf run` exits non-zero when a run it was given holds any, `srbf status` calls the run
+`to be run again` and exits non-zero, and `srbf merge`, `srbf analyze` and `srbf table` refuse the file, name it and
+count the rows. Fix the cause, move the file and its directory `<name>.candidates/` aside, and give the command that
+wrote it again: it then starts from the first problem. (`--no-resume` does so too, but its first save overwrites the
+answers that the file does hold.) To
+go on all the same, pass `--allow-infra` to the three commands that read results; the rows then count as misses. A
+file written before srbf recorded `error_class` holds none that can be told.
+
 A **placeholder** row marks a problem that was never posed: the catalog could not draw valid
 points for the ground truth within `max_trials`. Placeholders keep the rows of different runs aligned and
-are left out of every summary, for every method alike.
+are left out of every summary, for every method alike. In the CSV of `srbf table` such a row has `success` 0 and
+no other metric, so leave it out there before you average `success`. The release's frozen draws hold none.
 
 ### What a result file records
 
@@ -78,6 +128,7 @@ are left out of every summary, for every method alike.
 | key | content |
 |---|---|
 | `config`, `config_sha`, `config_text` | the config's path, SHA-256 and text; keep tokens out of a config, they reach a worker through the environment ([Adapters](adapters.md)) |
+| `run` | the run itself: its resolved `settings`, its values on the `sweep` axes, and the `sha256` of the two, by which a later run knows its file ([Resuming](running.md#resuming)) |
 | `experiment`, and one key per sweep axis | which run of the config this is, for example `ladder: 32` |
 | `config_provenance` | who chose the configuration ([Fairness](fairness.md#configuration-provenance-labels)) |
 | `env` | versions of Python, CUDA, torch, numpy, scipy, srbf, simplipy and symbolic-data in srbf's own process; a worker reports its method's packages under `worker` |
@@ -87,8 +138,8 @@ are left out of every summary, for every method alike.
 | `system` | hostname, platform, CPU count and GPU |
 | `worker` | what a worker's `info()` returned (its versions, engine and weights), its interpreter (`python`, `python_version`), the SHA-256 of its source file (`worker_sha256`) and the version of every package installed in its interpreter (`packages`; `packages_error` names a listing that failed) |
 | `ranking`, `inference_precision` | the resolved ranking of a Flash-ANSR run and the arithmetic its transformer ran in (the worker's own record of it, with `inference_fused_qk_norm`, is under `worker`) |
-| `setup` | the setup before the clock ([Fairness](fairness.md#setup-before-the-clock)): `warmup` (whether the warm-up problem ran), `build_time` and `prepare_time` (seconds spent building and preparing the adapter), and `events`, one record per start of the method: `reason` (`start`, `restart`, `restart after a hang`), a worker's `load_time` and `setup_time`, and the warm-up's `warmup_time`, `warmup_fit_time` and `warmup_error` |
-| `shard`, `shards` | for a shard file, its index and count; for a merged file, what was merged |
+| `setup` | the setup before the clock ([Fairness](fairness.md#setup-before-the-clock)): `warmup` (whether the warm-up problem ran), `build_time` and `prepare_time` (seconds spent building and preparing the adapter), and `events`, one record per start of the method: `reason` (`start`, `restart`, `restart after a hang`), a worker's `load_time` and `setup_time`, and the warm-up's `warmup_time`, `warmup_fit_time` and `warmup_error`. With `runner.check_failures`, `checks` has one record per [check after failures in a row](running.md#when-a-run-stops-itself): how many problems in a row had no answer (`after_unanswered`), the rows so far (`rows`), the rows a stopped run dropped (`rows_dropped`), and the same three warm-up entries; `rows_held_back` counts the rows the last save left out because nothing had confirmed them yet (0 at the end of a run) |
+| `shard`, `shards` | for a shard file, its index, its count and the number of problems it has (`problems`; its file holds fewer rows until it is finished); for a merged file, what was merged: `partial` says whether a shard was missing or not finished, and `unfinished` the rows and problems of those that were not |
 | `shard_identities` | for a file merged from shards that differ (`srbf merge --allow-differing`) or that were continued, each shard's identity and its `runs` |
 | `runs` | for a file that was continued, the identity of every earlier run, oldest first, with the number of rows the file held when that run ended ([Resuming](running.md#resuming)) |
 | `timestamp` | when the run was started |
@@ -130,8 +181,9 @@ per_expression = draw_distribution(scored, "log10_fvu_val")    # {expression id:
 resampled means with the percentile interval. It is seeded (`rng=0`), so a report is reproducible;
 pass `rng=None` for fresh randomness, and `n`, `interval`, `aggregate` or `reduce` to change the
 resampling. Placeholder rows are dropped, and so are values that are `None`; an expression whose value is
-not finite is left out, which for `log10_fvu_val` means the expressions that were fitted exactly
-(\(-\infty\)) and the failed predictions (\(+\infty\)). Read it next to the recovery rate.
+not finite is left out. For `log10_fvu_val` these are the expressions without a usable prediction: a failed
+problem, or a prediction with a value that is not finite (\(+\infty\)). An exact fit stays in, with the
+floor of the column, \(-15.65\) ([Metrics](metrics.md#log10_fvu_fit-log10_fvu_val)). Read it next to the recovery rate.
 
 ## Averages over problem sets
 
@@ -148,6 +200,16 @@ CSV row per problem and rung ([command line](cli.md#srbf-table)):
 ```bash
 srbf table --tree mymethod:1:results/evaluation/scaling/mymethod -o table.csv
 ```
+
+The rows of one catalog stand side by side in the table, so its files must hold the same problems under the same
+protocol. Before anything is judged, `srbf table` refuses a catalog whose files read different draws or ran under
+different protocol ids, and names the files on each side; `--allow-mixed` goes on and prints them as a warning. Files
+agree on their draws when they name the same manifest, whichever repeat each one read. When the manifests differ,
+srbf compares the points that the files hold, problem by problem. A catalog of measured data has only its own rows to
+draw from, so two renders of it hold the same points and pass; a formula catalog passes only if every shared problem
+kept its points. The hashes of the draws files cannot decide this: they also cover the name of the engine a render
+was made with, so they differ for equal points. A file from before runs recorded a protocol id counts under the
+protocol of the release its draws belong to.
 
 | columns | meaning |
 |---|---|
@@ -174,11 +236,16 @@ the judged rows only, so a catalog whose benchmark changes needs no file judged 
 ## The standard report
 
 ```bash
-srbf analyze -c mymethod.yaml -o report
+srbf analyze -c mymethod.yaml --partial-types -o report
 srbf analyze -c mymethod.yaml --model mymethod \
              -c configs/evaluation/scaling/flash-ansr-v25.0-T8-3M_srbf.yaml --model flash-ansr-T8-3M \
-             -o report
+             --partial-types -o report
 ```
+
+A published average covers all four problem types (synthetic, scientific, handcrafted and measured). A single
+catalog and `suite: srbf` do not have all four, and `srbf analyze` stops with a message rather than printing an
+average that looks like a published one. `--partial-types` allows it: the average then covers the types that are
+there, and the report says which. The configs of a release have all four types and need no flag.
 
 Every experiment and rung of a config whose result file exists becomes a run; the rest is skipped
 with a note, so the report can be built while an evaluation is still going. The experiment's name
@@ -197,12 +264,15 @@ metric along the budget, per benchmark, and as a distribution over expressions.
 from srbf.analysis import runs_from_config, leaderboard, scaling_table, per_benchmark_table, build_report
 
 runs = runs_from_config("mymethod.yaml", model="mymethod")
-table = leaderboard(runs, engine=engine)                       # one row per method
-along = scaling_table(runs, "numeric_recovery_val", engine=engine)
+table = leaderboard(runs, engine=engine, partial=True)         # one row per method
+along = scaling_table(runs, "numeric_recovery_val", engine=engine, partial=True)
 by_benchmark = per_benchmark_table(runs, "numeric_recovery_val", engine=engine)
 by_catalog = per_benchmark_table(runs, "numeric_recovery_val", engine=engine, by="catalog")
-build_report(runs, "report", engine=engine)                    # results.md and figures/
+build_report(runs, "report", engine=engine, partial_types=True)    # results.md and figures/
 ```
+
+`partial=True` and `partial_types=True` are `--partial-types` from above; runs that hold all four problem types need
+neither.
 
 A metric is named by its column. A run is a `RunResult(model, benchmark, snapshot, scaling=None, catalog="")`,
 so results from anywhere can be put into the same tables: the catalogs of one benchmark (`catalog` names each, by

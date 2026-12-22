@@ -30,6 +30,7 @@ import hashlib
 import importlib
 import json
 import math
+import operator
 import os
 import pickle
 import re
@@ -138,24 +139,78 @@ def read_expression(engine: Any, expression: str, variables: Sequence[str]) -> l
     return read_spelled(engine, spell_expression(expression, variables), variables)
 
 
-def evaluate_prefix(engine: Any, prefix: Sequence[str], variables: Sequence[str], *arrays: np.ndarray) -> tuple[np.ndarray, ...]:
-    """Evaluate a prefix expression (numeric constants inlined) on each array of rows with the
-    engine's own operator realizations; one ``(n, 1)`` column per array, empty for empty input. A function the
-    engine's config defines (``sqrt``) is evaluated as its definition (``engine.to_realization``)."""
+#: The operators an engine's config may name by their Python symbol instead of a callable.
+_SYMBOL_OPERATORS: dict[str, Any] = {"+": operator.add, "-": operator.sub, "*": operator.mul, "/": operator.truediv,
+                                     "**": operator.pow}
+
+
+def _function_of(engine: Any, prefix: Sequence[str], variables: Sequence[str]) -> Any:
+    """``prefix`` as a Python function of ``variables``: the engine's operator realizations applied token by token, from
+    the last to the first, each to the values of its arguments.
+
+    These are the operations of the engine's compiled code, on the same numbers, so the values are its values bit for
+    bit. Compiled code is Python text in which every operator is a call, ``simplipy.operators.add(a, b)``, and Python's
+    parser refuses more than 200 nested brackets: a sum of 200 terms could not be evaluated. Here an expression may be
+    of any length and depth. A literal is read as its nearest float64, a whole number up to 2^53 as an integer, as
+    the engine's own compile entry reads it."""
     import simplipy
     import simplipy.operators  # noqa: F401 - operator realizations reference it by dotted name
-    from simplipy.utils import codify, safe_f
+    from simplipy.utils import evaluator_literal
 
-    realized = engine.to_realization(list(prefix))
-    code_string = engine.prefix_to_infix(realized, realization=True)
-    code = codify(code_string, list(variables))
     namespace: dict[str, Any] = {"np": np, "numpy": np, "math": math, "simplipy": simplipy}
     for root in getattr(engine, "_realization_roots", {}) or {}:
         try:
             namespace.setdefault(root, importlib.import_module(root))
         except Exception:  # noqa: BLE001 - an unimportable root surfaces as NameError below
             pass
-    function = eval(code, namespace)  # noqa: S307 - the engine's own realization code
+    arity = {str(realization): int(engine.operator_arity[name])
+             for name, realization in engine.operator_realizations.items() if name in engine.operator_arity}
+    column = {str(name): i for i, name in enumerate(variables)}
+    known: dict[str, Any] = {}
+
+    def value(source: str) -> Any:
+        if source not in known:
+            known[source] = (_SYMBOL_OPERATORS[source] if source in _SYMBOL_OPERATORS
+                             else eval(source, namespace))  # noqa: S307 - the engine's own realizations and literals
+        return known[source]
+
+    # each step: (a callable and its arity) or (None and a column's index) or (None, None and a number)
+    steps: list[tuple[Any, int | None, Any]] = []
+    waiting = 0
+    for token in reversed(engine.to_realization(list(prefix))):
+        n = arity.get(token, 0)
+        if waiting < n:
+            raise ValueError(f"{token} lacks an argument")
+        waiting += 1 - n
+        if n:
+            steps.append((value(token), n, None))
+        elif token in column:
+            steps.append((None, column[token], None))
+        else:
+            steps.append((None, None, value(evaluator_literal(token))))
+    if waiting != 1:
+        raise ValueError(f"{waiting} expressions where one belongs")
+
+    def function(*columns: Any) -> Any:
+        stack: list[Any] = []
+        for call, n, number in steps:
+            if call is not None:
+                stack.append(call(*[stack.pop() for _ in range(n or 0)]))
+            else:
+                stack.append(number if n is None else columns[n])
+        return stack[0]
+
+    return function
+
+
+def evaluate_prefix(engine: Any, prefix: Sequence[str], variables: Sequence[str], *arrays: np.ndarray) -> tuple[np.ndarray, ...]:
+    """Evaluate a prefix expression (numeric constants inlined) on each array of rows with the
+    engine's own operator realizations; one ``(n, 1)`` column per array, empty for empty input. A function the
+    engine's config defines (``sqrt``) is evaluated as its definition (``engine.to_realization``). An expression of any
+    length is evaluated (:func:`_function_of`)."""
+    from simplipy.utils import safe_f
+
+    function = _function_of(engine, prefix, variables)
     outputs = []
     for array in arrays:
         rows = np.asarray(array, dtype=float)

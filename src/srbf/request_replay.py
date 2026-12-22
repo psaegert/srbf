@@ -13,7 +13,7 @@ it, and hashes two things per problem:
 - the record srbf stores from the recorder's fixed answer: the answer's reading and spelling, the predictions srbf
   computes, the FVUs (floats to 12 significant digits, the fit time left out);
 - the candidates as the run judges and stores them (:meth:`srbf.benchmark.Benchmark._record_candidates` with the
-  run's :class:`~srbf.candidates.CandidateRecorder`, into a store of its own): each one as written and as read, its
+  run's :class:`~srbf.benchmark.RunRecorder`, into a store of its own): each one as written and as read, its
   price in bits, its FVUs, its status and the judge's reason (the judge's identity and time left out).
 
 The fixed answer is written to reach the reading and pricing rules a SimpliPy release can change: a fraction constant,
@@ -160,8 +160,7 @@ def replay(block: Mapping[str, Any], samples: list[Any] | None = None) -> tuple[
     """Run ``samples`` (default :func:`replay_samples`) through the adapter ``block`` builds, with the recorder as its
     worker, and judge and store the candidates of every row as a run does; return the digest (16 hex digits) and the
     canonical records and candidate sets it hashes."""
-    from srbf.benchmark import Benchmark
-    from srbf.candidates import CandidateRecorder
+    from srbf.benchmark import Benchmark, RunRecorder
     from srbf.config import build_model_adapter
     from srbf.paths import ROOT_ENV_VAR
 
@@ -175,7 +174,7 @@ def replay(block: Mapping[str, Any], samples: list[Any] | None = None) -> tuple[
             adapter = build_model_adapter({**block, "python": sys.executable, **{key: None for key in PLACEMENT}})
             adapter.worker = recorder
             store = Path(tmp) / "candidates"
-            judge = CandidateRecorder(store, engine=adapter.get_simplipy_engine(), tag="replay")
+            judge = RunRecorder(store, engine=adapter.get_simplipy_engine(), tag="replay")
             adapter.prepare()
             records = []
             try:

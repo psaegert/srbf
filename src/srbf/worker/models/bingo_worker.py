@@ -37,10 +37,11 @@ out. ``extra`` keeps the largest deviation of the string from Bingo's own values
 Bingo's own printed equation, the evaluations and generations used, and the Pareto front. The Pareto front of the
 refitted equations (``get_pareto_front``, on which the answer lies) is returned as ``candidates``, each member written
 like the answer, which srbf judges and stores. ``extra["hall_of_fame"]`` keeps the hall of fame the search itself kept
-(``archipelago.hall_of_fame``, the Pareto front of complexity against fitness before the refit), written the same way
-and not judged. A member that cannot be written keeps its reason (``error``) and is counted (``front_unwritten``,
-``hall_of_fame_unwritten``); a front or hall of fame that cannot be read is named in ``front_error`` or ``hall_of_fame_error``, and the answer stands. ``fit_time`` ends once Bingo holds its answer and its front;
-writing them as text is not timed.
+(``archipelago.hall_of_fame``, the Pareto front of complexity against fitness; Bingo refits its members in place, so
+they carry the refitted constants), written the same way and not judged. A member that cannot be written keeps its
+reason (``error``) and is counted (``front_unwritten``, ``hall_of_fame_unwritten``); a front or hall of fame that
+cannot be read is named in ``front_error`` or ``hall_of_fame_error``, and the answer stands. ``fit_time`` ends once
+Bingo holds its answer and its front; writing them as text is not timed.
 
 Nothing in Bingo is patched. Three settings of its surroundings are fixed, none of which the search sees:
 
@@ -278,7 +279,7 @@ def load(options):
 
 
 def info(state):
-    out = {"worker": "bingo", "operators": build_params(1, 0, state["config"])["operators"]}
+    out = {"worker": "bingo", "operators": build_params(1, state["config"])["operators"]}
     try:
         from importlib.metadata import version as _version
         out["bingo-nasa"] = _version("bingo-nasa")
@@ -329,7 +330,8 @@ def fit(x, y, *, x_val, variables, meta, options, state):
             members = list(model.get_pareto_front())
         except Exception as exc:  # noqa: BLE001 - recorded, and the answer stands
             members, failures["front_error"] = None, "%s: %s" % (type(exc).__name__, exc)
-        # kept beside them: the hall of fame the search itself kept (the archipelago's Pareto front, before the refit)
+        # kept beside them: the hall of fame the search itself kept (the archipelago's Pareto front, whose members Bingo
+        # refitted in place)
         archipelago = getattr(model, "archipelago", None)
         try:
             kept = list(archipelago.hall_of_fame)

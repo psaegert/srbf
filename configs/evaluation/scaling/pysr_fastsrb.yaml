@@ -14,6 +14,19 @@ run:
     timeout_in_seconds: !sweep
       name: ladder
       values: [3600, 3600, 3600, 3600, 10000]
+    # PySR's own limit (timeout_in_seconds) ends a search, not a stall outside it, so srbf's guards apply
+    # (docs/adapters.md): a fit is hung after a minute without CPU, or past 30 times the run's median fit (after 10
+    # fits, never under a minute), and is retried once in a fresh worker. timeout is the last resort, 10 minutes past
+    # PySR's own limit.
+    timeout: !sweep
+      name: ladder
+      values: [4200, 4200, 4200, 4200, 10600]
+    startup_timeout: 1800       # the first start compiles PySR's Julia library
+    max_restarts: 100           # crashes or timeouts in a row before the rest of a run is given up (docs/adapters.md)
+    hang_after_idle_s: 60
+    hang_overdue_factor: 30
+    hang_overdue_floor_s: 60
+    hang_log: '{{ROOT}}/results/evaluation/scaling/pysr/hangs.jsonl'
     niterations: !sweep
       name: ladder
       values: [1, 8, 64, 512, 4096]
@@ -25,6 +38,7 @@ run:
       name: ladder
       values: [4, 4, 4, 4, 1]
     resume: true
+    check_failures: true
     output: !sweep
       name: ladder
       values: ['{{ROOT}}/results/evaluation/scaling/pysr/fastsrb/niter_00001.pkl',

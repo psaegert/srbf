@@ -489,7 +489,9 @@ KINDS = ("mean", "rate", "ratio", "median")
 class Average:
     """An average over benchmarks: the value and its 95 % interval over these benchmarks, the problems, benchmarks and
     subsets behind it, each benchmark's share of the weight and each subset's ({benchmark: {subset: share}}, summing
-    to its benchmark's), the weights' power ``q``, and with problem types each type's share (None without)."""
+    to its benchmark's), the weights' power ``q``, and with problem types each type's share (None without). ``se`` and
+    ``df`` are the standard error and the degrees of freedom behind the interval, on the scale the average is taken on
+    (log2 for a ratio); None for a median, whose interval is read off the weighted distribution."""
     value: float
     lo: float
     hi: float
@@ -500,6 +502,8 @@ class Average:
     subset_weights: dict[str, dict[str, float]] = field(default_factory=dict)
     q: float = Q_DESIGN
     type_shares: dict[str, float] | None = None
+    se: float | None = None
+    df: float | None = None
 
 
 def _number(v: object) -> float | None:
@@ -735,7 +739,7 @@ def _average_typed(typed: Mapping[str, Mapping[tuple[str, str], Sequence[Sequenc
         for sub, wv in zip([s for s, st in zip(subs, g) if st.n > 0], ws):
             sub_w.setdefault(b, {})[sub] = sub_w.get(b, {}).get(sub, 0.0) + wv
     return Average(back(c.mu), back(c.lo), back(c.hi), int(c.n), len(kept), {b: w for (b, _, _), w in zip(kept, c.weights)},
-                   c.U, sub_w, q, c.type_shares)
+                   c.U, sub_w, q, c.type_shares, c.se, c.df)
 
 
 def _average_nested(nested: Mapping[str, Mapping[str, Sequence[Sequence[object]]]], kind: str, q: float) -> Average | None:
@@ -750,7 +754,7 @@ def _average_nested(nested: Mapping[str, Mapping[str, Sequence[Sequence[object]]
     back = (lambda x: 2.0 ** x) if kind == "ratio" else (lambda x: x)
     return Average(back(c.mu), back(c.lo), back(c.hi), int(sum(s.n for g in groups for s in g)), len(groups),
                    {b: w for (b, _), w in zip(names, c.weights)}, sum(len(g) for g in groups),
-                   {b: dict(zip(subs, ws)) for (b, subs), ws in zip(names, c.subset_weights)}, q)
+                   {b: dict(zip(subs, ws)) for (b, subs), ws in zip(names, c.subset_weights)}, q, se=c.se, df=c.df)
 
 
 def problem_weights(problems: Mapping[str, Sequence[Sequence[object]]], *, benchmarks: Mapping[str, str] | None = None,

@@ -45,6 +45,7 @@ from srbf.model_pins import ModelPin, check_model
 from srbf.core import EvaluationModelAdapter, EvaluationResult, EvaluationSample
 from srbf.model_adapters import _compute_fvu_from_predictions
 from srbf.pricing import pricer
+from srbf.process_death import death_note, death_record, oom_kills
 from srbf.sample_metadata import METHOD_REPORTED_FIELDS
 from srbf.variable_renaming import skeleton_variable_names
 from srbf.warmup import warmup_outcome
@@ -128,7 +129,12 @@ class WorkerTimeout(WorkerError):
 
 
 class WorkerCrashed(WorkerError):
-    """The worker exited or reported a fatal error."""
+    """The worker exited or reported a fatal error. ``exit_code`` is that of a worker process that is gone (negative:
+    the signal that killed it), None for one that reported the error itself."""
+
+    def __init__(self, message: str, exit_code: int | None = None) -> None:
+        super().__init__(message)
+        self.exit_code = exit_code
 
 
 class WorkerHang(WorkerTimeout):
@@ -449,7 +455,8 @@ class WorkerProcess:
             self._wfile.write(json.dumps(payload, allow_nan=True) + "\n")
             self._wfile.flush()
         except (BrokenPipeError, OSError, ValueError) as exc:
-            raise WorkerCrashed(self._describe(f"write to worker failed: {exc}")) from exc
+            code = self._exit_code()
+            raise WorkerCrashed(self._describe(f"write to worker failed: {exc} (returncode {code})"), code) from exc
 
     def _receive(self, timeout: float | None, *, expect: str, watch: bool = False,
                  overdue_s: float | None = None) -> dict[str, Any]:
@@ -478,8 +485,8 @@ class WorkerProcess:
                         exited_at = time.monotonic()
                     elif time.monotonic() - exited_at >= _POLL_S:
                         self.kill()
-                        raise WorkerCrashed(self._describe(
-                            f"worker exited (returncode {code}); processes it started kept its socket open")) from None
+                        raise WorkerCrashed(self._describe(f"worker exited (returncode {code}); processes it started "
+                                                           f"kept its socket open"), code) from None
                     continue
                 if deadline is not None and time.monotonic() >= deadline:
                     self.kill()
@@ -504,7 +511,8 @@ class WorkerProcess:
                                 f"no CPU activity: {self.last_window_cpu_s:.2f} CPU s in the last {window:.0f} s")) from None
                 continue
             if line is None:
-                raise WorkerCrashed(self._describe(f"worker exited (returncode {self._exit_code()})"))
+                code = self._exit_code()
+                raise WorkerCrashed(self._describe(f"worker exited (returncode {code})"), code)
             try:
                 message = json.loads(line)
             except ValueError:
@@ -584,7 +592,7 @@ class SubprocessAdapter(EvaluationModelAdapter):
         env: Mapping[str, str] | None = None,
         cwd: str | None = None,
         drop_unused_variables: bool = False,
-        max_restarts: int = 1,
+        max_restarts: int = 100,
         worker_log: str | None = None,
         hang_after_idle_s: float | None = None,
         hang_idle_cpu_s: float = 1.0,
@@ -744,7 +752,9 @@ class SubprocessAdapter(EvaluationModelAdapter):
             self._process.kill()
             self._process = None
         if self._restarts >= self.max_restarts:
-            self._dead_reason = reason
+            first, _, rest = reason.partition("\n")
+            self._dead_reason = (f"given up after {self.max_restarts + 1} crashes or timeouts in a row (max_restarts "
+                                 f"{self.max_restarts}), the last: {first}\n{rest}").rstrip()
             return
         self._restarts += 1
         try:
@@ -805,6 +815,7 @@ class SubprocessAdapter(EvaluationModelAdapter):
         while True:
             started = time.monotonic()
             limit = self._overdue_limit()
+            kills = oom_kills()                          # read again if the process dies on this problem
             try:
                 reply = self._process.request(payload, self.timeout, overdue_s=limit)
                 self._answered_s.append(time.monotonic() - started)
@@ -840,6 +851,7 @@ class SubprocessAdapter(EvaluationModelAdapter):
                 record["error_class"] = "method"     # the worker died on this problem: the method's crash or OOM
                 record["prediction_success"] = False
                 record["worker_hangs"] = hangs
+                self._record_death(record, getattr(exc, "exit_code", None), kills)
                 self._recover(str(exc))
                 return EvaluationResult(record)
         if policy:
@@ -871,6 +883,7 @@ class SubprocessAdapter(EvaluationModelAdapter):
             # around the method (candidate_extras that cannot be matched to the candidates, an answer it cannot write)
             record["error_class"] = "infra" if reply.get("error_class") == "infra" else "method"
             record["prediction_success"] = False
+            self._record_death(record, reply.get("exit_code"), kills)     # a fit process of the worker's own that died
             return EvaluationResult(record)
 
         expression = reply.get("expression")
@@ -951,6 +964,16 @@ class SubprocessAdapter(EvaluationModelAdapter):
             record["validation_fvu"] = _compute_fvu_from_predictions(validation_targets, y_pred_val)
         record["prediction_success"] = True
         return EvaluationResult(record)
+
+    @staticmethod
+    def _record_death(record: dict[str, Any], exit_code: int | None, kills_before: int | None) -> None:
+        """What the system says about the process that died on this problem (:mod:`srbf.process_death`), the worker or
+        a process it ran the fit in: ``worker_death``, and in words at the end of ``error_detail``. The one place that
+        reads it, whichever worker it was. Nothing for a failure without a death (``exit_code`` None)."""
+        if exit_code is None:
+            return
+        record["worker_death"] = death_record(exit_code, kills_before)
+        record["error_detail"] = f"{record['error_detail']}\n{death_note(record['worker_death'])}"
 
     @staticmethod
     def _payload(sample: EvaluationSample, extra_meta: Mapping[str, Any] | None

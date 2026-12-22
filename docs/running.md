@@ -54,6 +54,7 @@ run:
 | `limit` | `null` | the number of problems to evaluate |
 | `candidates` | `true` | where every problem's [candidates](adapters.md#candidates) are judged and stored: next to `output` (`true`), in a directory you name, or nowhere (`false`). A store that cannot be opened, or an adapter without an engine to judge with, stops the run before the method fits anything |
 | `warmup` | `false` | send srbf's warm-up problem through the method before the first timed problem, and again after every worker restart ([Setup before the clock](fairness.md#setup-before-the-clock)). The timing runs turn it on |
+| `check_failures` | `false` | tell a broken machine from a method that fails its problems ([When a run stops itself](#when-a-run-stops-itself)). The shipped configs turn it on |
 
 The number of problems of a run is the first of these that is set: `--limit` on the command line,
 `runner.limit`, `data_source.target_size`, the size of the catalog. Saves are atomic: a run that is
@@ -162,12 +163,28 @@ the CPUs of its lane (`--cpus-per-task`, `taskset`). Every path in them is under
 {{ROOT}}/results/evaluation/release-2026-12/<method>/<catalog>/   the results, with the workers' logs beside them
 ```
 
-A cluster job and a timing machine therefore run the same file and differ only in what their root holds:
+[Download a release's data](benchmarks.md#download-a-releases-data) has the commands that fill `data/`;
+[Models](models.md) has those for the environments and checkpoints. A cluster job and a timing machine run the same
+file and differ only in what their root holds:
 
 ```bash
 python scripts/make_scaling_configs.py --draws "$SRBF_ROOT/data/draws"   # refuses manifests the release does not pin
 srbf run -c configs/evaluation/release-2026-12/pysr.yaml --experiment feynman --sweep-filter ladder=64
 ```
+
+**Comparing with the published values.** `srbf analyze` averages the way the
+[results explorer](https://psaegert.github.io/srbf/) does:
+
+```bash
+srbf analyze -c configs/evaluation/release-2026-12/pysr.yaml -o report
+```
+
+`report/results.md` has each method at its largest budget; `srbf.analysis.scaling_table` gives every budget
+([Results](results.md#from-python)). The explorer's Table view exports the published values as TSV or CSV. Compare the
+same release (`release=` in the explorer's address), the same budget and the same problem sets: a selection of problem
+sets in the explorer changes its averages. Most methods draw random numbers without a seed
+([Repeatability](models.md#repeatability)), so expect values within each other's intervals, not equal ones. Times
+compare only on the same machine ([Fairness](fairness.md#how-time-is-measured)).
 
 `tests/test_release_configs.py` fails when a config is not what the script writes from the scaling configs, reads a
 render the release does not pin, or names a path outside `{{ROOT}}`. A new render of the release is a change of its pins
@@ -177,8 +194,8 @@ in `srbf.releases` and a rerun of the script.
 
 Each method's ladder multiplies its budget by 8 from one rung to the next and ends at the first rung whose time on the
 reference machine passes 100 s per problem. A rung's time is its place on the results site's time axis
-(`scripts/site_timing.py`): the mean fit time over the problems the method answered, with the problem sets weighted as
-in every other average, not the median. Where a step of 8 would land short of 100 s and a step of 16
+(`scripts/site_timing.py`): the geometric mean of the fit times over the problems the method answered, weighted as
+[Fairness](fairness.md#how-time-is-measured) describes, not the median. Where a step of 8 would land short of 100 s and a step of 16
 reaches it, the last step is 16: one larger step instead of an 8 followed by a 2 or a 4. The top rung costs the most and
 the end of a recovery curve is flat, so the time axis, which interpolates between rungs in log time, loses little.
 Each step is decided on the time at the budget it would add: measured on the reference machine, or, where it has not
@@ -229,25 +246,80 @@ after hours shows up within a minute. The [Quickstart](quickstart.md) shows its 
 
 ## Resuming
 
-With `resume: true`, `srbf run` loads the existing result file, counts its rows and evaluates only
-the problems after them. A finished run is recognized before the method is loaded, so re-running a
-whole suite costs nothing for the parts that are done. `--no-resume` ignores the existing file and
-overwrites it.
+With `resume: true`, `srbf run` loads the existing result file, counts its rows and evaluates only the problems
+after them. A finished run is recognized before the method is loaded, so for the parts of a suite that are done,
+running it again loads no model. `--no-resume` ignores the existing file and overwrites it.
+
+A config's result files are all read when `srbf run` starts, and each is looked at once more when its run begins. A file
+that another job has finished by then is done, and one it has continued is continued from there. Two jobs should not
+write to one output at the same time ([shards](#sharding-a-run-across-gpus) have a file each). If it happens, the run that finds at a save
+that the other has written the file stops, leaves the file as it is and does not save its own rows.
 
 Resuming is positional: it relies on the catalog yielding the expressions in the same order, which holds
 for the default `method: iterate`.
 
 A run that continues a result file must be the run that wrote it: the same identity as `srbf merge`
 asks of shards (srbf's version and commit with its uncommitted diff, the libraries, the worker and its
-weights, the config, the draws, the experiment and the protocol). Once the method is set up, before its
+weights, the run's settings and its values on the sweeps, the content of a local catalog, the draws, the
+experiment and the protocol). Once the method is set up, before its
 first problem, a run that differs stops and names each entry with both values. To continue anyway,
 for example under a commit that fixes the harness, pass `--allow-differing KEY` for each such entry.
 The file then keeps every earlier run's identity in `__meta__['runs']`, oldest first, each with the
 number of rows the file held when that run ended, so the rows each run wrote can be told apart.
 
-A problem whose fit failed is a result like any other: it is stored with its error, counts as a
-miss and is not tried again. To evaluate a run afresh, for example after fixing a bug in your
-worker, delete its result file or pass `--no-resume`.
+What counts is what the run asks for, not the config file: the same run under another path, with a comment
+more or with further rungs and experiments beside it is still the same run. Where the results are kept, how
+often they are saved and the number of problems (`limit`) are not compared either. Where a setting differs, the
+message names it with both values, for example `model_adapter.options.k: 1 -> 2`.
+
+A finished result file is compared in the same way before `srbf run` says that the run is already completed. With
+that line `srbf run` tells you that these settings, this code and this method gave these rows, and a file that was
+written with other settings would make it wrong. All finished files that the command selects are
+compared first, so a difference shows before anything is fitted, and `srbf run` names every file that differs. No
+worker is started for it: srbf hashes the worker's script and the checkpoint's weights, reads the engine from the
+checkpoint's `model.yaml`, and asks the worker's interpreter which packages it has. What is not on this machine,
+such as the weights of a run that was made elsewhere, cannot be compared, and the run names it. After a config was
+extended, for example by one more rung, its finished runs are done, and only the new ones are fitted.
+
+A result file written before srbf recorded the run's settings can only be compared by the hash of its config file.
+Continuing it, or finding it finished, therefore needs `--allow-differing run.sha256`.
+
+Two runs of one config must not share a result file. Where the runs that a command selects do, for example because
+`output` has no `!sweep` beside a swept setting, `srbf run` and `srbf status` name them and stop.
+
+Reading results asks for none of this. `srbf status`, `srbf analyze` and `srbf table` read the files of any earlier
+run or srbf as they are.
+
+A problem whose fit failed is a result like any other: it is stored with its error, counts as a miss and is not
+tried again. To evaluate a run afresh, for example after fixing a bug in your worker, pass `--no-resume`, or delete
+its result file together with the directory `<name>.candidates/` beside it, which holds the candidates of its
+problems ([Candidates](adapters.md#candidates)). With `--no-resume` the directory stays, and each problem's new
+candidates take the place of the old ones as the run reaches it; problems that the new run does not reach, such as
+those beyond a smaller `limit`, keep the old ones. Only a problem that srbf itself failed is no result: a run that
+holds one is to be run again ([Progress](#progress)).
+
+## When a run stops itself
+
+A lost GPU or a broken environment looks like a method that fails every problem. With
+`runner.check_failures: true`, srbf asks which of the two it is. After three problems in a row without
+an answer it sends the method its warm-up problem, an easy law of two inputs
+([Setup before the clock](fairness.md#setup-before-the-clock)):
+
+- The method answers it: the failures are the method's own, and the run goes on. While the failures
+  go on srbf asks again, after 6, 12, 24 and 48 in a row and then every 48.
+- The method does not answer it: the machine or the environment is at fault. The run stops with an
+  error, and the rows since the last confirmed one are not kept. They are no failures of the method.
+  Run the same command where the method works, and it continues from there.
+
+A run whose last problems have no answer is checked once more at its end. An answered problem confirms
+every row before it. A save in the middle of a run leaves out the rows that nothing confirms yet, so a
+run that is killed runs those problems again. An answer is any expression srbf can read and evaluate, not
+the true law. Each check costs one fit at the run's budget. A method that cannot answer the warm-up
+problem at all needs `check_failures: false`.
+
+No row goes missing silently. The error of a stopped run names the number of rows it dropped and the row it
+continues after. The result file records every check in `__meta__['setup']['checks']`, with the rows it
+dropped, and in `rows_held_back` how many rows at the end of a save were left out.
 
 ## Progress
 
@@ -256,12 +328,40 @@ model and no worker:
 
 ```console
 $ srbf status -c config.yaml
-not started       0 / 12      experiment=nguyen, ladder=1
-done             12 / 12      experiment=nguyen, ladder=4
-started           1 / 2       experiment=koza, ladder=1
-not started       0 / 2       experiment=koza, ladder=4
+done                 12 / 12      experiment=nguyen, ladder=1
+                 12 rows: 11 answered, 1 without an answer (method 1)
+                       1 x method: worker returned no expression
+to be run again      12 / 12      experiment=nguyen, ladder=4
+                 12 rows: 6 answered, 6 without an answer (infra 2, method 4)
+                   3 killed by the system for memory, under a memory limit of 16.0 GiB
+                       2 x infra: worker unavailable: worker did not connect within 600 s
+                       3 x method: WorkerCrashed: worker exited (returncode -9)
+                       1 x method: worker returned no expression
+started               1 / 2       experiment=koza, ladder=1
+not started           0 / 2       experiment=koza, ladder=4
+Problems without an answer by budget: count / problems posed so far, share (↓ lower is better)
+run (info only)  ladder=1 ↓   ladder=4 ↓
+nguyen           1/12 8.3 %  6/12 50.0 %
+1 more with an answer to every problem posed so far
+1 run(s) to be run again: they hold problems that srbf itself failed (error_class infra). Fix the cause, move each file
+and its directory <name>.candidates/ aside, and give the command that wrote it again: it then starts from the first
+problem.
 1 of 4 run(s) done
 ```
+
+Under a run that holds problems without an answer stands its report: how many, by class, and each distinct error text
+with its count ([Results](results.md#the-report-of-a-result-file)). `srbf run` prints the same report as each run ends.
+The table at the end puts the budgets of a ladder side by side, so that a share that jumps from one budget to the next
+can be seen; srbf shows the numbers and does not judge them. A budget without rows reads `no rows`, and with two or more
+experiments that hold rows at every budget, a line `all` adds those up.
+
+A run is `done` when it has a row for every problem and none that srbf itself failed (`error_class: infra`). A run that
+holds such a row is `to be run again`, whatever else it holds
+([Results](results.md#problems-srbf-itself-failed)); `srbf run` exits non-zero for it too, and adds nothing to the file,
+finished or not, until it is moved aside.
+
+A file that was merged from shards of which some were missing or not finished is a `partial merge`, never `done`
+([Sharding](#sharding-a-run-across-gpus)).
 
 It takes the selectors of `srbf run` (`--experiment`, `--sweep-filter`, `--shard`), and its exit
 code is 0 only when every selected run is done, so a script can wait on it; a filter that selects
@@ -271,7 +371,7 @@ check the status before you read a report as final.
 
 ## Sharding a run across GPUs
 
-One run can be too long for one GPU: `erbench-syneq` has 5,301 problems. `--shard K/N` makes a run
+One run can be too long for one GPU: `erbench-syneq` has thousands of problems. `--shard K/N` makes a run
 evaluate every N-th problem starting at the K-th, write its own file
 `<output>.shard-K-of-N.<ext>`, and resume on its own. Submit the N shards as N jobs and put them
 back together:
@@ -285,15 +385,23 @@ srbf merge -o results/erbench-syneq/draws_001024.pkl results/erbench-syneq/draws
 `srbf merge` refuses shards that do not belong together: it checks that they share one shard
 count, that no index repeats, that the shards holding rows are one run (the same srbf version and
 commit, versions of SimpliPy, symbolic-data and flash-ansr in srbf and in the method's worker,
-the worker's engine, weights and source file, config hash, frozen draws, experiment and protocol) and that no problem appears twice. Shards that
-were run again under a changed config merge with `--allow-differing config_sha`: every other entry
+the worker's engine, weights and source file, the run's settings, local catalog, frozen draws, experiment and protocol)
+and that no problem appears twice. Shards that
+were run again under changed settings merge with `--allow-differing run.sha256`: every other entry
 must still agree, and the merged file records each shard's identity. A
 result file holds a column once a row carries it (`error_detail` appears once a fit fails with a
 message), so a column can be missing from a shard: the merge stores None in it for that shard's
 rows, as an unsharded run does. It orders the rows by their position in the catalog and writes the
-file an unsharded run would have written. Missing shards are an error unless `--allow-partial` is given, which records the gap
-in the merged file. `--shard` applies to every run that the command selects, and a catalog with
-fewer expressions than shards leaves some shards empty.
+file an unsharded run would have written.
+
+A shard that is missing, or that was not finished, is an error that names the shard, its rows and its problems. A
+shard's file is there from its first save on, so a shard that was stopped by a time limit has one too; srbf finds
+it by the number of problems the shard recorded and by what the other shards show. `--allow-partial` merges what is
+there and marks the merged file as partial. No run continues such a file, since its rows are not the first problems
+of the run: `srbf status` calls it a `partial merge`, and `srbf run` stops and says so.
+
+`--shard` applies to every run that the command selects, and a catalog with fewer expressions than shards leaves
+some shards empty.
 
 ## On a cluster
 
@@ -347,7 +455,7 @@ from srbf import Benchmark
 for benchmark in Benchmark.runs_from_config(
     "configs/evaluation/scaling/flash-ansr-v25.0-T8-3M_srbf.yaml",
     experiment="nguyen",
-    sweep_filter={"ladder": 32},
+    sweep_filter={"ladder": 64},
 ):
     snapshot = benchmark.run()      # a dict of columns, one entry per problem
 ```
@@ -356,5 +464,5 @@ A run started from Python resumes, saves and records what ran exactly like `srbf
 `Benchmark.runs_from_config` expands experiments, suites and sweeps into one `Benchmark` per run
 and takes the command line's options as keyword arguments: `limit_override`, `output_override`,
 `save_every_override`, `resume`, `experiment`, `sweep_filter`, `shard` and `allow_differing`. Each benchmark carries
-its `label`, for example `{"experiment": "nguyen", "ladder": 32}`. `Benchmark.from_config` builds a
+its `label`, for example `{"experiment": "nguyen", "ladder": 64}`. `Benchmark.from_config` builds a
 single run from a config without sweeps.

@@ -10,10 +10,10 @@ SRBench submission, cavalab/srbench srbench_2025 commit bf17345, experiment/meth
 ``max_complexity=50, sample_size=0`` (the sample size chosen by the method; on up to 10,000 points it takes them
 all), the size penalty at its default 0.001, without the hyperparameter grid that the benchmark's maintainers
 later searched around it. His ``verbose=True`` only prints progress and is off. srbf sets only what it sets for every
-method: the budget, a count of fitness evaluations; the wall-clock limit is his paper's hour, a guard that the ladder
-never reaches. srbf passes no seed, so every fit runs on the package's default, ``random_state=0``. RILS-ROLS's
-operators are fixed in its C++ core and cannot be set: ``+ - * /``, ``sin cos exp`` and the natural ``log``, ``sqrt``
-and the square, all among the benchmark's operators. See docs/models.md.
+method: the budget, a count of fitness evaluations; the wall-clock limit is his paper's hour, a guard that only a few
+fits at the ladder's largest budgets reach. srbf passes no seed, so every fit runs on the package's default,
+``random_state=0``. RILS-ROLS's operators are fixed in its C++ core and cannot be set: ``+ - * /``, ``sin cos exp`` and
+the natural ``log``, ``sqrt`` and the square, all among the benchmark's operators. See docs/models.md.
 
 ``options`` (from the config's ``model_adapter`` block):
 
@@ -63,8 +63,8 @@ import numpy as np
 
 VERSION = "1.6.7"
 
-# The wall-clock limit, in seconds: the hour of the author's paper (SRBench 2.0 ran the same). A guard; the
-# ladder's largest budget takes a small fraction of it.
+# The wall-clock limit, in seconds: the hour of the author's paper (SRBench 2.0 ran the same). A guard: only a
+# few fits at the ladder's largest budgets reach it (``hit_time_guard``).
 TIME_GUARD = 3600
 #: The most input columns RILS-ROLS reads (``max_feat = 200``, ``rils_rols_cpp.cpp:92``): with more, it keeps the 200 with
 #: the highest R^2 against the target, each column on its own (``rils_rols_cpp.cpp:757-768``). The row records that it
@@ -225,7 +225,8 @@ def run_method(X, Y, names, params, wait):
             return receiver.recv()
         except EOFError:
             child.join(5)
-            return {"error": "RILS-ROLS's process ended without a result (exit code %s)" % child.exitcode}
+            return {"error": "RILS-ROLS's process ended without a result (exit code %s)" % child.exitcode,
+                    "exit_code": child.exitcode}
     finally:
         receiver.close()
         if child.is_alive():
@@ -295,6 +296,6 @@ def fit(x, y, *, x_val, variables, meta, options, state):
     if "fit_calls" in report:
         extra["hit_time_guard"] = bool(report["fit_calls"] < params["max_fit_calls"])
     if "error" in report:
-        return {"error": report["error"], "extra": extra}
+        return {"error": report["error"], "exit_code": report.get("exit_code"), "extra": extra}
     extra["string_deviation"] = string_deviation(report["expression"], names, X, report["predict"])
     return {"expression": report["expression"], "fit_time": report["seconds"], "extra": extra}

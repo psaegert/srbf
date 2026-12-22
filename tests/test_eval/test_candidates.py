@@ -115,6 +115,44 @@ class TestJudgement:
         assert plain.prefixes[0] == "rootn x1 2" and plain.bits[0] == pytest.approx(14.585)
         assert plain.status[1] == STATUS_UNREADABLE and "does not read cot" in plain.reasons[1]
 
+    def test_a_long_sum_and_a_deep_nesting_are_evaluated(self, engine):
+        """Python's parser refuses more than 200 nested brackets, which the engine's code of a sum of 200 terms has
+        (every operator is a call). The judge evaluates token by token: no length and no depth is refused."""
+        sample = _toy()
+        x = sample.x_support[:, 0]
+        for terms in (199, 201, 2000):
+            j = _judge(engine, [" + ".join(["v1"] * terms)], sample)
+            assert list(j.status) == [STATUS_JUDGED] and j.reasons == [""]
+            assert j.fvu_fit[0] == pytest.approx(fvu(sample.y_support, terms * x), rel=1e-9)
+        deep = _judge(engine, [" ".join(["sin"] * 2000 + ["x1"])], sample, notation="prefix")
+        value = x
+        for _ in range(2000):
+            value = np.sin(value)
+        assert list(deep.status) == [STATUS_JUDGED] and deep.fvu_fit[0] == fvu(sample.y_support, value)
+
+    @pytest.mark.parametrize("text", [
+        "2.0*v1 - 0.5*v2 + 1.0", "(v1 - v2)/(v1*v2) - 3", "sqrt(Abs(v1))**3 - (v1/7)**2", "exp(-v1**2/2)*sin(3*v2 + 1/3)",
+        "Abs(v1)**(1/3) + 2**v2 + 7*pi", "-(-v1) - -2.5*tanh(v2)", "v2*0 + 4"])
+    def test_the_values_are_those_of_the_engines_compiled_code(self, engine, text):
+        """Bit for bit: the same operations on the same numbers in the same order."""
+        rows = _toy().x_support
+        prefix = cand._read_candidate(engine, text, "infix", ["v1", "v2"])
+        with np.errstate(all="ignore"):
+            compiled = engine.as_callable(prefix, ["x1", "x2"])(*rows.T)
+        (values,) = cand.evaluate_prefix(engine, prefix, ["x1", "x2"], rows)
+        assert values.tobytes() == np.broadcast_to(np.asarray(compiled, dtype=float), (len(rows),)).reshape(-1, 1).tobytes()
+
+    def test_a_whole_number_beyond_64_bits_is_read_as_its_float(self, engine):
+        """NumPy has no cosine of a Python integer beyond 64 bits; the engine's compile entry reads such a number as its
+        nearest float64, and so does the judge."""
+        (values,) = cand.evaluate_prefix(engine, ["*", "x1", "cos", str(10 ** 30)], ["x1"], np.ones((2, 1)))
+        assert list(values.ravel()) == [np.cos(1e30)] * 2
+
+    def test_a_malformed_prefix_is_refused(self, engine):
+        for prefix in (["+", "x1"], ["x1", "x1"], []):
+            with pytest.raises(ValueError):
+                cand.evaluate_prefix(engine, prefix, ["x1"], np.ones((2, 1)))
+
     def test_a_placeholder_is_unreadable_candidates_carry_their_constants(self, engine):
         j = _judge(engine, ["* <constant> x1"], notation="prefix")
         assert j.status[0] == STATUS_UNREADABLE and "placeholder" in j.reasons[0]
@@ -668,6 +706,39 @@ class TestRun:
         (c,) = load_candidates(out).values()
         assert c.expressions == ["v2", "v1 + v2"] and c.predicted == 1
 
+    @pytest.mark.parametrize("sharded", [False, True])          # the earlier run's log is this run's, or another one
+    def test_a_problem_that_a_new_run_leaves_without_candidates_loses_those_of_the_earlier_run(
+            self, engine, tmp_path, monkeypatch, sharded):
+        """The result file is run again from scratch and its store is still there. The method fails problem 1, so the
+        candidates it had for it in the earlier run are not this run's; nothing is written for problem 5, which the
+        store never held."""
+
+        class Failing(_HandingAdapter):
+            def evaluate_sample(self, sample):
+                if sample.metadata["eval_row_index"] == 0:
+                    return super().evaluate_sample(sample)
+                return EvaluationResult({**sample.clone_metadata(), "prediction_success": False, "error": "no answer"})
+
+        def run(name, seeds, adapter):
+            return Benchmark(_ListSource([_toy(seed) for seed in seeds]), adapter).run(
+                output_path=str(tmp_path / name), progress=False, verbose=False, summary_interval=None)
+
+        run("r.shard-0-of-2.pkl" if sharded else "r.pkl", [0, 1, 2], _HandingAdapter(engine))
+        run("r.pkl", [0, 1, 5], Failing(engine))
+        stored = load_candidates(tmp_path / "r.pkl")
+        assert {row: len(c) for row, c in stored.items()} == {0: 2, 1: 0, 2: 2}    # problem 2 was not run again
+        assert stored[1].predicted is None and stored[1].meta["prediction_success"] is False
+        assert stored[1].expressions == [] and not stored[1].valid.any()
+        assert rejudge_candidates(tmp_path / "r.pkl", engine=engine) == 2          # an empty record is judged again too
+        assert len(load_candidates(tmp_path / "r.pkl")[1]) == 0
+        run("r.pkl", [0, 1], _HandingAdapter(engine))                              # and a later run stores its own
+        assert len(load_candidates(tmp_path / "r.pkl")[1]) == 2
+
+        monkeypatch.setattr(cand, "judge_candidates", lambda *a, **k: 1 / 0)       # nor are they, when storing failed
+        with pytest.warns(RuntimeWarning, match="not stored"):
+            run("r.pkl", [0], _HandingAdapter(engine))
+        assert {row: len(c) for row, c in load_candidates(tmp_path / "r.pkl").items()} == {0: 0, 1: 2, 2: 2}
+
     @staticmethod
     def _kept(snap, expressions=("2.0*v1", EXACT)):
         """The row kept the candidates as the adapter handed them over, and nothing of a store."""
@@ -920,6 +991,8 @@ def test_the_judge_fingerprint_names_the_candidate_judge_and_not_the_table():
     table_sources = {p.name for p in judge_dependencies(root)[0]}
     candidate_sources = {p.name for p in judge_dependencies(root, entry="srbf.candidates")[0]}
     assert "candidates.py" not in table_sources and {"candidates.py", "pricing.py", "numeric.py"} <= candidate_sources
+    # nor do the averages, the index and its times: a change of the statistics over the rows judges no row again
+    assert not {"aggregate.py", "headline.py", "timing_order.py"} & (table_sources | candidate_sources)
     assert len(cand.candidate_judge_fingerprint()) == 16
     json.dumps(cand.judge_identity("acj-4-llm_0.16"))
 

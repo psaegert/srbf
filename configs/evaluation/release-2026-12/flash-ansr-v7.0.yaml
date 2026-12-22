@@ -36,6 +36,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -53,6 +54,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/ai-feynman-2-0-modular-equations/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/ai-feynman-2-0-modular-equations/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/ai-feynman-2-0-modular-equations/beam_width_00064.pkl',
@@ -88,6 +90,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -105,6 +108,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/ai-feynman-database-100-main-equations/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/ai-feynman-database-100-main-equations/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/ai-feynman-database-100-main-equations/beam_width_00064.pkl',
@@ -140,6 +144,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -157,6 +162,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/ai-hilbert-problem-set/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/ai-hilbert-problem-set/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/ai-hilbert-problem-set/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/ai-hilbert-problem-set/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/ai-hilbert-problem-set/beam_width_04096.pkl']}
@@ -190,6 +196,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -207,6 +214,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/bms-synthetic-prior-expression-and-bessel-functions/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/bms-synthetic-prior-expression-and-bessel-functions/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/bms-synthetic-prior-expression-and-bessel-functions/beam_width_00064.pkl',
@@ -242,6 +250,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -259,6 +268,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/chen-luo-jiang-block-building-test-cases/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/chen-luo-jiang-block-building-test-cases/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/chen-luo-jiang-block-building-test-cases/beam_width_00064.pkl',
@@ -294,6 +304,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -307,6 +318,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/constant/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/constant/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/constant/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/constant/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/constant/beam_width_04096.pkl']}
@@ -340,6 +352,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -357,6 +370,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/cvgp-trigonometric-control-variable-datasets/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/cvgp-trigonometric-control-variable-datasets/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/cvgp-trigonometric-control-variable-datasets/beam_width_00064.pkl',
@@ -392,6 +406,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -409,6 +424,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/ddrsr-simple-test-and-complex-test/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/ddrsr-simple-test-and-complex-test/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/ddrsr-simple-test-and-complex-test/beam_width_00064.pkl',
@@ -444,6 +460,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -461,6 +478,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/decomposable-nsr-synthetic-e1-e13/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/decomposable-nsr-synthetic-e1-e13/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/decomposable-nsr-synthetic-e1-e13/beam_width_00064.pkl',
@@ -496,6 +514,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -513,6 +532,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/dgsr-additional-feynman/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/dgsr-additional-feynman/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/dgsr-additional-feynman/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/dgsr-additional-feynman/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/dgsr-additional-feynman/beam_width_04096.pkl']}
@@ -546,6 +566,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -563,6 +584,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/dgsr-feynman-d-2-d-5-subsets/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/dgsr-feynman-d-2-d-5-subsets/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/dgsr-feynman-d-2-d-5-subsets/beam_width_00064.pkl',
@@ -598,6 +620,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -615,6 +638,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/dgsr-synthetic-d-12/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/dgsr-synthetic-d-12/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/dgsr-synthetic-d-12/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/dgsr-synthetic-d-12/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/dgsr-synthetic-d-12/beam_width_04096.pkl']}
@@ -648,6 +672,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -665,6 +690,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/dso-benchmark-registry/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/dso-benchmark-registry/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/dso-benchmark-registry/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/dso-benchmark-registry/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/dso-benchmark-registry/beam_width_04096.pkl']}
@@ -698,6 +724,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -715,6 +742,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/e2e-in-domain-synthetic-validation-set/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/e2e-in-domain-synthetic-validation-set/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/e2e-in-domain-synthetic-validation-set/beam_width_00064.pkl',
@@ -750,6 +778,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -765,6 +794,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/eql-cart-pendulum/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/eql-cart-pendulum/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/eql-cart-pendulum/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/eql-cart-pendulum/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/eql-cart-pendulum/beam_width_04096.pkl']}
@@ -798,6 +828,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -815,6 +846,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/eql-formulas-f-1-f-4-and-division-formula/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/eql-formulas-f-1-f-4-and-division-formula/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/eql-formulas-f-1-f-4-and-division-formula/beam_width_00064.pkl',
@@ -850,6 +882,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -867,6 +900,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/eql-pendulum-vector-field/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/eql-pendulum-vector-field/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/eql-pendulum-vector-field/beam_width_00064.pkl',
@@ -902,6 +936,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -919,6 +954,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/eql-robotic-arm-forward-kinematics/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/eql-robotic-arm-forward-kinematics/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/eql-robotic-arm-forward-kinematics/beam_width_00064.pkl',
@@ -954,6 +990,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -969,6 +1006,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/erbench-densities/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/erbench-densities/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/erbench-densities/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/erbench-densities/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/erbench-densities/beam_width_04096.pkl']}
@@ -1002,6 +1040,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -1017,6 +1056,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/erbench-eponymous/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/erbench-eponymous/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/erbench-eponymous/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/erbench-eponymous/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/erbench-eponymous/beam_width_04096.pkl']}
@@ -1050,6 +1090,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -1063,6 +1104,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/erbench-oeis/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/erbench-oeis/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/erbench-oeis/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/erbench-oeis/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/erbench-oeis/beam_width_04096.pkl']}
@@ -1096,6 +1138,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -1109,6 +1152,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/erbench-phybench/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/erbench-phybench/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/erbench-phybench/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/erbench-phybench/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/erbench-phybench/beam_width_04096.pkl']}
@@ -1142,6 +1186,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -1159,6 +1204,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/erbench-public-legacy-formulas/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/erbench-public-legacy-formulas/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/erbench-public-legacy-formulas/beam_width_00064.pkl',
@@ -1194,6 +1240,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -1207,6 +1254,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/erbench-syneq/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/erbench-syneq/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/erbench-syneq/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/erbench-syneq/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/erbench-syneq/beam_width_04096.pkl']}
@@ -1240,6 +1288,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -1257,6 +1306,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/errless-synthetic-posterior-set/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/errless-synthetic-posterior-set/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/errless-synthetic-posterior-set/beam_width_00064.pkl',
@@ -1292,6 +1342,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -1309,6 +1360,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/esr-cosmology-datasets/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/esr-cosmology-datasets/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/esr-cosmology-datasets/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/esr-cosmology-datasets/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/esr-cosmology-datasets/beam_width_04096.pkl']}
@@ -1342,6 +1394,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -1359,6 +1412,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/evomo-sr-random-expression-datasets-p1-p4/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/evomo-sr-random-expression-datasets-p1-p4/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/evomo-sr-random-expression-datasets-p1-p4/beam_width_00064.pkl',
@@ -1394,6 +1448,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -1407,6 +1462,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/fastsrb/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/fastsrb/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/fastsrb/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/fastsrb/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/fastsrb/beam_width_04096.pkl']}
@@ -1440,6 +1496,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -1453,6 +1510,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/feynman/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/feynman/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/feynman/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/feynman/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/feynman/beam_width_04096.pkl']}
@@ -1486,6 +1544,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -1499,6 +1558,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/feynman-bonus/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/feynman-bonus/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/feynman-bonus/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/feynman-bonus/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/feynman-bonus/beam_width_04096.pkl']}
@@ -1532,6 +1592,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -1549,6 +1610,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/friedman-functions/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/friedman-functions/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/friedman-functions/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/friedman-functions/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/friedman-functions/beam_width_04096.pkl']}
@@ -1582,6 +1644,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -1599,6 +1662,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/friedman-random-function-generator-instances/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/friedman-random-function-generator-instances/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/friedman-random-function-generator-instances/beam_width_00064.pkl',
@@ -1634,6 +1698,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -1647,6 +1712,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/geobench/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/geobench/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/geobench/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/geobench/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/geobench/beam_width_04096.pkl']}
@@ -1680,6 +1746,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -1697,6 +1764,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gfn-sr-noisy-near-twin-set/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gfn-sr-noisy-near-twin-set/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gfn-sr-noisy-near-twin-set/beam_width_00064.pkl',
@@ -1732,6 +1800,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -1749,6 +1818,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gp-benchmarks-sr-table/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gp-benchmarks-sr-table/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gp-benchmarks-sr-table/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gp-benchmarks-sr-table/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gp-benchmarks-sr-table/beam_width_04096.pkl']}
@@ -1782,6 +1852,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -1799,6 +1870,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gplearn-documentation-examples/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gplearn-documentation-examples/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gplearn-documentation-examples/beam_width_00064.pkl',
@@ -1834,6 +1906,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -1851,6 +1924,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gpu-lm-inner-constant-recovery-problems/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gpu-lm-inner-constant-recovery-problems/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gpu-lm-inner-constant-recovery-problems/beam_width_00064.pkl',
@@ -1886,6 +1960,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -1899,6 +1974,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gsr-symset/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gsr-symset/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gsr-symset/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gsr-symset/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gsr-symset/beam_width_04096.pkl']}
@@ -1932,6 +2008,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -1949,6 +2026,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/hep-llm-sr-angular-distribution-problems/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/hep-llm-sr-angular-distribution-problems/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/hep-llm-sr-angular-distribution-problems/beam_width_00064.pkl',
@@ -1984,6 +2062,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -2001,6 +2080,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/heuristiclab-physics-instances/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/heuristiclab-physics-instances/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/heuristiclab-physics-instances/beam_width_00064.pkl',
@@ -2036,6 +2116,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -2053,6 +2134,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/heuristiclab-regression-instance-providers/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/heuristiclab-regression-instance-providers/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/heuristiclab-regression-instance-providers/beam_width_00064.pkl',
@@ -2088,6 +2170,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -2105,6 +2188,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/hierbosss-single-atom-catalysis-and-synthetic-polynomial/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/hierbosss-single-atom-catalysis-and-synthetic-polynomial/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/hierbosss-single-atom-catalysis-and-synthetic-polynomial/beam_width_00064.pkl',
@@ -2140,6 +2224,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -2153,6 +2238,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/jin/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/jin/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/jin/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/jin/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/jin/beam_width_04096.pkl']}
@@ -2186,6 +2272,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -2203,6 +2290,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/kan-feynman-no-units-subset/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/kan-feynman-no-units-subset/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/kan-feynman-no-units-subset/beam_width_00064.pkl',
@@ -2238,6 +2326,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -2253,6 +2342,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/kan-toy-functions/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/kan-toy-functions/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/kan-toy-functions/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/kan-toy-functions/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/kan-toy-functions/beam_width_04096.pkl']}
@@ -2286,6 +2376,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -2299,6 +2390,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/keijzer/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/keijzer/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/keijzer/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/keijzer/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/keijzer/beam_width_04096.pkl']}
@@ -2332,6 +2424,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -2349,6 +2442,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/kim-et-al-eql-benchmark-functions/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/kim-et-al-eql-benchmark-functions/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/kim-et-al-eql-benchmark-functions/beam_width_00064.pkl',
@@ -2384,6 +2478,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -2401,6 +2496,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/knowledge-integration-newtonian-cases/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/knowledge-integration-newtonian-cases/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/knowledge-integration-newtonian-cases/beam_width_00064.pkl',
@@ -2436,6 +2532,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -2449,6 +2546,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/korns/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/korns/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/korns/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/korns/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/korns/beam_width_04096.pkl']}
@@ -2482,6 +2580,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -2495,6 +2594,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/koza/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/koza/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/koza/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/koza/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/koza/beam_width_04096.pkl']}
@@ -2528,6 +2628,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -2545,6 +2646,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/lasr-noisy-feynman-with-distractors/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/lasr-noisy-feynman-with-distractors/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/lasr-noisy-feynman-with-distractors/beam_width_00064.pkl',
@@ -2580,6 +2682,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -2597,6 +2700,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/lasr-synthetic-equations/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/lasr-synthetic-equations/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/lasr-synthetic-equations/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/lasr-synthetic-equations/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/lasr-synthetic-equations/beam_width_04096.pkl']}
@@ -2630,6 +2734,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -2643,6 +2748,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/livermore/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/livermore/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/livermore/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/livermore/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/livermore/beam_width_04096.pkl']}
@@ -2676,6 +2782,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -2689,6 +2796,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/livermore2/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/livermore2/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/livermore2/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/livermore2/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/livermore2/beam_width_04096.pkl']}
@@ -2722,6 +2830,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -2739,6 +2848,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/llm-lex-random-mathematica-functions/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/llm-lex-random-mathematica-functions/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/llm-lex-random-mathematica-functions/beam_width_00064.pkl',
@@ -2774,6 +2884,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -2787,6 +2898,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/meier/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/meier/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/meier/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/meier/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/meier/beam_width_04096.pkl']}
@@ -2820,6 +2932,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -2833,6 +2946,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/neat/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/neat/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/neat/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/neat/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/neat/beam_width_04096.pkl']}
@@ -2866,6 +2980,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -2879,6 +2994,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nguyen/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nguyen/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nguyen/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nguyen/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nguyen/beam_width_04096.pkl']}
@@ -2912,6 +3028,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -2929,6 +3046,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nsrwh-only-five-variables-nc/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nsrwh-only-five-variables-nc/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nsrwh-only-five-variables-nc/beam_width_00064.pkl',
@@ -2964,6 +3082,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -2981,6 +3100,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nsrwh-only-five-variables-wc/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nsrwh-only-five-variables-wc/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nsrwh-only-five-variables-wc/beam_width_00064.pkl',
@@ -3016,6 +3136,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -3029,6 +3150,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nsrwh-train-nc/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nsrwh-train-nc/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nsrwh-train-nc/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nsrwh-train-nc/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nsrwh-train-nc/beam_width_04096.pkl']}
@@ -3062,6 +3184,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -3075,6 +3198,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nsrwh-train-wc/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nsrwh-train-wc/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nsrwh-train-wc/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nsrwh-train-wc/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nsrwh-train-wc/beam_width_04096.pkl']}
@@ -3108,6 +3232,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -3125,6 +3250,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/phye2e-llm-generated-synthetic-formulas/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/phye2e-llm-generated-synthetic-formulas/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/phye2e-llm-generated-synthetic-formulas/beam_width_00064.pkl',
@@ -3160,6 +3286,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -3173,6 +3300,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/physo-astro/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/physo-astro/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/physo-astro/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/physo-astro/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/physo-astro/beam_width_04096.pkl']}
@@ -3206,6 +3334,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -3223,6 +3352,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/physo-astrophysical-case-studies/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/physo-astrophysical-case-studies/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/physo-astrophysical-case-studies/beam_width_00064.pkl',
@@ -3258,6 +3388,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -3271,6 +3402,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/poly/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/poly/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/poly/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/poly/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/poly/beam_width_04096.pkl']}
@@ -3304,6 +3436,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -3321,6 +3454,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/pse-high-dimensional-distractor-set/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/pse-high-dimensional-distractor-set/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/pse-high-dimensional-distractor-set/beam_width_00064.pkl',
@@ -3356,6 +3490,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -3373,6 +3508,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/pysr-empiricalbench-formulas/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/pysr-empiricalbench-formulas/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/pysr-empiricalbench-formulas/beam_width_00064.pkl',
@@ -3408,6 +3544,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -3425,6 +3562,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/reproduction-bias-not-included-test-sets/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/reproduction-bias-not-included-test-sets/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/reproduction-bias-not-included-test-sets/beam_width_00064.pkl',
@@ -3460,6 +3598,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -3477,6 +3616,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/rils-rols-random-instances/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/rils-rols-random-instances/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/rils-rols-random-instances/beam_width_00064.pkl',
@@ -3512,6 +3652,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -3529,6 +3670,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/rsrm-constant-optimization-benchmark/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/rsrm-constant-optimization-benchmark/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/rsrm-constant-optimization-benchmark/beam_width_00064.pkl',
@@ -3564,6 +3706,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -3581,6 +3724,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/scimed-settling-sphere-configurations/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/scimed-settling-sphere-configurations/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/scimed-settling-sphere-configurations/beam_width_00064.pkl',
@@ -3616,6 +3760,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -3629,6 +3774,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/scrbenchmark/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/scrbenchmark/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/scrbenchmark/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/scrbenchmark/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/scrbenchmark/beam_width_04096.pkl']}
@@ -3662,6 +3808,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -3679,6 +3826,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/shape-constrained-sr-synthetic/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/shape-constrained-sr-synthetic/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/shape-constrained-sr-synthetic/beam_width_00064.pkl',
@@ -3714,6 +3862,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -3727,6 +3876,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/soose-fc/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/soose-fc/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/soose-fc/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/soose-fc/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/soose-fc/beam_width_04096.pkl']}
@@ -3760,6 +3910,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -3773,6 +3924,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/soose-nc/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/soose-nc/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/soose-nc/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/soose-nc/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/soose-nc/beam_width_04096.pkl']}
@@ -3806,6 +3958,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -3819,6 +3972,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/soose-wc/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/soose-wc/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/soose-wc/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/soose-wc/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/soose-wc/beam_width_04096.pkl']}
@@ -3852,6 +4006,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -3869,6 +4024,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/spl-noise-data-scarcity-grid/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/spl-noise-data-scarcity-grid/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/spl-noise-data-scarcity-grid/beam_width_00064.pkl',
@@ -3904,6 +4060,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -3917,6 +4074,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/srsd-dummy/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/srsd-dummy/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/srsd-dummy/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/srsd-dummy/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/srsd-dummy/beam_width_04096.pkl']}
@@ -3950,6 +4108,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -3967,6 +4126,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/sym-q-ai-feynman-with-drift-terms/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/sym-q-ai-feynman-with-drift-terms/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/sym-q-ai-feynman-with-drift-terms/beam_width_00064.pkl',
@@ -4002,6 +4162,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -4019,6 +4180,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/symantic-synthetic-set/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/symantic-synthetic-set/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/symantic-synthetic-set/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/symantic-synthetic-set/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/symantic-synthetic-set/beam_width_04096.pkl']}
@@ -4052,6 +4214,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -4069,6 +4232,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/symbolicgpt-bivariate-set/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/symbolicgpt-bivariate-set/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/symbolicgpt-bivariate-set/beam_width_00064.pkl',
@@ -4104,6 +4268,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -4121,6 +4286,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/symbolicgpt-test-sets/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/symbolicgpt-test-sets/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/symbolicgpt-test-sets/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/symbolicgpt-test-sets/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/symbolicgpt-test-sets/beam_width_04096.pkl']}
@@ -4154,6 +4320,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -4171,6 +4338,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/symbolicregression-com-toy-test-suite-1/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/symbolicregression-com-toy-test-suite-1/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/symbolicregression-com-toy-test-suite-1/beam_width_00064.pkl',
@@ -4206,6 +4374,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -4223,6 +4392,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/symformer-in-domain-synthetic-evaluation/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/symformer-in-domain-synthetic-evaluation/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/symformer-in-domain-synthetic-evaluation/beam_width_00064.pkl',
@@ -4258,6 +4428,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -4275,6 +4446,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/symtree-benchmark-functions/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/symtree-benchmark-functions/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/symtree-benchmark-functions/beam_width_00064.pkl',
@@ -4310,6 +4482,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -4327,6 +4500,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/torchsisso-synthetic-expressions/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/torchsisso-synthetic-expressions/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/torchsisso-synthetic-expressions/beam_width_00064.pkl',
@@ -4362,6 +4536,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -4375,6 +4550,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/vladislavleva/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/vladislavleva/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/vladislavleva/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/vladislavleva/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/vladislavleva/beam_width_04096.pkl']}
@@ -4408,6 +4584,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -4425,6 +4602,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/ai-descartes-real-data/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/ai-descartes-real-data/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/ai-descartes-real-data/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/ai-descartes-real-data/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/ai-descartes-real-data/beam_width_04096.pkl']}
@@ -4458,6 +4636,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -4475,6 +4654,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/ai-hilbert-real-data/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/ai-hilbert-real-data/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/ai-hilbert-real-data/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/ai-hilbert-real-data/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/ai-hilbert-real-data/beam_width_04096.pkl']}
@@ -4508,6 +4688,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -4525,6 +4706,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/black-hole-spiral-plane/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/black-hole-spiral-plane/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/black-hole-spiral-plane/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/black-hole-spiral-plane/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/black-hole-spiral-plane/beam_width_04096.pkl']}
@@ -4558,6 +4740,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -4571,6 +4754,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/bms-real-data/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/bms-real-data/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/bms-real-data/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/bms-real-data/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/bms-real-data/beam_width_04096.pkl']}
@@ -4604,6 +4788,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -4617,6 +4802,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/bms-rossler/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/bms-rossler/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/bms-rossler/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/bms-rossler/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/bms-rossler/beam_width_04096.pkl']}
@@ -4650,6 +4836,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -4667,6 +4854,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/bms-synthetic-prior-expression-and-bessel-functions-points/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/bms-synthetic-prior-expression-and-bessel-functions-points/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/bms-synthetic-prior-expression-and-bessel-functions-points/beam_width_00064.pkl',
@@ -4702,6 +4890,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -4719,6 +4908,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/coevolved-fitness-predictors-test-problems-points/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/coevolved-fitness-predictors-test-problems-points/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/coevolved-fitness-predictors-test-problems-points/beam_width_00064.pkl',
@@ -4754,6 +4944,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -4767,6 +4958,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/cp3-bench/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/cp3-bench/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/cp3-bench/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/cp3-bench/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/cp3-bench/beam_width_04096.pkl']}
@@ -4800,6 +4992,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -4817,6 +5010,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/cp3-bench-standard-tuning-datasets-points/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/cp3-bench-standard-tuning-datasets-points/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/cp3-bench-standard-tuning-datasets-points/beam_width_00064.pkl',
@@ -4852,6 +5046,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -4869,6 +5064,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/dimensionless-learning/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/dimensionless-learning/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/dimensionless-learning/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/dimensionless-learning/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/dimensionless-learning/beam_width_04096.pkl']}
@@ -4902,6 +5098,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -4919,6 +5116,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/dow-chemical-evostar-2010/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/dow-chemical-evostar-2010/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/dow-chemical-evostar-2010/beam_width_00064.pkl',
@@ -4954,6 +5152,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -4971,6 +5170,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/dow-distillation-tower/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/dow-distillation-tower/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/dow-distillation-tower/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/dow-distillation-tower/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/dow-distillation-tower/beam_width_04096.pkl']}
@@ -5004,6 +5204,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -5017,6 +5218,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/dow-emulator/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/dow-emulator/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/dow-emulator/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/dow-emulator/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/dow-emulator/beam_width_04096.pkl']}
@@ -5050,6 +5252,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -5063,6 +5266,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/drsr-debcat/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/drsr-debcat/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/drsr-debcat/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/drsr-debcat/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/drsr-debcat/beam_width_04096.pkl']}
@@ -5096,6 +5300,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -5113,6 +5318,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/dso-benchmark-registry-points/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/dso-benchmark-registry-points/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/dso-benchmark-registry-points/beam_width_00064.pkl',
@@ -5148,6 +5354,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -5165,6 +5372,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/eql-double-pendulum/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/eql-double-pendulum/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/eql-double-pendulum/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/eql-double-pendulum/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/eql-double-pendulum/beam_width_04096.pkl']}
@@ -5198,6 +5406,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -5211,6 +5420,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/esr-cosmology/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/esr-cosmology/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/esr-cosmology/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/esr-cosmology/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/esr-cosmology/beam_width_04096.pkl']}
@@ -5244,6 +5454,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -5257,6 +5468,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/evogp-uci/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/evogp-uci/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/evogp-uci/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/evogp-uci/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/evogp-uci/beam_width_04096.pkl']}
@@ -5290,6 +5502,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -5303,6 +5516,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/falling-balls/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/falling-balls/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/falling-balls/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/falling-balls/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/falling-balls/beam_width_04096.pkl']}
@@ -5336,6 +5550,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -5349,6 +5564,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/ffx-cmos-ota/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/ffx-cmos-ota/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/ffx-cmos-ota/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/ffx-cmos-ota/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/ffx-cmos-ota/beam_width_04096.pkl']}
@@ -5382,6 +5598,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -5399,6 +5616,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/ffx-high-dimensional-circuits/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/ffx-high-dimensional-circuits/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/ffx-high-dimensional-circuits/beam_width_00064.pkl',
@@ -5434,6 +5652,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -5451,6 +5670,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2013-2017-real/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2013-2017-real/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2013-2017-real/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2013-2017-real/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2013-2017-real/beam_width_04096.pkl']}
@@ -5484,6 +5704,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -5501,6 +5722,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2013-2017-real-restricted/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2013-2017-real-restricted/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2013-2017-real-restricted/beam_width_00064.pkl',
@@ -5536,6 +5758,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -5553,6 +5776,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2013-2017-real-share-alike/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2013-2017-real-share-alike/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2013-2017-real-share-alike/beam_width_00064.pkl',
@@ -5588,6 +5812,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -5605,6 +5830,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2022-covid-ny/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2022-covid-ny/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2022-covid-ny/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2022-covid-ny/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2022-covid-ny/beam_width_04096.pkl']}
@@ -5638,6 +5864,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -5655,6 +5882,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2022-exact-rediscovery/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2022-exact-rediscovery/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2022-exact-rediscovery/beam_width_00064.pkl',
@@ -5690,6 +5918,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -5707,6 +5936,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2022-extrapolation/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2022-extrapolation/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2022-extrapolation/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2022-extrapolation/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2022-extrapolation/beam_width_04096.pkl']}
@@ -5740,6 +5970,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -5757,6 +5988,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2022-feature-selection/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2022-feature-selection/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2022-feature-selection/beam_width_00064.pkl',
@@ -5792,6 +6024,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -5809,6 +6042,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2022-local-optima/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2022-local-optima/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2022-local-optima/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2022-local-optima/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2022-local-optima/beam_width_04096.pkl']}
@@ -5842,6 +6076,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -5855,6 +6090,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2022-noise/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2022-noise/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2022-noise/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2022-noise/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2022-noise/beam_width_04096.pkl']}
@@ -5888,6 +6124,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -5905,6 +6142,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2023-performance/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2023-performance/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2023-performance/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2023-performance/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gecco-2023-performance/beam_width_04096.pkl']}
@@ -5938,6 +6176,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -5955,6 +6194,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gp-benchmarks-sr-table-points/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gp-benchmarks-sr-table-points/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gp-benchmarks-sr-table-points/beam_width_00064.pkl',
@@ -5990,6 +6230,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -6007,6 +6248,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gp-gomea-real-world/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gp-gomea-real-world/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gp-gomea-real-world/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gp-gomea-real-world/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gp-gomea-real-world/beam_width_04096.pkl']}
@@ -6040,6 +6282,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -6057,6 +6300,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gp-gomea-real-world-restricted/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gp-gomea-real-world-restricted/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gp-gomea-real-world-restricted/beam_width_00064.pkl',
@@ -6092,6 +6336,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -6105,6 +6350,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gplearn-diabetes/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gplearn-diabetes/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gplearn-diabetes/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gplearn-diabetes/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gplearn-diabetes/beam_width_04096.pkl']}
@@ -6138,6 +6384,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -6153,6 +6400,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/grammarvae-points/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/grammarvae-points/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/grammarvae-points/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/grammarvae-points/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/grammarvae-points/beam_width_04096.pkl']}
@@ -6186,6 +6434,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -6199,6 +6448,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gsgp-real-world/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gsgp-real-world/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gsgp-real-world/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gsgp-real-world/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/gsgp-real-world/beam_width_04096.pkl']}
@@ -6232,6 +6482,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -6249,6 +6500,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/heuristiclab-real-world/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/heuristiclab-real-world/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/heuristiclab-real-world/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/heuristiclab-real-world/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/heuristiclab-real-world/beam_width_04096.pkl']}
@@ -6282,6 +6534,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -6299,6 +6552,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/heuristiclab-regression-instance-providers-points/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/heuristiclab-regression-instance-providers-points/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/heuristiclab-regression-instance-providers-points/beam_width_00064.pkl',
@@ -6334,6 +6588,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -6351,6 +6606,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/hierbosss-single-atom/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/hierbosss-single-atom/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/hierbosss-single-atom/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/hierbosss-single-atom/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/hierbosss-single-atom/beam_width_04096.pkl']}
@@ -6384,6 +6640,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -6397,6 +6654,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/ideasearch-pdf/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/ideasearch-pdf/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/ideasearch-pdf/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/ideasearch-pdf/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/ideasearch-pdf/beam_width_04096.pkl']}
@@ -6430,6 +6688,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -6443,6 +6702,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/keijzer-points/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/keijzer-points/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/keijzer-points/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/keijzer-points/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/keijzer-points/beam_width_04096.pkl']}
@@ -6476,6 +6736,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -6493,6 +6754,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/langlaw-perovskites/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/langlaw-perovskites/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/langlaw-perovskites/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/langlaw-perovskites/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/langlaw-perovskites/beam_width_04096.pkl']}
@@ -6526,6 +6788,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -6543,6 +6806,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/langlaw-perovskites-restricted/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/langlaw-perovskites-restricted/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/langlaw-perovskites-restricted/beam_width_00064.pkl',
@@ -6578,6 +6842,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -6591,6 +6856,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/lasr-bigbench/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/lasr-bigbench/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/lasr-bigbench/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/lasr-bigbench/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/lasr-bigbench/beam_width_04096.pkl']}
@@ -6624,6 +6890,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -6641,6 +6908,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/llm-lex-random-mathematica-functions-points/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/llm-lex-random-mathematica-functions-points/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/llm-lex-random-mathematica-functions-points/beam_width_00064.pkl',
@@ -6676,6 +6944,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -6689,6 +6958,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/llm-pysr-battery/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/llm-pysr-battery/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/llm-pysr-battery/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/llm-pysr-battery/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/llm-pysr-battery/beam_width_04096.pkl']}
@@ -6722,6 +6992,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -6735,6 +7006,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/llm-sr-bactgrow/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/llm-sr-bactgrow/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/llm-sr-bactgrow/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/llm-sr-bactgrow/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/llm-sr-bactgrow/beam_width_04096.pkl']}
@@ -6768,6 +7040,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -6785,6 +7058,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/llm-sr-oscillators/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/llm-sr-oscillators/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/llm-sr-oscillators/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/llm-sr-oscillators/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/llm-sr-oscillators/beam_width_04096.pkl']}
@@ -6818,6 +7092,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -6835,6 +7110,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/llm-sr-stress-strain/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/llm-sr-stress-strain/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/llm-sr-stress-strain/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/llm-sr-stress-strain/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/llm-sr-stress-strain/beam_width_04096.pkl']}
@@ -6868,6 +7144,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -6881,6 +7158,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/llm-srbench/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/llm-srbench/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/llm-srbench/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/llm-srbench/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/llm-srbench/beam_width_04096.pkl']}
@@ -6914,6 +7192,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -6931,6 +7210,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/materials-laws-multi-agent/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/materials-laws-multi-agent/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/materials-laws-multi-agent/beam_width_00064.pkl',
@@ -6966,6 +7246,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -6983,6 +7264,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/mcdermott-predictive-modelling/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/mcdermott-predictive-modelling/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/mcdermott-predictive-modelling/beam_width_00064.pkl',
@@ -7018,6 +7300,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -7035,6 +7318,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/mcdermott-predictive-modelling-restricted/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/mcdermott-predictive-modelling-restricted/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/mcdermott-predictive-modelling-restricted/beam_width_00064.pkl',
@@ -7070,6 +7354,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -7083,6 +7368,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/neat-points/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/neat-points/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/neat-points/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/neat-points/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/neat-points/beam_width_04096.pkl']}
@@ -7116,6 +7402,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -7129,6 +7416,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nguyen-c-points/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nguyen-c-points/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nguyen-c-points/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nguyen-c-points/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nguyen-c-points/beam_width_04096.pkl']}
@@ -7162,6 +7450,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -7175,6 +7464,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nikuradse/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nikuradse/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nikuradse/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nikuradse/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nikuradse/beam_width_04096.pkl']}
@@ -7208,6 +7498,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -7221,6 +7512,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nonic-points/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nonic-points/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nonic-points/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nonic-points/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nonic-points/beam_width_04096.pkl']}
@@ -7254,6 +7546,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -7267,6 +7560,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nuclear-misr/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nuclear-misr/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nuclear-misr/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nuclear-misr/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nuclear-misr/beam_width_04096.pkl']}
@@ -7300,6 +7594,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -7317,6 +7612,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nuclear-misr-restricted/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nuclear-misr-restricted/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nuclear-misr-restricted/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nuclear-misr-restricted/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/nuclear-misr-restricted/beam_width_04096.pkl']}
@@ -7350,6 +7646,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -7367,6 +7664,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/oxygen-ion-conductors/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/oxygen-ion-conductors/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/oxygen-ion-conductors/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/oxygen-ion-conductors/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/oxygen-ion-conductors/beam_width_04096.pkl']}
@@ -7400,6 +7698,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -7413,6 +7712,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/pagie-points/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/pagie-points/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/pagie-points/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/pagie-points/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/pagie-points/beam_width_04096.pkl']}
@@ -7446,6 +7746,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -7463,6 +7764,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/phye2e-space-physics/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/phye2e-space-physics/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/phye2e-space-physics/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/phye2e-space-physics/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/phye2e-space-physics/beam_width_04096.pkl']}
@@ -7496,6 +7798,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -7513,6 +7816,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/phye2e-space-physics-restricted/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/phye2e-space-physics-restricted/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/phye2e-space-physics-restricted/beam_width_00064.pkl',
@@ -7548,6 +7852,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -7565,6 +7870,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/pysr-empiricalbench/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/pysr-empiricalbench/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/pysr-empiricalbench/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/pysr-empiricalbench/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/pysr-empiricalbench/beam_width_04096.pkl']}
@@ -7598,6 +7904,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -7615,6 +7922,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/r-rationals-points/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/r-rationals-points/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/r-rationals-points/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/r-rationals-points/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/r-rationals-points/beam_width_04096.pkl']}
@@ -7648,6 +7956,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -7665,6 +7974,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/rsrm-gaussian-cdf-extrapolation-test-points/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/rsrm-gaussian-cdf-extrapolation-test-points/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/rsrm-gaussian-cdf-extrapolation-test-points/beam_width_00064.pkl',
@@ -7700,6 +8010,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -7713,6 +8024,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/scilaws-real/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/scilaws-real/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/scilaws-real/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/scilaws-real/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/scilaws-real/beam_width_04096.pkl']}
@@ -7746,6 +8058,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -7763,6 +8076,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/scilaws-real-restricted/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/scilaws-real-restricted/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/scilaws-real-restricted/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/scilaws-real-restricted/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/scilaws-real-restricted/beam_width_04096.pkl']}
@@ -7796,6 +8110,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -7813,6 +8128,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/scilaws-real-share-alike/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/scilaws-real-share-alike/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/scilaws-real-share-alike/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/scilaws-real-share-alike/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/scilaws-real-share-alike/beam_width_04096.pkl']}
@@ -7846,6 +8162,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -7859,6 +8176,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/shadow-economies/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/shadow-economies/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/shadow-economies/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/shadow-economies/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/shadow-economies/beam_width_04096.pkl']}
@@ -7892,6 +8210,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -7909,6 +8228,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/shape-constrained-real-world/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/shape-constrained-real-world/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/shape-constrained-real-world/beam_width_00064.pkl',
@@ -7944,6 +8264,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -7961,6 +8282,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/shape-constrained-real-world-restricted/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/shape-constrained-real-world-restricted/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/shape-constrained-real-world-restricted/beam_width_00064.pkl',
@@ -7996,6 +8318,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -8009,6 +8332,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/sine-points/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/sine-points/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/sine-points/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/sine-points/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/sine-points/beam_width_04096.pkl']}
@@ -8042,6 +8366,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -8059,6 +8384,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/sisso-octet-binaries/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/sisso-octet-binaries/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/sisso-octet-binaries/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/sisso-octet-binaries/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/sisso-octet-binaries/beam_width_04096.pkl']}
@@ -8092,6 +8418,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -8109,6 +8436,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/sparc-radial-acceleration/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/sparc-radial-acceleration/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/sparc-radial-acceleration/beam_width_00064.pkl',
@@ -8144,6 +8472,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -8161,6 +8490,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/sr-dynamical-systems/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/sr-dynamical-systems/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/sr-dynamical-systems/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/sr-dynamical-systems/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/sr-dynamical-systems/beam_width_04096.pkl']}
@@ -8194,6 +8524,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -8211,6 +8542,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/srbench-2.0-blackbox/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/srbench-2.0-blackbox/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/srbench-2.0-blackbox/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/srbench-2.0-blackbox/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/srbench-2.0-blackbox/beam_width_04096.pkl']}
@@ -8244,6 +8576,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -8261,6 +8594,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/srbench-2.0-blackbox-restricted/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/srbench-2.0-blackbox-restricted/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/srbench-2.0-blackbox-restricted/beam_width_00064.pkl',
@@ -8296,6 +8630,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -8313,6 +8648,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/srbench-2.0-first-principles/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/srbench-2.0-first-principles/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/srbench-2.0-first-principles/beam_width_00064.pkl',
@@ -8348,6 +8684,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -8365,6 +8702,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/srbench-2.0-first-principles-restricted/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/srbench-2.0-first-principles-restricted/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/srbench-2.0-first-principles-restricted/beam_width_00064.pkl',
@@ -8400,6 +8738,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -8417,6 +8756,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/srbench-2021-blackbox/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/srbench-2021-blackbox/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/srbench-2021-blackbox/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/srbench-2021-blackbox/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/srbench-2021-blackbox/beam_width_04096.pkl']}
@@ -8450,6 +8790,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -8467,6 +8808,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/srbench-2021-blackbox-restricted/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/srbench-2021-blackbox-restricted/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/srbench-2021-blackbox-restricted/beam_width_00064.pkl',
@@ -8502,6 +8844,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -8519,6 +8862,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/srbench-2021-strogatz/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/srbench-2021-strogatz/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/srbench-2021-strogatz/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/srbench-2021-strogatz/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/srbench-2021-strogatz/beam_width_04096.pkl']}
@@ -8552,6 +8896,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -8567,6 +8912,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/superconductor-tc/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/superconductor-tc/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/superconductor-tc/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/superconductor-tc/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/superconductor-tc/beam_width_04096.pkl']}
@@ -8600,6 +8946,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -8617,6 +8964,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/symbolfit-lhc-spectra/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/symbolfit-lhc-spectra/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/symbolfit-lhc-spectra/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/symbolfit-lhc-spectra/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/symbolfit-lhc-spectra/beam_width_04096.pkl']}
@@ -8650,6 +8998,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -8663,6 +9012,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/tisr-air-density/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/tisr-air-density/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/tisr-air-density/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/tisr-air-density/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/tisr-air-density/beam_width_04096.pkl']}
@@ -8696,6 +9046,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -8713,6 +9064,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/torchsisso-specific-energy/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/torchsisso-specific-energy/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/torchsisso-specific-energy/beam_width_00064.pkl',
@@ -8748,6 +9100,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -8765,6 +9118,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/vladislavleva-points/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/vladislavleva-points/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/vladislavleva-points/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/vladislavleva-points/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/vladislavleva-points/beam_width_04096.pkl']}
@@ -8798,6 +9152,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -8815,6 +9170,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/white-2013-proposed/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/white-2013-proposed/beam_width_00008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/white-2013-proposed/beam_width_00064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/white-2013-proposed/beam_width_00512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/white-2013-proposed/beam_width_04096.pkl']}
@@ -8848,6 +9204,7 @@ experiments:
         beam_width: !sweep {name: ladder, values: [1, 8, 64, 512, 4096]}
         device: cuda
       startup_timeout: 1800
+      max_restarts: 100
       hang_after_idle_s: 600
       hang_overdue_factor: 30
       hang_overdue_floor_s: 120
@@ -8865,6 +9222,7 @@ experiments:
       limit: null
       save_every: 16
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/white-et-al-2013-proposed-sr-set-points/beam_width_00001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/white-et-al-2013-proposed-sr-set-points/beam_width_00008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v7.0/white-et-al-2013-proposed-sr-set-points/beam_width_00064.pkl',

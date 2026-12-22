@@ -66,7 +66,7 @@ def fit(x, y, *, x_val, variables, meta, options, state):
 CONFIG_TEMPLATE = '''# %NAME% on the srbf suite.
 #   srbf check -c %CONFIG_NAME%              # a few real problems end to end, before the long run
 #   srbf run   -c %CONFIG_NAME% -v           # the suite (--experiment fastsrb for one catalog)
-#   srbf analyze -c %CONFIG_NAME% -o report  # the standardized report
+#   srbf analyze -c %CONFIG_NAME% --partial-types -o report  # the standardized report
 # {{ROOT}} is SRBF_ROOT; {catalog} is filled in per experiment. See docs/adapters.md.
 suite: srbf                        # every srbf catalog; or a list, e.g. [fastsrb, feynman]
 run:
@@ -207,7 +207,8 @@ def scaffold_adapter(name: str, *, directory: str | None = None, python: str | N
     if env_dir is not None:
         steps.append(f"create its environment: python -m venv \"{env_dir}\" && \"{env_dir}/bin/pip\" install -r {requirements_ref}"
                      f"   (or set python: in {config_name} to an interpreter you have)")
-    steps += [f"srbf check -c {config_name}", f"srbf run -c {config_name} -v", f"srbf analyze -c {config_name} -o report"]
+    steps += [f"srbf check -c {config_name}", f"srbf run -c {config_name} -v",
+              f"srbf analyze -c {config_name} --partial-types -o report"]
     if repo:
         steps.append("for the PR: a section in docs/models.md, then pytest tests/test_workers and pre-commit run --all-files")
     return Scaffold(name=name, files=list(files), config=config_path, next_steps=steps)

@@ -24,6 +24,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -31,6 +32,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ai-feynman-2-0-modular-equations/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ai-feynman-2-0-modular-equations/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ai-feynman-2-0-modular-equations/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ai-feynman-2-0-modular-equations/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ai-feynman-2-0-modular-equations/evals_0262144.pkl',
@@ -54,6 +56,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -61,6 +64,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ai-feynman-database-100-main-equations/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ai-feynman-database-100-main-equations/evals_0000512.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ai-feynman-database-100-main-equations/evals_0004096.pkl',
@@ -86,6 +90,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -93,6 +98,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ai-hilbert-problem-set/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ai-hilbert-problem-set/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ai-hilbert-problem-set/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ai-hilbert-problem-set/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ai-hilbert-problem-set/evals_0262144.pkl',
@@ -116,6 +122,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -123,6 +130,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/bms-synthetic-prior-expression-and-bessel-functions/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/bms-synthetic-prior-expression-and-bessel-functions/evals_0000512.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/bms-synthetic-prior-expression-and-bessel-functions/evals_0004096.pkl',
@@ -148,6 +156,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -155,6 +164,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/chen-luo-jiang-block-building-test-cases/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/chen-luo-jiang-block-building-test-cases/evals_0000512.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/chen-luo-jiang-block-building-test-cases/evals_0004096.pkl',
@@ -180,6 +190,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -187,6 +198,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/constant/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/constant/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/constant/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/constant/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/constant/evals_0262144.pkl',
@@ -210,6 +222,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -217,6 +230,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/cvgp-trigonometric-control-variable-datasets/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/cvgp-trigonometric-control-variable-datasets/evals_0000512.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/cvgp-trigonometric-control-variable-datasets/evals_0004096.pkl',
@@ -242,6 +256,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -249,6 +264,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ddrsr-simple-test-and-complex-test/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ddrsr-simple-test-and-complex-test/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ddrsr-simple-test-and-complex-test/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ddrsr-simple-test-and-complex-test/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ddrsr-simple-test-and-complex-test/evals_0262144.pkl',
@@ -272,6 +288,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -279,6 +296,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/decomposable-nsr-synthetic-e1-e13/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/decomposable-nsr-synthetic-e1-e13/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/decomposable-nsr-synthetic-e1-e13/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/decomposable-nsr-synthetic-e1-e13/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/decomposable-nsr-synthetic-e1-e13/evals_0262144.pkl',
@@ -302,6 +320,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -309,6 +328,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dgsr-additional-feynman/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dgsr-additional-feynman/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dgsr-additional-feynman/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dgsr-additional-feynman/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dgsr-additional-feynman/evals_0262144.pkl',
@@ -332,6 +352,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -339,6 +360,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dgsr-feynman-d-2-d-5-subsets/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dgsr-feynman-d-2-d-5-subsets/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dgsr-feynman-d-2-d-5-subsets/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dgsr-feynman-d-2-d-5-subsets/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dgsr-feynman-d-2-d-5-subsets/evals_0262144.pkl',
@@ -362,6 +384,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -369,6 +392,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dgsr-synthetic-d-12/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dgsr-synthetic-d-12/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dgsr-synthetic-d-12/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dgsr-synthetic-d-12/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dgsr-synthetic-d-12/evals_0262144.pkl',
@@ -392,6 +416,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -399,6 +424,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dso-benchmark-registry/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dso-benchmark-registry/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dso-benchmark-registry/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dso-benchmark-registry/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dso-benchmark-registry/evals_0262144.pkl',
@@ -422,6 +448,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -429,6 +456,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/e2e-in-domain-synthetic-validation-set/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/e2e-in-domain-synthetic-validation-set/evals_0000512.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/e2e-in-domain-synthetic-validation-set/evals_0004096.pkl',
@@ -454,6 +482,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -461,6 +490,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/eql-cart-pendulum/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/eql-cart-pendulum/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/eql-cart-pendulum/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/eql-cart-pendulum/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/eql-cart-pendulum/evals_0262144.pkl',
@@ -484,6 +514,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -491,6 +522,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/eql-formulas-f-1-f-4-and-division-formula/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/eql-formulas-f-1-f-4-and-division-formula/evals_0000512.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/eql-formulas-f-1-f-4-and-division-formula/evals_0004096.pkl',
@@ -516,6 +548,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -523,6 +556,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/eql-pendulum-vector-field/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/eql-pendulum-vector-field/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/eql-pendulum-vector-field/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/eql-pendulum-vector-field/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/eql-pendulum-vector-field/evals_0262144.pkl',
@@ -546,6 +580,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -553,6 +588,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/eql-robotic-arm-forward-kinematics/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/eql-robotic-arm-forward-kinematics/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/eql-robotic-arm-forward-kinematics/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/eql-robotic-arm-forward-kinematics/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/eql-robotic-arm-forward-kinematics/evals_0262144.pkl',
@@ -576,6 +612,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -583,6 +620,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/erbench-densities/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/erbench-densities/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/erbench-densities/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/erbench-densities/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/erbench-densities/evals_0262144.pkl',
@@ -606,6 +644,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -613,6 +652,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/erbench-eponymous/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/erbench-eponymous/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/erbench-eponymous/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/erbench-eponymous/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/erbench-eponymous/evals_0262144.pkl',
@@ -636,6 +676,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -643,6 +684,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/erbench-oeis/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/erbench-oeis/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/erbench-oeis/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/erbench-oeis/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/erbench-oeis/evals_0262144.pkl',
@@ -666,6 +708,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -673,6 +716,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/erbench-phybench/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/erbench-phybench/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/erbench-phybench/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/erbench-phybench/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/erbench-phybench/evals_0262144.pkl',
@@ -696,6 +740,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -703,6 +748,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/erbench-public-legacy-formulas/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/erbench-public-legacy-formulas/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/erbench-public-legacy-formulas/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/erbench-public-legacy-formulas/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/erbench-public-legacy-formulas/evals_0262144.pkl',
@@ -726,6 +772,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -733,6 +780,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/erbench-syneq/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/erbench-syneq/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/erbench-syneq/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/erbench-syneq/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/erbench-syneq/evals_0262144.pkl',
@@ -756,6 +804,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -763,6 +812,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/errless-synthetic-posterior-set/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/errless-synthetic-posterior-set/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/errless-synthetic-posterior-set/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/errless-synthetic-posterior-set/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/errless-synthetic-posterior-set/evals_0262144.pkl',
@@ -786,6 +836,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -793,6 +844,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/esr-cosmology-datasets/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/esr-cosmology-datasets/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/esr-cosmology-datasets/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/esr-cosmology-datasets/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/esr-cosmology-datasets/evals_0262144.pkl',
@@ -816,6 +868,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -823,6 +876,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/evomo-sr-random-expression-datasets-p1-p4/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/evomo-sr-random-expression-datasets-p1-p4/evals_0000512.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/evomo-sr-random-expression-datasets-p1-p4/evals_0004096.pkl',
@@ -848,6 +902,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -855,6 +910,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/fastsrb/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/fastsrb/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/fastsrb/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/fastsrb/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/fastsrb/evals_0262144.pkl',
@@ -878,6 +934,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -885,6 +942,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/feynman/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/feynman/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/feynman/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/feynman/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/feynman/evals_0262144.pkl',
@@ -908,6 +966,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -915,6 +974,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/feynman-bonus/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/feynman-bonus/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/feynman-bonus/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/feynman-bonus/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/feynman-bonus/evals_0262144.pkl',
@@ -938,6 +998,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -945,6 +1006,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/friedman-functions/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/friedman-functions/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/friedman-functions/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/friedman-functions/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/friedman-functions/evals_0262144.pkl',
@@ -968,6 +1030,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -975,6 +1038,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/friedman-random-function-generator-instances/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/friedman-random-function-generator-instances/evals_0000512.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/friedman-random-function-generator-instances/evals_0004096.pkl',
@@ -1000,6 +1064,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1007,6 +1072,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/geobench/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/geobench/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/geobench/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/geobench/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/geobench/evals_0262144.pkl',
@@ -1030,6 +1096,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1037,6 +1104,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gfn-sr-noisy-near-twin-set/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gfn-sr-noisy-near-twin-set/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gfn-sr-noisy-near-twin-set/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gfn-sr-noisy-near-twin-set/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gfn-sr-noisy-near-twin-set/evals_0262144.pkl',
@@ -1060,6 +1128,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1067,6 +1136,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gp-benchmarks-sr-table/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gp-benchmarks-sr-table/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gp-benchmarks-sr-table/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gp-benchmarks-sr-table/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gp-benchmarks-sr-table/evals_0262144.pkl',
@@ -1090,6 +1160,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1097,6 +1168,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gplearn-documentation-examples/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gplearn-documentation-examples/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gplearn-documentation-examples/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gplearn-documentation-examples/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gplearn-documentation-examples/evals_0262144.pkl',
@@ -1120,6 +1192,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1127,6 +1200,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gpu-lm-inner-constant-recovery-problems/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gpu-lm-inner-constant-recovery-problems/evals_0000512.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gpu-lm-inner-constant-recovery-problems/evals_0004096.pkl',
@@ -1152,6 +1226,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1159,6 +1234,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gsr-symset/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gsr-symset/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gsr-symset/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gsr-symset/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gsr-symset/evals_0262144.pkl',
@@ -1182,6 +1258,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1189,6 +1266,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/hep-llm-sr-angular-distribution-problems/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/hep-llm-sr-angular-distribution-problems/evals_0000512.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/hep-llm-sr-angular-distribution-problems/evals_0004096.pkl',
@@ -1214,6 +1292,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1221,6 +1300,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/heuristiclab-physics-instances/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/heuristiclab-physics-instances/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/heuristiclab-physics-instances/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/heuristiclab-physics-instances/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/heuristiclab-physics-instances/evals_0262144.pkl',
@@ -1244,6 +1324,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1251,6 +1332,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/heuristiclab-regression-instance-providers/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/heuristiclab-regression-instance-providers/evals_0000512.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/heuristiclab-regression-instance-providers/evals_0004096.pkl',
@@ -1276,6 +1358,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1283,6 +1366,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/hierbosss-single-atom-catalysis-and-synthetic-polynomial/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/hierbosss-single-atom-catalysis-and-synthetic-polynomial/evals_0000512.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/hierbosss-single-atom-catalysis-and-synthetic-polynomial/evals_0004096.pkl',
@@ -1308,6 +1392,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1315,6 +1400,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/jin/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/jin/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/jin/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/jin/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/jin/evals_0262144.pkl',
@@ -1338,6 +1424,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1345,6 +1432,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/kan-feynman-no-units-subset/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/kan-feynman-no-units-subset/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/kan-feynman-no-units-subset/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/kan-feynman-no-units-subset/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/kan-feynman-no-units-subset/evals_0262144.pkl',
@@ -1368,6 +1456,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1375,6 +1464,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/kan-toy-functions/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/kan-toy-functions/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/kan-toy-functions/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/kan-toy-functions/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/kan-toy-functions/evals_0262144.pkl',
@@ -1398,6 +1488,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1405,6 +1496,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/keijzer/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/keijzer/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/keijzer/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/keijzer/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/keijzer/evals_0262144.pkl',
@@ -1428,6 +1520,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1435,6 +1528,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/kim-et-al-eql-benchmark-functions/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/kim-et-al-eql-benchmark-functions/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/kim-et-al-eql-benchmark-functions/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/kim-et-al-eql-benchmark-functions/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/kim-et-al-eql-benchmark-functions/evals_0262144.pkl',
@@ -1458,6 +1552,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1465,6 +1560,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/knowledge-integration-newtonian-cases/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/knowledge-integration-newtonian-cases/evals_0000512.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/knowledge-integration-newtonian-cases/evals_0004096.pkl',
@@ -1490,6 +1586,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1497,6 +1594,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/korns/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/korns/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/korns/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/korns/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/korns/evals_0262144.pkl',
@@ -1520,6 +1618,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1527,6 +1626,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/koza/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/koza/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/koza/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/koza/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/koza/evals_0262144.pkl',
@@ -1550,6 +1650,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1557,6 +1658,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/lasr-noisy-feynman-with-distractors/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/lasr-noisy-feynman-with-distractors/evals_0000512.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/lasr-noisy-feynman-with-distractors/evals_0004096.pkl',
@@ -1582,6 +1684,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1589,6 +1692,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/lasr-synthetic-equations/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/lasr-synthetic-equations/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/lasr-synthetic-equations/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/lasr-synthetic-equations/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/lasr-synthetic-equations/evals_0262144.pkl',
@@ -1612,6 +1716,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1619,6 +1724,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/livermore/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/livermore/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/livermore/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/livermore/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/livermore/evals_0262144.pkl',
@@ -1642,6 +1748,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1649,6 +1756,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/livermore2/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/livermore2/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/livermore2/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/livermore2/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/livermore2/evals_0262144.pkl',
@@ -1672,6 +1780,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1679,6 +1788,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/llm-lex-random-mathematica-functions/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/llm-lex-random-mathematica-functions/evals_0000512.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/llm-lex-random-mathematica-functions/evals_0004096.pkl',
@@ -1704,6 +1814,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1711,6 +1822,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/meier/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/meier/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/meier/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/meier/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/meier/evals_0262144.pkl',
@@ -1734,6 +1846,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1741,6 +1854,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/neat/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/neat/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/neat/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/neat/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/neat/evals_0262144.pkl',
@@ -1764,6 +1878,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1771,6 +1886,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nguyen/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nguyen/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nguyen/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nguyen/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nguyen/evals_0262144.pkl',
@@ -1794,6 +1910,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1801,6 +1918,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nsrwh-only-five-variables-nc/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nsrwh-only-five-variables-nc/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nsrwh-only-five-variables-nc/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nsrwh-only-five-variables-nc/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nsrwh-only-five-variables-nc/evals_0262144.pkl',
@@ -1824,6 +1942,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1831,6 +1950,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nsrwh-only-five-variables-wc/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nsrwh-only-five-variables-wc/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nsrwh-only-five-variables-wc/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nsrwh-only-five-variables-wc/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nsrwh-only-five-variables-wc/evals_0262144.pkl',
@@ -1854,6 +1974,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1861,6 +1982,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nsrwh-train-nc/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nsrwh-train-nc/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nsrwh-train-nc/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nsrwh-train-nc/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nsrwh-train-nc/evals_0262144.pkl',
@@ -1884,6 +2006,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1891,6 +2014,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nsrwh-train-wc/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nsrwh-train-wc/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nsrwh-train-wc/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nsrwh-train-wc/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nsrwh-train-wc/evals_0262144.pkl',
@@ -1914,6 +2038,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1921,6 +2046,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/phye2e-llm-generated-synthetic-formulas/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/phye2e-llm-generated-synthetic-formulas/evals_0000512.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/phye2e-llm-generated-synthetic-formulas/evals_0004096.pkl',
@@ -1946,6 +2072,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1953,6 +2080,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/physo-astro/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/physo-astro/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/physo-astro/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/physo-astro/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/physo-astro/evals_0262144.pkl',
@@ -1976,6 +2104,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -1983,6 +2112,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/physo-astrophysical-case-studies/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/physo-astrophysical-case-studies/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/physo-astrophysical-case-studies/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/physo-astrophysical-case-studies/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/physo-astrophysical-case-studies/evals_0262144.pkl',
@@ -2006,6 +2136,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2013,6 +2144,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/poly/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/poly/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/poly/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/poly/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/poly/evals_0262144.pkl',
@@ -2036,6 +2168,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2043,6 +2176,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/pse-high-dimensional-distractor-set/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/pse-high-dimensional-distractor-set/evals_0000512.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/pse-high-dimensional-distractor-set/evals_0004096.pkl',
@@ -2068,6 +2202,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2075,6 +2210,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/pysr-empiricalbench-formulas/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/pysr-empiricalbench-formulas/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/pysr-empiricalbench-formulas/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/pysr-empiricalbench-formulas/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/pysr-empiricalbench-formulas/evals_0262144.pkl',
@@ -2098,6 +2234,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2105,6 +2242,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/reproduction-bias-not-included-test-sets/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/reproduction-bias-not-included-test-sets/evals_0000512.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/reproduction-bias-not-included-test-sets/evals_0004096.pkl',
@@ -2130,6 +2268,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2137,6 +2276,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/rils-rols-random-instances/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/rils-rols-random-instances/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/rils-rols-random-instances/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/rils-rols-random-instances/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/rils-rols-random-instances/evals_0262144.pkl',
@@ -2160,6 +2300,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2167,6 +2308,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/rsrm-constant-optimization-benchmark/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/rsrm-constant-optimization-benchmark/evals_0000512.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/rsrm-constant-optimization-benchmark/evals_0004096.pkl',
@@ -2192,6 +2334,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2199,6 +2342,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/scimed-settling-sphere-configurations/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/scimed-settling-sphere-configurations/evals_0000512.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/scimed-settling-sphere-configurations/evals_0004096.pkl',
@@ -2224,6 +2368,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2231,6 +2376,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/scrbenchmark/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/scrbenchmark/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/scrbenchmark/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/scrbenchmark/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/scrbenchmark/evals_0262144.pkl',
@@ -2254,6 +2400,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2261,6 +2408,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/shape-constrained-sr-synthetic/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/shape-constrained-sr-synthetic/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/shape-constrained-sr-synthetic/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/shape-constrained-sr-synthetic/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/shape-constrained-sr-synthetic/evals_0262144.pkl',
@@ -2284,6 +2432,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2291,6 +2440,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/soose-fc/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/soose-fc/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/soose-fc/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/soose-fc/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/soose-fc/evals_0262144.pkl',
@@ -2314,6 +2464,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2321,6 +2472,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/soose-nc/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/soose-nc/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/soose-nc/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/soose-nc/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/soose-nc/evals_0262144.pkl',
@@ -2344,6 +2496,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2351,6 +2504,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/soose-wc/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/soose-wc/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/soose-wc/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/soose-wc/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/soose-wc/evals_0262144.pkl',
@@ -2374,6 +2528,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2381,6 +2536,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/spl-noise-data-scarcity-grid/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/spl-noise-data-scarcity-grid/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/spl-noise-data-scarcity-grid/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/spl-noise-data-scarcity-grid/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/spl-noise-data-scarcity-grid/evals_0262144.pkl',
@@ -2404,6 +2560,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2411,6 +2568,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/srsd-dummy/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/srsd-dummy/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/srsd-dummy/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/srsd-dummy/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/srsd-dummy/evals_0262144.pkl',
@@ -2434,6 +2592,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2441,6 +2600,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/sym-q-ai-feynman-with-drift-terms/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/sym-q-ai-feynman-with-drift-terms/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/sym-q-ai-feynman-with-drift-terms/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/sym-q-ai-feynman-with-drift-terms/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/sym-q-ai-feynman-with-drift-terms/evals_0262144.pkl',
@@ -2464,6 +2624,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2471,6 +2632,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/symantic-synthetic-set/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/symantic-synthetic-set/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/symantic-synthetic-set/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/symantic-synthetic-set/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/symantic-synthetic-set/evals_0262144.pkl',
@@ -2494,6 +2656,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2501,6 +2664,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/symbolicgpt-bivariate-set/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/symbolicgpt-bivariate-set/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/symbolicgpt-bivariate-set/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/symbolicgpt-bivariate-set/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/symbolicgpt-bivariate-set/evals_0262144.pkl',
@@ -2524,6 +2688,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2531,6 +2696,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/symbolicgpt-test-sets/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/symbolicgpt-test-sets/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/symbolicgpt-test-sets/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/symbolicgpt-test-sets/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/symbolicgpt-test-sets/evals_0262144.pkl',
@@ -2554,6 +2720,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2561,6 +2728,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/symbolicregression-com-toy-test-suite-1/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/symbolicregression-com-toy-test-suite-1/evals_0000512.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/symbolicregression-com-toy-test-suite-1/evals_0004096.pkl',
@@ -2586,6 +2754,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2593,6 +2762,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/symformer-in-domain-synthetic-evaluation/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/symformer-in-domain-synthetic-evaluation/evals_0000512.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/symformer-in-domain-synthetic-evaluation/evals_0004096.pkl',
@@ -2618,6 +2788,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2625,6 +2796,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/symtree-benchmark-functions/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/symtree-benchmark-functions/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/symtree-benchmark-functions/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/symtree-benchmark-functions/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/symtree-benchmark-functions/evals_0262144.pkl',
@@ -2648,6 +2820,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2655,6 +2828,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/torchsisso-synthetic-expressions/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/torchsisso-synthetic-expressions/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/torchsisso-synthetic-expressions/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/torchsisso-synthetic-expressions/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/torchsisso-synthetic-expressions/evals_0262144.pkl',
@@ -2678,6 +2852,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2685,6 +2860,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/vladislavleva/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/vladislavleva/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/vladislavleva/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/vladislavleva/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/vladislavleva/evals_0262144.pkl',
@@ -2708,6 +2884,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2715,6 +2892,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ai-descartes-real-data/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ai-descartes-real-data/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ai-descartes-real-data/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ai-descartes-real-data/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ai-descartes-real-data/evals_0262144.pkl',
@@ -2738,6 +2916,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2745,6 +2924,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ai-hilbert-real-data/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ai-hilbert-real-data/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ai-hilbert-real-data/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ai-hilbert-real-data/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ai-hilbert-real-data/evals_0262144.pkl',
@@ -2768,6 +2948,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2775,6 +2956,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/black-hole-spiral-plane/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/black-hole-spiral-plane/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/black-hole-spiral-plane/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/black-hole-spiral-plane/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/black-hole-spiral-plane/evals_0262144.pkl',
@@ -2798,6 +2980,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2805,6 +2988,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/bms-real-data/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/bms-real-data/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/bms-real-data/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/bms-real-data/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/bms-real-data/evals_0262144.pkl',
@@ -2828,6 +3012,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2835,6 +3020,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/bms-rossler/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/bms-rossler/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/bms-rossler/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/bms-rossler/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/bms-rossler/evals_0262144.pkl',
@@ -2858,6 +3044,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2865,6 +3052,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/bms-synthetic-prior-expression-and-bessel-functions-points/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/bms-synthetic-prior-expression-and-bessel-functions-points/evals_0000512.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/bms-synthetic-prior-expression-and-bessel-functions-points/evals_0004096.pkl',
@@ -2890,6 +3078,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2897,6 +3086,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/coevolved-fitness-predictors-test-problems-points/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/coevolved-fitness-predictors-test-problems-points/evals_0000512.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/coevolved-fitness-predictors-test-problems-points/evals_0004096.pkl',
@@ -2922,6 +3112,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2929,6 +3120,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/cp3-bench/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/cp3-bench/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/cp3-bench/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/cp3-bench/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/cp3-bench/evals_0262144.pkl',
@@ -2952,6 +3144,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2959,6 +3152,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/cp3-bench-standard-tuning-datasets-points/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/cp3-bench-standard-tuning-datasets-points/evals_0000512.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/cp3-bench-standard-tuning-datasets-points/evals_0004096.pkl',
@@ -2984,6 +3178,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -2991,6 +3186,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dimensionless-learning/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dimensionless-learning/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dimensionless-learning/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dimensionless-learning/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dimensionless-learning/evals_0262144.pkl',
@@ -3014,6 +3210,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3021,6 +3218,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dow-chemical-evostar-2010/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dow-chemical-evostar-2010/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dow-chemical-evostar-2010/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dow-chemical-evostar-2010/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dow-chemical-evostar-2010/evals_0262144.pkl',
@@ -3044,6 +3242,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3051,6 +3250,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dow-distillation-tower/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dow-distillation-tower/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dow-distillation-tower/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dow-distillation-tower/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dow-distillation-tower/evals_0262144.pkl',
@@ -3074,6 +3274,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3081,6 +3282,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dow-emulator/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dow-emulator/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dow-emulator/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dow-emulator/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dow-emulator/evals_0262144.pkl',
@@ -3104,6 +3306,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3111,6 +3314,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/drsr-debcat/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/drsr-debcat/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/drsr-debcat/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/drsr-debcat/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/drsr-debcat/evals_0262144.pkl',
@@ -3134,6 +3338,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3141,6 +3346,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dso-benchmark-registry-points/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dso-benchmark-registry-points/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dso-benchmark-registry-points/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dso-benchmark-registry-points/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/dso-benchmark-registry-points/evals_0262144.pkl',
@@ -3164,6 +3370,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3171,6 +3378,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/eql-double-pendulum/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/eql-double-pendulum/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/eql-double-pendulum/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/eql-double-pendulum/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/eql-double-pendulum/evals_0262144.pkl',
@@ -3194,6 +3402,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3201,6 +3410,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/esr-cosmology/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/esr-cosmology/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/esr-cosmology/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/esr-cosmology/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/esr-cosmology/evals_0262144.pkl',
@@ -3224,6 +3434,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3231,6 +3442,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/evogp-uci/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/evogp-uci/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/evogp-uci/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/evogp-uci/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/evogp-uci/evals_0262144.pkl',
@@ -3254,6 +3466,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3261,6 +3474,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/falling-balls/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/falling-balls/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/falling-balls/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/falling-balls/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/falling-balls/evals_0262144.pkl',
@@ -3284,6 +3498,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3291,6 +3506,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ffx-cmos-ota/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ffx-cmos-ota/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ffx-cmos-ota/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ffx-cmos-ota/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ffx-cmos-ota/evals_0262144.pkl',
@@ -3314,6 +3530,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3321,6 +3538,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ffx-high-dimensional-circuits/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ffx-high-dimensional-circuits/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ffx-high-dimensional-circuits/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ffx-high-dimensional-circuits/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ffx-high-dimensional-circuits/evals_0262144.pkl',
@@ -3344,6 +3562,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3351,6 +3570,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2013-2017-real/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2013-2017-real/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2013-2017-real/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2013-2017-real/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2013-2017-real/evals_0262144.pkl',
@@ -3374,6 +3594,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3381,6 +3602,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2013-2017-real-restricted/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2013-2017-real-restricted/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2013-2017-real-restricted/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2013-2017-real-restricted/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2013-2017-real-restricted/evals_0262144.pkl',
@@ -3404,6 +3626,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3411,6 +3634,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2013-2017-real-share-alike/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2013-2017-real-share-alike/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2013-2017-real-share-alike/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2013-2017-real-share-alike/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2013-2017-real-share-alike/evals_0262144.pkl',
@@ -3434,6 +3658,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3441,6 +3666,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2022-covid-ny/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2022-covid-ny/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2022-covid-ny/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2022-covid-ny/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2022-covid-ny/evals_0262144.pkl',
@@ -3464,6 +3690,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3471,6 +3698,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2022-exact-rediscovery/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2022-exact-rediscovery/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2022-exact-rediscovery/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2022-exact-rediscovery/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2022-exact-rediscovery/evals_0262144.pkl',
@@ -3494,6 +3722,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3501,6 +3730,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2022-extrapolation/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2022-extrapolation/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2022-extrapolation/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2022-extrapolation/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2022-extrapolation/evals_0262144.pkl',
@@ -3524,6 +3754,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3531,6 +3762,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2022-feature-selection/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2022-feature-selection/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2022-feature-selection/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2022-feature-selection/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2022-feature-selection/evals_0262144.pkl',
@@ -3554,6 +3786,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3561,6 +3794,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2022-local-optima/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2022-local-optima/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2022-local-optima/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2022-local-optima/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2022-local-optima/evals_0262144.pkl',
@@ -3584,6 +3818,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3591,6 +3826,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2022-noise/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2022-noise/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2022-noise/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2022-noise/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2022-noise/evals_0262144.pkl',
@@ -3614,6 +3850,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3621,6 +3858,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2023-performance/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2023-performance/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2023-performance/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2023-performance/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gecco-2023-performance/evals_0262144.pkl',
@@ -3644,6 +3882,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3651,6 +3890,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gp-benchmarks-sr-table-points/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gp-benchmarks-sr-table-points/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gp-benchmarks-sr-table-points/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gp-benchmarks-sr-table-points/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gp-benchmarks-sr-table-points/evals_0262144.pkl',
@@ -3674,6 +3914,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3681,6 +3922,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gp-gomea-real-world/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gp-gomea-real-world/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gp-gomea-real-world/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gp-gomea-real-world/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gp-gomea-real-world/evals_0262144.pkl',
@@ -3704,6 +3946,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3711,6 +3954,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gp-gomea-real-world-restricted/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gp-gomea-real-world-restricted/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gp-gomea-real-world-restricted/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gp-gomea-real-world-restricted/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gp-gomea-real-world-restricted/evals_0262144.pkl',
@@ -3734,6 +3978,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3741,6 +3986,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gplearn-diabetes/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gplearn-diabetes/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gplearn-diabetes/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gplearn-diabetes/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gplearn-diabetes/evals_0262144.pkl',
@@ -3764,6 +4010,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3771,6 +4018,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/grammarvae-points/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/grammarvae-points/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/grammarvae-points/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/grammarvae-points/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/grammarvae-points/evals_0262144.pkl',
@@ -3794,6 +4042,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3801,6 +4050,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gsgp-real-world/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gsgp-real-world/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gsgp-real-world/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gsgp-real-world/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/gsgp-real-world/evals_0262144.pkl',
@@ -3824,6 +4074,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3831,6 +4082,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/heuristiclab-real-world/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/heuristiclab-real-world/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/heuristiclab-real-world/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/heuristiclab-real-world/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/heuristiclab-real-world/evals_0262144.pkl',
@@ -3854,6 +4106,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3861,6 +4114,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/heuristiclab-regression-instance-providers-points/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/heuristiclab-regression-instance-providers-points/evals_0000512.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/heuristiclab-regression-instance-providers-points/evals_0004096.pkl',
@@ -3886,6 +4140,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3893,6 +4148,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/hierbosss-single-atom/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/hierbosss-single-atom/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/hierbosss-single-atom/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/hierbosss-single-atom/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/hierbosss-single-atom/evals_0262144.pkl',
@@ -3916,6 +4172,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3923,6 +4180,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ideasearch-pdf/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ideasearch-pdf/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ideasearch-pdf/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ideasearch-pdf/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/ideasearch-pdf/evals_0262144.pkl',
@@ -3946,6 +4204,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3953,6 +4212,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/keijzer-points/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/keijzer-points/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/keijzer-points/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/keijzer-points/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/keijzer-points/evals_0262144.pkl',
@@ -3976,6 +4236,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -3983,6 +4244,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/langlaw-perovskites/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/langlaw-perovskites/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/langlaw-perovskites/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/langlaw-perovskites/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/langlaw-perovskites/evals_0262144.pkl',
@@ -4006,6 +4268,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4013,6 +4276,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/langlaw-perovskites-restricted/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/langlaw-perovskites-restricted/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/langlaw-perovskites-restricted/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/langlaw-perovskites-restricted/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/langlaw-perovskites-restricted/evals_0262144.pkl',
@@ -4036,6 +4300,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4043,6 +4308,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/lasr-bigbench/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/lasr-bigbench/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/lasr-bigbench/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/lasr-bigbench/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/lasr-bigbench/evals_0262144.pkl',
@@ -4066,6 +4332,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4073,6 +4340,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/llm-lex-random-mathematica-functions-points/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/llm-lex-random-mathematica-functions-points/evals_0000512.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/llm-lex-random-mathematica-functions-points/evals_0004096.pkl',
@@ -4098,6 +4366,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4105,6 +4374,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/llm-pysr-battery/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/llm-pysr-battery/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/llm-pysr-battery/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/llm-pysr-battery/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/llm-pysr-battery/evals_0262144.pkl',
@@ -4128,6 +4398,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4135,6 +4406,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/llm-sr-bactgrow/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/llm-sr-bactgrow/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/llm-sr-bactgrow/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/llm-sr-bactgrow/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/llm-sr-bactgrow/evals_0262144.pkl',
@@ -4158,6 +4430,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4165,6 +4438,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/llm-sr-oscillators/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/llm-sr-oscillators/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/llm-sr-oscillators/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/llm-sr-oscillators/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/llm-sr-oscillators/evals_0262144.pkl',
@@ -4188,6 +4462,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4195,6 +4470,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/llm-sr-stress-strain/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/llm-sr-stress-strain/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/llm-sr-stress-strain/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/llm-sr-stress-strain/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/llm-sr-stress-strain/evals_0262144.pkl',
@@ -4218,6 +4494,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4225,6 +4502,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/llm-srbench/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/llm-srbench/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/llm-srbench/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/llm-srbench/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/llm-srbench/evals_0262144.pkl',
@@ -4248,6 +4526,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4255,6 +4534,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/materials-laws-multi-agent/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/materials-laws-multi-agent/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/materials-laws-multi-agent/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/materials-laws-multi-agent/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/materials-laws-multi-agent/evals_0262144.pkl',
@@ -4278,6 +4558,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4285,6 +4566,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/mcdermott-predictive-modelling/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/mcdermott-predictive-modelling/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/mcdermott-predictive-modelling/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/mcdermott-predictive-modelling/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/mcdermott-predictive-modelling/evals_0262144.pkl',
@@ -4308,6 +4590,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4315,6 +4598,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/mcdermott-predictive-modelling-restricted/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/mcdermott-predictive-modelling-restricted/evals_0000512.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/mcdermott-predictive-modelling-restricted/evals_0004096.pkl',
@@ -4340,6 +4624,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4347,6 +4632,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/neat-points/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/neat-points/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/neat-points/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/neat-points/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/neat-points/evals_0262144.pkl',
@@ -4370,6 +4656,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4377,6 +4664,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nguyen-c-points/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nguyen-c-points/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nguyen-c-points/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nguyen-c-points/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nguyen-c-points/evals_0262144.pkl',
@@ -4400,6 +4688,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4407,6 +4696,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nikuradse/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nikuradse/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nikuradse/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nikuradse/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nikuradse/evals_0262144.pkl',
@@ -4430,6 +4720,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4437,6 +4728,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nonic-points/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nonic-points/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nonic-points/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nonic-points/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nonic-points/evals_0262144.pkl',
@@ -4460,6 +4752,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4467,6 +4760,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nuclear-misr/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nuclear-misr/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nuclear-misr/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nuclear-misr/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nuclear-misr/evals_0262144.pkl',
@@ -4490,6 +4784,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4497,6 +4792,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nuclear-misr-restricted/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nuclear-misr-restricted/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nuclear-misr-restricted/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nuclear-misr-restricted/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/nuclear-misr-restricted/evals_0262144.pkl',
@@ -4520,6 +4816,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4527,6 +4824,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/oxygen-ion-conductors/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/oxygen-ion-conductors/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/oxygen-ion-conductors/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/oxygen-ion-conductors/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/oxygen-ion-conductors/evals_0262144.pkl',
@@ -4550,6 +4848,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4557,6 +4856,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/pagie-points/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/pagie-points/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/pagie-points/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/pagie-points/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/pagie-points/evals_0262144.pkl',
@@ -4580,6 +4880,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4587,6 +4888,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/phye2e-space-physics/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/phye2e-space-physics/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/phye2e-space-physics/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/phye2e-space-physics/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/phye2e-space-physics/evals_0262144.pkl',
@@ -4610,6 +4912,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4617,6 +4920,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/phye2e-space-physics-restricted/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/phye2e-space-physics-restricted/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/phye2e-space-physics-restricted/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/phye2e-space-physics-restricted/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/phye2e-space-physics-restricted/evals_0262144.pkl',
@@ -4640,6 +4944,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4647,6 +4952,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/pysr-empiricalbench/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/pysr-empiricalbench/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/pysr-empiricalbench/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/pysr-empiricalbench/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/pysr-empiricalbench/evals_0262144.pkl',
@@ -4670,6 +4976,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4677,6 +4984,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/r-rationals-points/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/r-rationals-points/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/r-rationals-points/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/r-rationals-points/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/r-rationals-points/evals_0262144.pkl',
@@ -4700,6 +5008,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4707,6 +5016,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/rsrm-gaussian-cdf-extrapolation-test-points/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/rsrm-gaussian-cdf-extrapolation-test-points/evals_0000512.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/rsrm-gaussian-cdf-extrapolation-test-points/evals_0004096.pkl',
@@ -4732,6 +5042,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4739,6 +5050,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/scilaws-real/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/scilaws-real/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/scilaws-real/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/scilaws-real/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/scilaws-real/evals_0262144.pkl',
@@ -4762,6 +5074,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4769,6 +5082,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/scilaws-real-restricted/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/scilaws-real-restricted/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/scilaws-real-restricted/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/scilaws-real-restricted/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/scilaws-real-restricted/evals_0262144.pkl',
@@ -4792,6 +5106,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4799,6 +5114,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/scilaws-real-share-alike/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/scilaws-real-share-alike/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/scilaws-real-share-alike/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/scilaws-real-share-alike/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/scilaws-real-share-alike/evals_0262144.pkl',
@@ -4822,6 +5138,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4829,6 +5146,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/shadow-economies/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/shadow-economies/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/shadow-economies/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/shadow-economies/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/shadow-economies/evals_0262144.pkl',
@@ -4852,6 +5170,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4859,6 +5178,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/shape-constrained-real-world/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/shape-constrained-real-world/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/shape-constrained-real-world/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/shape-constrained-real-world/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/shape-constrained-real-world/evals_0262144.pkl',
@@ -4882,6 +5202,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4889,6 +5210,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/shape-constrained-real-world-restricted/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/shape-constrained-real-world-restricted/evals_0000512.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/shape-constrained-real-world-restricted/evals_0004096.pkl',
@@ -4914,6 +5236,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4921,6 +5244,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/sine-points/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/sine-points/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/sine-points/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/sine-points/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/sine-points/evals_0262144.pkl',
@@ -4944,6 +5268,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4951,6 +5276,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/sisso-octet-binaries/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/sisso-octet-binaries/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/sisso-octet-binaries/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/sisso-octet-binaries/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/sisso-octet-binaries/evals_0262144.pkl',
@@ -4974,6 +5300,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -4981,6 +5308,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/sparc-radial-acceleration/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/sparc-radial-acceleration/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/sparc-radial-acceleration/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/sparc-radial-acceleration/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/sparc-radial-acceleration/evals_0262144.pkl',
@@ -5004,6 +5332,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -5011,6 +5340,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/sr-dynamical-systems/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/sr-dynamical-systems/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/sr-dynamical-systems/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/sr-dynamical-systems/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/sr-dynamical-systems/evals_0262144.pkl',
@@ -5034,6 +5364,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -5041,6 +5372,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/srbench-2.0-blackbox/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/srbench-2.0-blackbox/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/srbench-2.0-blackbox/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/srbench-2.0-blackbox/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/srbench-2.0-blackbox/evals_0262144.pkl',
@@ -5064,6 +5396,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -5071,6 +5404,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/srbench-2.0-blackbox-restricted/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/srbench-2.0-blackbox-restricted/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/srbench-2.0-blackbox-restricted/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/srbench-2.0-blackbox-restricted/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/srbench-2.0-blackbox-restricted/evals_0262144.pkl',
@@ -5094,6 +5428,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -5101,6 +5436,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/srbench-2.0-first-principles/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/srbench-2.0-first-principles/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/srbench-2.0-first-principles/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/srbench-2.0-first-principles/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/srbench-2.0-first-principles/evals_0262144.pkl',
@@ -5124,6 +5460,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -5131,6 +5468,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/srbench-2.0-first-principles-restricted/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/srbench-2.0-first-principles-restricted/evals_0000512.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/srbench-2.0-first-principles-restricted/evals_0004096.pkl',
@@ -5156,6 +5494,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -5163,6 +5502,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/srbench-2021-blackbox/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/srbench-2021-blackbox/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/srbench-2021-blackbox/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/srbench-2021-blackbox/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/srbench-2021-blackbox/evals_0262144.pkl',
@@ -5186,6 +5526,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -5193,6 +5534,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/srbench-2021-blackbox-restricted/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/srbench-2021-blackbox-restricted/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/srbench-2021-blackbox-restricted/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/srbench-2021-blackbox-restricted/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/srbench-2021-blackbox-restricted/evals_0262144.pkl',
@@ -5216,6 +5558,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -5223,6 +5566,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/srbench-2021-strogatz/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/srbench-2021-strogatz/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/srbench-2021-strogatz/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/srbench-2021-strogatz/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/srbench-2021-strogatz/evals_0262144.pkl',
@@ -5246,6 +5590,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -5253,6 +5598,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/superconductor-tc/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/superconductor-tc/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/superconductor-tc/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/superconductor-tc/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/superconductor-tc/evals_0262144.pkl',
@@ -5276,6 +5622,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -5283,6 +5630,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/symbolfit-lhc-spectra/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/symbolfit-lhc-spectra/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/symbolfit-lhc-spectra/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/symbolfit-lhc-spectra/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/symbolfit-lhc-spectra/evals_0262144.pkl',
@@ -5306,6 +5654,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -5313,6 +5662,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/tisr-air-density/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/tisr-air-density/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/tisr-air-density/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/tisr-air-density/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/tisr-air-density/evals_0262144.pkl',
@@ -5336,6 +5686,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -5343,6 +5694,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/torchsisso-specific-energy/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/torchsisso-specific-energy/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/torchsisso-specific-energy/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/torchsisso-specific-energy/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/torchsisso-specific-energy/evals_0262144.pkl',
@@ -5366,6 +5718,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -5373,6 +5726,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/vladislavleva-points/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/vladislavleva-points/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/vladislavleva-points/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/vladislavleva-points/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/vladislavleva-points/evals_0262144.pkl',
@@ -5396,6 +5750,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -5403,6 +5758,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/white-2013-proposed/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/white-2013-proposed/evals_0000512.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/white-2013-proposed/evals_0004096.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/white-2013-proposed/evals_0032768.pkl', '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/white-2013-proposed/evals_0262144.pkl',
@@ -5426,6 +5782,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 9600
+      max_restarts: 100
       options:
         threads: all
         max_fit_calls: !sweep {name: ladder, values: [64, 512, 4096, 32768, 262144, 4194304]}
@@ -5433,6 +5790,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/rilsrols/white-et-al-2013-proposed-sr-set-points/evals_0000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/white-et-al-2013-proposed-sr-set-points/evals_0000512.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/rilsrols/white-et-al-2013-proposed-sr-set-points/evals_0004096.pkl',

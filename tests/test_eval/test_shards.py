@@ -10,7 +10,8 @@ from symbolic_data import Problem
 from srbf.benchmark import Benchmark
 from srbf.core import EvaluationResult, EvaluationSample
 from srbf.data_sources import CatalogSource
-from srbf.shards import identity_keys, merge_shards, parse_shard, read_shards, shard_output_path, shard_share
+from srbf.shards import (ShardsNotDone, identity_keys, merge_shards, parse_shard, read_shards, shard_output_path,
+                         shard_share, unfinished_shards)
 from srbf.store import ResultStore
 
 
@@ -106,9 +107,10 @@ def _sample(i: int) -> EvaluationSample:
     return EvaluationSample(x_support=x, y_support=y, x_validation=x, y_validation=y, metadata={"eval_row_index": i, "eq_id": f"E{i}"})
 
 
-def _write_shard(path, rows, index, count, extra_meta=None):
+def _write_shard(path, rows, index, count, extra_meta=None, problems=None):
+    shard = {"index": index, "count": count, **({} if problems is None else {"problems": problems})}
     store = ResultStore({"eval_row_index": rows, "value": [r * 10.0 for r in rows], "prediction_success": [True] * len(rows)})
-    store.save(path, meta={"config_provenance": "harness_tuned", "shard": {"index": index, "count": count}, **(extra_meta or {})})
+    store.save(path, meta={"config_provenance": "harness_tuned", "shard": shard, **(extra_meta or {})})
 
 
 class TestMetaAndMerge:
@@ -118,14 +120,14 @@ class TestMetaAndMerge:
         bench.run(output_path=str(out), verbose=False, progress=False, meta={"config_provenance": "harness_tuned"})
         with out.open("rb") as f:
             payload = pickle.load(f)
-        assert payload["__meta__"]["shard"] == {"index": 1, "count": 2}
+        assert payload["__meta__"]["shard"] == {"index": 1, "count": 2, "problems": 2}
         assert payload["eval_row_index"] == [1, 3]
 
     def test_merge_orders_rows_and_records_provenance(self, tmp_path) -> None:
         a = tmp_path / "choices_000128.shard-0-of-2.pkl"
         b = tmp_path / "choices_000128.shard-1-of-2.pkl"
-        _write_shard(a, [0, 2, 4], 0, 2)
-        _write_shard(b, [1, 3], 1, 2)
+        _write_shard(a, [0, 2, 4], 0, 2, problems=3)
+        _write_shard(b, [1, 3], 1, 2, problems=2)
         out = tmp_path / "choices_000128.pkl"
         summary = merge_shards([str(b), str(a)], str(out))
         assert summary["rows"] == 5 and summary["shards"] == [0, 1] and summary["missing"] == []
@@ -164,6 +166,112 @@ class TestMetaAndMerge:
             merge_shards([str(plain)], str(tmp_path / "o.pkl"))
 
 
+class TestUnfinishedShards:
+    """A shard's file is there from its first save on. One that was stopped after it looks like a finished one, but for
+    the number of problems it records, or for what the other shards show."""
+
+    def test_every_split_of_every_size_is_finished_and_one_row_less_is_not(self) -> None:
+        for total in range(1, 40):
+            for count in (1, 2, 3, 8):
+                shares = [(k, shard_share(total, k, count)) for k in range(count)]
+                assert unfinished_shards([(k, n, n) for k, n in shares], count) == {}
+                assert unfinished_shards([(k, n, None) for k, n in shares], count) == {}   # written without the number
+                k, n = shares[total % count]
+                if n:
+                    cut = [(i, m - (i == k), m) for i, m in shares]
+                    assert unfinished_shards(cut, count) == {k: (n - 1, n)}
+
+    def test_a_shard_is_measured_against_the_others_where_it_records_no_number(self) -> None:
+        assert unfinished_shards([(0, 5, None), (1, 2, None)], 2) == {1: (2, 4)}    # shard 0 has problem 8 of 9 or more
+        assert unfinished_shards([(0, 2, 2), (1, 5, 5)], 2) == {0: (2, 5)}          # shard 0 ran with --limit 4
+
+    def _stopped(self, tmp_path):
+        """Shard 0 of 2 with two of its three problems, as a stopped run leaves it, and shard 1 whole."""
+
+        class Stopped(_Adapter):
+            def evaluate_sample(self, sample):
+                if sample.metadata["eval_row_index"] == 4:
+                    raise KeyboardInterrupt
+                return super().evaluate_sample(sample)
+
+        paths = [tmp_path / f"r.shard-{k}-of-2.pkl" for k in (0, 1)]
+        for k, (path, rows) in enumerate(zip(paths, ([0, 2, 4], [1, 3]))):
+            bench = Benchmark(_ListSource([_sample(i) for i in rows]), Stopped(), shard=(k, 2), candidates=False)
+            try:
+                bench.run(output_path=str(path), save_every=1, verbose=False, progress=False, meta=dict(_RUN))
+            except KeyboardInterrupt:
+                assert k == 0
+        return [str(path) for path in paths]
+
+    def test_merge_refuses_a_shard_that_was_stopped(self, tmp_path, capsys) -> None:
+        from srbf.__main__ import main
+
+        a, b = self._stopped(tmp_path)
+        out = tmp_path / "r.pkl"
+        with pytest.raises(ShardsNotDone, match=re.escape(f"1 shard(s) were not finished:\n  {a}: 2 of 3 problems\n")):
+            merge_shards([a, b], str(out))
+        with pytest.raises(SystemExit) as refused:
+            main(["merge", "-o", str(out), a, b])
+        assert "2 of 3 problems" in str(refused.value) and "--allow-partial" in str(refused.value) and not out.exists()
+        main(["merge", "-o", str(out), a, b, "--allow-partial"])
+        assert "shard 0 not finished: 2 of 3 problems" in capsys.readouterr().out
+        with out.open("rb") as handle:
+            shards = pickle.load(handle)["__meta__"]["shards"]
+        assert shards["partial"] is True and shards["unfinished"] == {0: {"rows": 2, "problems": 3}}
+        assert read_shards([a, b])[1]["unfinished"] == {0: (2, 3)}                      # read as it is, and reported
+
+    def test_a_partial_merge_does_not_shorten_a_file_that_holds_more(self, tmp_path) -> None:
+        a, b = tmp_path / "r.shard-0-of-2.pkl", tmp_path / "r.shard-1-of-2.pkl"
+        _write_shard(a, [0, 2, 4], 0, 2)
+        _write_shard(b, [1, 3], 1, 2)
+        out = tmp_path / "r.pkl"
+        merge_shards([str(a), str(b)], str(out))
+        whole = out.read_bytes()
+        with pytest.raises(ShardsNotDone, match="holds 5 rows, more than the 3 of these shards"):
+            merge_shards([str(a)], str(out), allow_partial=True)
+        assert out.read_bytes() == whole
+        assert merge_shards([str(a), str(b)], str(out))["rows"] == 5                    # the whole merge again
+        other = tmp_path / "part.pkl"
+        assert merge_shards([str(a)], str(other), allow_partial=True)["rows"] == 3
+
+    def test_shards_that_record_no_number_of_problems_are_named(self, tmp_path, capsys) -> None:
+        """Both were stopped after two problems, so neither shows that the other is short; the merge says so."""
+        from srbf.__main__ import main
+
+        a, b, out = tmp_path / "s0.pkl", tmp_path / "s1.pkl", tmp_path / "r.pkl"
+        _write_shard(a, [0, 2], 0, 2)
+        _write_shard(b, [1, 3], 1, 2)
+        main(["merge", "-o", str(out), str(a), str(b)])
+        assert "shards [0, 1] do not record how many problems they have" in capsys.readouterr().out
+        with out.open("rb") as handle:
+            assert pickle.load(handle)["__meta__"]["shards"]["unchecked"] == [0, 1]
+        _write_shard(a, [0, 2], 0, 2, problems=2)
+        _write_shard(b, [1, 3], 1, 2, problems=2)
+        assert merge_shards([str(a), str(b)], str(out))["unchecked"] == []
+
+    def test_no_run_continues_a_partial_merge(self, tmp_path, capsys, monkeypatch) -> None:
+        """The merged file holds rows 0, 1, 2, 3 or 0, 2: a run that continues it would go on after as many problems as
+        it has rows, whichever they are, and call it done. ``srbf status`` does not call it done either."""
+        from srbf import config as run_config
+        from srbf.__main__ import main
+
+        a, _b = self._stopped(tmp_path)
+        out = tmp_path / "r.pkl"
+        merge_shards([a], str(out), allow_partial=True)
+        monkeypatch.setattr(run_config, "build_catalog_source",
+                            lambda cfg, *, target_size, skip, **_: _ListSource([_sample(i) for i in range(5)][skip:]))
+        monkeypatch.setattr(run_config, "build_model_adapter", lambda cfg: _Adapter())
+        config = tmp_path / "config.yaml"
+        for limit in ("", ", limit: 2"):                                    # with rows to add, and with rows enough
+            config.write_text("run:\n  data_source: {catalog: toy}\n  model_adapter: {type: fake}\n"
+                              f"  runner: {{output: '{out}', candidates: false{limit}}}\n")
+            with pytest.raises(SystemExit, match="(?s)1 result file.* merged with --allow-partial .* cannot be continued"):
+                main(["run", "-c", str(config)])
+            with pytest.raises(SystemExit) as code:
+                main(["status", "-c", str(config)])
+            assert code.value.code == 1 and "partial merge" in capsys.readouterr().out
+
+
 class TestEmptyShards:
     """A one-law catalog split eight ways has seven shards without a problem. They are complete, not missing."""
 
@@ -173,7 +281,7 @@ class TestEmptyShards:
         bench.run(verbose=False, progress=False, meta={"config_provenance": "harness_tuned"})
         with out.open("rb") as f:
             payload = pickle.load(f)
-        assert payload["__meta__"]["shard"] == {"index": 1, "count": 2}
+        assert payload["__meta__"]["shard"] == {"index": 1, "count": 2, "problems": 0}
         assert all(len(v) == 0 for k, v in payload.items() if k != "__meta__")
 
     def test_an_unsharded_finished_run_writes_nothing(self, tmp_path) -> None:
@@ -211,7 +319,7 @@ class _FailsOnThree:
         return EvaluationResult(record)
 
 
-_RUN = {"config_provenance": "harness_tuned", "config_sha": "c0", "env": {"srbf": "0.22.0"}, "git": {"commit": "abc"},
+_RUN = {"config_provenance": "harness_tuned", "run": {"sha256": "c0"}, "env": {"srbf": "0.22.0"}, "git": {"commit": "abc"},
         "draws": {"sha256": "d0"}, "experiment": "x", "protocol_dev": "2026-12.dev_1"}
 
 
@@ -243,7 +351,8 @@ class TestColumnsOfOneRun:
 
     def test_shards_of_different_runs_are_refused(self, tmp_path) -> None:
         a, b = tmp_path / "s0.pkl", tmp_path / "s1.pkl"
-        for change, label in (({"config_sha": "c1"}, "config_sha"), ({"env": {"srbf": "0.23.0"}}, "env.srbf"),
+        for change, label in (({"run": {"sha256": "c1"}}, "run.sha256"),
+                              ({"inputs": {"catalog": {"sha256": "k1"}}}, "inputs.catalog.sha256"), ({"env": {"srbf": "0.23.0"}}, "env.srbf"),
                               ({"git": {"commit": "def"}}, "git.commit"), ({"draws": {"sha256": "d1"}}, "draws.sha256"),
                               ({"select": {"sha256": "s1"}}, "select.sha256"),
                               ({"experiment": "y"}, "experiment"), ({"protocol_dev": "2026-12.dev_2"}, "protocol_dev")):
@@ -295,21 +404,21 @@ class TestAllowDiffering:
         return a, b
 
     def test_the_named_entry_may_differ_and_every_identity_is_recorded(self, tmp_path) -> None:
-        a, b = self._pair(tmp_path, config_sha="c1")
-        with pytest.raises(ValueError, match="config_sha"):
+        a, b = self._pair(tmp_path, run={"sha256": "c1"})
+        with pytest.raises(ValueError, match="run.sha256"):
             merge_shards([str(a), str(b)], str(tmp_path / "o.pkl"))
-        summary = merge_shards([str(b), str(a)], str(tmp_path / "o.pkl"), allow_differing=["config_sha"])
-        assert summary["rows"] == 4 and summary["differing"] == {"config_sha": ["c0", "c1"]}   # by shard index
+        summary = merge_shards([str(b), str(a)], str(tmp_path / "o.pkl"), allow_differing=["run.sha256"])
+        assert summary["rows"] == 4 and summary["differing"] == {"run.sha256": ["c0", "c1"]}   # by shard index
         with (tmp_path / "o.pkl").open("rb") as f:
             meta = pickle.load(f)["__meta__"]
         recorded = meta["shard_identities"]
-        assert [(e["index"], e["path"], e["identity"]["config_sha"]) for e in recorded] == [(0, a.name, "c0"), (1, b.name, "c1")]
+        assert [(e["index"], e["path"], e["identity"]["run.sha256"]) for e in recorded] == [(0, a.name, "c0"), (1, b.name, "c1")]
         assert set(recorded[0]["identity"]) == set(identity_keys())
 
     def test_an_entry_it_does_not_name_still_refuses(self, tmp_path) -> None:
-        a, b = self._pair(tmp_path, config_sha="c1", experiment="y")
+        a, b = self._pair(tmp_path, run={"sha256": "c1"}, experiment="y")
         with pytest.raises(ValueError, match=r"\(experiment differ\)"):
-            merge_shards([str(a), str(b)], str(tmp_path / "o.pkl"), allow_differing=["config_sha"])
+            merge_shards([str(a), str(b)], str(tmp_path / "o.pkl"), allow_differing=["run.sha256"])
         with pytest.raises(ValueError, match="not identity entries"):
             merge_shards([str(a), str(b)], str(tmp_path / "o.pkl"), allow_differing=["config"])
 
@@ -326,6 +435,27 @@ class TestAllowDiffering:
             summary = merge_shards([str(a), str(b)], str(tmp_path / "o.pkl"), allow_differing=(key,))
             assert summary["differing"] == {key: [None, version]}
 
+    def test_the_settings_that_differ_are_named(self, tmp_path) -> None:
+        from srbf.provenance import run_record
+
+        a, b = tmp_path / "s0.pkl", tmp_path / "s1.pkl"
+        _write_shard(a, [0, 2], 0, 2, extra_meta={**_RUN, "run": run_record({"model_adapter": {"k": 1}}, {"ladder": 1})})
+        _write_shard(b, [1, 3], 1, 2, extra_meta={**_RUN, "run": run_record({"model_adapter": {"k": 2}}, {"ladder": 2})})
+        with pytest.raises(ValueError, match=r"\(run.sha256 differ: model_adapter.k: 1 -> 2, sweep.ladder: 1 -> 2\)"):
+            merge_shards([str(a), str(b)], str(tmp_path / "o.pkl"))
+
+    def test_shards_written_before_the_run_was_recorded_compare_by_their_config_file(self, tmp_path) -> None:
+        old = {key: value for key, value in _RUN.items() if key != "run"}
+        a, b = tmp_path / "s0.pkl", tmp_path / "s1.pkl"
+        _write_shard(a, [0, 2], 0, 2, extra_meta={**old, "config_sha": "f0"})
+        for sha, merges in (("f0", True), ("f1", False)):
+            _write_shard(b, [1, 3], 1, 2, extra_meta={**old, "config_sha": sha})
+            if merges:
+                assert merge_shards([str(a), str(b)], str(tmp_path / "o.pkl"))["rows"] == 4
+            else:
+                with pytest.raises(ValueError, match="run.sha256 differ"):
+                    merge_shards([str(a), str(b)], str(tmp_path / "o.pkl"))
+
     def test_without_the_override_nothing_is_recorded(self, tmp_path) -> None:
         a, b = self._pair(tmp_path)
         summary = merge_shards([str(a), str(b)], str(tmp_path / "o.pkl"))
@@ -336,14 +466,14 @@ class TestAllowDiffering:
     def test_read_shards_and_the_cli_take_the_override(self, tmp_path, capsys) -> None:
         from srbf.__main__ import main
 
-        a, b = self._pair(tmp_path, config_sha="c1")
-        with pytest.raises(ValueError, match="config_sha"):
+        a, b = self._pair(tmp_path, run={"sha256": "c1"})
+        with pytest.raises(ValueError, match="run.sha256"):
             read_shards([str(a), str(b)])
-        snapshot, summary = read_shards([str(a), str(b)], allow_differing=["config_sha"])
-        assert snapshot["eval_row_index"] == [0, 1, 2, 3] and summary["differing"] == {"config_sha": ["c0", "c1"]}
+        snapshot, summary = read_shards([str(a), str(b)], allow_differing=["run.sha256"])
+        assert snapshot["eval_row_index"] == [0, 1, 2, 3] and summary["differing"] == {"run.sha256": ["c0", "c1"]}
         out = tmp_path / "cli.pkl"
-        main(["merge", "-o", str(out), str(a), str(b), "--allow-differing", "config_sha"])
-        assert "the shards differ in config_sha (--allow-differing): c0, c1" in capsys.readouterr().out
+        main(["merge", "-o", str(out), str(a), str(b), "--allow-differing", "run.sha256"])
+        assert "the shards differ in run.sha256 (--allow-differing): c0, c1" in capsys.readouterr().out
         with out.open("rb") as f:
             assert len(pickle.load(f)["__meta__"]["shard_identities"]) == 2
         with pytest.raises(SystemExit):
@@ -352,10 +482,10 @@ class TestAllowDiffering:
     def test_analyze_reads_unmerged_shards_with_the_override(self, tmp_path) -> None:
         from srbf.analysis import _read_output
 
-        self._pair(tmp_path, config_sha="c1")
-        with pytest.raises(ValueError, match="config_sha"):
+        self._pair(tmp_path, run={"sha256": "c1"})
+        with pytest.raises(ValueError, match="run.sha256"):
             _read_output(str(tmp_path / "r.pkl"))
         said = []
-        snapshot = _read_output(str(tmp_path / "r.pkl"), said.append, ["config_sha"])
+        snapshot = _read_output(str(tmp_path / "r.pkl"), said.append, ["run.sha256"])
         assert snapshot["eval_row_index"] == [0, 1, 2, 3]
-        assert said == [f"{tmp_path / 'r.pkl'}: the shards differ in config_sha (allowed): c0, c1"]
+        assert said == [f"{tmp_path / 'r.pkl'}: the shards differ in run.sha256 (allowed): c0, c1"]

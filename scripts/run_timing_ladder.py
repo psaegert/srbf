@@ -1,32 +1,57 @@
-"""The timing ladder on a frozen subset: one machine, one unit (a catalog at a rung) at a time, every rung on the
-subset written by scripts/freeze_timing_subset.py, rung by rung, so that the recorded fit times are comparable
-across methods and budgets and paired by instance. It measures time; recovery is measured by the full runs.
+"""The timing ladder on the suite's timing order: one machine, one budget at a time, each on as many problems as its
+speed allows, so that a slow budget is timed on few problems and a fast one on many (docs/headline.md, A budget's time).
 
     SRBF_ROOT=<root> CUDA_VISIBLE_DEVICES=0 python scripts/run_timing_ladder.py \\
-        -c configs/evaluation/scaling/flash-ansr-v25.0-T8-20M_srbf.yaml --data-dir <root>/timing_data \\
-        --model-name t8-20m [--model-path DIR] [--rungs 1,2,4,...] [--experiments a,b] [--refiner-workers 16]
-        [--budget-hours 100] [--up-to RUNG] [--host NAME] [--dry-run]
+        -c configs/evaluation/release-2026-12/pysr.yaml --order <root>/data/timing_order.json --model-name pysr \\
+        [--model-path DIR] [--rungs 1,2,4,...] [--up-to RUNG] [--host NAME] [--dry-run]
 
-Budget: the wall time of every finished unit is recorded in its marker. Before a rung starts, its cost is
-projected from the previous rung times the measured growth of the last two rungs (2x while only one rung is
-known); a rung whose projection does not fit in the remaining ``--budget-hours`` is skipped together with
-everything above it (marks/BUDGET_STOP records why). Every kept rung is measured on the whole subset.
+A budget starts on the first 16 problems of the order. While its measured time lies below the prefix's band (64 s, 8 s,
+1 s, 1/8 s) it moves on to the first 128, 1,024, 8,192 and then all problems; in each prefix a problem type with fewer
+than 4 answered fits goes on along its own order until it has them, at most to its part of the next prefix
+(srbf.timing_order.next_step). Every budget is one result file that only grows,
+<root>/results/evaluation/timing/<model-name>/order/<rung file>, and names the catalog of each row. The rule reads
+nothing but that file, so an interrupted ladder goes on where it stopped. A budget that is timed leaves
+<root>/timing/<model-name>/marks/order_<rung>.done, a JSON record of its time, the prefix it ended on, each type's
+problems and answered fits, and the types its time counts. A row that failed outside the method (error_class infra)
+stops the budget with a message: its result file has to be moved aside, with the directory <name>.candidates/ beside it,
+and the budget run again. The file still holds the answers of the other rows.
 
-Setup before the clock (docs/fairness.md): every timed unit runs srbf's warm-up problem through the method before its
-first problem (`runner.warmup: true`, in every worker process, after every restart too), unless the config sets
-`runner.warmup` itself. Loading, compiling and the warm-up are recorded in each result file's __meta__['setup'], never
-in a fit time.
+All catalogs of the config run through one adapter, started once per step, so the config's adapters must agree in
+everything but the names of their log files.
 
-Writes <root>/timing/<model-name>/<config stem>.timing.yaml (every experiment's data source pointed at its frozen
-file, model_path overridden when given, refiner_workers pinned, the warm-up on, outputs under
-{{ROOT}}/results/evaluation/timing/<model-name>/<catalog>/<rung file>) and runs `srbf run` per unit, with markers
-and logs under <root>/timing/<model-name>/marks/. It is resumable; `srbf run` resumes a partial file itself.
-With --host, it refuses to measure on any other machine.
+**The whole suite** (``--full-suite``): every catalog of the config as the config draws it, one unit (a catalog at a
+rung) at a time, rung by rung, on a machine that runs nothing else. It measures how well a method does, not its time.
+
+    SRBF_ROOT=<root> python scripts/run_timing_ladder.py -c <config> --full-suite --model-name pysr \\
+        [--model-path DIR] [--rungs 1,2,4,...] [--up-to RUNG] [--experiments a,b] [--refiner-workers 16]
+        [--budget-hours 100] [--host NAME] [--dry-run]
+
+The wall time of every finished unit is recorded in its marker. Before a rung starts, its cost is projected from the
+previous rung times the measured growth of the last two rungs (2x while only one rung is known); a rung whose projection
+does not fit in the remaining ``--budget-hours`` is skipped together with everything above it (marks/BUDGET_STOP records
+why). It writes <root>/suite/<model-name>/<config stem>.timing.yaml (model_path overridden when given, refiner_workers
+pinned, outputs under {{ROOT}}/results/evaluation/suite/<model-name>/<catalog>/<rung file>) and runs `srbf run` per unit,
+with markers and logs under <root>/suite/<model-name>/marks/. It is resumable; `srbf run` resumes a partial file itself.
+
+A unit is marked done only when `srbf run` ended with exit code 0: a unit whose file holds problems srbf itself failed
+(error_class infra) counts as failed, and its log says how to run it again. A marker names what the unit was measured
+with: the code, the unit's own settings, its catalog, its checkpoint and its worker. After a change of any of them the
+finished unit goes through `srbf run` again, which compares its file with the run and fails the unit, without a fit, where
+they differ. How this script was called (the config's path, the other experiments and rungs) does not matter. The marker of
+a unit that failed so stays, and its seconds count towards the budget. To keep such files, pass `--allow-differing KEY` as
+the unit's log says; the script never does so by itself.
+
+**In both modes.** Setup before the clock (docs/fairness.md): every unit runs srbf's warm-up problem through the method
+before its first problem (`runner.warmup: true`, in every worker process, after every restart too), unless the config
+sets `runner.warmup` itself. Loading, compiling and the warm-up are recorded in each result file's __meta__['setup'],
+never in a fit time. With --host, the script refuses to run on any other machine.
 """
 from __future__ import annotations
 
 import argparse
+import json
 import os
+import pickle
 import socket
 import subprocess
 import sys
@@ -37,7 +62,12 @@ from pathlib import Path
 import yaml
 
 from srbf.config import load_config, select_experiment
-from srbf.sweep import Sweep
+from srbf.data_sources import write_plan
+from srbf.finished import is_done, unit_stamp
+from srbf.frozen_draws import sha256_file
+from srbf.paths import substitute_root_path
+from srbf.sweep import Sweep, resolve_sweeps
+from srbf.timing_order import BudgetTime, Step, check_order, next_step, timed_fits
 
 
 THREAD_CAPS = ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMEXPR_NUM_THREADS", "VECLIB_MAXIMUM_THREADS",
@@ -56,30 +86,14 @@ def _sweep_representer(dumper: Any, data: Any) -> Any:
 yaml.add_representer(Sweep, _sweep_representer)
 
 
-def _find_ladder(node: Any) -> Sweep | None:
-    if isinstance(node, Sweep):
-        return node if getattr(node, "name", None) == "ladder" else None
-    if isinstance(node, dict):
-        for value in node.values():
-            found = _find_ladder(value)
-            if found is not None:
-                return found
-    if isinstance(node, list):
-        for value in node:
-            found = _find_ladder(value)
-            if found is not None:
-                return found
-    return None
-
-
 def ladder_of(cfg: Any, experiment: str) -> list[int]:
-    """The rung values of the experiment's `ladder` sweep, wherever it sits under `model_adapter`: the draw budget
-    of a flash-ansr config (generation_overrides.kwargs.draws) or a baseline's own compute axis
-    (candidates_per_bag / beam_width / n_samples), the first `ladder` sweep in config order."""
-    sweep = _find_ladder(select_experiment(cfg, experiment)["model_adapter"])
-    if sweep is None:
+    """The rungs of the experiment's `ladder` sweep under `model_adapter`, as `srbf run --sweep-filter ladder=N` names
+    them (srbf.sweep.resolve_sweeps): the draw budget of a flash-ansr config (generation_overrides.kwargs.draws) or a
+    baseline's own compute axis (candidates_per_bag / beam_width / n_samples), never the log files swept with it."""
+    rungs = resolve_sweeps({"model_adapter": select_experiment(cfg, experiment)["model_adapter"]})
+    if any("ladder" not in labels for _, labels in rungs):
         raise KeyError(f"experiment {experiment!r}: no sweep named `ladder` under model_adapter")
-    return [int(c) for c in sweep.values]
+    return list(dict.fromkeys(int(labels["ladder"]) for _, labels in rungs))
 
 
 def budget_decision(rung_seconds: dict[int, float], done_rungs: list[int], next_rung: int,
@@ -104,25 +118,168 @@ def budget_decision(rung_seconds: dict[int, float], done_rungs: list[int], next_
     return True, f"rung {next_rung} projected {projected / 3600:.1f} h, spent {spent / 3600:.1f} h of {budget_seconds / 3600:.1f} h"
 
 
-def timing_config(cfg: Any, experiments: list[str], data_dir: Path | None, model_name: str, model_path: str | None,
-                  refiner_workers: int | None) -> dict:
-    """The derived config: every data source pointed at its frozen file (``data_dir``), or left as the config
-    draws it -- the whole catalog -- when ``data_dir`` is None (--full-suite). Every unit warms the method up before its
-    first timed problem (``runner.warmup``), unless the config says otherwise."""
+ORDER_EXPERIMENT = "order"
+"""The one experiment of a config that times budgets on the timing order."""
+
+
+def order_config(cfg: Any, manifest: dict[str, Any], order: dict[str, str], model_name: str,
+                 model_path: str | None, refiner_workers: int | None) -> dict:
+    """The derived config of a ladder on the timing order ``manifest`` (``order``: its file and SHA-256): one experiment
+    whose data source is the order over every catalog of ``cfg``, with the adapter and the runner those share, and a
+    plan file per rung (:func:`plan_path`). Refuses a config whose catalogs are not the order's, or whose catalogs run
+    through adapters or runners that differ in more than the names of their files."""
+    names = list(cfg["experiments"])
+    if set(names) != set(manifest["catalogs"]):
+        differ = sorted(set(names) ^ set(manifest["catalogs"]))
+        raise ValueError(f"the config and the timing order name different catalogs: {len(differ)}, first {differ[:3]}")
+    derived = timing_config(cfg, names, model_name, model_path, refiner_workers, place=ORDER_EXPERIMENT)
+    blocks = [derived["experiments"][e] for e in names]
+    for part in ("model_adapter", "runner"):
+        first = yaml.dump(blocks[0][part], sort_keys=True)
+        other = [e for e, b in zip(names, blocks) if yaml.dump(b[part], sort_keys=True) != first]
+        if other:
+            raise ValueError(f"{len(other)} catalog(s) set another {part} than {names[0]} (first {other[0]}): one run on "
+                             "the timing order has one")
+    plans = Sweep([plan_path("{{ROOT}}", model_name, c) for c in ladder_of(cfg, names[0])], name="ladder")
+    return {"experiments": {ORDER_EXPERIMENT: {
+        "data_source": {"timing_order": dict(order), "plan": plans,
+                        "catalogs": {e: b["data_source"] for e, b in zip(names, blocks)}},
+        "model_adapter": blocks[0]["model_adapter"], "runner": blocks[0]["runner"]}}}
+
+
+def plan_path(root: str, model_name: str, rung: int) -> str:
+    """Where the ladder writes the parts of the order a budget runs (srbf.data_sources.write_plan)."""
+    return f"{root}/timing/{model_name}/plans/{rung:06d}.json"
+
+
+def rung_output(derived: dict, rung: int) -> Path:
+    """The result file of ``rung`` in a config of :func:`order_config`."""
+    output = derived["experiments"][ORDER_EXPERIMENT]["runner"]["output"]
+    ladder = ladder_of(derived, ORDER_EXPERIMENT)
+    if not isinstance(output, Sweep) or output.name != "ladder" or len(output.values) != len(ladder):
+        raise ValueError("runner.output names one file for several rungs: it must sweep with the ladder")
+    return Path(substitute_root_path(str(output.values[ladder.index(rung)])))
+
+
+def budget_step(manifest: dict[str, Any], order_sha256: str, output: Path) -> Step:
+    """What the budget with the result file ``output`` runs next, or its time (srbf.timing_order.next_step). Refuses a
+    file that was measured on another order than the one with this SHA-256."""
+    if not output.exists():
+        return next_step(manifest, {})
+    with open(output, "rb") as fh:
+        results = pickle.load(fh)
+    measured_on = ((results.get("__meta__") or {}).get("timing_order") or {}).get("sha256")
+    if measured_on != order_sha256:
+        raise ValueError(f"the result file was measured on another timing order ({measured_on}, not {order_sha256})")
+    return next_step(manifest, timed_fits(results))
+
+
+def budget_record(timed: BudgetTime, step: Step, stamp: str) -> dict[str, Any]:
+    """What a timed budget's mark records; ``stamp`` is the run's (srbf.finished.unit_stamp)."""
+    return {"stamp": stamp, "seconds": timed.seconds, "label": timed.label, "prefix": timed.prefix, "sizes": timed.sizes,
+            "answered": timed.answered, "counted": list(timed.counted), "type_log10_time": timed.type_log10_time,
+            "segments": [s if isinstance(s, int) else list(s) for s in step.segments]}
+
+
+def timed_by(mark: Path, stamp: str) -> bool:
+    """Whether the budget with this mark was timed by a run with this ``stamp``."""
+    return mark.exists() and json.loads(mark.read_text()).get("stamp") == stamp
+
+
+def differing_flags(a: argparse.Namespace) -> list[str]:
+    """This call's ``--allow-differing`` entries, as ``srbf run`` takes them."""
+    return [part for key in a.allow_differing for part in ("--allow-differing", key)]
+
+
+def run_order_ladder(a: argparse.Namespace, cfg: Any, ladder: list[int], env: dict[str, str]) -> int:
+    """The ladder on the timing order (``--order``): every rung of ``ladder``, step by step until it is timed."""
+    order_path = Path(a.order).resolve()
+    manifest = json.loads(order_path.read_text(encoding="utf-8"))
+    wrong = check_order(manifest)
+    if wrong:
+        sys.exit(f"{order_path} is no timing order: {'; '.join(wrong)}")
+    unknown = sorted(set(ladder) - set(ladder_of(cfg, next(iter(cfg["experiments"])))))
+    if unknown:
+        sys.exit(f"the config has no rungs {unknown}")
+    order = {"file": str(order_path), "sha256": sha256_file(order_path)}
+    try:
+        derived = order_config(cfg, manifest, order, a.model_name, a.model_path, a.refiner_workers)
+        outputs = {rung: rung_output(derived, rung) for rung in ladder}
+    except ValueError as refusal:
+        sys.exit(f"{a.config}: {refusal}")
+    work = Path(a.root) / "timing" / a.model_name
+    marks = work / "marks"
+    marks.mkdir(parents=True, exist_ok=True)
+    config_path = work / (Path(a.config).stem + ".order.yaml")
+    config_path.write_text(f"# Timing ladder of {a.model_name} on the timing order {order_path.name}; derived from "
+                           f"{a.config} by scripts/run_timing_ladder.py; do not edit by hand.\n"
+                           + yaml.dump(derived, sort_keys=False, width=200))
+    stamps = {rung: unit_stamp(derived, ORDER_EXPERIMENT, ladder=rung) for rung in ladder}
+    print(f"{len(ladder)} budgets {ladder} on {order_path} (seed {manifest['seed']}, {manifest['suite_size']} problems); "
+          f"root {a.root}; config {config_path}", flush=True)
+    failed = 0
+    for rung in ladder:
+        tag, output, stamp = f"{ORDER_EXPERIMENT}_{rung:06d}", outputs[rung], stamps[rung]
+        done = marks / f"{tag}.done"
+        before = None           # the problems the last run was to fit
+        compared = a.dry_run    # whether `srbf run` has compared the file with this run in this call
+        while True:
+            try:
+                step = budget_step(manifest, order["sha256"], output)
+            except ValueError as refusal:
+                print(time.strftime("%H:%M:%S"), f"ladder={rung} NOT TIMED ({output}): {refusal}", flush=True)
+                failed += 1
+                break
+            if step.outcome is None and step.missing == before:
+                print(time.strftime("%H:%M:%S"), f"ladder={rung} NOT TIMED: the last run ended well and wrote none of its "
+                      f"{len(step.missing)} problems to {output}", flush=True)
+                failed += 1
+                break
+            before = step.missing
+            # A budget an earlier call timed is run once more on what it holds: `srbf run` fits nothing then, and stops
+            # where another srbf, run, worker or checkpoint wrote the file. Its mark stays: it records that budget's time.
+            if step.outcome is not None and (compared or timed_by(done, stamp)):
+                if not a.dry_run:
+                    done.write_text(json.dumps(budget_record(step.outcome, step, stamp), indent=1) + "\n")
+                    (marks / f"{tag}.failed").unlink(missing_ok=True)
+                shown = "no time" if step.outcome.seconds is None else f"{step.outcome.seconds:.4g} s"
+                print(time.strftime("%H:%M:%S"), f"ladder={rung} timed: {shown} on prefix {step.outcome.prefix}, answered "
+                      f"{step.outcome.answered} of {step.outcome.sizes}"
+                      + (f"; {step.outcome.label}" if step.outcome.label else ""), flush=True)
+                break
+            cmd = [sys.executable, "-m", "srbf", "run", "-c", str(config_path), "--experiment", ORDER_EXPERIMENT,
+                   "--sweep-filter", f"ladder={rung}", "-v",
+                   *differing_flags(a)]
+            if a.dry_run:
+                print("  ", f"ladder={rung}: {len(step.missing)} problems of {list(step.segments)}:", " ".join(cmd[3:]))
+                break
+            write_plan(plan_path(str(a.root), a.model_name, rung), order["sha256"], step.segments)
+            t0 = time.time()
+            with open(marks / f"{tag}.log", "a") as log:
+                rc = subprocess.call(cmd, env=env, stdout=log, stderr=subprocess.STDOUT)
+            print(time.strftime("%H:%M:%S"), f"ladder={rung} {list(step.segments)}: {len(step.missing)} problems rc={rc} "
+                  f"{time.time() - t0:.0f}s", flush=True)
+            if rc != 0:
+                (marks / f"{tag}.failed").write_text(f"{rc}\n")
+                print(f"  not timed, see {marks / f'{tag}.log'}", flush=True)
+                failed += 1
+                break
+            compared = True
+    print(f"finished: {len(ladder) - failed} budgets timed, {failed} failed", flush=True)
+    return 1 if failed else 0
+
+
+def timing_config(cfg: Any, experiments: list[str], model_name: str, model_path: str | None, refiner_workers: int | None,
+                  place: str | None = None) -> dict:
+    """The derived config: every catalog as the config draws it, its outputs under suite/<model_name>/<catalog>/, or with
+    ``place`` in one directory of that name under timing/<model_name>/. Every unit warms the method up before its first
+    problem (``runner.warmup``), unless the config says otherwise."""
     import copy
 
     out = copy.deepcopy(cfg)
     for e in experiments:
         block = out["experiments"][e]
         block["data_source"] = dict(block.get("data_source") or select_experiment(cfg, e)["data_source"])
-        if data_dir is not None:
-            frozen = data_dir / f"{e}.npz"
-            if not frozen.exists():
-                raise FileNotFoundError(f"{frozen}: freeze the subset first (scripts/freeze_timing_subset.py)")
-            block["data_source"]["catalog"] = str(frozen)
-            # the subset file holds the problems as the config drew them (a release config: from its frozen draws), so
-            # the draws are not read a second time: the subset is no catalog of the release's manifest
-            block["data_source"].pop("draws", None)
         adapter = block["model_adapter"] = dict(block.get("model_adapter") or select_experiment(cfg, e)["model_adapter"])
         if model_path:
             adapter["model_path"] = model_path
@@ -130,7 +287,8 @@ def timing_config(cfg: Any, experiments: list[str], data_dir: Path | None, model
             adapter["refiner_workers"] = int(refiner_workers)
         runner = block["runner"] = dict(block.get("runner") or select_experiment(cfg, e)["runner"])
         runner.setdefault("warmup", True)       # setup before the clock: a timed fit never pays for a cold start
-        prefix = f"{{{{ROOT}}}}/results/evaluation/{'timing' if data_dir is not None else 'suite'}/{model_name}/{e}/"
+        kind = "suite" if place is None else "timing"
+        prefix = f"{{{{ROOT}}}}/results/evaluation/{kind}/{model_name}/{place or e}/"
         runner["output"] = _moved(runner["output"], prefix)
         for key in ("worker_log", "hang_log"):     # the workers' logs go beside the results, as in the config
             if adapter.get(key):
@@ -148,11 +306,10 @@ def _moved(path: Any, prefix: str) -> Any:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("-c", "--config", required=True, help="a scaling config with a `ladder` sweep axis")
-    ap.add_argument("--data-dir", help="the frozen timing subset (<catalog>.npz + timing_subset.json); required unless --full-suite")
+    ap.add_argument("--order", help="the suite's timing order (scripts/build_timing_order.py): time every budget on its prefixes")
     ap.add_argument("--full-suite", action="store_true",
-                    help="run every catalog as the config draws it (the whole suite) instead of the frozen subset: a "
-                         "method whose full run on the measuring machine is its time measurement")
-    ap.add_argument("--model-name", required=True, help="output directory name under results/evaluation/timing/")
+                    help="run every catalog as the config draws it instead: a method's results on the whole suite")
+    ap.add_argument("--model-name", required=True, help="output directory name under results/evaluation/timing/ (or suite/)")
     ap.add_argument("--model-path", help="override the config's model_path")
     ap.add_argument("--rungs", help="comma-separated rungs (default: the config's ladder)")
     ap.add_argument("--up-to", type=int, help="stop after this rung; the rungs above it stay for a later call (the queue "
@@ -162,6 +319,9 @@ def main() -> int:
     ap.add_argument("--root", default=os.environ.get("SRBF_ROOT"), help="SRBF_ROOT (default: the environment)")
     ap.add_argument("--host", default=None, help="the measuring machine's hostname; when given, measuring elsewhere is refused")
     ap.add_argument("--budget-hours", type=float, help="wall-time budget of this model row; rungs that do not fit are skipped")
+    ap.add_argument("--allow-differing", action="append", default=[], metavar="KEY",
+                    help="handed to every `srbf run` (repeat for more): keep finished files of a run that differs in this "
+                         "entry; without it such a unit fails. The refusal in the unit's log prints what to type")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
     if not a.root:
@@ -180,28 +340,31 @@ def main() -> int:
     ladder = [int(c) for c in a.rungs.split(",")] if a.rungs else ladder_of(cfg, experiments[0])
     if a.up_to is not None:
         ladder = [c for c in ladder if c <= a.up_to]
-    if a.full_suite == bool(a.data_dir):
-        sys.exit("pass exactly one of --data-dir (the frozen subset) and --full-suite")
-    data_dir = None if a.full_suite else Path(a.data_dir)
-    work = Path(a.root) / ("suite" if a.full_suite else "timing") / a.model_name
-    marks = work / "marks"
-    marks.mkdir(parents=True, exist_ok=True)
-    derived = timing_config(cfg, experiments, data_dir, a.model_name, a.model_path, a.refiner_workers)
-    config_path = work / (Path(a.config).stem + ".timing.yaml")
-    scope = "the whole suite" if data_dir is None else f"the frozen subset {data_dir}"
-    header = (f"# Timing ladder of {a.model_name} on {scope}; derived from {a.config} by "
-              f"scripts/run_timing_ladder.py; do not edit by hand.\n")
-    config_path.write_text(header + yaml.dump(derived, sort_keys=False, width=200))
-    plan = [(e, c) for c in ladder for e in experiments]
-    budget_s = a.budget_hours * 3600.0 if a.budget_hours else None
-    print(f"{len(plan)} units: {len(experiments)} catalogs x {len(ladder)} rungs {ladder}; root {a.root}; host {host}; "
-          f"config {config_path}; budget {a.budget_hours or 'none'} h", flush=True)
+    if bool(a.order) == a.full_suite:
+        sys.exit("pass exactly one of --order (the timing order) and --full-suite")
     env = dict(os.environ, PYTHONUNBUFFERED="1")
     # Every method gets the whole machine (owner 2026-09-30): the harness caps no thread pool. A cap inherited from
     # the caller's environment is dropped too; a method that wants per-process limits (Flash-ANSR's refinement
     # workers pin their own BLAS pools) sets them itself.
     for cap in THREAD_CAPS:
         env.pop(cap, None)
+    if a.order:
+        if a.experiments or a.budget_hours:
+            sys.exit("--order times each budget on the whole suite's order: --experiments and --budget-hours do not apply")
+        return run_order_ladder(a, cfg, ladder, env)
+    work = Path(a.root) / "suite" / a.model_name
+    marks = work / "marks"
+    marks.mkdir(parents=True, exist_ok=True)
+    derived = timing_config(cfg, experiments, a.model_name, a.model_path, a.refiner_workers)
+    config_path = work / (Path(a.config).stem + ".timing.yaml")
+    header = (f"# Ladder of {a.model_name} on the whole suite; derived from {a.config} by "
+              f"scripts/run_timing_ladder.py; do not edit by hand.\n")
+    config_path.write_text(header + yaml.dump(derived, sort_keys=False, width=200))
+    stamps = {(e, c): unit_stamp(derived, e, ladder=c) for c in ladder for e in experiments}
+    plan = [(e, c) for c in ladder for e in experiments]
+    budget_s = a.budget_hours * 3600.0 if a.budget_hours else None
+    print(f"{len(plan)} units: {len(experiments)} catalogs x {len(ladder)} rungs {ladder}; root {a.root}; host {host}; "
+          f"config {config_path}; budget {a.budget_hours or 'none'} h", flush=True)
     rung_seconds: dict[int, float] = {}          # rung -> wall seconds of its finished units (this run and earlier ones)
     for m in marks.glob("*.done"):
         parts = m.read_text().split()
@@ -210,15 +373,16 @@ def main() -> int:
         except (IndexError, ValueError):
             pass                                  # a marker without seconds (an older version wrote it): unknown cost, counted as 0
     done = skipped = failed = 0
-    done_rungs: list[int] = []
+    done_rungs: list[int] = []                   # measured completely, by this call or an earlier one, whatever code it ran
     stopped = False
     for c in ladder:
         units = [(e, cc) for e, cc in plan if cc == c]
-        if all((marks / f"{e}_{c:06d}.done").exists() for e, _ in units):
+        if all(is_done(marks / f"{e}_{c:06d}.done", stamps[e, c]) for e, _ in units):
             skipped += len(units)
             done_rungs.append(c)
             continue
-        if not a.dry_run:
+        measured = all((marks / f"{e}_{c:06d}.done").exists() for e, _ in units)      # only compared again: its time is spent
+        if not a.dry_run and not measured:
             ok, why = budget_decision(rung_seconds, done_rungs, c, budget_s)
             print(time.strftime("%H:%M:%S"), f"rung {c}: {why}", flush=True)
             if not ok:
@@ -228,13 +392,13 @@ def main() -> int:
         for e, _ in units:
             tag = f"{e}_{c:06d}"
             marker = marks / f"{tag}.done"
-            if marker.exists():
+            if is_done(marker, stamps[e, c]):
                 skipped += 1
                 continue
             # srbf as this interpreter's module: the runner's env need not be activated, and PATH may name another
-            # srbf or none (the 2026-12-08 solomon smoke: FileNotFoundError: 'srbf')
+            # srbf or none (seen in a smoke run on 2026-12-08: FileNotFoundError: 'srbf')
             cmd = [sys.executable, "-m", "srbf", "run", "-c", str(config_path), "--experiment", e, "--sweep-filter",
-                   f"ladder={c}", "-v"]
+                   f"ladder={c}", "-v", *differing_flags(a)]
             if a.dry_run:
                 print("  ", " ".join(cmd[3:]))
                 continue
@@ -244,12 +408,16 @@ def main() -> int:
             dt = time.time() - t0
             print(time.strftime("%H:%M:%S"), f"{e} ladder={c} rc={rc} {dt:.0f}s", flush=True)
             if rc == 0:
-                marker.write_text(f"{time.strftime('%Y-%m-%dT%H:%M:%S')} {dt:.1f}\n")
+                was = marker.read_text().split() if marker.exists() else []         # checked again, not run again
+                spent = dt + (float(was[1]) if len(was) > 1 else 0.0)
+                marker.write_text(f"{time.strftime('%Y-%m-%dT%H:%M:%S')} {spent:.1f} {stamps[e, c]}\n")
+                (marks / f"{tag}.failed").unlink(missing_ok=True)
                 rung_seconds[c] = rung_seconds.get(c, 0.0) + dt
                 done += 1
             else:
                 (marks / f"{tag}.failed").write_text(f"{rc}\n")
                 failed += 1
+                print(f"  not done, see {marks / f'{tag}.log'}", flush=True)
         if all((marks / f"{e}_{c:06d}.done").exists() for e, _ in units):
             done_rungs.append(c)
     if stopped:

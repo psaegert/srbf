@@ -133,7 +133,8 @@ class RunResult:
     or n-support), or ``None`` for a single-point benchmark. ``axis`` names which sweep it belongs to
     (so one dataset can carry several sweeps -- ``"compute"``, ``"noise"``, ``"n_support"``, ...).
     ``version`` is a provenance tag carried through to the exported records (so archived and
-    freshly-run series coexist). ``scored`` caches the derived snapshot.
+    freshly-run series coexist). ``scored`` caches the derived snapshot. ``path`` is the result file the snapshot was
+    read from (empty: none), for messages.
     """
 
     model: str
@@ -144,6 +145,7 @@ class RunResult:
     version: str = "-"
     catalog: str = ""
     scored: dict[str, Any] | None = field(default=None, repr=False)
+    path: str = ""
 
     def __post_init__(self) -> None:
         if not self.catalog:
@@ -746,7 +748,7 @@ def load_runs(manifest_path: str) -> list[RunResult]:
         with open(path, "rb") as handle:
             snapshot = pickle.load(handle)
         runs.append(RunResult(model=entry["model"], benchmark=entry["benchmark"], catalog=entry.get("catalog") or "",
-                              scaling=entry.get("scaling"), snapshot=snapshot))
+                              scaling=entry.get("scaling"), snapshot=snapshot, path=path))
     return runs
 
 
@@ -770,15 +772,19 @@ def _model_name(model_cfg: Mapping[str, Any]) -> str:
 
 def _read_output(path: str, warn: Any = None, allow_differing: Sequence[str] = ()) -> dict[str, Any] | None:
     """A run's results: its output file, or where the run was sharded (``srbf run --shard``) and not merged, its shard
-    files read as one (:func:`srbf.shards.read_shards`, with ``allow_differing``; missing shards and the identity
-    entries the shards differ in are reported through ``warn``). None when neither exists yet."""
+    files read as one (:func:`srbf.shards.read_shards`, with ``allow_differing``). Shards that are missing or were not
+    finished, and the identity entries the shards differ in, are reported through ``warn``. None when neither exists
+    yet."""
     import pickle
 
     from srbf.shards import read_shards, shard_files
 
     if os.path.isfile(path):
         with open(path, "rb") as handle:
-            return pickle.load(handle)
+            snapshot = pickle.load(handle)
+        if warn is not None and ((snapshot.get("__meta__") or {}).get("shards") or {}).get("partial"):
+            warn(f"{path}: merged from shards that were missing or not finished (srbf merge --allow-partial)")
+        return snapshot
     shards = shard_files(path)
     if not shards:
         if warn is not None:
@@ -791,6 +797,9 @@ def _read_output(path: str, warn: Any = None, allow_differing: Sequence[str] = (
     if summary["missing"] and warn is not None:
         warn(f"{path}: read {len(summary['shards'])} of {summary['count']} shards; shards {summary['missing']} have no "
              "results yet")
+    if summary["unfinished"] and warn is not None:
+        warn(f"{path}: not finished: " + ", ".join(f"shard {index} ({rows} of {problems} problems)"
+                                                   for index, (rows, problems) in summary["unfinished"].items()))
     return snapshot
 
 
@@ -843,7 +852,8 @@ def runs_from_config(config: str, *, model: str | None = None, warn: Any = None,
             catalog = name or str(ref)
             refs.setdefault(catalog, ref)
             runs.append(RunResult(model=model or _model_name(run_cfg.get("model_adapter") or {}),
-                                  benchmark=catalog, catalog=catalog, snapshot=snapshot, scaling=scaling, axis=axis))
+                                  benchmark=catalog, catalog=catalog, snapshot=snapshot, scaling=scaling, axis=axis,
+                                  path=path))
     if benchmarks is None:   # the catalogs are read; a caller who names the benchmarks names the subsets too
         from srbf.suites import catalog_structure
 
@@ -878,8 +888,8 @@ def export_data(
     """Export tidy aggregated records as JSON for an interactive results page.
 
     One record per run = one ``(series, benchmark, catalog, axis, x)`` point, carrying each metric's value over that
-    run's problems with its 95 % interval (a rate: the plain rate with the Wilson interval) and the run's ``version``
-    tag. Returns the written path. The payload is::
+    run's problems with its 95 % interval (a rate: Korn and Graubard's interval, :func:`srbf.aggregate.rate_interval`)
+    and the run's ``version`` tag. Returns the written path. The payload is::
 
         {"metrics": [{"key", "label", "higher_is_better"}, ...],
          "axes":    [<axis names present>],

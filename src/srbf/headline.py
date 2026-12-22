@@ -11,8 +11,8 @@ length as written, :func:`srbf.pricing.price_bits`) and an FVU on the validation
   (:func:`front_area_split`).
 * :func:`time_index`: the front area averaged over a time budget drawn log-uniformly from 1 ms to 1000 s, from the
   areas of a method's budgets on one problem and the budgets' times (:func:`budget_times`: geometric means over the
-  timing subset, each timing problem weighing its benchmark's weight in the suite, failed fits left out). Only budgets
-  that every larger budget of the method outlasts count (:func:`kept_budgets`).
+  problems each budget was timed on, a sample read off the front of :mod:`srbf.timing_order`'s order, failed fits left
+  out). Only budgets that every larger budget of the method outlasts count (:func:`kept_budgets`).
 * :func:`best_known_front`: a pseudo method built from the methods' own runs on a problem, the true-formula oracle's
   among them where the problem has one. It has a measurement at every time at which a method has one, and its
   candidates at time t are the union of the candidates of every method's last measurement at or before t;
@@ -24,7 +24,8 @@ length as written, :func:`srbf.pricing.price_bits`) and an FVU on the validation
   front) averaged the same way.
 * :func:`index_over_problems`: a method's index over the suite (:class:`Measurements`), with a 95 % interval that
   counts the error of the budget times as well as the problems' spread (two-phase linearisation, through
-  :func:`time_index_gradient`); :func:`index_difference` the paired difference of two methods' indices.
+  :func:`time_index_gradient`); :func:`index_difference` the paired difference of two methods' indices. A method with a
+  budget that could not be timed has no index: both return an :class:`IncompleteIndex` for it.
 
 The method's index is the average of its time indices; the front area of a budget, averaged the same way, is plotted
 at the budget's time. docs/headline.md has the definitions, the reasons and the sources.
@@ -34,14 +35,16 @@ from __future__ import annotations
 import dataclasses
 import math
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any, NamedTuple
 
 import numpy as np
 
-from srbf.aggregate import (Q_DESIGN, SPLIT_DEFAULT, UNTYPED, Average, average, check_types, problem_weights,
-                            type_counts)
-from srbf.metrics.numeric import LOG10_FVU_FLOOR, target_has_no_variance
+from srbf.aggregate import (PROBLEM_TYPES, Q_DESIGN, SPLIT_DEFAULT, UNTYPED, Average, average, check_types,
+                            problem_weights, type_counts)
+from srbf.metrics.numeric import FRONT_AREA_SPLITS, LOG10_FVU_FLOOR, front_area_split
 from srbf.pricing import price_bits
+from srbf.timing_order import MIN_ANSWERED, TOO_FEW_ANSWERED, BudgetTime, inclusion, type_prefix
 
 #: The float64 machine epsilon, 2^-52: the floor of an FVU, and the FVU at which the box's right edge is priced.
 EPS = float(np.finfo(np.float64).eps)
@@ -51,9 +54,6 @@ BITS_PER_TARGET = 0.5 * math.log2(1.0 / EPS)
 #: The time range of the index in reference-machine seconds, a protocol constant: 1 ms to 1000 s.
 T_MIN = 1e-3
 T_MAX = 1e3
-#: The points a front area is measured on (:func:`front_area_split`): the validation points, or the fitting points of a
-#: problem without validation points.
-FRONT_AREA_SPLITS = ("val", "fit")
 
 
 # ---- the box -----------------------------------------------------------------------------------------------------
@@ -173,18 +173,6 @@ def front_area(bits: Any, fvu: Any, *, l_lo: float, l_hi: float) -> float:
     return dominated_area(*front_coordinates(bits, fvu, l_lo=l_lo, l_hi=l_hi))
 
 
-def front_area_split(y_validation: Any, y_fit: Any) -> str | None:
-    """The points a problem's front area is measured on, from its targets: ``"val"``, the validation points;
-    ``"fit"``, the fitting points, for a problem without validation points (a measured dataset its authors give no test
-    split for; ruled 2026-12-02); None where the FVU on those points is undefined, the targets having the same value on
-    every point. A validation split whose targets have no variance does not fall back to the fitting points: its front
-    area is undefined, as its validation FVU is."""
-    n_validation = 0 if y_validation is None else np.asarray(y_validation).size
-    if n_validation:
-        return None if target_has_no_variance(y_validation) else "val"
-    return None if target_has_no_variance(y_fit) else "fit"
-
-
 def problem_front_area(bits: Any, fvu_val: Any, fvu_fit: Any, *, l_lo: float, l_hi: float, y_validation: Any,
                        y_fit: Any) -> float | None:
     """The front area of a run on one problem, as the averages take it: :func:`front_area` of its candidates' prices
@@ -215,7 +203,7 @@ def _log_budget_time(times: Any, weights: Any) -> float:
 
 def budget_time(times: Any, weights: Any) -> float:
     """A budget's time: the weighted geometric mean of its calibrated per-problem times in seconds, 10 ** (sum w log10 t
-    / sum w). The headline weighs each problem of the timing subset by its design weight (:func:`budget_times`). A
+    / sum w). The headline takes it within each problem type and then over the types (:func:`budget_times`). A
     failed fit (no prediction) has no time and is not passed: failures do not count towards the time. Raises
     ValueError for no times, a time that is not a positive finite number, or weights that are negative or all 0."""
     return float(10.0 ** _log_budget_time(times, weights))
@@ -500,241 +488,327 @@ def difference_over_problems(a: Mapping[str, Mapping[Any, float | None]],
 
 
 # ---- the index over problems -----------------------------------------------------------------------------------------
+class Timed(NamedTuple):
+    """How one budget of a method was timed. ``fits[(catalog, row)]``: the calibrated seconds of each problem the budget
+    was timed on, None where the fit failed (:func:`srbf.timing_order.timed_fits`). ``sample``: the ladder's record of
+    the budget, which holds how many problems of each type's order the budget was timed on; None where every problem was
+    timed (:class:`Measurements` without an order)."""
+    fits: Mapping[_Key, float | None]
+    sample: BudgetTime | None = None
+
+
 class Measurements(NamedTuple):
     """A method's measurements on a suite of problems, for :func:`index_over_problems`. ``budgets``: the method's
     budgets. ``areas[catalog][problem]``: the problem's front area at each budget, in the order of ``budgets``
     (every one None where the front area is undefined, :func:`problem_front_area`); every problem of the suite has an
-    entry. ``times[catalog][problem]``: on a problem of the timing subset, its calibrated time in seconds at each budget,
-    None where the fit failed (returned no prediction). ``method``: the method's name, for messages."""
+    entry. ``timing``: one :class:`Timed` per budget. ``order``: the timing order the budgets were timed on (the
+    manifest of :mod:`srbf.timing_order`; a problem's key is then its row); None where every budget was timed on every
+    problem. ``method``: the method's name, for messages and labels."""
     budgets: Sequence[float]
     areas: Mapping[str, Mapping[Any, Sequence[float | None]]]
-    times: Mapping[str, Mapping[Any, Sequence[float | None]]]
+    timing: Sequence[Timed]
+    order: Mapping[str, Any] | None = None
     method: str = ""
 
 
-def _has_index(areas: Sequence[float | None]) -> bool:
-    listed = list(areas)
-    return not (listed and all(x is None for x in listed))
+@dataclass(frozen=True)
+class Index(Average):
+    """A method's index (:func:`index_over_problems`) or the difference of two (:func:`index_difference`): the average
+    and its interval, and ``notes``, what every surface that shows the number says beside it: one entry per budget whose
+    time does not rest on every problem type, for example "budget 64: timed on 3 of 4 types". Empty when there is
+    nothing to say."""
+    notes: tuple[str, ...] = ()
+
+    @property
+    def label(self) -> str | None:
+        return "; ".join(self.notes) or None
 
 
-def _indexed(m: Measurements) -> set[_Key]:
-    return {(c, k) for c, problems in m.areas.items() for k, areas in problems.items() if _has_index(areas)}
+@dataclass(frozen=True)
+class IncompleteIndex:
+    """What stands in the place of an index that does not exist: ``budget`` of ``method`` could not be timed, for
+    ``reason``. The index needs the time of every budget; without one it is not computed over the others, which would be
+    the index of another ladder."""
+    method: str
+    budget: float
+    reason: str = TOO_FEW_ANSWERED
+
+    @property
+    def label(self) -> str:
+        return f"incomplete: budget {self.budget:g} {self.reason}"
 
 
-def _timing(m: Measurements, order: Mapping[str, Sequence[Any]], among: set[_Key], design: Mapping[str, Any]
-            ) -> tuple[np.ndarray, list[dict[_Key, float]], dict[_Key, np.ndarray]]:
-    """Each budget's log10 time over the timing problems of ``among`` with a time at it, each weighing its design
-    weight among them (:func:`_weights`: its benchmark's weight in the suite ``order``, shared by the benchmark's timing
-    problems; a benchmark without one is left out and the others renormalised within its type, a type without one left
-    out and the types renormalised). Returns (tau per budget, the weights per budget, log10 t per timing problem with
-    NaN for a failed fit)."""
-    n = len(m.budgets)
-    seconds: dict[_Key, np.ndarray] = {}
-    logt: dict[_Key, np.ndarray] = {}
-    for c, problems in m.times.items():
-        for k, row in problems.items():
-            if k not in m.areas.get(c, {}):
-                raise ValueError(f"timing problem {c!r}/{k!r} has no front areas")
-            t = np.array([np.nan if x is None else float(x) for x in row], dtype=np.float64)
-            if t.size != n:
-                raise ValueError(f"timing problem {c!r}/{k!r}: {t.size} times for {n} budgets")
-            ok = ~np.isnan(t)
-            if not (np.isfinite(t[ok]).all() and (t[ok] > 0).all()):
+def _area_rows(m: Measurements) -> dict[_Key, np.ndarray]:
+    """The front areas at each budget of every problem that has an index; a problem whose front area is undefined at
+    every budget has none. Raises where a problem has another number of areas than the method has budgets, an area is
+    not finite, or only some of a problem's areas are undefined."""
+    out: dict[_Key, np.ndarray] = {}
+    for c, problems in m.areas.items():
+        for k, areas in problems.items():
+            listed = list(areas)
+            if len(listed) != len(m.budgets):
+                raise ValueError(f"problem {c!r}/{k!r}: {len(listed)} areas for {len(m.budgets)} budgets")
+            if listed and all(x is None for x in listed):
+                continue
+            row = np.array([np.nan if x is None else float(x) for x in listed], dtype=np.float64)
+            if not np.isfinite(row).all():
+                raise ValueError(f"problem {c!r}/{k!r}: an area that is not a finite number; a problem's front area is "
+                                 "undefined for every budget or for none")
+            out[(c, k)] = row
+    return out
+
+
+class _TypeTime(NamedTuple):
+    """One type's part in a budget's time: how many of its problems were timed; its answered problems, their log10
+    seconds, v and lambda; and whether the whole type was timed."""
+    timed: int
+    keys: list[_Key]
+    y: np.ndarray
+    v: np.ndarray
+    lam: np.ndarray
+    full: bool
+
+
+class _TimingPlan:
+    """The problems that a method's budgets were timed on, by problem type, and each one's chance of being timed.
+    ``among``: the problems of the average, those with an index; ``types``: each one's problem type; ``v``: its weight in
+    the average. Only these problems enter a budget's time, so a budget timed on more than the average covers (one
+    problem type's index, say) is read on the part the average covers."""
+
+    def __init__(self, m: Measurements, among: set[_Key], types: Mapping[_Key, str], v: Mapping[_Key, float]) -> None:
+        self.m, self.v = m, v
+        if len(m.timing) != len(m.budgets):
+            raise ValueError(f"{len(m.timing)} timings for {len(m.budgets)} budgets")
+        present = [t for t in PROBLEM_TYPES if t in types.values()] + sorted(set(types.values()) - set(PROBLEM_TYPES))
+        self.members = {t: [k for k in sorted(among, key=repr) if types[k] == t] for t in present}
+        self.weight = {t: math.fsum(v[k] for k in keys) for t, keys in self.members.items()}
+        self.orders: dict[str, tuple[list[_Key], list[float]]] = {}
+        if m.order is None:
+            return
+        listed: dict[_Key, str] = {}
+        for t, d in m.order["types"].items():
+            keys = list(type_prefix(m.order, t, len(d["row"])))
+            self.orders[t] = (keys, list(d["weight"]))
+            listed.update(dict.fromkeys(keys, t))
+        for t, keys in self.members.items():
+            for k in keys:
+                if k not in listed:
+                    raise ValueError(f"problem {k[0]!r}/{k[1]!r} is in the average and not in the timing order")
+                if listed[k] != t:
+                    raise ValueError(f"problem {k[0]!r}/{k[1]!r} is {t} in the average and {listed[k]} in the timing "
+                                     "order")
+
+    def _sample(self, j: int, t: str) -> tuple[list[_Key], np.ndarray, bool]:
+        """The problems of type ``t`` that budget ``j`` was timed on, each one's lambda, and whether they are the whole
+        type."""
+        sample = self.m.timing[j].sample
+        if self.m.order is None:
+            if sample is not None:
+                raise ValueError("a budget timed on a sample needs the timing order the sample was read from")
+            return self.members[t], np.ones(len(self.members[t])), True
+        if sample is None:
+            raise ValueError(f"budget {self.m.budgets[j]!r}: a budget timed on the timing order needs the ladder's record "
+                             "of its sample")
+        keys, weights = self.orders[t]
+        size = int(sample.sizes[t])
+        return keys[:size], inclusion(weights, size)[:size], size == len(keys)
+
+    def at(self, j: int) -> dict[str, _TypeTime]:
+        """Each type's part in the time of budget ``j``. Raises where a problem of the sample has no recorded fit (a
+        missing fit is no failed fit) and where a problem outside the sample has one (the record is another run's)."""
+        fits = self.m.timing[j].fits
+        out = {}
+        for t, members in self.members.items():
+            keys, lam, full = self._sample(j, t)
+            inside = set(members)
+            rows = [(k, lam_k) for k, lam_k in zip(keys, lam) if k in inside]
+            missing = [k for k, _ in rows if k not in fits]
+            if missing:
+                raise ValueError(f"budget {self.m.budgets[j]!r}: {len(missing)} timed problem(s) without a recorded fit, "
+                                 f"first {missing[0]}")
+            beyond = inside.intersection(fits).difference(k for k, _ in rows)
+            if beyond:
+                raise ValueError(f"budget {self.m.budgets[j]!r}: {len(beyond)} fit(s) of problems outside its recorded "
+                                 f"sample, one of them {min(beyond, key=repr)}")
+            answered = [(k, lam_k, float(fits[k])) for k, lam_k in rows if fits[k] is not None]     # type: ignore[arg-type]
+            seconds = np.array([s for *_, s in answered], dtype=np.float64)
+            if not (np.isfinite(seconds).all() and (seconds > 0).all()):
                 raise ValueError("calibrated times are positive finite seconds, None for a failed fit")
-            if (c, k) in among:
-                seconds[(c, k)] = t
-                logt[(c, k)] = np.log10(t)
-    tau = np.empty(n, dtype=np.float64)
-    weights: list[dict[_Key, float]] = []
-    for j in range(n):
-        timed = {key for key, lt in logt.items() if not math.isnan(lt[j])}
-        if not timed:
-            who = f"method {m.method!r}" if m.method else "an unnamed method (Measurements.method names it)"
-            raise ValueError(f"{who}: budget {m.budgets[j]!r} has no time: none of its timing problems with an index "
-                             f"has a successful fit, and srbf has no rule for such a budget yet, so the method's index "
-                             f"is not computed (docs/headline.md, A budget's time)")
-        v = _weights(order, timed, design)
-        keys = sorted(v, key=repr)
-        tau[j] = _log_budget_time([seconds[key][j] for key in keys], [v[key] for key in keys])
-        weights.append(v)
-    return tau, weights, logt
+            out[t] = _TypeTime(len(rows), [k for k, *_ in answered], np.log10(seconds),
+                               np.array([self.v[k] for k, *_ in answered]),
+                               np.array([lam_k for _, lam_k, _ in answered]), full)
+        return out
+
+    def time(self, j: int, parts: Mapping[str, _TypeTime]) -> BudgetTime:
+        """Budget ``j``'s time from its types' parts: each type with :data:`MIN_ANSWERED` answered fits has the mean
+        log10 seconds of its answered fits, weighted by v / lambda, and the budget has the mean of these types' at the
+        types' weights."""
+        means = {t: float(np.sum(p.v / p.lam * p.y) / np.sum(p.v / p.lam)) for t, p in parts.items()
+                 if p.y.size >= MIN_ANSWERED}
+        total = math.fsum(self.weight[t] for t in means)
+        tau = math.fsum(self.weight[t] * mu for t, mu in means.items()) / total if means else None
+        sizes = {t: p.timed for t, p in parts.items()}
+        sample = self.m.timing[j].sample
+        return BudgetTime(sample.prefix if sample is not None else sum(sizes.values()), sizes,
+                          {t: int(p.y.size) for t, p in parts.items()}, tau, means)
+
+
+def _problem_types(among: set[_Key], types: Labels | None) -> dict[_Key, str]:
+    """Each problem's type, :data:`srbf.aggregate.UNTYPED` for one without."""
+    return {(c, k): ((types.get(c, {}).get(k) if types is not None else None) or UNTYPED) for c, k in among}
 
 
 def budget_times(m: Measurements, *, benchmarks: Mapping[str, str] | None, subsets: Labels | None,
                  types: Labels | None, q: float = Q_DESIGN, split: str = SPLIT_DEFAULT, partial: bool = False
-                 ) -> np.ndarray:
-    """Each budget's time in seconds, in the order of ``m.budgets``: the geometric mean of the calibrated times of the
-    timing problems (:func:`budget_time`), each weighing its benchmark's weight in the whole suite (``m.areas``, placed by
-    the metadata as in :func:`difference_over_problems`) shared equally by the benchmark's timing problems. A benchmark
-    with no timing problem is left out and the benchmarks of its type share the type's weight; a type with none is left
-    out and the types present share the whole. A failed fit does not enter the time, and neither does a problem whose
-    index is undefined (:func:`index_over_problems`). Raises ValueError for a budget without any time, naming the
-    budget and ``m.method``; typed problems lacking a type are refused as :func:`average_over_problems` refuses them,
-    unless ``partial``."""
+                 ) -> list[BudgetTime]:
+    """Each budget's time, in the order of ``m.budgets`` (:class:`srbf.timing_order.BudgetTime`: ``seconds``, and the
+    ``label`` that goes with it).
+
+    A budget is timed on a sample of the problems, the front of the timing order, and its sample is read off the
+    ladder's record, never decided again here. Within a problem type the time is the weighted geometric mean of the
+    calibrated times of the answered fits, each weighing v / lambda: v is the problem's weight in the average
+    (:func:`srbf.aggregate.problem_weights`) and lambda its chance of being in a sample of that size
+    (:func:`srbf.timing_order.inclusion`), so every sample estimates the time over the whole type. The budget's time is
+    the geometric mean of the types' times at the types' weights, over the types with at least
+    :data:`srbf.timing_order.MIN_ANSWERED` answered fits; with none it has no time (``seconds`` None).
+
+    A failed fit does not enter the time, and neither does a problem whose index is undefined. Typed problems lacking a
+    type are refused as :func:`average_over_problems` refuses them, unless ``partial``."""
     order = _order(m.areas)
     design = _design(order, benchmarks, subsets, types, q, split)
     _check_design_types(design, partial)
-    tau, _, _ = _timing(m, order, _indexed(m), design)
-    return 10.0 ** tau
+    among = set(_area_rows(m))
+    if not among:
+        return []
+    plan = _TimingPlan(m, among, _problem_types(among, types), _weights(order, among, design))
+    return [plan.time(j, plan.at(j)) for j in range(len(m.budgets))]
 
 
-def _cell_of(order: Mapping[str, Sequence[Any]], design: Mapping[str, Any]) -> dict[_Key, tuple[Any, str]]:
-    """Each problem's timing cell: (its unit, the benchmark and problem type the average weighs it in; its catalog). The
-    timing subset is drawn per catalog, so a catalog's part of a unit is a cell."""
-    bench = design["benchmarks"] or {}
-    types = design["types"]
-    out: dict[_Key, tuple[Any, str]] = {}
-    for c, keys in order.items():
-        kinds = types.get(c) if types is not None else None
-        for i, k in enumerate(keys):
-            out[(c, k)] = ((bench.get(c, c), (kinds[i] if kinds is not None else None) or UNTYPED), c)
-    return out
+def _notes(m: Measurements, times: Sequence[BudgetTime], named: bool) -> tuple[str, ...]:
+    who = f"{m.method or 'unnamed method'}, " if named else ""
+    return tuple(f"{who}budget {b:g}: {t.label}" for b, t in zip(m.budgets, times) if t.label is not None)
 
 
-def _time_cells(members: Mapping[str, Sequence[_Key]]) -> list[list[_Key]]:
-    """A unit's timing cells at one budget from its timed problems by catalog (``members``), as
-    :func:`srbf.aggregate.strata` forms strata: each catalog with two or more, and the catalogs with one together as one
-    more cell, which joins the unit's largest other cell when it is a single problem. A cell of one problem is left
-    only where the unit has a single timed problem."""
-    cells = [list(v) for v in members.values() if len(v) >= 2]
-    singles = [k for v in members.values() if len(v) == 1 for k in v]
-    if singles:
-        if len(singles) >= 2 or not cells:
-            cells.append(singles)
-        else:
-            max(cells, key=len).extend(singles)
-    return cells
+def _linearised(m: Measurements, rows: Mapping[_Key, np.ndarray], v: Mapping[_Key, float], types: Mapping[_Key, str],
+                t_min: float, t_max: float) -> tuple[dict[_Key, float], list[BudgetTime]] | IncompleteIndex:
+    """Each problem's pseudo-value and the budgets' times, over the problems of ``v`` (each one's weight in the average).
+    A problem's pseudo-value is its index at the estimated budget times plus its share of these times' error,
+
+        z_p = I_p + sum_b G_b (W_t / W_b) a_bt (log10 t_pb - mu_bt) / (lambda_p D_bt),
+
+    over the budgets b that p was timed on and answered. G_b = sum_p v_p dI_p / dtau_b; W_t is the weight of p's type and
+    W_b that of the types that make the budget's time; mu_bt is the type's mean log10 time and D_bt = sum v / lambda
+    over its k answered fits. a_bt = sqrt(k (N_t - 1) / ((k - 1) N_t)), N_t the type's problems, gives the type's share of
+    the variance the degree of freedom that its own mean uses; it is 1 where the whole type was timed. The residuals
+    are centred with the weights that make the time, so weighted by v the corrections sum to 0 at every budget, and the
+    average of z is the average of the indices.
+
+    An index is linear in the problem's areas, so the index and its derivatives are read off unit areas once."""
+    keys = sorted(v, key=repr)
+    plan = _TimingPlan(m, set(keys), types, v)
+    parts = [plan.at(j) for j in range(len(m.budgets))]
+    times = [plan.time(j, p) for j, p in enumerate(parts)]
+    for b, t in zip(m.budgets, times):
+        if t.log10_time is None:
+            return IncompleteIndex(m.method, float(b))
+    seconds = [t.seconds for t in times]
+    unit = np.eye(len(m.budgets))
+    value = np.array([time_index(m.budgets, seconds, e, t_min=t_min, t_max=t_max) for e in unit], dtype=np.float64)
+    slope = np.array([time_index_gradient(m.budgets, seconds, e, t_min=t_min, t_max=t_max) for e in unit],
+                     dtype=np.float64)
+    areas = np.array([rows[k] for k in keys])
+    z = dict(zip(keys, (areas @ value).tolist()))
+    big_g = np.array([v[k] for k in keys]) @ areas @ slope
+    for g, time, by_type in zip(big_g, times, parts):
+        if g == 0.0:
+            continue
+        w_b = math.fsum(plan.weight[t] for t in time.counted)
+        for t in time.counted:
+            p, k, n = by_type[t], by_type[t].y.size, len(plan.members[t])
+            a = 1.0 if p.full else math.sqrt(k * (n - 1) / ((k - 1) * n))
+            share = g * plan.weight[t] / w_b * a * (p.y - time.type_log10_time[t]) / (p.lam * np.sum(p.v / p.lam))
+            for key, x in zip(p.keys, share.tolist()):
+                z[key] += x
+    return z, times
 
 
-def _linearised(m: Measurements, order: Mapping[str, Sequence[Any]], among: set[_Key], w: Mapping[_Key, float],
-                design: Mapping[str, Any], t_min: float, t_max: float) -> tuple[dict[_Key, float], bool]:
-    """Each problem of ``among``'s pseudo-value, its index at the estimated budget times plus its share of the budget
-    times' error, z_p = I_p + (v_p / w_p) sum_b G_b a_pb (log10 t_pb - c_pb), with G_b = sum_p w_p dI_p / dtau_b and c_pb
-    the v-weighted mean log10 time of the timed problems in p's timing cell at budget b (:func:`_time_cells`). The
-    timing subset is drawn per cell, so only the spread within the cells is sampling error; centred on tau_b, the
-    differences between the cells' mean times would count as error too. Centred on its own mean, a cell of m timed
-    problems keeps m - 1 degrees of freedom, which the average's strata of n problems do not see: a_pb =
-    sqrt(m (n - 1) / ((m - 1) n)), n the cell's problems with an index, makes the cell's share of the variance the delta
-    method's, s^2 / m, exactly where the cell is a stratum, and is 1 where every problem of the cell is timed. a and v
-    are constant within a cell, so weighted by ``w`` the corrections sum to 0 at every budget, and the average of z is
-    the average of the indices. Also returns whether the budget times' error is unknown: a cell whose one timed problem
-    stands for others (n > 1) at a budget that moves the index (G_b != 0) has no spread of its own, and its error is
-    unknown rather than 0. A cell of one problem, timed, is measured in full: no sampling error, its z is its index."""
-    tau, v, logt = _timing(m, order, among, design)
-    t = 10.0 ** tau
-    index: dict[_Key, float] = {}
-    grads: dict[_Key, np.ndarray] = {}
-    for key in among:
-        areas = m.areas[key[0]][key[1]]
-        value = time_index(m.budgets, t, areas, t_min=t_min, t_max=t_max)
-        grad = time_index_gradient(m.budgets, t, areas, t_min=t_min, t_max=t_max)
-        assert value is not None and grad is not None
-        index[key], grads[key] = value, grad
-    keys = sorted(among, key=repr)
-    big_g = [math.fsum(w[key] * float(grads[key][j]) for key in keys) for j in range(len(m.budgets))]
-    cell_of = _cell_of(order, design)
-    population: dict[tuple[Any, str], int] = {}
-    for key in keys:
-        population[cell_of[key]] = population.get(cell_of[key], 0) + 1
-    centre: list[dict[_Key, float]] = []
-    scale: list[dict[_Key, float]] = []
-    unknown = False
-    for j in range(len(m.budgets)):
-        by_unit: dict[Any, dict[str, list[_Key]]] = {}
-        for key in sorted(v[j], key=repr):
-            unit, catalog = cell_of[key]
-            by_unit.setdefault(unit, {}).setdefault(catalog, []).append(key)
-        at: dict[_Key, float] = {}
-        by: dict[_Key, float] = {}
-        for unit, members in by_unit.items():
-            for cell in _time_cells(members):
-                m_c = len(cell)
-                n_c = sum(population[(unit, catalog)] for catalog in {cell_of[k][1] for k in cell})
-                unknown = unknown or (m_c == 1 and n_c > 1 and big_g[j] != 0.0)
-                mean = math.fsum(v[j][k] * float(logt[k][j]) for k in cell) / math.fsum(v[j][k] for k in cell)
-                a = math.sqrt(m_c * (n_c - 1) / ((m_c - 1) * n_c)) if m_c > 1 else 1.0
-                at.update((k, mean) for k in cell)
-                by.update((k, a) for k in cell)
-        centre.append(at)
-        scale.append(by)
-    z: dict[_Key, float] = {}
-    for key in keys:
-        z[key] = index[key] + math.fsum(big_g[j] * v[j][key] / w[key] * scale[j][key]
-                                        * (float(logt[key][j]) - centre[j][key])
-                                        for j in range(len(m.budgets)) if key in v[j] and big_g[j] != 0.0)
-    return z, unknown
-
-
-def _unbounded(result: Average | None) -> Average | None:
-    """``result`` with the interval of an unknown variance, (-inf, inf), as :mod:`srbf.aggregate` gives one."""
-    return None if result is None else dataclasses.replace(result, lo=-math.inf, hi=math.inf)
+def _as_index(result: Average | None, notes: tuple[str, ...]) -> Index | None:
+    if result is None:
+        return None
+    return Index(**{f.name: getattr(result, f.name) for f in dataclasses.fields(Average)}, notes=notes)
 
 
 def index_over_problems(m: Measurements, *, benchmarks: Mapping[str, str] | None, subsets: Labels | None,
                         types: Labels | None, q: float = Q_DESIGN, split: str = SPLIT_DEFAULT, t_min: float = T_MIN,
-                        t_max: float = T_MAX, partial: bool = False) -> Average | None:
+                        t_max: float = T_MAX, partial: bool = False) -> Index | IncompleteIndex | None:
     """A method's index: its time indices (:func:`time_index`) at its budgets' times (:func:`budget_times`) averaged over
     the suite's problems as :func:`average_over_problems` averages (metadata keyed by problem as in
     :func:`difference_over_problems`), with a 95 % interval that counts both samples behind the value: the problems,
-    and the timing subset the budgets' times are measured on.
+    and the part of them that each budget was timed on.
 
-    The interval is by linearisation (two-phase sampling: the times are measured on a subsample of the problems). The
-    index of every problem moves with the budget times; to first order the average moves by sum_b G_b (tau_b - its
-    expectation), G_b the average's derivative with respect to budget b's log10 time (:func:`time_index_gradient`), and
-    tau_b is itself a weighted mean over the timing problems. Each problem's index is replaced by a pseudo-value that
-    adds its share of that error (:func:`_linearised`), and the pseudo-values are averaged by the same average, with
-    the same strata and degrees of freedom. A timing problem's share is its time's deviation from the mean time of its
-    timing cell (its catalog's timing problems within its unit, the cells of one problem pooled as the average pools
-    strata of one problem), because the timing subset is drawn catalog by catalog: the differences between the
-    catalogs' mean times are not sampled and are no error. Where a cell's single timed problem stands for others at a
-    budget that moves the index, the times' spread within it is unknown, and so is the interval: (-inf, inf), as
-    srbf.aggregate gives for an unknown variance. A cell of one problem, timed, is measured in full and adds no error. The corrections sum to 0, so the value is the average of the indices. The budgets
-    that count (:func:`kept_budgets`) are held fixed: budgets whose times nearly tie can swap order between samples,
-    which the interval does not see.
+    The interval is by linearisation. The index of every problem moves with the budget times; to first order the average
+    moves by sum_b G_b (tau_b - its expectation), G_b the average's derivative with respect to budget b's log10 time
+    (:func:`time_index_gradient`), and tau_b is itself a weighted mean over the timed problems. Each problem's index is
+    replaced by a pseudo-value that adds its share of that error (:func:`_linearised`), and the pseudo-values are
+    averaged by the same average, with the same strata and degrees of freedom. A problem's area and its time enter one
+    pseudo-value, so their covariance counts. The order samples within the problem types, so a timed problem's share is
+    its deviation from its type's mean time. The corrections sum to 0, so the value is the average of the indices. The
+    budgets that count (:func:`kept_budgets`) are held fixed: budgets whose times nearly tie can swap order between
+    samples, which the interval does not see.
 
     A problem whose index is undefined (its front area is, the same for every method) is left out of the mean and
-    counts in its benchmark's weight; its times do not enter the budget times either, so the timing problems are the
-    timing subset's problems with an index. A budget without any successful timed fit raises ValueError naming the
-    budget and ``m.method``: srbf has no rule for it yet. Typed problems lacking a type are refused as
+    counts in its benchmark's weight; its times do not enter the budget times either. A budget whose time does not rest
+    on every type puts a note on the index (:attr:`Index.label`). A budget without a time makes the result an
+    :class:`IncompleteIndex`, which holds no number. Typed problems lacking a type are refused as
     :func:`average_over_problems` refuses them, unless ``partial``. None when no problem has an index."""
     order = _order(m.areas)
-    among = _indexed(m)
-    if not among:
+    rows = _area_rows(m)
+    if not rows:
         return None
     design = _design(order, benchmarks, subsets, types, q, split)
     _check_design_types(design, partial)
-    z, unknown = _linearised(m, order, among, _weights(order, among, design), design, t_min, t_max)
-    result = average_over_problems(_rows(order, z), **design, partial=partial)
-    return _unbounded(result) if unknown else result
+    v = _weights(order, set(rows), design)
+    found = _linearised(m, rows, v, _problem_types(set(v), types), t_min, t_max)
+    if isinstance(found, IncompleteIndex):
+        return found
+    z, times = found
+    return _as_index(average_over_problems(_rows(order, z), **design, partial=partial), _notes(m, times, named=False))
 
 
 def index_difference(a: Measurements, b: Measurements, *, benchmarks: Mapping[str, str] | None,
                      subsets: Labels | None, types: Labels | None, q: float = Q_DESIGN, split: str = SPLIT_DEFAULT,
-                     t_min: float = T_MIN, t_max: float = T_MAX, partial: bool = False) -> Average | None:
+                     t_min: float = T_MIN, t_max: float = T_MAX, partial: bool = False
+                     ) -> Index | IncompleteIndex | None:
     """The paired difference of two methods' indices, a - b, averaged over problems with its 95 % interval: on each
     problem both have an index on, the difference of their pseudo-values (:func:`index_over_problems`), each method's
-    from its own budget times and its own timing problems, averaged as :func:`difference_over_problems` averages. Both
-    methods' budget times are taken over the timing problems both have an index on, so the two are compared on the same
-    problems throughout; a problem only one has an index on counts in its benchmark's weight only. The interval is
-    (-inf, inf) where either method's budget times' error is unknown (:func:`index_over_problems`). None when no problem
-    pairs up."""
+    from its own budget times, averaged as :func:`difference_over_problems` averages. The two methods are timed on one
+    order, so a problem's times enter both pseudo-values and their covariance counts. A problem only one has an index on
+    counts in its benchmark's weight only. The notes name the method. The :class:`IncompleteIndex` of either method
+    where one has a budget without a time. None when no problem pairs up."""
     order = _order(a.areas, b.areas)
-    paired = _indexed(a) & _indexed(b)
+    rows_a, rows_b = _area_rows(a), _area_rows(b)
+    paired = set(rows_a) & set(rows_b)
     if not paired:
         return None
     design = _design(order, benchmarks, subsets, types, q, split)
     _check_design_types(design, partial)
-    w = _weights(order, paired, design)
-    za, unknown_a = _linearised(a, order, paired, w, design, t_min, t_max)
-    zb, unknown_b = _linearised(b, order, paired, w, design, t_min, t_max)
-    result = average_over_problems(_rows(order, {key: za[key] - zb[key] for key in paired}), **design, partial=partial)
-    return _unbounded(result) if unknown_a or unknown_b else result
+    v = _weights(order, paired, design)
+    kinds = _problem_types(set(v), types)
+    found_a = _linearised(a, rows_a, v, kinds, t_min, t_max)
+    if isinstance(found_a, IncompleteIndex):
+        return found_a
+    found_b = _linearised(b, rows_b, v, kinds, t_min, t_max)
+    if isinstance(found_b, IncompleteIndex):
+        return found_b
+    (za, times_a), (zb, times_b) = found_a, found_b
+    result = average_over_problems(_rows(order, {key: za[key] - zb[key] for key in v}), **design, partial=partial)
+    return _as_index(result, _notes(a, times_a, named=True) + _notes(b, times_b, named=True))
 
 
 __all__ = [
     "BITS_PER_TARGET", "EPS", "FRONT_AREA_SPLITS", "T_MAX", "T_MIN", "average_over_problems", "best_known_front",
     "best_known_index", "box_edges", "budget_time", "budget_times", "difference_over_problems", "dominated_area",
-    "front_area", "front_area_split", "front_coordinates", "index_difference", "index_over_problems", "kept_budgets",
-    "Labels", "lower_edge_bits", "mean_prefix", "Measurements", "problem_front_area", "Run", "time_index",
-    "time_index_gradient", "upper_edge_bits",
+    "front_area", "front_area_split", "front_coordinates", "IncompleteIndex", "Index", "index_difference",
+    "index_over_problems", "kept_budgets", "Labels", "lower_edge_bits", "mean_prefix", "Measurements",
+    "problem_front_area", "Run", "time_index", "time_index_gradient", "Timed", "upper_edge_bits",
 ]

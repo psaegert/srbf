@@ -45,7 +45,9 @@ them either. The results explorer offers the same choice.
 No other analysis metric is filled in. Most have no worst value, because a prediction can be
 arbitrarily bad: \(R^2\) has no lower bound, a predicted expression no largest length, a ratio of
 lengths lies in \([0, \infty)\) with its ideal at 1. A failed problem has no value there (`None`, or NaN in the
-numeric columns), and none is filled in. Summaries of these columns describe the predictions a method
+numeric columns), and none is filled in. One case is different: an answer that could be read and then failed to
+evaluate still has a length, so `derive_metrics` fills `predicted_mdl` and `mdl_ratio` for it (`srbf table` leaves
+them empty). Summaries of these columns describe the predictions a method
 gave, so read them next to the share of problems it has a prediction for: the
 [results explorer](https://psaegert.github.io/srbf/) draws a point hollow when that share is below
 90 %.
@@ -86,7 +88,7 @@ usable predictions.
 
 ### `r2_fit`, `r2_val`
 
-\(R^2 = 1 - \operatorname{FVU}\): 1 is a perfect fit, 0 is as good as predicting the mean, and an
+\(R^2 = 1 - \operatorname{FVU}\): 1 is a perfect fit, 0 is as good as predicting the mean, and a
 prediction worse than that is negative, without a lower bound. A prediction with a non-finite value has
 \(R^2 = -\infty\). One diverging prediction would decide the mean of a whole catalog, so summarize
 this column by its median: `srbf analyze` does, and with `bootstrap_report` pass
@@ -101,7 +103,9 @@ $$
 The prediction reproduces the targets to float32 precision. On the validation points this is the
 headline metric (vNRR): an expression either is the ground truth on its domain, numerically, or it is not,
 and a close approximation does not count. A support recovery (fNRR) above the validation recovery
-means fitting without generalizing.
+means fitting without generalizing. On measured data practically no formula gets this close, and such a problem counts
+as a miss, so an average that includes measured problems stays below 100 % for every method
+([How high average numeric recovery can get](averaging.md#how-high-average-numeric-recovery-can-get)).
 
 `only_approx_fvu_fit`, `only_approx_fvu_val`, `only_approx_log10_fvu_fit` and
 `only_approx_log10_fvu_val` repeat the FVU columns with \(-\infty\) wherever
@@ -123,8 +127,9 @@ $$
 ground truth's own misfit. For example, if the accepted expression leaves \(10^{-3}\) of the variance of a measured
 data set unexplained, a prediction with FVU \(8 \times 10^{-4}\) counts as recovered and one with
 \(2 \times 10^{-3}\) does not. Where the targets are computed from the ground truth itself, the ground truth's misfit
-is 0 and the criterion is numeric recovery exactly. That is the case for all 29 catalogs of the
-srbf suite, so there the two columns agree on every problem.
+is 0 and the criterion is numeric recovery exactly. That is the case for every catalog of `suite: srbf`, so there the
+two columns agree on every problem. They differ on the problems of a release whose `gt_kind` is `reference`: measured
+or noisy data with a law that explains them only in part.
 
 ### Improvability (results explorer)
 

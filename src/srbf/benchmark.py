@@ -11,7 +11,7 @@ The source and adapter are duck-typed (the source yields problems and may expose
 driver is model- and data-layer-agnostic.
 
 After each problem the driver takes the method's candidates out of the record, judges them and
-stores them next to the result file (:class:`srbf.candidates.CandidateRecorder`), outside the time
+stores them next to the result file (:class:`RunRecorder`), outside the time
 the method is measured for. The store opens before the method is prepared: a store that cannot be
 opened, or an adapter without an engine to judge with, fails the run before anything is fitted
 (``runner.candidates: false`` runs without candidates).
@@ -35,7 +35,9 @@ from typing import Any, Callable, Iterable, Mapping, Optional, Sequence
 import numpy as np
 from tqdm import tqdm
 
-from srbf.candidates import CANDIDATE_FIELDS, CandidateRecorder, candidate_store_path
+from srbf.candidates import CANDIDATE_FIELDS, CandidateRecorder, Judgement, _newest, candidate_store_path
+from srbf.provenance import run_changes, run_record, run_settings
+from srbf.result_checks import OtherRun, listed
 from srbf.store import ResultStore
 from srbf.shards import shard_output_path, shard_share
 from srbf.paths import substitute_root_path
@@ -124,6 +126,128 @@ def check_warmup_setting(value: Any) -> bool:
     raise ValueError(f"runner.warmup is true or false, got {value!r}")
 
 
+def check_failures_setting(value: Any) -> bool:
+    """``runner.check_failures``: whether a run asks, after problems in a row without an answer, if the method still
+    works (:class:`_FailureCheck`). False by default; the configs of a release turn it on."""
+    if isinstance(value, bool):
+        return value
+    raise ValueError(f"runner.check_failures is true or false, got {value!r}")
+
+
+#: Problems in a row without an answer after which ``runner.check_failures`` sends the warm-up problem: first after
+#: ``CHECK_AFTER``, then each time their number has doubled, and at the latest ``CHECK_EVERY`` problems after the last
+#: check (fewer than the 100 crashes in a row a release config allows, a count that an answered check resets).
+CHECK_AFTER = 3
+CHECK_EVERY = 48
+
+
+class MethodUnavailable(RuntimeError):
+    """The method answers no problem, not even srbf's warm-up problem: the machine or the method's environment is at
+    fault, and the run stops (``runner.check_failures``)."""
+
+
+class _FailureCheck:
+    """Tells a method that fails its problems from a machine it cannot work on (``runner.check_failures``).
+
+    A lost GPU or a broken environment looks like a method that fails every problem. So after :data:`CHECK_AFTER`
+    problems in a row without an answer the method gets srbf's warm-up problem, an easy law of two inputs. When it
+    answers, the failures are its own. When it does not, they say nothing about the method: :class:`MethodUnavailable`
+    stops the run, and their rows are not kept. While the failures go on the question comes again, at growing distances
+    (:data:`CHECK_EVERY`), and once more at the end of the run.
+
+    ``confirmed`` is the number of the store's rows that count: all but the failures not asked about yet. Only these are
+    saved, so a run that is killed in the middle runs the others again."""
+
+    def __init__(self, evaluate: Callable[[Any], Any], rows: int) -> None:
+        self.evaluate, self.confirmed = evaluate, rows
+        self.unanswered, self.next_check = 0, CHECK_AFTER
+        self.checks: list[dict[str, Any]] = []
+
+    def row(self, record: Mapping[str, Any], rows: int) -> None:
+        """The run has recorded ``record``; the store holds ``rows`` rows. A placeholder is no problem the method was
+        given."""
+        if record.get("prediction_success"):
+            self.unanswered, self.next_check = 0, CHECK_AFTER
+        elif not record.get("placeholder"):
+            self.unanswered += 1
+            if self.unanswered >= self.next_check:
+                self.ask(rows)
+                self.next_check = self.unanswered + min(self.unanswered, CHECK_EVERY)
+        if self.unanswered == 0:
+            self.confirmed = rows
+
+    def ask(self, rows: int) -> None:
+        """Send the warm-up problem when there are failures that nothing confirms yet."""
+        from srbf.warmup import run_warmup, warmup_sample
+
+        if self.confirmed == rows:
+            return
+        outcome = run_warmup(self.evaluate, warmup_sample())
+        broken = outcome["warmup_error"] is not None
+        self.checks.append({"after_unanswered": self.unanswered, "rows": rows,
+                            "rows_dropped": rows - self.confirmed if broken else 0, **outcome})
+        if broken:
+            raise MethodUnavailable(
+                f"the method answered none of the last {self.unanswered} problem(s), nor srbf's warm-up problem "
+                f"({outcome['warmup_error']}). The machine or the method's environment is at fault, so the run stops and "
+                f"keeps none of the {rows - self.confirmed} row(s) since the last confirmed one. Run it again where the "
+                f"method works; it continues after row {self.confirmed}")
+        self.confirmed = rows
+
+
+class RunRecorder(CandidateRecorder):
+    """The candidate recorder of a run, which also takes back what an earlier run stored (:meth:`drop`)."""
+
+    _earlier: Optional[set[int]] = None
+
+    def drop(self, record: Mapping[str, Any]) -> None:
+        """Take back what an earlier run stored for the row of ``record``, of which this run stored nothing.
+
+        A result file that is run again from scratch keeps its store, and of each row the newest record counts, so
+        without a newer one the earlier run's candidates would stand beside this run's row. The logs of a store are only
+        ever appended to (another shard may be writing its own at this moment), so the row gets a newer record that
+        holds no candidates. A row the store does not hold gets none. The store is read for it once, at the first such
+        row: what the other logs hold of this run's rows was there before it."""
+        row = record.get("eval_row_index")
+        if row is None:
+            return
+        if self._earlier is None:
+            self._earlier = set(_newest(self.log.store))
+        if int(row) in self._earlier:
+            none = np.zeros(0)
+            self.log.append(int(row), expressions=[], notation="prefix", variables=[], judgement=Judgement(
+                prefixes=[], reasons=[], bits=none, fvu_fit=none, fvu_val=none, status=none),
+                meta={"benchmark_eq_id": record.get("benchmark_eq_id"),
+                      "prediction_success": bool(record.get("prediction_success"))})
+
+
+class SharedOutput(ValueError):
+    """Several runs of a config name one result file."""
+
+
+def _file_version(path: Path) -> Optional[tuple[int, int]]:
+    """What tells one version of a result file from the next, or None where there is no file: every save puts a new file
+    in the old one's place (inode), with its rows (size). The time of the last change is left out, since a network file
+    system may still settle it after the save."""
+    try:
+        stat = path.stat()
+    except FileNotFoundError:
+        return None
+    return stat.st_ino, stat.st_size
+
+
+def _refuse_shared_outputs(runs: Sequence[tuple[Mapping[str, Any], Any]]) -> None:
+    """Raise :class:`SharedOutput` where two of ``runs`` (label, output) write to one file."""
+    of: dict[str, list[str]] = {}
+    for label, output in runs:
+        if output:
+            of.setdefault(substitute_root_path(str(output)), []).append(", ".join(f"{k}={v}" for k, v in label.items()) or "run")
+    shared = [f"{path}: {'; '.join(names)}" for path, names in of.items() if len(names) > 1]
+    if shared:
+        raise SharedOutput("several runs write to one result file, so one would overwrite or pass for the other:\n"
+                           f"{listed(shared)}\nGive each its own runner.output (a !sweep on the same axis), or select one run")
+
+
 class Benchmark:
     """Drive a serial evaluation loop over a problem source with a model adapter."""
 
@@ -147,13 +271,15 @@ class Benchmark:
         warmup: bool = False,
         resumed_from: Optional[Mapping[str, Any]] = None,
         allow_differing: Sequence[str] = (),
+        check_failures: bool = False,
     ) -> None:
         self.source = source
         # The __meta__ of the result file this run continues (None for a fresh run), and the identity entries
         # (srbf.shards.identity_keys) that may differ from it: see _continue_runs.
         self.resumed_from = dict(resumed_from) if resumed_from is not None else None
         self.allow_differing = tuple(allow_differing)
-        # (index, count) when this run is one shard of a unit (`srbf run --shard`); stamped into __meta__.
+        # (index, count) when this run is one shard of a unit (`srbf run --shard`); stamped into __meta__ with the
+        # number of problems the shard has, by which `srbf merge` tells a shard that was not finished.
         self.shard = (int(shard[0]), int(shard[1])) if shard is not None else None
         self.model_adapter = model_adapter
         self.result_store = result_store or ResultStore()
@@ -169,6 +295,8 @@ class Benchmark:
         # The resolved run section this Benchmark runs (set by `from_config`): its input files are what its result
         # file's provenance hashes, whichever experiment or sweep point of the config it is.
         self.run_section: Optional[Mapping[str, Any]] = None
+        # What that section asks for, taken before anything is built from it (srbf.provenance.run_settings).
+        self.run_settings: Optional[Mapping[str, Any]] = None
         # Resolved run parameters (set by `from_config`; `run()` falls back to these when its own
         # arguments are left None). `completed` => the configured target is already reached and `run()`
         # is a no-op. `total_limit` / `existing_results` are reporting-only (CLI summary).
@@ -185,8 +313,14 @@ class Benchmark:
         # Setup before the clock: srbf's warm-up problem before the first timed problem (srbf.warmup), and the seconds
         # spent building the adapter (set by `from_config`), preparing it and warming it up, for __meta__['setup'].
         self.warmup = check_warmup_setting(warmup)
+        # Problems in a row without an answer: the method's failures, or a machine it cannot work on (_FailureCheck).
+        self.check_failures = check_failures_setting(check_failures)
         self.build_time: Optional[float] = None
         self._setup: dict[str, Any] = {}
+        # The version of the result file this run has read or written last (_file_version): the only one it replaces
+        # (_save). `from_config` sets it with the call that builds the run again from a newer version (look_again).
+        self._file_seen: Optional[tuple[int, int]] = None
+        self._build_again: Optional[Callable[[], "Benchmark"]] = None
 
     @classmethod
     def from_config(
@@ -201,24 +335,36 @@ class Benchmark:
         shard: tuple[int, int] | None = None,
         build_adapter: bool = True,
         allow_differing: Sequence[str] = (),
+        allow_other_release: bool = False,
     ) -> "Benchmark":
         """Build a ready-to-run `Benchmark` from a unified run config.
 
         One ordering invariant carries weight: the
         model adapter (which loads the model, possibly onto a GPU) is built LAST -- after resume-load,
         the resolved-total/completed check, and the cheap model-free source build -- so resuming a
-        mostly-finished sweep never reloads the model for an already-complete experiment.
+        mostly-finished sweep never reloads the model for an already-complete experiment. :meth:`run` compares such an
+        experiment's file with the config first (:meth:`check_finished`), without the model too.
+
+        Frozen draws of a release that belongs to another protocol than the one the run would record raise
+        :class:`srbf.releases.OtherRelease`, unless ``allow_other_release``.
         """
         from srbf import config as run_config
 
         def built(benchmark: "Benchmark") -> "Benchmark":
             benchmark.config_path = str(config) if isinstance(config, (str, os.PathLike)) else None
-            benchmark.run_section = run_cfg
+            benchmark.run_section, benchmark.run_settings = run_cfg, settings
+            if resume_flag and output_path and build_adapter:
+                benchmark._file_seen = file_seen
+                benchmark._build_again = lambda: cls.from_config(
+                    config_dict, limit_override=limit_override, output_override=output_override,
+                    save_every_override=save_every_override, resume=resume, shard=shard,
+                    allow_differing=allow_differing, allow_other_release=allow_other_release)
             return benchmark
 
         raw_config = run_config.load_run_config(config)
         config_dict = run_config.select_experiment(raw_config, experiment)
         run_cfg = run_config.extract_run_section(config_dict)
+        settings = run_settings(run_cfg)
 
         data_cfg = run_cfg.get("data_source")
         if not isinstance(data_cfg, Mapping):
@@ -247,6 +393,7 @@ class Benchmark:
         if isinstance(candidates, str):
             candidates = substitute_root_path(candidates)
         warmup = check_warmup_setting(runner_cfg.get("warmup", False))
+        check_failures = check_failures_setting(runner_cfg.get("check_failures", False))
         engine_name = model_cfg.get("simplipy_engine")
 
         from srbf.shards import identity_keys
@@ -254,12 +401,17 @@ class Benchmark:
         if unknown:
             raise ValueError(f"allow_differing names {unknown}, which are not identity entries {identity_keys()}")
         initial_results = None
+        # taken before the file is read: a save in between is then found when the run starts (look_again)
+        file_seen = _file_version(Path(substitute_root_path(str(output_path)))) if output_path else None
         if resume_flag and output_path:
             initial_results = run_config.load_existing_results(output_path)
         store = ResultStore(initial_results)
         existing = store.size
         # A run that continues a result file is checked against the run that wrote it (Benchmark._continue_runs).
         resumed_from = run_config.load_existing_meta(output_path) if existing and output_path else None
+        if build_adapter and resumed_from is not None:
+            from srbf.shards import refuse_partial_merge
+            refuse_partial_merge(resumed_from, substitute_root_path(str(output_path)))
 
         # Explicit total: CLI override, runner.limit, or data_source.target_size. When none is set, the
         # source's own size_hint bounds the run (finite for a frozen catalog; unbounded otherwise).
@@ -276,10 +428,14 @@ class Benchmark:
         if limit_value is not None:
             total_limit = limit_value
             remaining = max(0, limit_value - existing)
-            if remaining == 0:
+            # A finished file is compared with this run before it counts as its result (check_finished). Its draws and
+            # its selection are compared with the source below, so where either is in play the source is still built.
+            compared = [data_cfg, resumed_from or {}] if build_adapter else []
+            if remaining == 0 and not any(section.get(key) for section in compared for key in ("draws", "select")):
                 return built(cls(None, None, result_store=store, output_path=output_path,
                                  save_every=save_every, completed=True, total_limit=total_limit,
-                                 existing_results=existing, config_provenance=config_provenance, shard=shard))
+                                 existing_results=existing, config_provenance=config_provenance, shard=shard,
+                                 resumed_from=resumed_from, allow_differing=allow_differing))
             target_override = remaining
         else:
             total_limit = None
@@ -288,11 +444,18 @@ class Benchmark:
 
         source_kwargs = {"shard": shard} if shard is not None else {}  # unsharded calls keep the old signature
         source = run_config.build_catalog_source(data_cfg, target_size=target_override, skip=existing, **source_kwargs)
-        draws_identity = getattr(source, "draws_identity", None)
-        if callable(draws_identity):
+        draws_identities = getattr(source, "draws_identities", None)
+        if callable(draws_identities) and build_adapter and not allow_other_release:
+            from srbf.releases import check_draws_protocol
+            for draws in draws_identities():        # a run records this srbf's protocol, so it reads that protocol's draws
+                check_draws_protocol(draws.get("manifest_sha256"))
+        check_resume = getattr(source, "check_resume", None)
+        if callable(check_resume):
             # rows read from other draws (or drawn afresh) are never continued with these
-            from srbf.frozen_draws import check_resume
-            check_resume(store.snapshot(), draws_identity())
+            try:
+                check_resume(store.snapshot())
+            except ValueError as exc:
+                raise OtherRun(f"{substitute_root_path(str(output_path))}: {exc}") from exc
         select_identity = getattr(source, "select_identity", None)
         if resumed_from is not None and callable(select_identity) and "select.sha256" not in allow_differing:
             # rows of another selection, or of every problem, are never continued with these: checked here, before the
@@ -301,16 +464,17 @@ class Benchmark:
             before = earlier_select.get("sha256") if isinstance(earlier_select, dict) else None
             now = (select_identity() or {}).get("sha256")
             if before != now:
-                raise ValueError(f"{substitute_root_path(str(output_path))}: its {existing} rows were read with the "
-                                 f"selection {before} and this run reads {now} (data_source.select, select.sha256). Write "
-                                 f"to another output, run from scratch (--no-resume), or pass --allow-differing select.sha256")
+                raise OtherRun(f"{substitute_root_path(str(output_path))}: its {existing} rows were read with the "
+                               f"selection {before} and this run reads {now} (data_source.select, select.sha256). Write "
+                               f"to another output, run from scratch (--no-resume), or pass --allow-differing select.sha256")
 
         size_hint = getattr(source, "size_hint", None)
         pending = size_hint() if callable(size_hint) else None
         if pending is not None and pending <= 0:
             return built(cls(None, None, result_store=store, output_path=output_path, save_every=save_every,
                              completed=True, total_limit=total_limit if total_limit is not None else existing,
-                             existing_results=existing, config_provenance=config_provenance, shard=shard))
+                             existing_results=existing, config_provenance=config_provenance, shard=shard,
+                             resumed_from=resumed_from, allow_differing=allow_differing))
         if total_limit is None and pending is not None:
             # Frozen catalog with no explicit total: the source's own count is the total. Set an explicit
             # remaining cap too (belt-and-braces with the source's bound). An OPEN generative source has
@@ -328,7 +492,7 @@ class Benchmark:
                         limit=remaining, completed=False, total_limit=total_limit, existing_results=existing,
                         config_provenance=config_provenance, shard=shard, candidates=candidates,
                         engine_name=None if engine_name is None else str(engine_name), warmup=warmup,
-                        resumed_from=resumed_from, allow_differing=allow_differing)
+                        resumed_from=resumed_from, allow_differing=allow_differing, check_failures=check_failures)
         benchmark.build_time = build_time
         return built(benchmark)
 
@@ -346,8 +510,13 @@ class Benchmark:
         shard: tuple[int, int] | None = None,
         build_adapter: bool = True,
         allow_differing: Sequence[str] = (),
+        allow_other_release: bool = False,
     ) -> "list[Benchmark]":
         """Expand a config (``experiments:`` map and/or inline ``!sweep``) into a list of Benchmarks.
+
+        Two of the runs that name one output raise :class:`SharedOutput`: the second would overwrite the first, or take
+        its file for its own. A run that finds another run's result file (:class:`srbf.result_checks.OtherRun`) stops
+        the call once every run was looked at, with one line for each such file.
 
         One Benchmark per resolved run: each ``experiments:`` entry (or the top-level run) is expanded
         by :func:`srbf.sweep.resolve_sweeps`, and each resolved single-run config is built via
@@ -360,7 +529,6 @@ class Benchmark:
         from srbf.sweep import SweepFilterError, filter_matches, resolve_sweeps, unmatched_filter_message
 
         raw = run_config.load_run_config(config)
-
         experiments = raw.get("experiments") if isinstance(raw, Mapping) else None
         base: list[tuple[str | None, Mapping[str, Any]]]
         if experiments:
@@ -369,13 +537,18 @@ class Benchmark:
         else:
             base = [(None, dict(raw))]
 
+        every = [({**({} if name is None else {"experiment": name}), **labels}, labels, resolved)
+                 for name, section in base for resolved, labels in resolve_sweeps(section)]
+        selected = [(label, resolved) for label, labels, resolved in every if filter_matches(labels, sweep_filter)]
+        if sweep_filter and not selected:
+            raise SweepFilterError(unmatched_filter_message(sweep_filter, [labels for _, labels, _ in every]))
+        runners = [run_config.extract_run_section(resolved).get("runner") or {} for _, resolved in selected]
+        _refuse_shared_outputs([(label, output_override or runner.get("output")) for (label, _), runner in zip(selected, runners)])
+
         benchmarks: list[Benchmark] = []
-        seen_labels: list[Mapping[str, Any]] = []
-        for exp_name, exp_cfg in base:
-            for resolved, labels in resolve_sweeps(exp_cfg):
-                seen_labels.append(labels)
-                if not filter_matches(labels, sweep_filter):
-                    continue
+        others: list[str] = []
+        for run_label, resolved in selected:
+            try:
                 bench = cls.from_config(
                     resolved,
                     limit_override=limit_override,
@@ -386,17 +559,41 @@ class Benchmark:
                     shard=shard,
                     build_adapter=build_adapter,
                     allow_differing=allow_differing,
+                    allow_other_release=allow_other_release,
                 )
-                run_label: dict[str, Any] = {}
-                if exp_name is not None:
-                    run_label["experiment"] = exp_name
-                run_label.update(labels)
-                bench.label = run_label
-                bench.config_path = str(config) if isinstance(config, (str, os.PathLike)) else None
-                benchmarks.append(bench)
-        if sweep_filter and not benchmarks:
-            raise SweepFilterError(unmatched_filter_message(sweep_filter, seen_labels))
+            except OtherRun as exc:
+                others.append(str(exc))
+                continue
+            bench.label = run_label
+            bench.config_path = str(config) if isinstance(config, (str, os.PathLike)) else None
+            benchmarks.append(bench)
+        if others:
+            raise OtherRun("\n".join(others))
         return benchmarks
+
+    def look_again(self) -> None:
+        """Take the result file as it is now, where another job has written it since this run read it. All runs of a
+        config read their files at the start, and the last of them may begin days later: a file another job has finished
+        by then is done, and one it has continued is continued from there."""
+        if self._build_again is None or _file_version(Path(substitute_root_path(str(self.output_path)))) == self._file_seen:
+            return
+        close_adapter = getattr(self.model_adapter, "close", None)
+        if callable(close_adapter):
+            close_adapter()
+        self.model_adapter = None                   # before the next is built: never two models in memory
+        now = self._build_again()
+        for name in ("source", "model_adapter", "result_store", "limit", "completed", "total_limit", "existing_results",
+                     "resumed_from", "build_time", "_file_seen"):
+            setattr(self, name, getattr(now, name))
+
+    def _save(self, path: Path, meta: Mapping[str, Any], *, rows: Optional[int] = None) -> None:
+        """Save the results, unless another job has written the file since this run last read or wrote it."""
+        if _file_version(path) != self._file_seen:
+            raise OtherRun(f"{path}: another job has written this file since this run last read or wrote it. The run "
+                           f"stops and leaves the file as it is; the {self.result_store.size} rows this run holds are "
+                           f"not saved. Run it again once no other job writes to this output: it continues the file")
+        self.result_store.save(path, meta=meta, rows=rows)
+        self._file_seen = _file_version(path)
 
     def _leave_empty_shard_file(self, meta: Optional[Mapping[str, Any]]) -> None:
         """A shard can hold no problem at all (a one-expression catalog split eight ways). It is complete, not missing:
@@ -409,7 +606,7 @@ class Benchmark:
         from srbf import config as run_config
         provenance = self.config_provenance or run_config.coerce_config_provenance(dict(meta).get("config_provenance") if meta else None)
         self.result_store.save(path, meta={**(meta or {}), "config_provenance": provenance,
-                                           "shard": {"index": self.shard[0], "count": self.shard[1]}})
+                                           "shard": {"index": self.shard[0], "count": self.shard[1], "problems": 0}})
 
     def run(
         self,
@@ -425,8 +622,11 @@ class Benchmark:
     ) -> dict[str, list[Any]]:
         """Execute the serial evaluation loop and return accumulated results."""
 
+        if output_path is None or str(output_path) == str(self.output_path):
+            self.look_again()
         # A `from_config` Benchmark whose target is already reached: nothing to do.
         if self.completed:
+            self.check_finished(meta)
             if verbose:
                 target = self.total_limit if self.total_limit is not None else "configured"
                 print(f"Evaluation already completed ({self.existing_results}/{target}). Nothing to do.")
@@ -434,9 +634,8 @@ class Benchmark:
             return self.result_store.snapshot()
         if self.model_adapter is None:
             raise RuntimeError("this Benchmark was built with build_adapter=False: it reports progress and cannot run")
-        if meta is None and self.config_path is not None:
-            from srbf.provenance import collect_provenance
-            meta = {**collect_provenance(self.config_path, None, run=self.run_section), **self.label}
+        if meta is None:
+            meta = self._provenance()
 
         # The label declared in the config wins (from_config sets it); a directly-constructed
         # Benchmark falls back to a caller-supplied meta label (validated), then to the
@@ -446,9 +645,7 @@ class Benchmark:
             from srbf import config as run_config
             provenance = run_config.coerce_config_provenance(
                 dict(meta).get("config_provenance") if meta else None)
-        meta = {**(meta or {}), "config_provenance": provenance}
-        if self.shard is not None:
-            meta["shard"] = {"index": self.shard[0], "count": self.shard[1]}
+        meta = {**(meta or {}), "config_provenance": provenance, **self._run_record()}
         # The frozen draws the problems were read from; as a data input, a paired comparison checks both sides read them.
         draws_fn = getattr(self.source, "draws_identity", None)
         draws = draws_fn() if callable(draws_fn) else None
@@ -462,11 +659,19 @@ class Benchmark:
         select = select_fn() if callable(select_fn) else None
         if select is not None:
             meta["select"] = select
+        # The timing order the run reads, the parts of it run so far and the draws of their catalogs (data_source.timing_order).
+        order_fn = getattr(self.source, "order_identity", None)
+        if callable(order_fn):
+            meta["timing_order"] = order_fn()
 
         # Fall back to the parameters `from_config` resolved when the caller leaves them unset.
         limit = limit if limit is not None else self.limit
         save_every = save_every if save_every is not None else self.save_every
         output_path = output_path if output_path is not None else self.output_path
+        if self.shard is not None:
+            bounds = [int(n) for n in (limit, getattr(self.source, "size_hint", lambda: None)()) if n is not None]
+            problems = self.result_store.size + max(0, min(bounds)) if bounds else None   # None: an endless source
+            meta["shard"] = {"index": self.shard[0], "count": self.shard[1], "problems": problems}
 
         if save_every is not None and output_path is None:
             raise ValueError("output_path must be provided when save_every is configured")
@@ -474,6 +679,8 @@ class Benchmark:
         resolved_output: Optional[Path] = None
         if output_path is not None:
             resolved_output = Path(substitute_root_path(output_path))
+            if self._build_again is None or str(output_path) != str(self.output_path):
+                self._file_seen = _file_version(resolved_output)    # not read: what is there now is written over
 
         # Before the method is prepared or fits anything: a run that cannot keep its candidates fails here.
         recorder = self._candidate_recorder(resolved_output, meta)
@@ -510,6 +717,10 @@ class Benchmark:
             )
             tracker.print_summary("Starting state")
 
+        check = _FailureCheck(self.model_adapter.evaluate_sample, existing_results) if self.check_failures else None
+        if check is not None:
+            self._setup["checks"] = check.checks
+
         try:
             for problem in iterator:
                 if limit is not None and processed >= limit:
@@ -527,6 +738,8 @@ class Benchmark:
                 self._record_candidates(recorder, problem, result)
 
                 self.result_store.append(result)
+                if check is not None:
+                    check.row(result, self.result_store.size)
                 if tracker is not None:
                     tracker.record(result)
 
@@ -535,9 +748,12 @@ class Benchmark:
                 if progress_bar is not None:
                     progress_bar.update(1)
 
-                if save_every is not None and processed % save_every == 0 and resolved_output is not None:
+                rows = self.result_store.size if check is None else check.confirmed
+                if save_every is not None and processed % save_every == 0 and resolved_output is not None and rows:
+                    if check is not None:
+                        self._setup["rows_held_back"] = self.result_store.size - rows
                     meta["setup"] = self._setup_meta()
-                    self.result_store.save(resolved_output, meta=meta)
+                    self._save(resolved_output, meta, rows=rows)
 
                 if (
                     tracker is not None
@@ -548,6 +764,17 @@ class Benchmark:
                     tracker.print_summary(
                         f"Progress after {processed} new problems (overall {self.result_store.size})"
                     )
+            if check is not None:
+                check.ask(self.result_store.size)
+                self._setup["rows_held_back"] = 0
+        except MethodUnavailable:
+            assert check is not None
+            self._setup["rows_held_back"] = 0
+            self.result_store.truncate(check.confirmed)
+            if resolved_output is not None and check.confirmed:
+                meta["setup"] = self._setup_meta()
+                self._save(resolved_output, meta)
+            raise
         finally:
             if progress_bar is not None:
                 progress_bar.close()
@@ -562,12 +789,56 @@ class Benchmark:
 
         if resolved_output is not None:
             meta["setup"] = self._setup_meta()
-            self.result_store.save(resolved_output, meta=meta)
+            self._save(resolved_output, meta)
 
         if tracker is not None:
             tracker.print_summary("Final summary")
 
         return final_snapshot
+
+    def _provenance(self) -> dict[str, Any] | None:
+        """The provenance of this run where the caller gives none; None for a Benchmark that no config file made."""
+        if self.config_path is None:
+            return None
+        from srbf.provenance import collect_provenance
+        return {**collect_provenance(self.config_path, None, run=self.run_section), **self.label}
+
+    def _run_record(self) -> dict[str, Any]:
+        """The ``run`` entry of ``__meta__`` (:func:`srbf.provenance.run_record`), for a Benchmark a config made."""
+        return {} if self.run_settings is None else {"run": run_record(self.run_settings, self.label)}
+
+    def check_finished(self, meta: Optional[Mapping[str, Any]] = None) -> dict[str, str]:
+        """Compare a finished result file with this run, as :meth:`_continue_runs` compares a partial one, before it is
+        called this run's result: a file that other code, a run with other settings, another worker, checkpoint or
+        protocol wrote stops the run (:class:`srbf.result_checks.OtherRun`), except for the entries ``allow_differing`` names. ``meta`` is the run's provenance, as
+        :meth:`run` takes it. No method is started: what its worker would report is read from the worker's script,
+        interpreter and checkpoint (:mod:`srbf.finished`). Returns the entries that could not be compared, each with
+        the reason (a checkpoint that is not on this machine). A run that is not finished has nothing to compare."""
+        if not self.completed or self.resumed_from is None:
+            return {}
+        from srbf.finished import finished_identity
+        meta = {**((self._provenance() if meta is None else meta) or {}), **self._run_record()}
+        now, unknown = finished_identity(meta, self.resumed_from, (self.run_section or {}).get("model_adapter") or {})
+        self._refuse_other_run(self.resumed_from, now, meta.get("run"))
+        return unknown
+
+    def _refuse_other_run(self, earlier: Mapping[str, Any], now: Mapping[str, Any], run: Any) -> dict[str, Any]:
+        """Raise :class:`srbf.result_checks.OtherRun` where the identity ``now`` is not that of the run that wrote the
+        result file (``earlier``, its ``__meta__``), but for the entries ``allow_differing`` names; returns that run's
+        identity. ``run`` is this run's record, from which the message names the settings that differ."""
+        from srbf.shards import _identity
+        before = _identity(earlier)
+        refused = [key for key in sorted(now) if now[key] != before[key] and key not in self.allow_differing]
+        if refused:
+            where = substitute_root_path(str(self.output_path)) if self.output_path else "the result file"
+            settings = run_changes(earlier.get("run"), run)
+            changes = "; ".join(f"{key}: {settings}" if key == "run.sha256" and settings else
+                                f"{key}: {before[key]!r} -> {now[key]!r}" for key in refused)
+            flags = " ".join(f"--allow-differing {key}" for key in refused)
+            raise OtherRun(f"{where}: its {self.existing_results} rows were written by another run ({changes}). "
+                           f"Write to another output, run from scratch (--no-resume), or, if the results belong together "
+                           f"all the same, pass {flags}")
+        return before
 
     def _continue_runs(self, meta: dict[str, Any]) -> None:
         """A run that continues a result file adds rows to what another run wrote. That run's identity (the
@@ -581,15 +852,7 @@ class Benchmark:
         if earlier is None:
             return
         from srbf.shards import _identity
-        before, now = _identity(earlier), _identity(meta)
-        differ = sorted(key for key in now if now[key] != before[key])
-        refused = [key for key in differ if key not in self.allow_differing]
-        if refused:
-            where = substitute_root_path(str(self.output_path)) if self.output_path else "the result file"
-            changes = "; ".join(f"{key}: {before[key]!r} -> {now[key]!r}" for key in refused)
-            raise ValueError(f"{where}: its {self.existing_results} rows were written by another run ({changes}). Write "
-                             f"to another output, run from scratch (--no-resume), or pass --allow-differing KEY for "
-                             f"each entry that may differ")
+        before = self._refuse_other_run(earlier, _identity(meta), meta.get("run"))
         meta["runs"] = [*(earlier.get("runs") or []),
                         {"rows": self.existing_results, "identity": before, "timestamp": earlier.get("timestamp"),
                          "system": earlier.get("system")}]
@@ -681,8 +944,8 @@ class Benchmark:
         run_meta = {key: (meta or {}).get(key) for key in ("config_provenance", "ranking", "inference_precision", "shard",
                                                            "draws")}
         try:
-            return CandidateRecorder(directory, engine=engine, tag=output.stem if output is not None else "run",
-                                     engine_name=self.engine_name, run_meta={**run_meta, **self.label})
+            return RunRecorder(directory, engine=engine, tag=output.stem if output is not None else "run",
+                               engine_name=self.engine_name, run_meta={**run_meta, **self.label})
         except OSError as exc:
             raise RuntimeError(
                 f"runner.candidates: the candidate store {directory} cannot be opened ({exc}); make it writable, name "
@@ -694,14 +957,21 @@ class Benchmark:
         """Judge and store the problem's candidates, or drop them from the record when there is no store. When
         judging or storing them fails, the row keeps them as the method returned them (the fields of
         :data:`~srbf.candidates.CANDIDATE_FIELDS`) with the reason in ``candidates_error``, and the run warns and goes
-        on: the method's answer and its candidates are recorded whatever happens to the store."""
-        if recorder is None or getattr(problem, "is_placeholder", False):
+        on: the method's answer and its candidates are recorded whatever happens to the store. A row of which nothing
+        was stored has no candidates in the store either, whatever an earlier run left there
+        (:meth:`RunRecorder.drop`)."""
+        if recorder is None:
             for key in CANDIDATE_FIELDS:
                 record.pop(key, None)
             return
         returned = {key: record[key] for key in CANDIDATE_FIELDS if key in record}
+        stored = 0
         try:
-            recorder.record(problem, record)
+            if getattr(problem, "is_placeholder", False):
+                for key in CANDIDATE_FIELDS:
+                    record.pop(key, None)
+            else:
+                stored = recorder.record(problem, record)
         except Exception as exc:  # noqa: BLE001 - the method's answer is recorded whatever happens to its candidates
             for key in ("n_candidates", "candidates_judge_time"):
                 record.pop(key, None)
@@ -709,6 +979,12 @@ class Benchmark:
             record["candidates_error"] = f"{type(exc).__name__}: {exc}"
             warnings.warn(f"the candidates of this problem were not stored ({type(exc).__name__}: {exc}); its row keeps "
                           f"them as the method returned them", RuntimeWarning)
+        if not stored:
+            try:
+                recorder.drop(record)
+            except OSError as exc:
+                warnings.warn(f"the candidates an earlier run stored for this problem are still in the store, and are "
+                              f"not this run's ({exc})", RuntimeWarning)
 
     def _evaluate(self, problem: Any) -> dict[str, Any]:
         result = self.model_adapter.evaluate_sample(problem)
@@ -841,4 +1117,4 @@ class _ProgressTracker:
         )
 
 
-__all__ = ["Benchmark"]
+__all__ = ["Benchmark", "MethodUnavailable"]

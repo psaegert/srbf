@@ -101,6 +101,13 @@ SOFTMAX_GENERATION = """        generation_config:
             valid_only: true
             simplify: true
             unique: true"""
+#: The benchmarks T8's training prior holds out, at the versions that were current when the T8 models were trained
+#: (September 2026). The prior beside the checkpoints names them without a version, which reads the newest one: since
+#: December 2026 other problems, with laws that the T8 models' environment cannot read.
+PRIOR_HOLDOUT = ['fastsrb@2'] + [f'{name}@1' for name in (
+    'feynman', 'feynman-bonus', 'nguyen', 'keijzer', 'korns', 'koza', 'livermore', 'livermore2', 'vladislavleva', 'jin',
+    'neat', 'pagie', 'poly', 'nonic', 'sine', 'meier', 'r-rationals', 'constant', 'grammarvae', 'physo-astro', 'physo-class',
+    'srsd-dummy', 'soose-fc', 'soose-nc', 'soose-wc', 'erbench-densities', 'erbench-phybench', 'erbench-syneq')]
 PRIOR_GENERATION = """        generation_config:
           method: prior_sampling
           kwargs:
@@ -109,7 +116,9 @@ PRIOR_GENERATION = """        generation_config:
             valid_only: true
             decontaminate: true
             match_variables: true
-            max_tries: 524288  # a one-column problem that starves of unique draws stops here (8 x 65,536, the largest budget the arm has run)"""
+            max_tries: 524288  # a one-column problem that starves of unique draws stops here (8 x 65,536, the largest budget the arm has run)
+          # the catalogs the prior holds out, at the versions the checkpoint was trained with (catalog_train.yaml names none)
+          holdout_pools: [""" + ', '.join(PRIOR_HOLDOUT) + ']'
 SAMPLING = """    data_source:
       catalog: {catalog}
       sampling:
@@ -146,6 +155,7 @@ def oracle_experiment(catalog: str) -> str:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: [{outs}]
@@ -164,6 +174,7 @@ def experiment(model: str, repo: str, catalog: str, *, kind: str = 'softmax', py
     worker_keys = f"""
       python: '{python}'
       simplipy_engine: {WORKER_ENGINE}     # the judge's engine; the checkpoint keeps its own in its environment{precision}
+      max_restarts: 100     # crashes in a row before the rest of a run is given up (docs/adapters.md)
       worker_log: '{{{{ROOT}}}}/results/evaluation/scaling/{model}/worker_logs/{catalog}.log'"""
     overrides = f"""      generation_overrides:
         kwargs:
@@ -201,6 +212,7 @@ def experiment(model: str, repo: str, catalog: str, *, kind: str = 'softmax', py
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: [{outs}]

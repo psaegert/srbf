@@ -24,6 +24,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -33,6 +34,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/ai-feynman-2-0-modular-equations/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/ai-feynman-2-0-modular-equations/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/ai-feynman-2-0-modular-equations/samples_0832000.pkl']}
   ai-feynman-database-100-main-equations:
@@ -54,6 +56,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -63,6 +66,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/ai-feynman-database-100-main-equations/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/ai-feynman-database-100-main-equations/samples_0104000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/ai-feynman-database-100-main-equations/samples_0832000.pkl']}
@@ -85,6 +89,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -94,6 +99,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/ai-hilbert-problem-set/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/ai-hilbert-problem-set/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/ai-hilbert-problem-set/samples_0832000.pkl']}
   bms-synthetic-prior-expression-and-bessel-functions:
@@ -115,6 +121,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -124,6 +131,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/bms-synthetic-prior-expression-and-bessel-functions/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/bms-synthetic-prior-expression-and-bessel-functions/samples_0104000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/bms-synthetic-prior-expression-and-bessel-functions/samples_0832000.pkl']}
@@ -146,6 +154,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -155,6 +164,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/chen-luo-jiang-block-building-test-cases/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/chen-luo-jiang-block-building-test-cases/samples_0104000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/chen-luo-jiang-block-building-test-cases/samples_0832000.pkl']}
@@ -177,6 +187,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -186,6 +197,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/constant/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/constant/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/constant/samples_0832000.pkl']}
   cvgp-trigonometric-control-variable-datasets:
@@ -207,6 +219,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -216,6 +229,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/cvgp-trigonometric-control-variable-datasets/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/cvgp-trigonometric-control-variable-datasets/samples_0104000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/cvgp-trigonometric-control-variable-datasets/samples_0832000.pkl']}
@@ -238,6 +252,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -247,6 +262,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/ddrsr-simple-test-and-complex-test/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/ddrsr-simple-test-and-complex-test/samples_0104000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/ddrsr-simple-test-and-complex-test/samples_0832000.pkl']}
@@ -269,6 +285,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -278,6 +295,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/decomposable-nsr-synthetic-e1-e13/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/decomposable-nsr-synthetic-e1-e13/samples_0104000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/decomposable-nsr-synthetic-e1-e13/samples_0832000.pkl']}
@@ -300,6 +318,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -309,6 +328,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/dgsr-additional-feynman/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/dgsr-additional-feynman/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/dgsr-additional-feynman/samples_0832000.pkl']}
   dgsr-feynman-d-2-d-5-subsets:
@@ -330,6 +350,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -339,6 +360,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/dgsr-feynman-d-2-d-5-subsets/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/dgsr-feynman-d-2-d-5-subsets/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/dgsr-feynman-d-2-d-5-subsets/samples_0832000.pkl']}
   dgsr-synthetic-d-12:
@@ -360,6 +382,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -369,6 +392,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/dgsr-synthetic-d-12/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/dgsr-synthetic-d-12/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/dgsr-synthetic-d-12/samples_0832000.pkl']}
   dso-benchmark-registry:
@@ -390,6 +414,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -399,6 +424,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/dso-benchmark-registry/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/dso-benchmark-registry/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/dso-benchmark-registry/samples_0832000.pkl']}
   e2e-in-domain-synthetic-validation-set:
@@ -420,6 +446,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -429,6 +456,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/e2e-in-domain-synthetic-validation-set/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/e2e-in-domain-synthetic-validation-set/samples_0104000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/e2e-in-domain-synthetic-validation-set/samples_0832000.pkl']}
@@ -451,6 +479,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -460,6 +489,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/eql-cart-pendulum/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/eql-cart-pendulum/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/eql-cart-pendulum/samples_0832000.pkl']}
   eql-formulas-f-1-f-4-and-division-formula:
@@ -481,6 +511,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -490,6 +521,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/eql-formulas-f-1-f-4-and-division-formula/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/eql-formulas-f-1-f-4-and-division-formula/samples_0104000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/eql-formulas-f-1-f-4-and-division-formula/samples_0832000.pkl']}
@@ -512,6 +544,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -521,6 +554,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/eql-pendulum-vector-field/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/eql-pendulum-vector-field/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/eql-pendulum-vector-field/samples_0832000.pkl']}
   eql-robotic-arm-forward-kinematics:
@@ -542,6 +576,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -551,6 +586,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/eql-robotic-arm-forward-kinematics/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/eql-robotic-arm-forward-kinematics/samples_0104000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/eql-robotic-arm-forward-kinematics/samples_0832000.pkl']}
@@ -573,6 +609,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -582,6 +619,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/erbench-densities/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/erbench-densities/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/erbench-densities/samples_0832000.pkl']}
   erbench-eponymous:
@@ -603,6 +641,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -612,6 +651,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/erbench-eponymous/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/erbench-eponymous/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/erbench-eponymous/samples_0832000.pkl']}
   erbench-oeis:
@@ -633,6 +673,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -642,6 +683,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/erbench-oeis/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/erbench-oeis/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/erbench-oeis/samples_0832000.pkl']}
   erbench-phybench:
@@ -663,6 +705,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -672,6 +715,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/erbench-phybench/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/erbench-phybench/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/erbench-phybench/samples_0832000.pkl']}
   erbench-public-legacy-formulas:
@@ -693,6 +737,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -702,6 +747,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/erbench-public-legacy-formulas/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/erbench-public-legacy-formulas/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/erbench-public-legacy-formulas/samples_0832000.pkl']}
   erbench-syneq:
@@ -723,6 +769,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -732,6 +779,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/erbench-syneq/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/erbench-syneq/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/erbench-syneq/samples_0832000.pkl']}
   errless-synthetic-posterior-set:
@@ -753,6 +801,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -762,6 +811,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/errless-synthetic-posterior-set/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/errless-synthetic-posterior-set/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/errless-synthetic-posterior-set/samples_0832000.pkl']}
   esr-cosmology-datasets:
@@ -783,6 +833,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -792,6 +843,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/esr-cosmology-datasets/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/esr-cosmology-datasets/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/esr-cosmology-datasets/samples_0832000.pkl']}
   evomo-sr-random-expression-datasets-p1-p4:
@@ -813,6 +865,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -822,6 +875,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/evomo-sr-random-expression-datasets-p1-p4/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/evomo-sr-random-expression-datasets-p1-p4/samples_0104000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/evomo-sr-random-expression-datasets-p1-p4/samples_0832000.pkl']}
@@ -844,6 +898,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -853,6 +908,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/fastsrb/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/fastsrb/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/fastsrb/samples_0832000.pkl']}
   feynman:
@@ -874,6 +930,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -883,6 +940,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/feynman/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/feynman/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/feynman/samples_0832000.pkl']}
   feynman-bonus:
@@ -904,6 +962,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -913,6 +972,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/feynman-bonus/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/feynman-bonus/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/feynman-bonus/samples_0832000.pkl']}
   friedman-functions:
@@ -934,6 +994,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -943,6 +1004,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/friedman-functions/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/friedman-functions/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/friedman-functions/samples_0832000.pkl']}
   friedman-random-function-generator-instances:
@@ -964,6 +1026,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -973,6 +1036,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/friedman-random-function-generator-instances/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/friedman-random-function-generator-instances/samples_0104000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/friedman-random-function-generator-instances/samples_0832000.pkl']}
@@ -995,6 +1059,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1004,6 +1069,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/geobench/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/geobench/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/geobench/samples_0832000.pkl']}
   gfn-sr-noisy-near-twin-set:
@@ -1025,6 +1091,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1034,6 +1101,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gfn-sr-noisy-near-twin-set/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gfn-sr-noisy-near-twin-set/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gfn-sr-noisy-near-twin-set/samples_0832000.pkl']}
   gp-benchmarks-sr-table:
@@ -1055,6 +1123,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1064,6 +1133,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gp-benchmarks-sr-table/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gp-benchmarks-sr-table/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gp-benchmarks-sr-table/samples_0832000.pkl']}
   gplearn-documentation-examples:
@@ -1085,6 +1155,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1094,6 +1165,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gplearn-documentation-examples/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gplearn-documentation-examples/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gplearn-documentation-examples/samples_0832000.pkl']}
   gpu-lm-inner-constant-recovery-problems:
@@ -1115,6 +1187,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1124,6 +1197,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gpu-lm-inner-constant-recovery-problems/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gpu-lm-inner-constant-recovery-problems/samples_0104000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gpu-lm-inner-constant-recovery-problems/samples_0832000.pkl']}
@@ -1146,6 +1220,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1155,6 +1230,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gsr-symset/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gsr-symset/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gsr-symset/samples_0832000.pkl']}
   hep-llm-sr-angular-distribution-problems:
@@ -1176,6 +1252,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1185,6 +1262,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/hep-llm-sr-angular-distribution-problems/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/hep-llm-sr-angular-distribution-problems/samples_0104000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/hep-llm-sr-angular-distribution-problems/samples_0832000.pkl']}
@@ -1207,6 +1285,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1216,6 +1295,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/heuristiclab-physics-instances/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/heuristiclab-physics-instances/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/heuristiclab-physics-instances/samples_0832000.pkl']}
   heuristiclab-regression-instance-providers:
@@ -1237,6 +1317,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1246,6 +1327,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/heuristiclab-regression-instance-providers/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/heuristiclab-regression-instance-providers/samples_0104000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/heuristiclab-regression-instance-providers/samples_0832000.pkl']}
@@ -1268,6 +1350,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1277,6 +1360,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/hierbosss-single-atom-catalysis-and-synthetic-polynomial/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/hierbosss-single-atom-catalysis-and-synthetic-polynomial/samples_0104000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/hierbosss-single-atom-catalysis-and-synthetic-polynomial/samples_0832000.pkl']}
@@ -1299,6 +1383,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1308,6 +1393,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/jin/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/jin/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/jin/samples_0832000.pkl']}
   kan-feynman-no-units-subset:
@@ -1329,6 +1415,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1338,6 +1425,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/kan-feynman-no-units-subset/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/kan-feynman-no-units-subset/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/kan-feynman-no-units-subset/samples_0832000.pkl']}
   kan-toy-functions:
@@ -1359,6 +1447,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1368,6 +1457,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/kan-toy-functions/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/kan-toy-functions/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/kan-toy-functions/samples_0832000.pkl']}
   keijzer:
@@ -1389,6 +1479,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1398,6 +1489,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/keijzer/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/keijzer/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/keijzer/samples_0832000.pkl']}
   kim-et-al-eql-benchmark-functions:
@@ -1419,6 +1511,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1428,6 +1521,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/kim-et-al-eql-benchmark-functions/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/kim-et-al-eql-benchmark-functions/samples_0104000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/kim-et-al-eql-benchmark-functions/samples_0832000.pkl']}
@@ -1450,6 +1544,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1459,6 +1554,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/knowledge-integration-newtonian-cases/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/knowledge-integration-newtonian-cases/samples_0104000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/knowledge-integration-newtonian-cases/samples_0832000.pkl']}
@@ -1481,6 +1577,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1490,6 +1587,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/korns/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/korns/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/korns/samples_0832000.pkl']}
   koza:
@@ -1511,6 +1609,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1520,6 +1619,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/koza/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/koza/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/koza/samples_0832000.pkl']}
   lasr-noisy-feynman-with-distractors:
@@ -1541,6 +1641,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1550,6 +1651,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/lasr-noisy-feynman-with-distractors/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/lasr-noisy-feynman-with-distractors/samples_0104000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/lasr-noisy-feynman-with-distractors/samples_0832000.pkl']}
@@ -1572,6 +1674,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1581,6 +1684,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/lasr-synthetic-equations/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/lasr-synthetic-equations/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/lasr-synthetic-equations/samples_0832000.pkl']}
   livermore:
@@ -1602,6 +1706,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1611,6 +1716,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/livermore/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/livermore/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/livermore/samples_0832000.pkl']}
   livermore2:
@@ -1632,6 +1738,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1641,6 +1748,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/livermore2/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/livermore2/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/livermore2/samples_0832000.pkl']}
   llm-lex-random-mathematica-functions:
@@ -1662,6 +1770,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1671,6 +1780,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/llm-lex-random-mathematica-functions/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/llm-lex-random-mathematica-functions/samples_0104000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/llm-lex-random-mathematica-functions/samples_0832000.pkl']}
@@ -1693,6 +1803,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1702,6 +1813,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/meier/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/meier/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/meier/samples_0832000.pkl']}
   neat:
@@ -1723,6 +1835,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1732,6 +1845,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/neat/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/neat/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/neat/samples_0832000.pkl']}
   nguyen:
@@ -1753,6 +1867,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1762,6 +1877,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/nguyen/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/nguyen/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/nguyen/samples_0832000.pkl']}
   nsrwh-only-five-variables-nc:
@@ -1783,6 +1899,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1792,6 +1909,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/nsrwh-only-five-variables-nc/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/nsrwh-only-five-variables-nc/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/nsrwh-only-five-variables-nc/samples_0832000.pkl']}
   nsrwh-only-five-variables-wc:
@@ -1813,6 +1931,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1822,6 +1941,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/nsrwh-only-five-variables-wc/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/nsrwh-only-five-variables-wc/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/nsrwh-only-five-variables-wc/samples_0832000.pkl']}
   nsrwh-train-nc:
@@ -1843,6 +1963,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1852,6 +1973,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/nsrwh-train-nc/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/nsrwh-train-nc/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/nsrwh-train-nc/samples_0832000.pkl']}
   nsrwh-train-wc:
@@ -1873,6 +1995,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1882,6 +2005,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/nsrwh-train-wc/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/nsrwh-train-wc/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/nsrwh-train-wc/samples_0832000.pkl']}
   phye2e-llm-generated-synthetic-formulas:
@@ -1903,6 +2027,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1912,6 +2037,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/phye2e-llm-generated-synthetic-formulas/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/phye2e-llm-generated-synthetic-formulas/samples_0104000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/phye2e-llm-generated-synthetic-formulas/samples_0832000.pkl']}
@@ -1934,6 +2060,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1943,6 +2070,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/physo-astro/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/physo-astro/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/physo-astro/samples_0832000.pkl']}
   physo-astrophysical-case-studies:
@@ -1964,6 +2092,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -1973,6 +2102,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/physo-astrophysical-case-studies/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/physo-astrophysical-case-studies/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/physo-astrophysical-case-studies/samples_0832000.pkl']}
   poly:
@@ -1994,6 +2124,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2003,6 +2134,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/poly/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/poly/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/poly/samples_0832000.pkl']}
   pse-high-dimensional-distractor-set:
@@ -2024,6 +2156,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2033,6 +2166,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/pse-high-dimensional-distractor-set/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/pse-high-dimensional-distractor-set/samples_0104000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/pse-high-dimensional-distractor-set/samples_0832000.pkl']}
@@ -2055,6 +2189,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2064,6 +2199,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/pysr-empiricalbench-formulas/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/pysr-empiricalbench-formulas/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/pysr-empiricalbench-formulas/samples_0832000.pkl']}
   reproduction-bias-not-included-test-sets:
@@ -2085,6 +2221,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2094,6 +2231,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/reproduction-bias-not-included-test-sets/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/reproduction-bias-not-included-test-sets/samples_0104000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/reproduction-bias-not-included-test-sets/samples_0832000.pkl']}
@@ -2116,6 +2254,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2125,6 +2264,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/rils-rols-random-instances/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/rils-rols-random-instances/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/rils-rols-random-instances/samples_0832000.pkl']}
   rsrm-constant-optimization-benchmark:
@@ -2146,6 +2286,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2155,6 +2296,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/rsrm-constant-optimization-benchmark/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/rsrm-constant-optimization-benchmark/samples_0104000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/rsrm-constant-optimization-benchmark/samples_0832000.pkl']}
@@ -2177,6 +2319,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2186,6 +2329,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/scimed-settling-sphere-configurations/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/scimed-settling-sphere-configurations/samples_0104000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/scimed-settling-sphere-configurations/samples_0832000.pkl']}
@@ -2208,6 +2352,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2217,6 +2362,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/scrbenchmark/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/scrbenchmark/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/scrbenchmark/samples_0832000.pkl']}
   shape-constrained-sr-synthetic:
@@ -2238,6 +2384,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2247,6 +2394,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/shape-constrained-sr-synthetic/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/shape-constrained-sr-synthetic/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/shape-constrained-sr-synthetic/samples_0832000.pkl']}
   soose-fc:
@@ -2268,6 +2416,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2277,6 +2426,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/soose-fc/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/soose-fc/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/soose-fc/samples_0832000.pkl']}
   soose-nc:
@@ -2298,6 +2448,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2307,6 +2458,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/soose-nc/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/soose-nc/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/soose-nc/samples_0832000.pkl']}
   soose-wc:
@@ -2328,6 +2480,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2337,6 +2490,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/soose-wc/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/soose-wc/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/soose-wc/samples_0832000.pkl']}
   spl-noise-data-scarcity-grid:
@@ -2358,6 +2512,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2367,6 +2522,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/spl-noise-data-scarcity-grid/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/spl-noise-data-scarcity-grid/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/spl-noise-data-scarcity-grid/samples_0832000.pkl']}
   srsd-dummy:
@@ -2388,6 +2544,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2397,6 +2554,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/srsd-dummy/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/srsd-dummy/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/srsd-dummy/samples_0832000.pkl']}
   sym-q-ai-feynman-with-drift-terms:
@@ -2418,6 +2576,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2427,6 +2586,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/sym-q-ai-feynman-with-drift-terms/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/sym-q-ai-feynman-with-drift-terms/samples_0104000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/sym-q-ai-feynman-with-drift-terms/samples_0832000.pkl']}
@@ -2449,6 +2609,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2458,6 +2619,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/symantic-synthetic-set/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/symantic-synthetic-set/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/symantic-synthetic-set/samples_0832000.pkl']}
   symbolicgpt-bivariate-set:
@@ -2479,6 +2641,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2488,6 +2651,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/symbolicgpt-bivariate-set/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/symbolicgpt-bivariate-set/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/symbolicgpt-bivariate-set/samples_0832000.pkl']}
   symbolicgpt-test-sets:
@@ -2509,6 +2673,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2518,6 +2683,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/symbolicgpt-test-sets/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/symbolicgpt-test-sets/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/symbolicgpt-test-sets/samples_0832000.pkl']}
   symbolicregression-com-toy-test-suite-1:
@@ -2539,6 +2705,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2548,6 +2715,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/symbolicregression-com-toy-test-suite-1/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/symbolicregression-com-toy-test-suite-1/samples_0104000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/symbolicregression-com-toy-test-suite-1/samples_0832000.pkl']}
@@ -2570,6 +2738,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2579,6 +2748,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/symformer-in-domain-synthetic-evaluation/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/symformer-in-domain-synthetic-evaluation/samples_0104000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/symformer-in-domain-synthetic-evaluation/samples_0832000.pkl']}
@@ -2601,6 +2771,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2610,6 +2781,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/symtree-benchmark-functions/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/symtree-benchmark-functions/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/symtree-benchmark-functions/samples_0832000.pkl']}
   torchsisso-synthetic-expressions:
@@ -2631,6 +2803,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2640,6 +2813,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/torchsisso-synthetic-expressions/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/torchsisso-synthetic-expressions/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/torchsisso-synthetic-expressions/samples_0832000.pkl']}
   vladislavleva:
@@ -2661,6 +2835,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2670,6 +2845,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/vladislavleva/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/vladislavleva/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/vladislavleva/samples_0832000.pkl']}
   ai-descartes-real-data:
@@ -2691,6 +2867,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2700,6 +2877,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/ai-descartes-real-data/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/ai-descartes-real-data/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/ai-descartes-real-data/samples_0832000.pkl']}
   ai-hilbert-real-data:
@@ -2721,6 +2899,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2730,6 +2909,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/ai-hilbert-real-data/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/ai-hilbert-real-data/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/ai-hilbert-real-data/samples_0832000.pkl']}
   black-hole-spiral-plane:
@@ -2751,6 +2931,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2760,6 +2941,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/black-hole-spiral-plane/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/black-hole-spiral-plane/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/black-hole-spiral-plane/samples_0832000.pkl']}
   bms-real-data:
@@ -2781,6 +2963,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2790,6 +2973,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/bms-real-data/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/bms-real-data/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/bms-real-data/samples_0832000.pkl']}
   bms-rossler:
@@ -2811,6 +2995,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2820,6 +3005,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/bms-rossler/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/bms-rossler/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/bms-rossler/samples_0832000.pkl']}
   bms-synthetic-prior-expression-and-bessel-functions-points:
@@ -2841,6 +3027,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2850,6 +3037,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/bms-synthetic-prior-expression-and-bessel-functions-points/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/bms-synthetic-prior-expression-and-bessel-functions-points/samples_0104000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/bms-synthetic-prior-expression-and-bessel-functions-points/samples_0832000.pkl']}
@@ -2872,6 +3060,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2881,6 +3070,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/coevolved-fitness-predictors-test-problems-points/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/coevolved-fitness-predictors-test-problems-points/samples_0104000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/coevolved-fitness-predictors-test-problems-points/samples_0832000.pkl']}
@@ -2903,6 +3093,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2912,6 +3103,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/cp3-bench/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/cp3-bench/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/cp3-bench/samples_0832000.pkl']}
   cp3-bench-standard-tuning-datasets-points:
@@ -2933,6 +3125,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2942,6 +3135,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/cp3-bench-standard-tuning-datasets-points/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/cp3-bench-standard-tuning-datasets-points/samples_0104000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/cp3-bench-standard-tuning-datasets-points/samples_0832000.pkl']}
@@ -2964,6 +3158,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -2973,6 +3168,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/dimensionless-learning/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/dimensionless-learning/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/dimensionless-learning/samples_0832000.pkl']}
   dow-chemical-evostar-2010:
@@ -2994,6 +3190,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3003,6 +3200,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/dow-chemical-evostar-2010/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/dow-chemical-evostar-2010/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/dow-chemical-evostar-2010/samples_0832000.pkl']}
   dow-distillation-tower:
@@ -3024,6 +3222,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3033,6 +3232,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/dow-distillation-tower/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/dow-distillation-tower/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/dow-distillation-tower/samples_0832000.pkl']}
   dow-emulator:
@@ -3054,6 +3254,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3063,6 +3264,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/dow-emulator/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/dow-emulator/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/dow-emulator/samples_0832000.pkl']}
   drsr-debcat:
@@ -3084,6 +3286,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3093,6 +3296,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/drsr-debcat/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/drsr-debcat/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/drsr-debcat/samples_0832000.pkl']}
   dso-benchmark-registry-points:
@@ -3114,6 +3318,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3123,6 +3328,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/dso-benchmark-registry-points/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/dso-benchmark-registry-points/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/dso-benchmark-registry-points/samples_0832000.pkl']}
   eql-double-pendulum:
@@ -3144,6 +3350,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3153,6 +3360,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/eql-double-pendulum/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/eql-double-pendulum/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/eql-double-pendulum/samples_0832000.pkl']}
   esr-cosmology:
@@ -3174,6 +3382,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3183,6 +3392,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/esr-cosmology/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/esr-cosmology/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/esr-cosmology/samples_0832000.pkl']}
   evogp-uci:
@@ -3204,6 +3414,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3213,6 +3424,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/evogp-uci/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/evogp-uci/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/evogp-uci/samples_0832000.pkl']}
   falling-balls:
@@ -3234,6 +3446,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3243,6 +3456,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/falling-balls/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/falling-balls/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/falling-balls/samples_0832000.pkl']}
   ffx-cmos-ota:
@@ -3264,6 +3478,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3273,6 +3488,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/ffx-cmos-ota/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/ffx-cmos-ota/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/ffx-cmos-ota/samples_0832000.pkl']}
   ffx-high-dimensional-circuits:
@@ -3294,6 +3510,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3303,6 +3520,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/ffx-high-dimensional-circuits/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/ffx-high-dimensional-circuits/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/ffx-high-dimensional-circuits/samples_0832000.pkl']}
   gecco-2013-2017-real:
@@ -3324,6 +3542,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3333,6 +3552,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gecco-2013-2017-real/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gecco-2013-2017-real/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gecco-2013-2017-real/samples_0832000.pkl']}
   gecco-2013-2017-real-restricted:
@@ -3354,6 +3574,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3363,6 +3584,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gecco-2013-2017-real-restricted/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gecco-2013-2017-real-restricted/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gecco-2013-2017-real-restricted/samples_0832000.pkl']}
   gecco-2013-2017-real-share-alike:
@@ -3384,6 +3606,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3393,6 +3616,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gecco-2013-2017-real-share-alike/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gecco-2013-2017-real-share-alike/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gecco-2013-2017-real-share-alike/samples_0832000.pkl']}
   gecco-2022-covid-ny:
@@ -3414,6 +3638,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3423,6 +3648,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gecco-2022-covid-ny/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gecco-2022-covid-ny/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gecco-2022-covid-ny/samples_0832000.pkl']}
   gecco-2022-exact-rediscovery:
@@ -3444,6 +3670,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3453,6 +3680,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gecco-2022-exact-rediscovery/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gecco-2022-exact-rediscovery/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gecco-2022-exact-rediscovery/samples_0832000.pkl']}
   gecco-2022-extrapolation:
@@ -3474,6 +3702,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3483,6 +3712,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gecco-2022-extrapolation/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gecco-2022-extrapolation/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gecco-2022-extrapolation/samples_0832000.pkl']}
   gecco-2022-feature-selection:
@@ -3504,6 +3734,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3513,6 +3744,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gecco-2022-feature-selection/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gecco-2022-feature-selection/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gecco-2022-feature-selection/samples_0832000.pkl']}
   gecco-2022-local-optima:
@@ -3534,6 +3766,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3543,6 +3776,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gecco-2022-local-optima/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gecco-2022-local-optima/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gecco-2022-local-optima/samples_0832000.pkl']}
   gecco-2022-noise:
@@ -3564,6 +3798,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3573,6 +3808,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gecco-2022-noise/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gecco-2022-noise/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gecco-2022-noise/samples_0832000.pkl']}
   gecco-2023-performance:
@@ -3594,6 +3830,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3603,6 +3840,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gecco-2023-performance/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gecco-2023-performance/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gecco-2023-performance/samples_0832000.pkl']}
   gp-benchmarks-sr-table-points:
@@ -3624,6 +3862,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3633,6 +3872,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gp-benchmarks-sr-table-points/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gp-benchmarks-sr-table-points/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gp-benchmarks-sr-table-points/samples_0832000.pkl']}
   gp-gomea-real-world:
@@ -3654,6 +3894,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3663,6 +3904,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gp-gomea-real-world/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gp-gomea-real-world/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gp-gomea-real-world/samples_0832000.pkl']}
   gp-gomea-real-world-restricted:
@@ -3684,6 +3926,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3693,6 +3936,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gp-gomea-real-world-restricted/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gp-gomea-real-world-restricted/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gp-gomea-real-world-restricted/samples_0832000.pkl']}
   gplearn-diabetes:
@@ -3714,6 +3958,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3723,6 +3968,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gplearn-diabetes/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gplearn-diabetes/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gplearn-diabetes/samples_0832000.pkl']}
   grammarvae-points:
@@ -3744,6 +3990,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3753,6 +4000,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/grammarvae-points/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/grammarvae-points/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/grammarvae-points/samples_0832000.pkl']}
   gsgp-real-world:
@@ -3774,6 +4022,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3783,6 +4032,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gsgp-real-world/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gsgp-real-world/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/gsgp-real-world/samples_0832000.pkl']}
   heuristiclab-real-world:
@@ -3804,6 +4054,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3813,6 +4064,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/heuristiclab-real-world/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/heuristiclab-real-world/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/heuristiclab-real-world/samples_0832000.pkl']}
   heuristiclab-regression-instance-providers-points:
@@ -3834,6 +4086,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3843,6 +4096,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/heuristiclab-regression-instance-providers-points/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/heuristiclab-regression-instance-providers-points/samples_0104000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/heuristiclab-regression-instance-providers-points/samples_0832000.pkl']}
@@ -3865,6 +4119,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3874,6 +4129,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/hierbosss-single-atom/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/hierbosss-single-atom/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/hierbosss-single-atom/samples_0832000.pkl']}
   ideasearch-pdf:
@@ -3895,6 +4151,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3904,6 +4161,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/ideasearch-pdf/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/ideasearch-pdf/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/ideasearch-pdf/samples_0832000.pkl']}
   keijzer-points:
@@ -3925,6 +4183,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3934,6 +4193,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/keijzer-points/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/keijzer-points/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/keijzer-points/samples_0832000.pkl']}
   langlaw-perovskites:
@@ -3955,6 +4215,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3964,6 +4225,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/langlaw-perovskites/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/langlaw-perovskites/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/langlaw-perovskites/samples_0832000.pkl']}
   langlaw-perovskites-restricted:
@@ -3985,6 +4247,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -3994,6 +4257,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/langlaw-perovskites-restricted/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/langlaw-perovskites-restricted/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/langlaw-perovskites-restricted/samples_0832000.pkl']}
   lasr-bigbench:
@@ -4015,6 +4279,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4024,6 +4289,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/lasr-bigbench/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/lasr-bigbench/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/lasr-bigbench/samples_0832000.pkl']}
   llm-lex-random-mathematica-functions-points:
@@ -4045,6 +4311,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4054,6 +4321,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/llm-lex-random-mathematica-functions-points/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/llm-lex-random-mathematica-functions-points/samples_0104000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/llm-lex-random-mathematica-functions-points/samples_0832000.pkl']}
@@ -4076,6 +4344,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4085,6 +4354,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/llm-pysr-battery/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/llm-pysr-battery/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/llm-pysr-battery/samples_0832000.pkl']}
   llm-sr-bactgrow:
@@ -4106,6 +4376,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4115,6 +4386,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/llm-sr-bactgrow/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/llm-sr-bactgrow/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/llm-sr-bactgrow/samples_0832000.pkl']}
   llm-sr-oscillators:
@@ -4136,6 +4408,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4145,6 +4418,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/llm-sr-oscillators/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/llm-sr-oscillators/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/llm-sr-oscillators/samples_0832000.pkl']}
   llm-sr-stress-strain:
@@ -4166,6 +4440,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4175,6 +4450,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/llm-sr-stress-strain/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/llm-sr-stress-strain/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/llm-sr-stress-strain/samples_0832000.pkl']}
   llm-srbench:
@@ -4196,6 +4472,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4205,6 +4482,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/llm-srbench/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/llm-srbench/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/llm-srbench/samples_0832000.pkl']}
   materials-laws-multi-agent:
@@ -4226,6 +4504,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4235,6 +4514,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/materials-laws-multi-agent/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/materials-laws-multi-agent/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/materials-laws-multi-agent/samples_0832000.pkl']}
   mcdermott-predictive-modelling:
@@ -4256,6 +4536,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4265,6 +4546,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/mcdermott-predictive-modelling/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/mcdermott-predictive-modelling/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/mcdermott-predictive-modelling/samples_0832000.pkl']}
   mcdermott-predictive-modelling-restricted:
@@ -4286,6 +4568,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4295,6 +4578,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/mcdermott-predictive-modelling-restricted/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/mcdermott-predictive-modelling-restricted/samples_0104000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/mcdermott-predictive-modelling-restricted/samples_0832000.pkl']}
@@ -4317,6 +4601,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4326,6 +4611,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/neat-points/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/neat-points/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/neat-points/samples_0832000.pkl']}
   nguyen-c-points:
@@ -4347,6 +4633,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4356,6 +4643,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/nguyen-c-points/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/nguyen-c-points/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/nguyen-c-points/samples_0832000.pkl']}
   nikuradse:
@@ -4377,6 +4665,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4386,6 +4675,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/nikuradse/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/nikuradse/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/nikuradse/samples_0832000.pkl']}
   nonic-points:
@@ -4407,6 +4697,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4416,6 +4707,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/nonic-points/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/nonic-points/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/nonic-points/samples_0832000.pkl']}
   nuclear-misr:
@@ -4437,6 +4729,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4446,6 +4739,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/nuclear-misr/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/nuclear-misr/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/nuclear-misr/samples_0832000.pkl']}
   nuclear-misr-restricted:
@@ -4467,6 +4761,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4476,6 +4771,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/nuclear-misr-restricted/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/nuclear-misr-restricted/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/nuclear-misr-restricted/samples_0832000.pkl']}
   oxygen-ion-conductors:
@@ -4497,6 +4793,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4506,6 +4803,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/oxygen-ion-conductors/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/oxygen-ion-conductors/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/oxygen-ion-conductors/samples_0832000.pkl']}
   pagie-points:
@@ -4527,6 +4825,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4536,6 +4835,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/pagie-points/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/pagie-points/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/pagie-points/samples_0832000.pkl']}
   phye2e-space-physics:
@@ -4557,6 +4857,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4566,6 +4867,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/phye2e-space-physics/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/phye2e-space-physics/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/phye2e-space-physics/samples_0832000.pkl']}
   phye2e-space-physics-restricted:
@@ -4587,6 +4889,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4596,6 +4899,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/phye2e-space-physics-restricted/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/phye2e-space-physics-restricted/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/phye2e-space-physics-restricted/samples_0832000.pkl']}
   pysr-empiricalbench:
@@ -4617,6 +4921,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4626,6 +4931,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/pysr-empiricalbench/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/pysr-empiricalbench/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/pysr-empiricalbench/samples_0832000.pkl']}
   r-rationals-points:
@@ -4647,6 +4953,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4656,6 +4963,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/r-rationals-points/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/r-rationals-points/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/r-rationals-points/samples_0832000.pkl']}
   rsrm-gaussian-cdf-extrapolation-test-points:
@@ -4677,6 +4985,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4686,6 +4995,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/rsrm-gaussian-cdf-extrapolation-test-points/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/rsrm-gaussian-cdf-extrapolation-test-points/samples_0104000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/rsrm-gaussian-cdf-extrapolation-test-points/samples_0832000.pkl']}
@@ -4708,6 +5018,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4717,6 +5028,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/scilaws-real/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/scilaws-real/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/scilaws-real/samples_0832000.pkl']}
   scilaws-real-restricted:
@@ -4738,6 +5050,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4747,6 +5060,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/scilaws-real-restricted/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/scilaws-real-restricted/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/scilaws-real-restricted/samples_0832000.pkl']}
   scilaws-real-share-alike:
@@ -4768,6 +5082,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4777,6 +5092,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/scilaws-real-share-alike/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/scilaws-real-share-alike/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/scilaws-real-share-alike/samples_0832000.pkl']}
   shadow-economies:
@@ -4798,6 +5114,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4807,6 +5124,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/shadow-economies/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/shadow-economies/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/shadow-economies/samples_0832000.pkl']}
   shape-constrained-real-world:
@@ -4828,6 +5146,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4837,6 +5156,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/shape-constrained-real-world/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/shape-constrained-real-world/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/shape-constrained-real-world/samples_0832000.pkl']}
   shape-constrained-real-world-restricted:
@@ -4858,6 +5178,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4867,6 +5188,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/shape-constrained-real-world-restricted/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/shape-constrained-real-world-restricted/samples_0104000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/shape-constrained-real-world-restricted/samples_0832000.pkl']}
@@ -4889,6 +5211,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4898,6 +5221,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/sine-points/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/sine-points/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/sine-points/samples_0832000.pkl']}
   sisso-octet-binaries:
@@ -4919,6 +5243,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4928,6 +5253,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/sisso-octet-binaries/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/sisso-octet-binaries/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/sisso-octet-binaries/samples_0832000.pkl']}
   sparc-radial-acceleration:
@@ -4949,6 +5275,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4958,6 +5285,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/sparc-radial-acceleration/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/sparc-radial-acceleration/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/sparc-radial-acceleration/samples_0832000.pkl']}
   sr-dynamical-systems:
@@ -4979,6 +5307,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -4988,6 +5317,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/sr-dynamical-systems/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/sr-dynamical-systems/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/sr-dynamical-systems/samples_0832000.pkl']}
   srbench-2.0-blackbox:
@@ -5009,6 +5339,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -5018,6 +5349,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/srbench-2.0-blackbox/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/srbench-2.0-blackbox/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/srbench-2.0-blackbox/samples_0832000.pkl']}
   srbench-2.0-blackbox-restricted:
@@ -5039,6 +5371,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -5048,6 +5381,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/srbench-2.0-blackbox-restricted/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/srbench-2.0-blackbox-restricted/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/srbench-2.0-blackbox-restricted/samples_0832000.pkl']}
   srbench-2.0-first-principles:
@@ -5069,6 +5403,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -5078,6 +5413,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/srbench-2.0-first-principles/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/srbench-2.0-first-principles/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/srbench-2.0-first-principles/samples_0832000.pkl']}
   srbench-2.0-first-principles-restricted:
@@ -5099,6 +5435,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -5108,6 +5445,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/srbench-2.0-first-principles-restricted/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/srbench-2.0-first-principles-restricted/samples_0104000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/srbench-2.0-first-principles-restricted/samples_0832000.pkl']}
@@ -5130,6 +5468,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -5139,6 +5478,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/srbench-2021-blackbox/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/srbench-2021-blackbox/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/srbench-2021-blackbox/samples_0832000.pkl']}
   srbench-2021-blackbox-restricted:
@@ -5160,6 +5500,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -5169,6 +5510,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/srbench-2021-blackbox-restricted/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/srbench-2021-blackbox-restricted/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/srbench-2021-blackbox-restricted/samples_0832000.pkl']}
   srbench-2021-strogatz:
@@ -5190,6 +5532,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -5199,6 +5542,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/srbench-2021-strogatz/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/srbench-2021-strogatz/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/srbench-2021-strogatz/samples_0832000.pkl']}
   superconductor-tc:
@@ -5220,6 +5564,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -5229,6 +5574,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/superconductor-tc/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/superconductor-tc/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/superconductor-tc/samples_0832000.pkl']}
   symbolfit-lhc-spectra:
@@ -5250,6 +5596,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -5259,6 +5606,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/symbolfit-lhc-spectra/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/symbolfit-lhc-spectra/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/symbolfit-lhc-spectra/samples_0832000.pkl']}
   tisr-air-density:
@@ -5280,6 +5628,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -5289,6 +5638,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/tisr-air-density/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/tisr-air-density/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/tisr-air-density/samples_0832000.pkl']}
   torchsisso-specific-energy:
@@ -5310,6 +5660,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -5319,6 +5670,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/torchsisso-specific-energy/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/torchsisso-specific-energy/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/torchsisso-specific-energy/samples_0832000.pkl']}
   vladislavleva-points:
@@ -5340,6 +5692,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -5349,6 +5702,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/vladislavleva-points/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/vladislavleva-points/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/vladislavleva-points/samples_0832000.pkl']}
   white-2013-proposed:
@@ -5370,6 +5724,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -5379,6 +5734,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/white-2013-proposed/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/white-2013-proposed/samples_0104000.pkl', '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/white-2013-proposed/samples_0832000.pkl']}
   white-et-al-2013-proposed-sr-set-points:
@@ -5400,6 +5756,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       hang_after_idle_s: 120
       options:
         arm: udsr
@@ -5409,6 +5766,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/white-et-al-2013-proposed-sr-set-points/samples_0013000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/white-et-al-2013-proposed-sr-set-points/samples_0104000.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_udsr/white-et-al-2013-proposed-sr-set-points/samples_0832000.pkl']}

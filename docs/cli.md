@@ -20,10 +20,14 @@ Evaluate a config: every experiment and every sweep rung it defines, one after t
 | `-o`, `--output-file` | the result file, overriding `runner.output` |
 | `--save-every` | write the result file every N problems |
 | `--no-resume` | start over and overwrite an existing result file |
-| `--allow-differing KEY` | when continuing a result file: an identity entry this run may differ in from the run that wrote it, such as `git.commit` for a run continued under a fixed commit (repeat for more); without it, a run that differs stops before its first problem ([Resuming](running.md#resuming)) |
+| `--allow-differing KEY` | when continuing a result file, or finding it finished: an identity entry this run may differ in from the run that wrote it, such as `git.commit` for a run continued under a fixed commit (repeat for more); without it, a run that differs stops before its first problem ([Resuming](running.md#resuming)) |
+| `--allow-other-release` | run although the config's frozen draws belong to a release of another protocol than the one this srbf records; without it, the run stops before the method is loaded ([Protocol ids](benchmarks.md#draws-the-same-data-for-every-method)) |
 | `-v`, `--verbose` | a progress bar and one line per run |
 
-A filter that matches no rung runs nothing. See [Running evaluations](running.md).
+A filter that matches no rung runs nothing. As each run ends, the command prints how many of its problems have an
+answer and why the others have none ([Results](results.md#the-report-of-a-result-file)). The exit code is 1 when a run
+holds a problem that srbf itself failed: that run is to be run again
+([Results](results.md#problems-srbf-itself-failed)). See [Running evaluations](running.md).
 
 ## `srbf check`
 
@@ -49,9 +53,12 @@ Report how far every run of a config is, from its result files. No model and no 
 | `--sweep-filter` | report the rungs whose axis labels match, as for `run`; a filter that matches no rung exits non-zero |
 | `--shard` | `K/N`: report the shard files of that shard |
 
-Each run is `done`, `started` or `not started`, with the problems on disk out of its total. The
-exit code is 0 only when every selected run is done. See
-[Running evaluations](running.md#progress).
+Each run is `done`, `started`, `not started`, `partial merge` (merged with `--allow-partial`) or `to be run again`
+(it holds a problem that srbf itself failed, [Results](results.md#problems-srbf-itself-failed)), with the problems
+on disk out of its total. Below a run that holds problems without an answer stand their number by class and each
+distinct error text with its count ([Results](results.md#the-report-of-a-result-file)), and the last lines compare
+the budgets of a ladder. The exit code is 0 only when every selected run is done. See [Running
+evaluations](running.md#progress).
 
 ## `srbf new`
 
@@ -77,8 +84,9 @@ Put the shard files of one run back together: `srbf merge -o <output> <shards...
 | flag | meaning |
 |---|---|
 | `-o`, `--output` | the unsharded result file to write (required) |
-| `--allow-partial` | merge although shards are missing, and record which |
-| `--allow-differing KEY` | an identity entry the shards may differ in, such as `config_sha` for shards run again under a changed config (repeat for more); every other entry must still agree, each differing entry is printed with its values, and every shard's identity is recorded in the merged file (`shard_identities`) |
+| `--allow-partial` | merge although shards are missing or were not finished; without it they are refused, named with their rows and problems. The merged file records which and is marked partial, and `srbf run` does not continue it ([Running](running.md#sharding-a-run-across-gpus)) |
+| `--allow-infra` | merge shards that hold problems srbf itself failed (`error_class: infra`); without it they are refused and named, since such a shard is to be run again ([Results](results.md#problems-srbf-itself-failed)) |
+| `--allow-differing KEY` | an identity entry the shards may differ in, such as `run.sha256` for shards run again under changed settings (repeat for more); every other entry must still agree, each differing entry is printed with its values, and every shard's identity is recorded in the merged file (`shard_identities`) |
 
 ## `srbf analyze`
 
@@ -92,6 +100,7 @@ files of one or several configs.
 | `-o`, `--out-dir` | the output directory (required) |
 | `--engine` | the SimpliPy engine the expressions are judged with; by default `acj-4-llm_0.16` |
 | `--title` | the title of the report |
+| `--allow-infra` | read result files that hold problems srbf itself failed (`error_class: infra`) and count those as misses; without it such files are refused and named ([Results](results.md#problems-srbf-itself-failed)) |
 | `--allow-differing KEY` | for a run read from shards that were not merged: an identity entry they may differ in, as in `srbf merge` |
 | `--weighting-sensitivity` | append the separate weighting analysis: the averages with a split benchmark's parts counted on their own, without types, and within each type with every benchmark equal and every problem equal, and the pairs whose order or significance changes ([How results are averaged](averaging.md#weighting-sensitivity-separate-analysis)) |
 | `--partial-types` | average runs that hold fewer than the four problem types over the types they hold; without it such runs are refused, since their averages would read as four-type averages. The report names the types it covers ([How results are averaged](averaging.md#why-problem-types)) |
@@ -142,6 +151,8 @@ srbf table --tree mymethod:1:results/evaluation/scaling/mymethod \
 | `--cache` | a directory that keeps the rows of every judged file; a file is judged again only when it or the judge changed (the judge is the installed srbf source, the simplipy, sympy and numpy versions and the engine) |
 | `--index-variables` | `METHOD=FIRST`: the method's result files spell the variables `x_<i>` by column index, counted from `FIRST` (E2E counts from 0, NeSymReS from 1). srbf renames them when it records a prediction, so only files written by older versions need it |
 | `--max-rung` | leave out the rungs above this one |
+| `--allow-infra` | judge result files that hold problems srbf itself failed (`error_class: infra`) and count those as misses; without it such files are refused and named, before anything is judged ([Results](results.md#problems-srbf-itself-failed)) |
+| `--allow-mixed` | judge the files of one catalog although they read different draws or ran under different protocol ids; without it they are refused and named, before anything is judged ([Results](results.md#one-table-for-every-problem)) |
 | `--stall-timeout` | seconds without a finished file before the workers are stopped and the table is written with what was judged; the exit code is then 1 |
 | `--progress` | a file that records every result file as it starts and finishes, so a stall names the files in flight |
 | `--catalog` | `NAME=PATH`: the catalog file of the result directories named `NAME`; it must have the sha256 their runs recorded. Repeat the flag for more |

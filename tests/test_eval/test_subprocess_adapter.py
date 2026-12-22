@@ -293,8 +293,16 @@ class TestFailureHandling:
             dead = adapter.evaluate_sample(_sample(eq_id="fine")).to_mapping()
             assert dead["prediction_success"] is False and dead["error"].startswith("worker unavailable")
             assert dead["error_class"] == "infra" and dead["error_detail"]
+            assert "given up after 2 crashes or timeouts in a row (max_restarts 1), the last: " in dead["error"]
         finally:
             adapter.close()
+
+    def test_a_config_that_sets_no_budget_gets_the_shipped_configs_one(self, engine, tmp_path) -> None:
+        from srbf.config import build_model_adapter
+
+        worker = _write_worker(tmp_path, self.WORKER)
+        built = build_model_adapter({"type": "subprocess", "worker": str(worker), "simplipy_engine": "acj-4-llm_0.16"})
+        assert built.max_restarts == 100 == SubprocessAdapter(worker=worker, simplipy_engine=engine).max_restarts
 
     def test_failures_apart_do_not_exhaust_the_budget(self, engine, tmp_path) -> None:
         """The budget counts failures in a row. A worker that times out on two problems of a catalog, with answered
@@ -464,6 +472,9 @@ class TestHangPolicy:
                 end = time.time() + 5.0
                 while time.time() < end:
                     pass
+            if eq == "stalls-busy":                  # busy for far longer than any limit here; it leaves a mark if it
+                _burn(60.0)                          # ever gets to its end
+                open(MARK, "w").close()
             return {{"expression": "2*x1 - 0.5*x2 + 1"}}
     '''
 
@@ -507,8 +518,11 @@ class TestHangPolicy:
     def test_a_problem_that_runs_far_longer_than_the_ones_before_it_is_overdue(self, engine, tmp_path) -> None:
         """A stall can be BUSY (one thread, after the search, exporting a pathological result), so no CPU
         measure tells it from a healthy fit. Time does: the limit is a multiple of the median
-        answered request of the run, with a floor, once there is a history."""
-        worker = _write_worker(tmp_path, self.WORKER.format(mark=str(tmp_path / "hung-once")))
+        answered request of the run, with a floor, once there is a history. Nothing here is held against a wall time
+        of its own: on a loaded machine the healthy requests and the kill take longer too, so the limit is read from
+        the requests before, as the rule does, and that the stalled worker was stopped shows in the mark it never left."""
+        finished = tmp_path / "finished"
+        worker = _write_worker(tmp_path, self.WORKER.format(mark=str(finished)))
         adapter = SubprocessAdapter(worker=worker, simplipy_engine=engine, drop_unused_variables=False, timeout=600,
                                     hang_overdue_factor=20, hang_overdue_floor_s=2.0, hang_overdue_min_history=3,
                                     hang_log=str(tmp_path / "hangs.jsonl"))
@@ -519,12 +533,13 @@ class TestHangPolicy:
             adapter._answered_s.clear()
             for _ in range(3):
                 assert adapter.evaluate_sample(_sample(eq_id="fine")).to_mapping()["prediction_success"] is True
-            assert adapter._overdue_limit() == 2.0                                     # 20 x a few ms, held up by the floor
-            row = adapter.evaluate_sample(_sample(eq_id="spins")).to_mapping()         # busy for 5 s: overdue at 2 s, twice
+            limit = max(2.0, 20 * sorted(adapter._answered_s)[1])                      # 20 x a few ms: the floor, on a free core
+            assert adapter._overdue_limit() == limit < 30.0
+            row = adapter.evaluate_sample(_sample(eq_id="stalls-busy")).to_mapping()   # overdue at the limit, twice
             assert row["prediction_success"] is False and row["worker_hangs"] == 2 and "overdue" in row["error"]
             events = self._log(tmp_path)
             assert [e["kind"] for e in events] == ["overdue", "overdue"] and [e["outcome"] for e in events] == ["retry", "failed"]
-            assert all(e["limit_s"] == 2.0 and 2.0 <= e["seconds"] < 5.0 for e in events)
+            assert all(e["limit_s"] == limit <= e["seconds"] for e in events) and not finished.exists(), events
             assert adapter.evaluate_sample(_sample(eq_id="fine")).to_mapping()["prediction_success"] is True
             assert adapter._restarts == 0
         finally:

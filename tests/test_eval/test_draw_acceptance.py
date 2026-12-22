@@ -369,40 +369,13 @@ def test_a_journal_cut_mid_line_is_repaired_before_it_grows(tmp_path):
     assert json.loads((tmp_path / "again.json").read_text()) == json.loads((tmp_path / "first.json").read_text())
 
 
-def _profiling_clock() -> tuple[int, float] | None:
-    """The calling process's profiling CPU clock, the clock ITIMER_PROF counts (user + system time, sampled at every
-    tick; Linux's clock id for a process's CPUCLOCK_PROF, pid 0 meaning the caller), and its resolution, one tick.
-    None where it cannot be read."""
-    clock = (~0 << 3) | 0
-    try:
-        time.clock_gettime(clock)
-        return clock, time.clock_getres(clock)
-    except (OSError, AttributeError):
-        return None
-
-
-#: Where the profiling clock cannot be read, how far below the cap time.process_time may stop: 20 ms. On a loaded
-#: 1000 Hz machine the profiling clock ran up to 14 ms ahead of process_time at a 1 s cap (2026-11-27), while it read
-#: the cap plus one tick every time.
-PROCESS_TIME_MARGIN = 0.02
-
-
-def _cap_clock() -> tuple[callable, float]:
-    """The clock to read a cap's floor on, and how far below the cap it may stop: the profiling clock with one tick of
-    tolerance, else process_time with PROCESS_TIME_MARGIN."""
-    prof = _profiling_clock()
-    if prof is None:
-        return time.process_time, PROCESS_TIME_MARGIN
-    return (lambda: time.clock_gettime(prof[0])), prof[1]
-
-
 class _SlowFirstAttempt(OracleCheck):
     """An oracle check whose first attempt would burn CPU far past its cap and whose later attempts pass at once.
-    ``capped`` receives, for every attempt that reaches the cap, the CPU time the whole capped call ran on the clock
-    the cap counts (:func:`_cap_clock`); the cap covers all of ``_check``, so a first call that loads the catalog may
-    reach it before the loop below starts. ``engine`` is the judge's loaded engine, named as the draws' engine, as
-    :func:`oracle_check` builds a check: the worker draws the catalog with it instead of loading one of its own inside
-    the first attempt's timing (:func:`test_an_attempts_journal_timing_leaves_out_the_catalogs_setup`)."""
+    ``capped`` receives, for every attempt that reaches the cap, the CPU time of the whole capped call; the cap covers
+    all of ``_check``, so a first call that loads the catalog may reach it before the loop below starts. ``engine`` is
+    the judge's loaded engine, named as the draws' engine, as :func:`oracle_check` builds a check: the worker draws the
+    catalog with it instead of loading one of its own inside the first attempt's timing
+    (:func:`test_an_attempts_journal_timing_leaves_out_the_catalogs_setup`)."""
 
     def __init__(self, catalog, settings, time_cap, capped: list[float], engine=None) -> None:
         super().__init__(adapter=None, judge_engine=engine, time_cap=time_cap,
@@ -414,11 +387,10 @@ class _SlowFirstAttempt(OracleCheck):
         return None                                  # it judges no restart: nothing for a re-check
 
     def __call__(self, problem) -> str:
-        clock, _ = _cap_clock()
-        started = clock()
+        started = time.process_time()
         verdict = super().__call__(problem)
         if verdict == TIME:
-            self.capped.append(clock() - started)
+            self.capped.append(time.process_time() - started)
         return verdict
 
     def _check(self, problem) -> str:
@@ -453,15 +425,11 @@ def test_an_attempt_that_reaches_the_cap_fails_with_time_and_the_next_one_runs(t
     chosen = json.loads((tmp_path / "attempts.json").read_text())["catalogs"]["toy"]["attempts"]["1"]
     assert all(c == {"attempt": 2, "formula_inherent": False, "failures": [TIME], "outcome": "accepted"} for c in chosen.values())
     assert summary["time"] == 4
-    # the cap stops an attempt once the profiling clock reaches it; that clock samples whole ticks and runs ahead of
-    # process_time under load, so the floor is read on it, with one tick of tolerance (its resolution)
-    _, slack = _cap_clock()
-    assert len(capped) == 4 and all(0.3 - slack <= c < 1 for c in capped)
-    # the journal records process_time, which may stop up to PROCESS_TIME_MARGIN short of the cap; the worker draws the
-    # catalog with the check's engine, so the first attempt carries no engine load either (0.31 s, against 4.2 s with an
-    # engine of its own: test_an_attempts_journal_timing_leaves_out_the_catalogs_setup)
+    assert len(capped) == 4 and all(0.3 <= c < 1 for c in capped), capped
+    # the worker draws the catalog with the check's engine, so the first attempt carries no engine load either (0.31 s,
+    # against 4.2 s with an engine of its own: test_an_attempts_journal_timing_leaves_out_the_catalogs_setup)
     first = [json.loads(line) for line in journal.read_text().splitlines()[1:] if json.loads(line)["attempt"] == 1]
-    assert all(e["verdict"] == TIME and 0.3 - PROCESS_TIME_MARGIN <= e["timing"]["cpu_seconds"] < 1 for e in first)
+    assert all(e["verdict"] == TIME and 0.3 <= e["timing"]["cpu_seconds"] < 1 for e in first), [e["timing"] for e in first]
     # nothing left behind: no thread, no process, the profiling timer off and the previous handler back
     assert _children() == before
     assert signal.getitimer(signal.ITIMER_PROF) == (0.0, 0.0) and signal.getsignal(signal.SIGPROF) == handler
@@ -499,16 +467,55 @@ def test_the_cap_abandons_the_oracle_in_the_middle_of_its_restarts(engine):
     unrecoverable = _problem(f=lambda x: 2 * x + 0.3 * np.sin(5 * x))       # would run a million restarts
     assert check(unrecoverable) == TIME                                      # warm: the engine's own pools exist now
     before, tasks = _children(), len(os.listdir("/proc/self/task"))
-    clock, slack = _cap_clock()
-    started, cap_started = time.process_time(), clock()
+    started = time.process_time()
     verdict = check(unrecoverable)
-    spent, capped = time.process_time() - started, clock() - cap_started
-    # the cap stops the attempt once the profiling clock reaches it; that clock samples whole ticks and runs ahead of
-    # process_time under load, so the floor is read on it, with one tick of tolerance (its resolution)
-    assert verdict == TIME and 1.0 - slack <= capped and spent < 6 and 0 < check.spent < 10 ** 6
+    spent = time.process_time() - started
+    assert verdict == TIME and 1.0 <= spent < 6 and 0 < check.spent < 10 ** 6, (verdict, spent, check.spent)
     assert _children() == before and len(os.listdir("/proc/self/task")) == tasks
     assert signal.getitimer(signal.ITIMER_PROF) == (0.0, 0.0)
     assert check(_problem()) == ACCEPTED                                     # the next attempt runs as usual
+
+
+def _compute(seconds):
+    """Spend CPU seconds. A function of its own: a loop written in the capped block could let the cap's exception past
+    the handler around the block (cpu_time_cap)."""
+    until = time.process_time() + seconds
+    while time.process_time() < until:
+        pass
+
+
+def test_the_cap_holds_when_its_timer_runs_ahead_of_the_cpu_time(monkeypatch):
+    """The profiling timer counts whole ticks and comes early on a shared core; here it always comes at half the time."""
+    import signal
+
+    from srbf.draw_acceptance import AttemptTimeout
+
+    real, armed = signal.setitimer, []
+
+    def early(which, seconds, *interval):
+        armed.append(seconds)
+        return real(which, seconds / 2, *interval)
+
+    monkeypatch.setattr(signal, "setitimer", early)
+    started = time.process_time()
+    with pytest.raises(AttemptTimeout):
+        with cpu_time_cap(0.3):
+            _compute(30)
+    spent = time.process_time() - started
+    assert 0.3 <= spent < 1, spent
+    assert armed[0] == 0.3 and armed[-1] == 0 and len(armed) >= 3        # set again for what was left, off at the end
+    assert signal.getitimer(signal.ITIMER_PROF) == (0.0, 0.0)
+
+
+def test_the_cap_never_gets_past_the_check(engine, monkeypatch):
+    """An AttemptTimeout that got past OracleCheck would end the whole run. Where the signal lands is chance, so many
+    short attempts are capped; with the loop written in the check's own capped block about one in ten got past it."""
+    import signal
+
+    check = OracleCheck(_oracle(engine, n_restarts=1), engine, time_cap=0.002)
+    monkeypatch.setattr(check, "_check", lambda problem: _compute(30))
+    assert [check(None) for _ in range(300)] == [TIME] * 300
+    assert signal.getitimer(signal.ITIMER_PROF) == (0.0, 0.0)
 
 
 def test_the_cap_needs_the_main_thread():

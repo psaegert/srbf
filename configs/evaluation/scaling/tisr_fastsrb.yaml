@@ -19,6 +19,7 @@ run:
     config_provenance: harness_tuned     # TiSR's defaults, but srbf picks its answer (selection): docs/fairness.md
     simplipy_engine: acj-4-llm_0.16
     timeout: 7200
+    max_restarts: 100           # crashes or timeouts in a row before the rest of a run is given up (docs/adapters.md)
     selection: {mode: mdl}
     options:
       threads: all              # every method gets the whole reference machine (owner 2026-09-30)
@@ -29,6 +30,7 @@ run:
     limit: null
     save_every: 8
     resume: true
+    check_failures: true
     output: !sweep
       name: ladder
       values: ['{{ROOT}}/results/evaluation/scaling/tisr/fastsrb/generations_0000001.pkl',

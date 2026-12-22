@@ -10,6 +10,7 @@ training catalog's holdout covers the benchmark set (fail-closed; see ``srbf.dec
 import argparse
 import os
 import sys
+from typing import Any
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -32,16 +33,24 @@ def build_parser() -> argparse.ArgumentParser:
                             help='Evaluate every N-th problem starting at K (0-based) and write <output>.shard-K-of-N.<ext>; '
                                  'put the shards back together with `srbf merge`')
     run_parser.add_argument('--allow-differing', action='append', default=[], choices=identity_keys(), metavar='KEY',
-                            help='When continuing a result file, let this identity entry differ from the run that '
-                                 'wrote it (repeat for more). Without it, a run whose code, libraries, worker, config, '
-                                 'draws, experiment or protocol differ stops before its first problem. Every earlier '
-                                 "run's identity is kept in __meta__['runs']")
+                            help='When continuing a result file, or when it is finished already, let this identity '
+                                 'entry differ from the run that wrote it (repeat for more). Without it, a run whose '
+                                 'code, libraries, worker, weights, config, draws, experiment or protocol differ stops '
+                                 "before its first problem. Every earlier run's identity is kept in __meta__['runs']")
+    run_parser.add_argument('--allow-other-release', action='store_true',
+                            help="Run although the config's frozen draws belong to a release of another protocol than "
+                                 'the one this srbf records (both are recorded in __meta__)')
     run_parser.add_argument('-v', '--verbose', action='store_true', help='Print a progress bar')
 
     merge_parser = subparsers.add_parser("merge", help="Merge the shard result files of one run into its unsharded output")
     merge_parser.add_argument('shards', type=str, nargs='+', help='The <output>.shard-K-of-N.<ext> files of one run')
     merge_parser.add_argument('-o', '--output', type=str, required=True, help='The unsharded output path to write')
-    merge_parser.add_argument('--allow-partial', action='store_true', help='Merge even if some shards are missing (marked in __meta__)')
+    merge_parser.add_argument('--allow-partial', action='store_true',
+                              help='Merge even if some shards are missing or were not finished. The merged file is '
+                                   'marked partial in __meta__, and srbf run does not continue it')
+    merge_parser.add_argument('--allow-infra', action='store_true',
+                              help='Merge shards that hold problems srbf itself failed (error_class infra); without it '
+                                   'they are refused, since such a shard is to be run again')
     merge_parser.add_argument('--allow-differing', action='append', default=[], choices=identity_keys(), metavar='KEY',
                               help='An identity entry the shards may differ in (repeat for more): '
                                    f'{", ".join(identity_keys())}. Every shard\'s identity is recorded in __meta__')
@@ -56,6 +65,10 @@ def build_parser() -> argparse.ArgumentParser:
     analyze_parser.add_argument('--allow-differing', action='append', default=[], choices=identity_keys(), metavar='KEY',
                                 help='With -c: an identity entry the shards of a run that was not merged may differ in, as in '
                                      '`srbf merge --allow-differing` (repeat for more)')
+    analyze_parser.add_argument('--allow-infra', action='store_true',
+                                help='Read result files that hold problems srbf itself failed (error_class infra) and '
+                                     'count those as misses; without it they are refused, since such a run is to be '
+                                     'run again')
     analyze_parser.add_argument('--weighting-sensitivity', action='store_true',
                                 help="Append the separate weighting analysis: the averages with a split benchmark's parts counted on their own, "
                                      "without types, and within each type with each benchmark equal and each problem equal, and the pairs "
@@ -82,6 +95,14 @@ def build_parser() -> argparse.ArgumentParser:
                                    '(STALLED) if it does not finish again')
     table_parser.add_argument('--progress', type=str, default=None, metavar='FILE',
                               help='Record every file as it starts and finishes (default: a temporary file), so a file that runs too long is found')
+    table_parser.add_argument('--allow-infra', action='store_true',
+                              help='Judge result files that hold problems srbf itself failed (error_class infra) and '
+                                   'count those as misses; without it they are refused, since such a run is to be run '
+                                   'again')
+    table_parser.add_argument('--allow-mixed', action='store_true',
+                              help='Judge files of one catalog that read other draws or ran under another protocol; '
+                                   'without it they are refused, since their rows do not answer the same problems '
+                                   'under the same rules')
     table_parser.add_argument('--catalog', action='append', default=None, metavar='NAME=PATH',
                               help="The catalog file of the result directories named NAME; it must be the catalog their runs "
                                    "recorded (same sha256). Repeat for more")
@@ -112,7 +133,8 @@ def build_parser() -> argparse.ArgumentParser:
     check_parser.add_argument('--sweep-filter', type=str, default=None, help='As for run (default: the first sweep rung)')
     check_parser.add_argument('-n', '--problems', type=int, default=2, help='Problems to fit per experiment (default: 2)')
 
-    status_parser = subparsers.add_parser("status", help="Show how far every run of a config is, without loading a model")
+    status_parser = subparsers.add_parser("status", help="Show how far every run of a config is and "
+                                          "which problems have no answer, without loading a model")
     status_parser.add_argument('-c', '--config', type=str, required=True, help='The evaluation config')
     status_parser.add_argument('--experiment', type=str, default=None, help='Report one experiment')
     status_parser.add_argument('--sweep-filter', type=str, default=None, metavar='AXIS=VALUE[,AXIS=VALUE]', help='As for run')
@@ -134,6 +156,18 @@ def _name_value(spec: str, option: str) -> tuple[str, str]:
     return name, value
 
 
+def _check_infra(command: str, counts: dict[str, int], allowed: bool) -> None:
+    """Stop ``command`` when a result file it is to read holds problems srbf itself failed (``counts``: file -> how
+    many), or say so and go on when ``--allow-infra`` was given."""
+    from srbf.result_checks import RUN_AGAIN, infra_message
+
+    if not any(counts.values()):
+        return
+    if not allowed:
+        sys.exit(f"{command}: {infra_message(counts)}\n{RUN_AGAIN}, or pass --allow-infra to count them as misses.")
+    print(f"{command}: {infra_message(counts)}\nThey count as misses (--allow-infra).")
+
+
 def main(argv: list[str] | None = None) -> None:
     """CLI entry point: parse the arguments and dispatch the subcommand."""
     parser = build_parser()
@@ -141,7 +175,7 @@ def main(argv: list[str] | None = None) -> None:
 
     match args.command_name:
         case 'run':
-            from srbf.benchmark import Benchmark
+            from srbf.benchmark import Benchmark, MethodUnavailable, SharedOutput
             from srbf.paths import substitute_root_path
 
             config_path = substitute_root_path(args.config)
@@ -161,6 +195,9 @@ def main(argv: list[str] | None = None) -> None:
                     print(f"Shard {shard[0]} of {shard[1]}: every {shard[1]}-th problem from {shard[0]}")
 
             from srbf.provenance import collect_provenance, format_provenance, run_inputs
+            from srbf.releases import OtherRelease
+            from srbf.result_checks import RUN_AGAIN, OtherRun, infra_message, infra_rows, listed
+            from srbf.result_report import format_report, report_rows
             # code, system and environment once; the input files are every run's own (below)
             base_prov = collect_provenance(config_path, None)
             print(format_provenance(base_prov), flush=True)
@@ -178,30 +215,64 @@ def main(argv: list[str] | None = None) -> None:
                     sweep_filter=sweep_filter,
                     shard=shard,
                     allow_differing=args.allow_differing,
+                    allow_other_release=args.allow_other_release,
                 )
-            except SweepFilterError as exc:   # a filter that selects nothing is an error, never zero runs
+            except (SweepFilterError, SharedOutput) as exc:   # a filter that selects nothing is an error, never zero runs
                 sys.exit(f"run: {exc}")
+            except OtherRelease as exc:
+                sys.exit(f"run: {exc}. Or pass --allow-other-release")
+            except OtherRun as exc:           # other draws, another selection, a partial merge: finished files and started ones
+                others = str(exc).splitlines()
+                sys.exit(f"run: nothing was fitted; {len(others)} result file(s) of other runs:\n{listed(others)}")
             if args.verbose:
                 print(f"Resolved {len(benchmarks)} run(s) from config.")
 
+            def provenance(benchmark: Benchmark) -> dict[str, Any]:
+                inputs = run_inputs(benchmark.run_section) if benchmark.run_section is not None else base_prov["inputs"]
+                return {**base_prov, "inputs": inputs, **benchmark.label}
+
+            # Every finished file is compared with its run before the first problem of any run is fitted.
+            others = []
+            for benchmark in benchmarks:
+                try:
+                    unknown = benchmark.check_finished(provenance(benchmark))
+                except OtherRun as exc:
+                    others.append(str(exc))
+                else:
+                    for key, reason in unknown.items():
+                        print(f"{benchmark.output_path}: finished; {key} not compared with this run ({reason})")
+            if others:
+                sys.exit(f"run: nothing was fitted; {len(others)} finished result file(s) of other runs:\n"
+                         f"{listed(others)}")
+
+            infra: dict[str, int] = {}
             for benchmark in benchmarks:
                 tag = ", ".join(f"{k}={v}" for k, v in benchmark.label.items())
                 label = f"[{tag}] " if tag else ""
                 if args.verbose and tag:
                     print(f"--> {tag}")
-                # `run()` is a no-op (prints "already completed") when the configured target is reached.
-                inputs = run_inputs(benchmark.run_section) if benchmark.run_section is not None else base_prov["inputs"]
-                benchmark.run(
-                    verbose=args.verbose,
-                    progress=args.verbose,
-                    meta={**base_prov, "inputs": inputs, **benchmark.label},
-                )
+                # `run()` is a no-op (prints "already completed") when the configured target is reached. A started file
+                # that holds a problem srbf itself failed is to be run again from its first problem: nothing is added.
+                try:
+                    benchmark.look_again()
+                    results = benchmark.result_store.snapshot()
+                    if benchmark.completed or not infra_rows(results):
+                        results = benchmark.run(verbose=args.verbose, progress=args.verbose, meta=provenance(benchmark))
+                except (MethodUnavailable, OtherRun) as exc:   # the method cannot work here, or the file is another's
+                    earlier = f"\nrun: not done: {infra_message(infra)}\n{RUN_AGAIN}." if any(infra.values()) else ""
+                    sys.exit(f"run: {label}{exc}{earlier}")
+                destination = substitute_root_path(str(benchmark.output_path)) if benchmark.output_path else 'memory'
+                infra[destination] = infra_rows(results)
                 if args.verbose and not benchmark.completed:
-                    destination = substitute_root_path(str(benchmark.output_path)) if benchmark.output_path else 'memory'
                     print(f"{label}Evaluation finished with {benchmark.result_store.size} samples "
                           f"(saved to {destination}).")
+                print(f"{label}" + "\n".join(format_report(report_rows(results))), flush=True)
+            if any(infra.values()):
+                sys.exit(f"run: not done: {infra_message(infra)}\n{RUN_AGAIN}.")
         case 'status':
-            from srbf.benchmark import Benchmark
+            from srbf.benchmark import Benchmark, SharedOutput
+            from srbf.result_checks import RUN_AGAIN, OtherRun
+            from srbf.result_report import budget_table, format_report, report_rows
             from srbf.shards import parse_shard
             from srbf.paths import substitute_root_path
 
@@ -210,28 +281,51 @@ def main(argv: list[str] | None = None) -> None:
                 runs = Benchmark.runs_from_config(substitute_root_path(args.config), experiment=args.experiment,
                                                   sweep_filter=parse_sweep_filter(args.sweep_filter),
                                                   shard=parse_shard(args.shard) if args.shard else None, build_adapter=False)
-            except SweepFilterError as exc:
+            except (SweepFilterError, SharedOutput, OtherRun) as exc:
                 sys.exit(f"status: {exc}")
-            done = 0
-            for run in runs:
+            done = again = 0
+            reports = [report_rows(run.result_store.snapshot()) for run in runs]
+            for run, report in zip(runs, reports):
                 tag = ", ".join(f"{k}={v}" for k, v in run.label.items()) or "run"
                 total = "?" if run.total_limit is None else str(run.total_limit)
-                state = "done" if run.completed else ("started" if run.existing_results else "not started")
-                done += bool(run.completed)
-                print(f"{state:11}  {run.existing_results:>6} / {total:<6}  {tag}")
+                if report.failed["infra"]:             # whatever else it holds: the run starts over
+                    state, again = "to be run again", again + 1
+                elif ((run.resumed_from or {}).get("shards") or {}).get("partial"):
+                    state = "partial merge"              # rows of some shards: no run continues it
+                elif run.completed:
+                    state, done = "done", done + 1
+                else:
+                    state = "started" if run.existing_results else "not started"
+                print(f"{state:15}  {run.existing_results:>6} / {total:<6}  {tag}")
+                if report.unanswered:
+                    print("\n".join(f"{'':17}{line}" for line in format_report(report)))
+            for line in budget_table([(run.label, report) for run, report in zip(runs, reports)]):
+                print(line)
+            if again:
+                print(f"{again} run(s) to be run again: they hold problems that srbf itself failed (error_class "
+                      f"infra). {RUN_AGAIN}.")
             print(f"{done} of {len(runs)} run(s) done")
             sys.exit(0 if done == len(runs) else 1)
         case 'merge':
-            from srbf.shards import merge_shards
+            from srbf.shards import ShardsNotDone, merge_shards
 
-            summary = merge_shards(args.shards, args.output, allow_partial=args.allow_partial,
-                                   allow_differing=args.allow_differing)
+            try:
+                summary = merge_shards(args.shards, args.output, allow_partial=args.allow_partial,
+                                       allow_differing=args.allow_differing, allow_infra=args.allow_infra)
+            except ShardsNotDone as exc:
+                sys.exit(f"merge: {exc}")
             for key, values in summary["differing"].items():
                 print(f"merge: the shards differ in {key} (--allow-differing): {', '.join(map(str, values))}")
+            if summary["unchecked"]:
+                print(f"merge: shards {summary['unchecked']} do not record how many problems they have (an earlier srbf "
+                      "wrote them), so only the other shards could tell whether they were finished")
             missing = f", missing {summary['missing']}" if summary['missing'] else ""
+            missing += "".join(f", shard {index} not finished: {rows} of {problems} problems"
+                               for index, (rows, problems) in summary["unfinished"].items())
             print(f"Merged shards {summary['shards']} of {summary['count']} ({summary['rows']} rows{missing}) into {summary['output']}")
         case 'analyze':
             from srbf.analysis import build_report, load_runs, runs_from_config
+            from srbf.result_checks import infra_by_file
             from simplipy import SimpliPyEngine
 
             if bool(args.manifest) == bool(args.config):
@@ -249,6 +343,8 @@ def main(argv: list[str] | None = None) -> None:
                                                  allow_differing=args.allow_differing))
             if not runs:
                 sys.exit("analyze: no run outputs found")
+            failed = [infra_by_file(run.path, run.snapshot) for run in runs]
+            _check_infra("analyze", {path: rows for held in failed for path, rows in held.items()}, args.allow_infra)
             engine = SimpliPyEngine.load(args.engine, install=True)
             from srbf.analysis import IncompleteTypes
 
@@ -261,7 +357,9 @@ def main(argv: list[str] | None = None) -> None:
         case 'table':
             from srbf.suites import (UnreadableCatalogs, UntypedCatalogs, catalog_problem_ids, catalog_problem_types,
                                      catalog_structure)
-            from srbf.table import CatalogNotRecorded, ResultTree, build_table, parse_index_bases, run_catalogs, tree_catalogs
+            from srbf.result_checks import file_facts, missing_message, mixed_catalogs
+            from srbf.table import (CatalogNotRecorded, ResultTree, build_table, parse_index_bases, result_files,
+                                    run_catalogs, tree_catalogs)
 
             try:
                 bases = parse_index_bases(args.index_variables)
@@ -270,6 +368,16 @@ def main(argv: list[str] | None = None) -> None:
             except ValueError as exc:
                 parser.error(str(exc))
             trees = [ResultTree(t.method, t.draw, t.path, bases.get(t.method)) for t in trees]
+            facts = file_facts(sorted({f for t in trees for f in result_files(t, max_rung=args.max_rung)}), args.cache)
+            _check_infra("table", {name: fact["infra"] for name, fact in facts.items()}, args.allow_infra)
+            missing = missing_message(facts)
+            if missing is not None:
+                print(f"WARN {missing}")
+            mixed = mixed_catalogs(facts)
+            if mixed is not None:
+                if not args.allow_mixed:
+                    sys.exit(f"table: {mixed}\nLeave the files of one side out, or pass --allow-mixed")
+                print(f"WARN {mixed}")
             # every catalog's benchmark, from its metadata, and every problem's subset within it: the units the site
             # and srbf analyze average over. The catalog is the one the runs read, by the sha256 they recorded, never
             # one of the same name from elsewhere

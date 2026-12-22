@@ -110,6 +110,20 @@ def _sha256(path):
     return digest.hexdigest()
 
 
+def _prior_with_versions(model_path, pools):
+    """The training prior beside the checkpoint (``catalog_train.yaml``) with its held-out catalogs read at the versions
+    `pools` names (``name@version``). `pools` has to name the catalogs the prior holds out, each once and with a version."""
+    import yaml
+
+    with open(os.path.join(model_path, "catalog_train.yaml"), encoding="utf-8") as fh:
+        catalog = yaml.safe_load(fh)
+    held_out = sorted(str(pool).partition("@")[0] for pool in catalog.get("holdout_pools") or [])
+    if sorted(pool.partition("@")[0] for pool in pools) != held_out or not all(pool.partition("@")[2] for pool in pools):
+        raise ValueError(f"holdout_pools has to name each catalog the training prior holds out once, with its version "
+                         f"(name@version): the prior holds out {held_out}, the config names {list(pools)}")
+    return {**catalog, "holdout_pools": list(pools)}
+
+
 def load(options):
     """Load the checkpoint with its policy and move it to its device: before the clock, once per worker process."""
     from dataclasses import fields
@@ -128,7 +142,10 @@ def load(options):
     if precision is not None and native:
         compute["precision"] = str(precision)
     generation = dict(options["generation"])
-    generation_config = create_generation_config(method=str(generation["method"]), **dict(generation.get("kwargs") or {}))
+    kwargs = dict(generation.get("kwargs") or {})
+    if generation.get("holdout_pools"):
+        kwargs["catalog"] = _prior_with_versions(model_path, generation["holdout_pools"])
+    generation_config = create_generation_config(method=str(generation["method"]), **kwargs)
     model = FlashANSR.load(directory=model_path, generation_config=generation_config, refine=options.get("refine"),
                            ranking=_ranking(dict(options["ranking"])), compute=compute)
     model.to(device).eval()

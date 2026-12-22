@@ -651,6 +651,19 @@ def test_a_child_that_dies_fails_the_fit_with_the_signal():
         REAL_RUN_IN_CHILD(_die, timeout=60)
 
 
+def test_a_fit_whose_child_is_killed_hands_srbf_the_exit_code_and_the_warmup_still_raises(fake_dso, monkeypatch):
+    """srbf reads from the exit code what the system says about the death (``worker_death``). A warm-up fit that dies
+    must stop the worker, not pass as an answer that is thrown away."""
+    X, y = _data()
+    state = w.load({"arm": "dsr", "n_samples": 2000, "warmup": False})
+    monkeypatch.setattr(w, "run_in_child", REAL_RUN_IN_CHILD)
+    monkeypatch.setattr(w, "fit_here", lambda *args, **kwargs: _die())
+    out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=state)
+    assert out == {"error": "the fit process died without an answer (killed by signal 9)", "exit_code": -9}
+    with pytest.raises(w.FitProcessDied, match="killed by signal 9"):
+        w.warmup_fit(state)
+
+
 def test_a_child_past_its_time_is_killed_with_its_own_children(tmp_path, not_killed):
     """The grandchild is checked once, as run_in_child returns: killed, not merely gone within some time. A kill that
     misses it fails the test however slow the machine; the grandchild outsleeps the child, so it cannot pass by ending

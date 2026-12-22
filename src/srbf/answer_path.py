@@ -18,7 +18,8 @@ not file by file:
   versions belong to the environment, which its lock pins (``scripts/envs``), not to the code; :func:`library_versions`
   reads them where it runs.
 
-The definitions that only label a result (:data:`LABELS`: provenance, the judge's identity record) are not followed.
+The definitions that only label a result or check a label (:data:`LABELS`: provenance, the judge's identity record, the
+comparison of a finished result file with its run, that of the draws with the protocol) are not followed.
 
 So a method added to srbf (an adapter, a registry entry, a worker) leaves every other method's fingerprint as it was,
 and a change to code a method runs moves that method's fingerprint (``tests/test_answer_path.py``).
@@ -48,12 +49,15 @@ RUNNER = ("srbf.benchmark", "Benchmark")
 #: The adapter registry: one entry per ``model_adapter.type``, of which a method's fingerprint hashes its own only.
 REGISTRY = ("srbf.config", "_ADAPTER_REGISTRY")
 #: Definitions the runner calls to label a result, not to make it: what they return is stored beside the answer (the
-#: environment and the srbf version, the protocol, the judge's own fingerprint), and nothing reads it back to answer.
+#: environment and the srbf version, the protocol, the judge's own fingerprint), and nothing reads it back to answer;
+#: or they read such labels to decide whether a file is this run's result, and a run that they stop gives no answer.
 #: They are not followed, so that a version bump or a new protocol name leaves every method's fingerprint as it was;
 #: the judge has fingerprints of its own (:func:`srbf.table.judge_fingerprint`).
 LABELS: frozenset[tuple[str, str]] = frozenset({
     ("srbf.provenance", "collect_provenance"),
     ("srbf.candidates", "judge_identity"),
+    ("srbf.finished", "finished_identity"),
+    ("srbf.releases", "check_draws_protocol"),
 })
 #: Adapter types that run their method in a worker, and the worker each one builds (``subprocess`` names its own).
 WORKER_OF_TYPE = {"pysr": "pysr", "flash_ansr_worker": "flash_ansr"}
@@ -421,7 +425,7 @@ def method_of(block: Mapping[str, Any]) -> tuple[str, str | None]:
 #: scripts, the shipped configs, the scripts that run and pick the timing ladder, the patches applied to methods' code.
 #: A YAML config is frozen by its rungs (:func:`config_rungs`), every other file by its bytes.
 FROZEN_FILES = ("configs/**/*", "scripts/envs/**/*", "scripts/run_timing_ladder.py", "scripts/run_calibrated_ladder.py",
-                "scripts/freeze_timing_subset.py", "scripts/patch_*.py")
+                "scripts/build_timing_order.py", "scripts/patch_*.py")
 #: The first srbf release the gate holds: every release from it on ships the frozen set of its protocol.
 GATED_SINCE = (0, 23, 0)
 _CONFIG_SUFFIXES = (".yaml", ".yml")

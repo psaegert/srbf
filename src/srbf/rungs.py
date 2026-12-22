@@ -31,8 +31,9 @@ BUDGET_KEYS = {
     "candidates_per_bag": "candidates_per_bag",
 }
 
-#: Config keys whose per-rung value is a file the rung writes (its result, its worker and hang logs). A swept file
-#: path tells rungs apart but names none, so it labels an axis only when nothing else on the axis does.
-RUNG_FILE_KEYS = ("output", "worker_log", "hang_log")
+#: Config keys whose per-rung value is a file of the rung (its result, its worker and hang logs, the plan it runs on a
+#: timing order). A swept file path tells rungs apart but names none, so it labels an axis only when nothing else on
+#: the axis does.
+RUNG_FILE_KEYS = ("output", "worker_log", "hang_log", "plan")
 
 __all__ = ["BUDGET_KEYS", "RESULT_FILE", "RUNG_FILE_KEYS", "RUNG_PREFIXES"]

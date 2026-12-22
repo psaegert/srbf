@@ -32,6 +32,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/oracle/fastsrb/restarts_000001.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/fastsrb/restarts_000008.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/fastsrb/restarts_000064.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/fastsrb/restarts_000512.pkl']
@@ -64,6 +65,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/oracle/feynman/restarts_000001.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/feynman/restarts_000008.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/feynman/restarts_000064.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/feynman/restarts_000512.pkl']
@@ -96,6 +98,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/oracle/feynman-bonus/restarts_000001.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/feynman-bonus/restarts_000008.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/feynman-bonus/restarts_000064.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/feynman-bonus/restarts_000512.pkl']
@@ -128,6 +131,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/oracle/srsd-dummy/restarts_000001.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/srsd-dummy/restarts_000008.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/srsd-dummy/restarts_000064.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/srsd-dummy/restarts_000512.pkl']
@@ -160,6 +164,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/oracle/erbench-syneq/restarts_000001.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/erbench-syneq/restarts_000008.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/erbench-syneq/restarts_000064.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/erbench-syneq/restarts_000512.pkl']
@@ -192,6 +197,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/oracle/erbench-densities/restarts_000001.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/erbench-densities/restarts_000008.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/erbench-densities/restarts_000064.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/erbench-densities/restarts_000512.pkl']
@@ -224,6 +230,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/oracle/erbench-phybench/restarts_000001.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/erbench-phybench/restarts_000008.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/erbench-phybench/restarts_000064.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/erbench-phybench/restarts_000512.pkl']
@@ -256,6 +263,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/oracle/soose-fc/restarts_000001.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/soose-fc/restarts_000008.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/soose-fc/restarts_000064.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/soose-fc/restarts_000512.pkl']
@@ -288,6 +296,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/oracle/soose-nc/restarts_000001.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/soose-nc/restarts_000008.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/soose-nc/restarts_000064.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/soose-nc/restarts_000512.pkl']
@@ -320,6 +329,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/oracle/soose-wc/restarts_000001.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/soose-wc/restarts_000008.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/soose-wc/restarts_000064.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/soose-wc/restarts_000512.pkl']
@@ -352,6 +362,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/oracle/physo-astro/restarts_000001.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/physo-astro/restarts_000008.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/physo-astro/restarts_000064.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/physo-astro/restarts_000512.pkl']
@@ -384,6 +395,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/oracle/physo-class/restarts_000001.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/physo-class/restarts_000008.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/physo-class/restarts_000064.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/physo-class/restarts_000512.pkl']
@@ -416,6 +428,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/oracle/nguyen/restarts_000001.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/nguyen/restarts_000008.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/nguyen/restarts_000064.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/nguyen/restarts_000512.pkl']
@@ -448,6 +461,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/oracle/keijzer/restarts_000001.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/keijzer/restarts_000008.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/keijzer/restarts_000064.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/keijzer/restarts_000512.pkl']
@@ -480,6 +494,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/oracle/korns/restarts_000001.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/korns/restarts_000008.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/korns/restarts_000064.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/korns/restarts_000512.pkl']
@@ -512,6 +527,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/oracle/koza/restarts_000001.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/koza/restarts_000008.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/koza/restarts_000064.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/koza/restarts_000512.pkl']
@@ -544,6 +560,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/oracle/livermore/restarts_000001.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/livermore/restarts_000008.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/livermore/restarts_000064.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/livermore/restarts_000512.pkl']
@@ -576,6 +593,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/oracle/livermore2/restarts_000001.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/livermore2/restarts_000008.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/livermore2/restarts_000064.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/livermore2/restarts_000512.pkl']
@@ -608,6 +626,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/oracle/vladislavleva/restarts_000001.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/vladislavleva/restarts_000008.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/vladislavleva/restarts_000064.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/vladislavleva/restarts_000512.pkl']
@@ -640,6 +659,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/oracle/jin/restarts_000001.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/jin/restarts_000008.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/jin/restarts_000064.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/jin/restarts_000512.pkl']
@@ -672,6 +692,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/oracle/neat/restarts_000001.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/neat/restarts_000008.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/neat/restarts_000064.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/neat/restarts_000512.pkl']
@@ -704,6 +725,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/oracle/pagie/restarts_000001.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/pagie/restarts_000008.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/pagie/restarts_000064.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/pagie/restarts_000512.pkl']
@@ -736,6 +758,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/oracle/poly/restarts_000001.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/poly/restarts_000008.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/poly/restarts_000064.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/poly/restarts_000512.pkl']
@@ -768,6 +791,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/oracle/nonic/restarts_000001.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/nonic/restarts_000008.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/nonic/restarts_000064.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/nonic/restarts_000512.pkl']
@@ -800,6 +824,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/oracle/sine/restarts_000001.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/sine/restarts_000008.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/sine/restarts_000064.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/sine/restarts_000512.pkl']
@@ -832,6 +857,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/oracle/meier/restarts_000001.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/meier/restarts_000008.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/meier/restarts_000064.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/meier/restarts_000512.pkl']
@@ -864,6 +890,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/oracle/r-rationals/restarts_000001.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/r-rationals/restarts_000008.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/r-rationals/restarts_000064.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/r-rationals/restarts_000512.pkl']
@@ -896,6 +923,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/oracle/constant/restarts_000001.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/constant/restarts_000008.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/constant/restarts_000064.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/constant/restarts_000512.pkl']
@@ -928,6 +956,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/oracle/grammarvae/restarts_000001.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/grammarvae/restarts_000008.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/grammarvae/restarts_000064.pkl', '{{ROOT}}/results/evaluation/scaling/oracle/grammarvae/restarts_000512.pkl']

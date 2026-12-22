@@ -20,6 +20,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.16     # the judge's engine; the checkpoint keeps its own in its environment
+      max_restarts: 100     # crashes in a row before the rest of a run is given up (docs/adapters.md)
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/worker_logs/fastsrb.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       model: psaegert/flash-ansr-v25.0-T8-20M     # the checkpoint's pin (srbf/models.json): every file is checked before the model loads
@@ -48,6 +49,8 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288  # a one-column problem that starves of unique draws stops here (8 x 65,536, the largest budget the arm has run)
+          # the catalogs the prior holds out, at the versions the checkpoint was trained with (catalog_train.yaml names none)
+          holdout_pools: [fastsrb@2, feynman@1, feynman-bonus@1, nguyen@1, keijzer@1, korns@1, koza@1, livermore@1, livermore2@1, vladislavleva@1, jin@1, neat@1, pagie@1, poly@1, nonic@1, sine@1, meier@1, r-rationals@1, constant@1, grammarvae@1, physo-astro@1, physo-class@1, srsd-dummy@1, soose-fc@1, soose-nc@1, soose-wc@1, erbench-densities@1, erbench-phybench@1, erbench-syneq@1]
         device: cpu
       generation_overrides:
         kwargs:
@@ -58,6 +61,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/fastsrb/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/fastsrb/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/fastsrb/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/fastsrb/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/fastsrb/choices_004096.pkl']
@@ -75,6 +79,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.16     # the judge's engine; the checkpoint keeps its own in its environment
+      max_restarts: 100     # crashes in a row before the rest of a run is given up (docs/adapters.md)
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/worker_logs/feynman.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       model: psaegert/flash-ansr-v25.0-T8-20M     # the checkpoint's pin (srbf/models.json): every file is checked before the model loads
@@ -103,6 +108,8 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288  # a one-column problem that starves of unique draws stops here (8 x 65,536, the largest budget the arm has run)
+          # the catalogs the prior holds out, at the versions the checkpoint was trained with (catalog_train.yaml names none)
+          holdout_pools: [fastsrb@2, feynman@1, feynman-bonus@1, nguyen@1, keijzer@1, korns@1, koza@1, livermore@1, livermore2@1, vladislavleva@1, jin@1, neat@1, pagie@1, poly@1, nonic@1, sine@1, meier@1, r-rationals@1, constant@1, grammarvae@1, physo-astro@1, physo-class@1, srsd-dummy@1, soose-fc@1, soose-nc@1, soose-wc@1, erbench-densities@1, erbench-phybench@1, erbench-syneq@1]
         device: cpu
       generation_overrides:
         kwargs:
@@ -113,6 +120,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/feynman/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/feynman/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/feynman/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/feynman/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/feynman/choices_004096.pkl']
@@ -130,6 +138,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.16     # the judge's engine; the checkpoint keeps its own in its environment
+      max_restarts: 100     # crashes in a row before the rest of a run is given up (docs/adapters.md)
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/worker_logs/feynman-bonus.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       model: psaegert/flash-ansr-v25.0-T8-20M     # the checkpoint's pin (srbf/models.json): every file is checked before the model loads
@@ -158,6 +167,8 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288  # a one-column problem that starves of unique draws stops here (8 x 65,536, the largest budget the arm has run)
+          # the catalogs the prior holds out, at the versions the checkpoint was trained with (catalog_train.yaml names none)
+          holdout_pools: [fastsrb@2, feynman@1, feynman-bonus@1, nguyen@1, keijzer@1, korns@1, koza@1, livermore@1, livermore2@1, vladislavleva@1, jin@1, neat@1, pagie@1, poly@1, nonic@1, sine@1, meier@1, r-rationals@1, constant@1, grammarvae@1, physo-astro@1, physo-class@1, srsd-dummy@1, soose-fc@1, soose-nc@1, soose-wc@1, erbench-densities@1, erbench-phybench@1, erbench-syneq@1]
         device: cpu
       generation_overrides:
         kwargs:
@@ -168,6 +179,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/feynman-bonus/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/feynman-bonus/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/feynman-bonus/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/feynman-bonus/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/feynman-bonus/choices_004096.pkl']
@@ -185,6 +197,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.16     # the judge's engine; the checkpoint keeps its own in its environment
+      max_restarts: 100     # crashes in a row before the rest of a run is given up (docs/adapters.md)
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/worker_logs/srsd-dummy.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       model: psaegert/flash-ansr-v25.0-T8-20M     # the checkpoint's pin (srbf/models.json): every file is checked before the model loads
@@ -213,6 +226,8 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288  # a one-column problem that starves of unique draws stops here (8 x 65,536, the largest budget the arm has run)
+          # the catalogs the prior holds out, at the versions the checkpoint was trained with (catalog_train.yaml names none)
+          holdout_pools: [fastsrb@2, feynman@1, feynman-bonus@1, nguyen@1, keijzer@1, korns@1, koza@1, livermore@1, livermore2@1, vladislavleva@1, jin@1, neat@1, pagie@1, poly@1, nonic@1, sine@1, meier@1, r-rationals@1, constant@1, grammarvae@1, physo-astro@1, physo-class@1, srsd-dummy@1, soose-fc@1, soose-nc@1, soose-wc@1, erbench-densities@1, erbench-phybench@1, erbench-syneq@1]
         device: cpu
       generation_overrides:
         kwargs:
@@ -223,6 +238,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/srsd-dummy/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/srsd-dummy/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/srsd-dummy/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/srsd-dummy/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/srsd-dummy/choices_004096.pkl']
@@ -240,6 +256,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.16     # the judge's engine; the checkpoint keeps its own in its environment
+      max_restarts: 100     # crashes in a row before the rest of a run is given up (docs/adapters.md)
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/worker_logs/erbench-syneq.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       model: psaegert/flash-ansr-v25.0-T8-20M     # the checkpoint's pin (srbf/models.json): every file is checked before the model loads
@@ -268,6 +285,8 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288  # a one-column problem that starves of unique draws stops here (8 x 65,536, the largest budget the arm has run)
+          # the catalogs the prior holds out, at the versions the checkpoint was trained with (catalog_train.yaml names none)
+          holdout_pools: [fastsrb@2, feynman@1, feynman-bonus@1, nguyen@1, keijzer@1, korns@1, koza@1, livermore@1, livermore2@1, vladislavleva@1, jin@1, neat@1, pagie@1, poly@1, nonic@1, sine@1, meier@1, r-rationals@1, constant@1, grammarvae@1, physo-astro@1, physo-class@1, srsd-dummy@1, soose-fc@1, soose-nc@1, soose-wc@1, erbench-densities@1, erbench-phybench@1, erbench-syneq@1]
         device: cpu
       generation_overrides:
         kwargs:
@@ -278,6 +297,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/erbench-syneq/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/erbench-syneq/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/erbench-syneq/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/erbench-syneq/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/erbench-syneq/choices_004096.pkl']
@@ -295,6 +315,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.16     # the judge's engine; the checkpoint keeps its own in its environment
+      max_restarts: 100     # crashes in a row before the rest of a run is given up (docs/adapters.md)
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/worker_logs/erbench-densities.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       model: psaegert/flash-ansr-v25.0-T8-20M     # the checkpoint's pin (srbf/models.json): every file is checked before the model loads
@@ -323,6 +344,8 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288  # a one-column problem that starves of unique draws stops here (8 x 65,536, the largest budget the arm has run)
+          # the catalogs the prior holds out, at the versions the checkpoint was trained with (catalog_train.yaml names none)
+          holdout_pools: [fastsrb@2, feynman@1, feynman-bonus@1, nguyen@1, keijzer@1, korns@1, koza@1, livermore@1, livermore2@1, vladislavleva@1, jin@1, neat@1, pagie@1, poly@1, nonic@1, sine@1, meier@1, r-rationals@1, constant@1, grammarvae@1, physo-astro@1, physo-class@1, srsd-dummy@1, soose-fc@1, soose-nc@1, soose-wc@1, erbench-densities@1, erbench-phybench@1, erbench-syneq@1]
         device: cpu
       generation_overrides:
         kwargs:
@@ -333,6 +356,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/erbench-densities/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/erbench-densities/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/erbench-densities/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/erbench-densities/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/erbench-densities/choices_004096.pkl']
@@ -350,6 +374,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.16     # the judge's engine; the checkpoint keeps its own in its environment
+      max_restarts: 100     # crashes in a row before the rest of a run is given up (docs/adapters.md)
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/worker_logs/erbench-phybench.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       model: psaegert/flash-ansr-v25.0-T8-20M     # the checkpoint's pin (srbf/models.json): every file is checked before the model loads
@@ -378,6 +403,8 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288  # a one-column problem that starves of unique draws stops here (8 x 65,536, the largest budget the arm has run)
+          # the catalogs the prior holds out, at the versions the checkpoint was trained with (catalog_train.yaml names none)
+          holdout_pools: [fastsrb@2, feynman@1, feynman-bonus@1, nguyen@1, keijzer@1, korns@1, koza@1, livermore@1, livermore2@1, vladislavleva@1, jin@1, neat@1, pagie@1, poly@1, nonic@1, sine@1, meier@1, r-rationals@1, constant@1, grammarvae@1, physo-astro@1, physo-class@1, srsd-dummy@1, soose-fc@1, soose-nc@1, soose-wc@1, erbench-densities@1, erbench-phybench@1, erbench-syneq@1]
         device: cpu
       generation_overrides:
         kwargs:
@@ -388,6 +415,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/erbench-phybench/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/erbench-phybench/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/erbench-phybench/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/erbench-phybench/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/erbench-phybench/choices_004096.pkl']
@@ -405,6 +433,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.16     # the judge's engine; the checkpoint keeps its own in its environment
+      max_restarts: 100     # crashes in a row before the rest of a run is given up (docs/adapters.md)
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/worker_logs/soose-fc.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       model: psaegert/flash-ansr-v25.0-T8-20M     # the checkpoint's pin (srbf/models.json): every file is checked before the model loads
@@ -433,6 +462,8 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288  # a one-column problem that starves of unique draws stops here (8 x 65,536, the largest budget the arm has run)
+          # the catalogs the prior holds out, at the versions the checkpoint was trained with (catalog_train.yaml names none)
+          holdout_pools: [fastsrb@2, feynman@1, feynman-bonus@1, nguyen@1, keijzer@1, korns@1, koza@1, livermore@1, livermore2@1, vladislavleva@1, jin@1, neat@1, pagie@1, poly@1, nonic@1, sine@1, meier@1, r-rationals@1, constant@1, grammarvae@1, physo-astro@1, physo-class@1, srsd-dummy@1, soose-fc@1, soose-nc@1, soose-wc@1, erbench-densities@1, erbench-phybench@1, erbench-syneq@1]
         device: cpu
       generation_overrides:
         kwargs:
@@ -443,6 +474,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/soose-fc/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/soose-fc/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/soose-fc/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/soose-fc/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/soose-fc/choices_004096.pkl']
@@ -460,6 +492,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.16     # the judge's engine; the checkpoint keeps its own in its environment
+      max_restarts: 100     # crashes in a row before the rest of a run is given up (docs/adapters.md)
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/worker_logs/soose-nc.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       model: psaegert/flash-ansr-v25.0-T8-20M     # the checkpoint's pin (srbf/models.json): every file is checked before the model loads
@@ -488,6 +521,8 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288  # a one-column problem that starves of unique draws stops here (8 x 65,536, the largest budget the arm has run)
+          # the catalogs the prior holds out, at the versions the checkpoint was trained with (catalog_train.yaml names none)
+          holdout_pools: [fastsrb@2, feynman@1, feynman-bonus@1, nguyen@1, keijzer@1, korns@1, koza@1, livermore@1, livermore2@1, vladislavleva@1, jin@1, neat@1, pagie@1, poly@1, nonic@1, sine@1, meier@1, r-rationals@1, constant@1, grammarvae@1, physo-astro@1, physo-class@1, srsd-dummy@1, soose-fc@1, soose-nc@1, soose-wc@1, erbench-densities@1, erbench-phybench@1, erbench-syneq@1]
         device: cpu
       generation_overrides:
         kwargs:
@@ -498,6 +533,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/soose-nc/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/soose-nc/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/soose-nc/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/soose-nc/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/soose-nc/choices_004096.pkl']
@@ -515,6 +551,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.16     # the judge's engine; the checkpoint keeps its own in its environment
+      max_restarts: 100     # crashes in a row before the rest of a run is given up (docs/adapters.md)
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/worker_logs/soose-wc.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       model: psaegert/flash-ansr-v25.0-T8-20M     # the checkpoint's pin (srbf/models.json): every file is checked before the model loads
@@ -543,6 +580,8 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288  # a one-column problem that starves of unique draws stops here (8 x 65,536, the largest budget the arm has run)
+          # the catalogs the prior holds out, at the versions the checkpoint was trained with (catalog_train.yaml names none)
+          holdout_pools: [fastsrb@2, feynman@1, feynman-bonus@1, nguyen@1, keijzer@1, korns@1, koza@1, livermore@1, livermore2@1, vladislavleva@1, jin@1, neat@1, pagie@1, poly@1, nonic@1, sine@1, meier@1, r-rationals@1, constant@1, grammarvae@1, physo-astro@1, physo-class@1, srsd-dummy@1, soose-fc@1, soose-nc@1, soose-wc@1, erbench-densities@1, erbench-phybench@1, erbench-syneq@1]
         device: cpu
       generation_overrides:
         kwargs:
@@ -553,6 +592,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/soose-wc/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/soose-wc/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/soose-wc/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/soose-wc/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/soose-wc/choices_004096.pkl']
@@ -570,6 +610,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.16     # the judge's engine; the checkpoint keeps its own in its environment
+      max_restarts: 100     # crashes in a row before the rest of a run is given up (docs/adapters.md)
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/worker_logs/physo-astro.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       model: psaegert/flash-ansr-v25.0-T8-20M     # the checkpoint's pin (srbf/models.json): every file is checked before the model loads
@@ -598,6 +639,8 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288  # a one-column problem that starves of unique draws stops here (8 x 65,536, the largest budget the arm has run)
+          # the catalogs the prior holds out, at the versions the checkpoint was trained with (catalog_train.yaml names none)
+          holdout_pools: [fastsrb@2, feynman@1, feynman-bonus@1, nguyen@1, keijzer@1, korns@1, koza@1, livermore@1, livermore2@1, vladislavleva@1, jin@1, neat@1, pagie@1, poly@1, nonic@1, sine@1, meier@1, r-rationals@1, constant@1, grammarvae@1, physo-astro@1, physo-class@1, srsd-dummy@1, soose-fc@1, soose-nc@1, soose-wc@1, erbench-densities@1, erbench-phybench@1, erbench-syneq@1]
         device: cpu
       generation_overrides:
         kwargs:
@@ -608,6 +651,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/physo-astro/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/physo-astro/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/physo-astro/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/physo-astro/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/physo-astro/choices_004096.pkl']
@@ -625,6 +669,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.16     # the judge's engine; the checkpoint keeps its own in its environment
+      max_restarts: 100     # crashes in a row before the rest of a run is given up (docs/adapters.md)
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/worker_logs/physo-class.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       model: psaegert/flash-ansr-v25.0-T8-20M     # the checkpoint's pin (srbf/models.json): every file is checked before the model loads
@@ -653,6 +698,8 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288  # a one-column problem that starves of unique draws stops here (8 x 65,536, the largest budget the arm has run)
+          # the catalogs the prior holds out, at the versions the checkpoint was trained with (catalog_train.yaml names none)
+          holdout_pools: [fastsrb@2, feynman@1, feynman-bonus@1, nguyen@1, keijzer@1, korns@1, koza@1, livermore@1, livermore2@1, vladislavleva@1, jin@1, neat@1, pagie@1, poly@1, nonic@1, sine@1, meier@1, r-rationals@1, constant@1, grammarvae@1, physo-astro@1, physo-class@1, srsd-dummy@1, soose-fc@1, soose-nc@1, soose-wc@1, erbench-densities@1, erbench-phybench@1, erbench-syneq@1]
         device: cpu
       generation_overrides:
         kwargs:
@@ -663,6 +710,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/physo-class/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/physo-class/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/physo-class/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/physo-class/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/physo-class/choices_004096.pkl']
@@ -680,6 +728,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.16     # the judge's engine; the checkpoint keeps its own in its environment
+      max_restarts: 100     # crashes in a row before the rest of a run is given up (docs/adapters.md)
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/worker_logs/nguyen.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       model: psaegert/flash-ansr-v25.0-T8-20M     # the checkpoint's pin (srbf/models.json): every file is checked before the model loads
@@ -708,6 +757,8 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288  # a one-column problem that starves of unique draws stops here (8 x 65,536, the largest budget the arm has run)
+          # the catalogs the prior holds out, at the versions the checkpoint was trained with (catalog_train.yaml names none)
+          holdout_pools: [fastsrb@2, feynman@1, feynman-bonus@1, nguyen@1, keijzer@1, korns@1, koza@1, livermore@1, livermore2@1, vladislavleva@1, jin@1, neat@1, pagie@1, poly@1, nonic@1, sine@1, meier@1, r-rationals@1, constant@1, grammarvae@1, physo-astro@1, physo-class@1, srsd-dummy@1, soose-fc@1, soose-nc@1, soose-wc@1, erbench-densities@1, erbench-phybench@1, erbench-syneq@1]
         device: cpu
       generation_overrides:
         kwargs:
@@ -718,6 +769,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/nguyen/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/nguyen/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/nguyen/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/nguyen/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/nguyen/choices_004096.pkl']
@@ -735,6 +787,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.16     # the judge's engine; the checkpoint keeps its own in its environment
+      max_restarts: 100     # crashes in a row before the rest of a run is given up (docs/adapters.md)
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/worker_logs/keijzer.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       model: psaegert/flash-ansr-v25.0-T8-20M     # the checkpoint's pin (srbf/models.json): every file is checked before the model loads
@@ -763,6 +816,8 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288  # a one-column problem that starves of unique draws stops here (8 x 65,536, the largest budget the arm has run)
+          # the catalogs the prior holds out, at the versions the checkpoint was trained with (catalog_train.yaml names none)
+          holdout_pools: [fastsrb@2, feynman@1, feynman-bonus@1, nguyen@1, keijzer@1, korns@1, koza@1, livermore@1, livermore2@1, vladislavleva@1, jin@1, neat@1, pagie@1, poly@1, nonic@1, sine@1, meier@1, r-rationals@1, constant@1, grammarvae@1, physo-astro@1, physo-class@1, srsd-dummy@1, soose-fc@1, soose-nc@1, soose-wc@1, erbench-densities@1, erbench-phybench@1, erbench-syneq@1]
         device: cpu
       generation_overrides:
         kwargs:
@@ -773,6 +828,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/keijzer/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/keijzer/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/keijzer/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/keijzer/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/keijzer/choices_004096.pkl']
@@ -790,6 +846,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.16     # the judge's engine; the checkpoint keeps its own in its environment
+      max_restarts: 100     # crashes in a row before the rest of a run is given up (docs/adapters.md)
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/worker_logs/korns.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       model: psaegert/flash-ansr-v25.0-T8-20M     # the checkpoint's pin (srbf/models.json): every file is checked before the model loads
@@ -818,6 +875,8 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288  # a one-column problem that starves of unique draws stops here (8 x 65,536, the largest budget the arm has run)
+          # the catalogs the prior holds out, at the versions the checkpoint was trained with (catalog_train.yaml names none)
+          holdout_pools: [fastsrb@2, feynman@1, feynman-bonus@1, nguyen@1, keijzer@1, korns@1, koza@1, livermore@1, livermore2@1, vladislavleva@1, jin@1, neat@1, pagie@1, poly@1, nonic@1, sine@1, meier@1, r-rationals@1, constant@1, grammarvae@1, physo-astro@1, physo-class@1, srsd-dummy@1, soose-fc@1, soose-nc@1, soose-wc@1, erbench-densities@1, erbench-phybench@1, erbench-syneq@1]
         device: cpu
       generation_overrides:
         kwargs:
@@ -828,6 +887,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/korns/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/korns/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/korns/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/korns/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/korns/choices_004096.pkl']
@@ -845,6 +905,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.16     # the judge's engine; the checkpoint keeps its own in its environment
+      max_restarts: 100     # crashes in a row before the rest of a run is given up (docs/adapters.md)
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/worker_logs/koza.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       model: psaegert/flash-ansr-v25.0-T8-20M     # the checkpoint's pin (srbf/models.json): every file is checked before the model loads
@@ -873,6 +934,8 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288  # a one-column problem that starves of unique draws stops here (8 x 65,536, the largest budget the arm has run)
+          # the catalogs the prior holds out, at the versions the checkpoint was trained with (catalog_train.yaml names none)
+          holdout_pools: [fastsrb@2, feynman@1, feynman-bonus@1, nguyen@1, keijzer@1, korns@1, koza@1, livermore@1, livermore2@1, vladislavleva@1, jin@1, neat@1, pagie@1, poly@1, nonic@1, sine@1, meier@1, r-rationals@1, constant@1, grammarvae@1, physo-astro@1, physo-class@1, srsd-dummy@1, soose-fc@1, soose-nc@1, soose-wc@1, erbench-densities@1, erbench-phybench@1, erbench-syneq@1]
         device: cpu
       generation_overrides:
         kwargs:
@@ -883,6 +946,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/koza/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/koza/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/koza/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/koza/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/koza/choices_004096.pkl']
@@ -900,6 +964,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.16     # the judge's engine; the checkpoint keeps its own in its environment
+      max_restarts: 100     # crashes in a row before the rest of a run is given up (docs/adapters.md)
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/worker_logs/livermore.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       model: psaegert/flash-ansr-v25.0-T8-20M     # the checkpoint's pin (srbf/models.json): every file is checked before the model loads
@@ -928,6 +993,8 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288  # a one-column problem that starves of unique draws stops here (8 x 65,536, the largest budget the arm has run)
+          # the catalogs the prior holds out, at the versions the checkpoint was trained with (catalog_train.yaml names none)
+          holdout_pools: [fastsrb@2, feynman@1, feynman-bonus@1, nguyen@1, keijzer@1, korns@1, koza@1, livermore@1, livermore2@1, vladislavleva@1, jin@1, neat@1, pagie@1, poly@1, nonic@1, sine@1, meier@1, r-rationals@1, constant@1, grammarvae@1, physo-astro@1, physo-class@1, srsd-dummy@1, soose-fc@1, soose-nc@1, soose-wc@1, erbench-densities@1, erbench-phybench@1, erbench-syneq@1]
         device: cpu
       generation_overrides:
         kwargs:
@@ -938,6 +1005,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/livermore/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/livermore/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/livermore/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/livermore/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/livermore/choices_004096.pkl']
@@ -955,6 +1023,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.16     # the judge's engine; the checkpoint keeps its own in its environment
+      max_restarts: 100     # crashes in a row before the rest of a run is given up (docs/adapters.md)
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/worker_logs/livermore2.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       model: psaegert/flash-ansr-v25.0-T8-20M     # the checkpoint's pin (srbf/models.json): every file is checked before the model loads
@@ -983,6 +1052,8 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288  # a one-column problem that starves of unique draws stops here (8 x 65,536, the largest budget the arm has run)
+          # the catalogs the prior holds out, at the versions the checkpoint was trained with (catalog_train.yaml names none)
+          holdout_pools: [fastsrb@2, feynman@1, feynman-bonus@1, nguyen@1, keijzer@1, korns@1, koza@1, livermore@1, livermore2@1, vladislavleva@1, jin@1, neat@1, pagie@1, poly@1, nonic@1, sine@1, meier@1, r-rationals@1, constant@1, grammarvae@1, physo-astro@1, physo-class@1, srsd-dummy@1, soose-fc@1, soose-nc@1, soose-wc@1, erbench-densities@1, erbench-phybench@1, erbench-syneq@1]
         device: cpu
       generation_overrides:
         kwargs:
@@ -993,6 +1064,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/livermore2/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/livermore2/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/livermore2/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/livermore2/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/livermore2/choices_004096.pkl']
@@ -1010,6 +1082,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.16     # the judge's engine; the checkpoint keeps its own in its environment
+      max_restarts: 100     # crashes in a row before the rest of a run is given up (docs/adapters.md)
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/worker_logs/vladislavleva.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       model: psaegert/flash-ansr-v25.0-T8-20M     # the checkpoint's pin (srbf/models.json): every file is checked before the model loads
@@ -1038,6 +1111,8 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288  # a one-column problem that starves of unique draws stops here (8 x 65,536, the largest budget the arm has run)
+          # the catalogs the prior holds out, at the versions the checkpoint was trained with (catalog_train.yaml names none)
+          holdout_pools: [fastsrb@2, feynman@1, feynman-bonus@1, nguyen@1, keijzer@1, korns@1, koza@1, livermore@1, livermore2@1, vladislavleva@1, jin@1, neat@1, pagie@1, poly@1, nonic@1, sine@1, meier@1, r-rationals@1, constant@1, grammarvae@1, physo-astro@1, physo-class@1, srsd-dummy@1, soose-fc@1, soose-nc@1, soose-wc@1, erbench-densities@1, erbench-phybench@1, erbench-syneq@1]
         device: cpu
       generation_overrides:
         kwargs:
@@ -1048,6 +1123,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/vladislavleva/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/vladislavleva/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/vladislavleva/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/vladislavleva/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/vladislavleva/choices_004096.pkl']
@@ -1065,6 +1141,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.16     # the judge's engine; the checkpoint keeps its own in its environment
+      max_restarts: 100     # crashes in a row before the rest of a run is given up (docs/adapters.md)
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/worker_logs/jin.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       model: psaegert/flash-ansr-v25.0-T8-20M     # the checkpoint's pin (srbf/models.json): every file is checked before the model loads
@@ -1093,6 +1170,8 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288  # a one-column problem that starves of unique draws stops here (8 x 65,536, the largest budget the arm has run)
+          # the catalogs the prior holds out, at the versions the checkpoint was trained with (catalog_train.yaml names none)
+          holdout_pools: [fastsrb@2, feynman@1, feynman-bonus@1, nguyen@1, keijzer@1, korns@1, koza@1, livermore@1, livermore2@1, vladislavleva@1, jin@1, neat@1, pagie@1, poly@1, nonic@1, sine@1, meier@1, r-rationals@1, constant@1, grammarvae@1, physo-astro@1, physo-class@1, srsd-dummy@1, soose-fc@1, soose-nc@1, soose-wc@1, erbench-densities@1, erbench-phybench@1, erbench-syneq@1]
         device: cpu
       generation_overrides:
         kwargs:
@@ -1103,6 +1182,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/jin/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/jin/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/jin/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/jin/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/jin/choices_004096.pkl']
@@ -1120,6 +1200,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.16     # the judge's engine; the checkpoint keeps its own in its environment
+      max_restarts: 100     # crashes in a row before the rest of a run is given up (docs/adapters.md)
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/worker_logs/neat.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       model: psaegert/flash-ansr-v25.0-T8-20M     # the checkpoint's pin (srbf/models.json): every file is checked before the model loads
@@ -1148,6 +1229,8 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288  # a one-column problem that starves of unique draws stops here (8 x 65,536, the largest budget the arm has run)
+          # the catalogs the prior holds out, at the versions the checkpoint was trained with (catalog_train.yaml names none)
+          holdout_pools: [fastsrb@2, feynman@1, feynman-bonus@1, nguyen@1, keijzer@1, korns@1, koza@1, livermore@1, livermore2@1, vladislavleva@1, jin@1, neat@1, pagie@1, poly@1, nonic@1, sine@1, meier@1, r-rationals@1, constant@1, grammarvae@1, physo-astro@1, physo-class@1, srsd-dummy@1, soose-fc@1, soose-nc@1, soose-wc@1, erbench-densities@1, erbench-phybench@1, erbench-syneq@1]
         device: cpu
       generation_overrides:
         kwargs:
@@ -1158,6 +1241,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/neat/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/neat/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/neat/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/neat/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/neat/choices_004096.pkl']
@@ -1175,6 +1259,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.16     # the judge's engine; the checkpoint keeps its own in its environment
+      max_restarts: 100     # crashes in a row before the rest of a run is given up (docs/adapters.md)
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/worker_logs/pagie.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       model: psaegert/flash-ansr-v25.0-T8-20M     # the checkpoint's pin (srbf/models.json): every file is checked before the model loads
@@ -1203,6 +1288,8 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288  # a one-column problem that starves of unique draws stops here (8 x 65,536, the largest budget the arm has run)
+          # the catalogs the prior holds out, at the versions the checkpoint was trained with (catalog_train.yaml names none)
+          holdout_pools: [fastsrb@2, feynman@1, feynman-bonus@1, nguyen@1, keijzer@1, korns@1, koza@1, livermore@1, livermore2@1, vladislavleva@1, jin@1, neat@1, pagie@1, poly@1, nonic@1, sine@1, meier@1, r-rationals@1, constant@1, grammarvae@1, physo-astro@1, physo-class@1, srsd-dummy@1, soose-fc@1, soose-nc@1, soose-wc@1, erbench-densities@1, erbench-phybench@1, erbench-syneq@1]
         device: cpu
       generation_overrides:
         kwargs:
@@ -1213,6 +1300,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/pagie/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/pagie/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/pagie/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/pagie/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/pagie/choices_004096.pkl']
@@ -1230,6 +1318,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.16     # the judge's engine; the checkpoint keeps its own in its environment
+      max_restarts: 100     # crashes in a row before the rest of a run is given up (docs/adapters.md)
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/worker_logs/poly.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       model: psaegert/flash-ansr-v25.0-T8-20M     # the checkpoint's pin (srbf/models.json): every file is checked before the model loads
@@ -1258,6 +1347,8 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288  # a one-column problem that starves of unique draws stops here (8 x 65,536, the largest budget the arm has run)
+          # the catalogs the prior holds out, at the versions the checkpoint was trained with (catalog_train.yaml names none)
+          holdout_pools: [fastsrb@2, feynman@1, feynman-bonus@1, nguyen@1, keijzer@1, korns@1, koza@1, livermore@1, livermore2@1, vladislavleva@1, jin@1, neat@1, pagie@1, poly@1, nonic@1, sine@1, meier@1, r-rationals@1, constant@1, grammarvae@1, physo-astro@1, physo-class@1, srsd-dummy@1, soose-fc@1, soose-nc@1, soose-wc@1, erbench-densities@1, erbench-phybench@1, erbench-syneq@1]
         device: cpu
       generation_overrides:
         kwargs:
@@ -1268,6 +1359,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/poly/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/poly/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/poly/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/poly/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/poly/choices_004096.pkl']
@@ -1285,6 +1377,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.16     # the judge's engine; the checkpoint keeps its own in its environment
+      max_restarts: 100     # crashes in a row before the rest of a run is given up (docs/adapters.md)
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/worker_logs/nonic.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       model: psaegert/flash-ansr-v25.0-T8-20M     # the checkpoint's pin (srbf/models.json): every file is checked before the model loads
@@ -1313,6 +1406,8 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288  # a one-column problem that starves of unique draws stops here (8 x 65,536, the largest budget the arm has run)
+          # the catalogs the prior holds out, at the versions the checkpoint was trained with (catalog_train.yaml names none)
+          holdout_pools: [fastsrb@2, feynman@1, feynman-bonus@1, nguyen@1, keijzer@1, korns@1, koza@1, livermore@1, livermore2@1, vladislavleva@1, jin@1, neat@1, pagie@1, poly@1, nonic@1, sine@1, meier@1, r-rationals@1, constant@1, grammarvae@1, physo-astro@1, physo-class@1, srsd-dummy@1, soose-fc@1, soose-nc@1, soose-wc@1, erbench-densities@1, erbench-phybench@1, erbench-syneq@1]
         device: cpu
       generation_overrides:
         kwargs:
@@ -1323,6 +1418,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/nonic/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/nonic/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/nonic/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/nonic/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/nonic/choices_004096.pkl']
@@ -1340,6 +1436,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.16     # the judge's engine; the checkpoint keeps its own in its environment
+      max_restarts: 100     # crashes in a row before the rest of a run is given up (docs/adapters.md)
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/worker_logs/sine.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       model: psaegert/flash-ansr-v25.0-T8-20M     # the checkpoint's pin (srbf/models.json): every file is checked before the model loads
@@ -1368,6 +1465,8 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288  # a one-column problem that starves of unique draws stops here (8 x 65,536, the largest budget the arm has run)
+          # the catalogs the prior holds out, at the versions the checkpoint was trained with (catalog_train.yaml names none)
+          holdout_pools: [fastsrb@2, feynman@1, feynman-bonus@1, nguyen@1, keijzer@1, korns@1, koza@1, livermore@1, livermore2@1, vladislavleva@1, jin@1, neat@1, pagie@1, poly@1, nonic@1, sine@1, meier@1, r-rationals@1, constant@1, grammarvae@1, physo-astro@1, physo-class@1, srsd-dummy@1, soose-fc@1, soose-nc@1, soose-wc@1, erbench-densities@1, erbench-phybench@1, erbench-syneq@1]
         device: cpu
       generation_overrides:
         kwargs:
@@ -1378,6 +1477,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/sine/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/sine/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/sine/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/sine/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/sine/choices_004096.pkl']
@@ -1395,6 +1495,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.16     # the judge's engine; the checkpoint keeps its own in its environment
+      max_restarts: 100     # crashes in a row before the rest of a run is given up (docs/adapters.md)
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/worker_logs/meier.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       model: psaegert/flash-ansr-v25.0-T8-20M     # the checkpoint's pin (srbf/models.json): every file is checked before the model loads
@@ -1423,6 +1524,8 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288  # a one-column problem that starves of unique draws stops here (8 x 65,536, the largest budget the arm has run)
+          # the catalogs the prior holds out, at the versions the checkpoint was trained with (catalog_train.yaml names none)
+          holdout_pools: [fastsrb@2, feynman@1, feynman-bonus@1, nguyen@1, keijzer@1, korns@1, koza@1, livermore@1, livermore2@1, vladislavleva@1, jin@1, neat@1, pagie@1, poly@1, nonic@1, sine@1, meier@1, r-rationals@1, constant@1, grammarvae@1, physo-astro@1, physo-class@1, srsd-dummy@1, soose-fc@1, soose-nc@1, soose-wc@1, erbench-densities@1, erbench-phybench@1, erbench-syneq@1]
         device: cpu
       generation_overrides:
         kwargs:
@@ -1433,6 +1536,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/meier/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/meier/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/meier/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/meier/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/meier/choices_004096.pkl']
@@ -1450,6 +1554,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.16     # the judge's engine; the checkpoint keeps its own in its environment
+      max_restarts: 100     # crashes in a row before the rest of a run is given up (docs/adapters.md)
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/worker_logs/r-rationals.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       model: psaegert/flash-ansr-v25.0-T8-20M     # the checkpoint's pin (srbf/models.json): every file is checked before the model loads
@@ -1478,6 +1583,8 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288  # a one-column problem that starves of unique draws stops here (8 x 65,536, the largest budget the arm has run)
+          # the catalogs the prior holds out, at the versions the checkpoint was trained with (catalog_train.yaml names none)
+          holdout_pools: [fastsrb@2, feynman@1, feynman-bonus@1, nguyen@1, keijzer@1, korns@1, koza@1, livermore@1, livermore2@1, vladislavleva@1, jin@1, neat@1, pagie@1, poly@1, nonic@1, sine@1, meier@1, r-rationals@1, constant@1, grammarvae@1, physo-astro@1, physo-class@1, srsd-dummy@1, soose-fc@1, soose-nc@1, soose-wc@1, erbench-densities@1, erbench-phybench@1, erbench-syneq@1]
         device: cpu
       generation_overrides:
         kwargs:
@@ -1488,6 +1595,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/r-rationals/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/r-rationals/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/r-rationals/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/r-rationals/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/r-rationals/choices_004096.pkl']
@@ -1505,6 +1613,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.16     # the judge's engine; the checkpoint keeps its own in its environment
+      max_restarts: 100     # crashes in a row before the rest of a run is given up (docs/adapters.md)
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/worker_logs/constant.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       model: psaegert/flash-ansr-v25.0-T8-20M     # the checkpoint's pin (srbf/models.json): every file is checked before the model loads
@@ -1533,6 +1642,8 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288  # a one-column problem that starves of unique draws stops here (8 x 65,536, the largest budget the arm has run)
+          # the catalogs the prior holds out, at the versions the checkpoint was trained with (catalog_train.yaml names none)
+          holdout_pools: [fastsrb@2, feynman@1, feynman-bonus@1, nguyen@1, keijzer@1, korns@1, koza@1, livermore@1, livermore2@1, vladislavleva@1, jin@1, neat@1, pagie@1, poly@1, nonic@1, sine@1, meier@1, r-rationals@1, constant@1, grammarvae@1, physo-astro@1, physo-class@1, srsd-dummy@1, soose-fc@1, soose-nc@1, soose-wc@1, erbench-densities@1, erbench-phybench@1, erbench-syneq@1]
         device: cpu
       generation_overrides:
         kwargs:
@@ -1543,6 +1654,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/constant/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/constant/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/constant/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/constant/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/constant/choices_004096.pkl']
@@ -1560,6 +1672,7 @@ experiments:
       type: flash_ansr_worker
       python: '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
       simplipy_engine: acj-4-llm_0.16     # the judge's engine; the checkpoint keeps its own in its environment
+      max_restarts: 100     # crashes in a row before the rest of a run is given up (docs/adapters.md)
       worker_log: '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/worker_logs/grammarvae.log'
       model_path: '{{ROOT}}/models/psaegert/flash-ansr-v25.0-T8-20M'
       model: psaegert/flash-ansr-v25.0-T8-20M     # the checkpoint's pin (srbf/models.json): every file is checked before the model loads
@@ -1588,6 +1701,8 @@ experiments:
             decontaminate: true
             match_variables: true
             max_tries: 524288  # a one-column problem that starves of unique draws stops here (8 x 65,536, the largest budget the arm has run)
+          # the catalogs the prior holds out, at the versions the checkpoint was trained with (catalog_train.yaml names none)
+          holdout_pools: [fastsrb@2, feynman@1, feynman-bonus@1, nguyen@1, keijzer@1, korns@1, koza@1, livermore@1, livermore2@1, vladislavleva@1, jin@1, neat@1, pagie@1, poly@1, nonic@1, sine@1, meier@1, r-rationals@1, constant@1, grammarvae@1, physo-astro@1, physo-class@1, srsd-dummy@1, soose-fc@1, soose-nc@1, soose-wc@1, erbench-densities@1, erbench-phybench@1, erbench-syneq@1]
         device: cpu
       generation_overrides:
         kwargs:
@@ -1598,6 +1713,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep
         name: ladder
         values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/grammarvae/choices_000001.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/grammarvae/choices_000008.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/grammarvae/choices_000064.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/grammarvae/choices_000512.pkl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v25.0-T8-prior/grammarvae/choices_004096.pkl']

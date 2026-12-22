@@ -57,7 +57,7 @@ def test_full_suite_mode_leaves_each_catalog_whole(tmp_path: Path) -> None:
     rtl = _module("run_timing_ladder")
     cfg = _config(tmp_path)
     cats = list(cfg["experiments"])[:2]
-    derived = rtl.timing_config(cfg, cats, None, "pysr", None, None)
+    derived = rtl.timing_config(cfg, cats, "pysr", None, None)
     for cat in cats:
         block = derived["experiments"][cat]
         assert block["data_source"]["catalog"] == select_experiment(cfg, cat)["data_source"]["catalog"]

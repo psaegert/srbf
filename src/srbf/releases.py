@@ -49,8 +49,8 @@ import re
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
-__all__ = ["MONTH_TAGGED", "PROTOCOL_DEV", "PROTOCOLS", "Part", "Release", "RELEASES", "check_protocols", "check_releases",
-           "dev_key", "part_of",
+__all__ = ["MONTH_TAGGED", "PROTOCOL_DEV", "PROTOCOLS", "OtherRelease", "Part", "Release", "RELEASES",
+           "check_draws_protocol", "check_protocols", "check_releases", "dev_key", "part_of",
            "part_record", "public_protocol", "release_of", "release_record"]
 
 #: The protocol state of this srbf (see the module docstring): bump N with every change a result can depend on, or
@@ -278,6 +278,25 @@ def release_of(manifest_sha256: str | None) -> Release | None:
         if manifest_sha256 == release.manifest_sha256 or any(p.manifest_sha256 == manifest_sha256 for p in release.parts):
             return release
     return None
+
+
+class OtherRelease(ValueError):
+    """Draws of a release that was made under another protocol than the one this srbf records."""
+
+
+def check_draws_protocol(manifest_sha256: str | None) -> None:
+    """Raise :class:`OtherRelease` when the draws with this manifest belong to a release of another protocol than
+    :data:`PROTOCOL_DEV`, the id a run on them would record: the run would be labelled with a protocol whose problems it
+    did not pose. A render no release names passes, since nothing says which protocol it was made for (its manifest is
+    recorded with every result), and so does a run without frozen draws."""
+    release = release_of(manifest_sha256)
+    if release is None or PROTOCOL_DEV in {release.dev, *(part.dev for part in release.parts)}:
+        return
+    raise OtherRelease(
+        f"the config's draws (manifest {str(manifest_sha256)[:8]}) are those of {release.name}, protocol "
+        f"{release.dev}, and this srbf would record protocol {PROTOCOL_DEV} with their results. Point "
+        f"data_source.draws at the draws of {PROTOCOL_DEV}, or run these with the srbf that ships them "
+        f"({release.srbf})")
 
 
 def part_of(manifest_sha256: str | None) -> Part | None:

@@ -149,31 +149,34 @@ curve on a logarithmic time axis ([Liu et al. 2021](https://arxiv.org/abs/2201.0
 ### A budget's time
 
 The time \(t_b\) of budget \(b\) is a geometric mean of calibrated per-problem times in seconds on the reference
-machine. Every method gets the whole machine, so the time is what a user pays. Times are not measured on every problem
-but on a fixed part of the suite, the **timing subset**: 262 problems, stratified by catalog
-([How time is measured](fairness.md#how-time-is-measured)). Three rules make the budget's time the suite's time rather
-than the subset's:
+machine. Every method gets the whole machine, so the time is what a user pays. A slow budget is not timed on every
+problem but on the first problems of the **timing order**, one frozen order of the suite that every method shares
+([below](#in-the-package)): 16 problems for a budget that takes a minute or more per problem, all of them for one that
+takes less than 1/8 s. The order takes problems from the four problem types in turn, and within a type it is a random
+order in which a problem comes early in proportion to its weight in the srbf average
+([How results are averaged](averaging.md#the-weights)).
 
-- **Weights.** A timing problem stands for its benchmark. It carries the benchmark's weight in the whole suite (the
-  square root of the benchmark's number of problems, the four problem types a quarter each, a benchmark split across
-  types shared among its parts by their problems: [How results are averaged](averaging.md#the-weights)), and the
-  benchmark's timing problems share that weight equally. Without the weights, the subset's own make-up would set the
-  time, and a catalog of 20 problems would count as much as one of 2,000.
-- **Benchmarks without a timing problem.** Such a benchmark is left out, and the benchmarks of its type share the
-  type's weight; a type without any timing problem is left out, and the types present share the whole. It is the rule
-  every srbf average applies to a benchmark without a value.
+- **A type's time.** The mean of \(\log_{10} t\) over the type's answered fits, each weighted by \(v_p / \lambda_p\):
+  the problem's weight \(v_p\) in the average, over its probability \(\lambda_p\) of being in a sample of the size the
+  budget was timed on. Dividing by \(\lambda_p\) undoes the order's preference for heavy problems, so the sample
+  estimates the time over the whole type.
+- **The budget's time.** The mean of the types' times at the types' weights, a quarter each.
 - **Failures.** A fit that fails, that is, returns no prediction, does not enter the time, as everywhere in srbf
-  ([How time is measured](fairness.md#how-time-is-measured)); the benchmark's other timing problems carry its weight.
-  A problem whose index is undefined ([Over problems](#over-problems)) does not enter it either.
-- **A budget without a time.** Where every timing fit of a budget failed, the budget has no time, and srbf has no rule
-  for it yet: the method's index is not computed, and `srbf.headline` raises an error that names the method and the
-  budget. A rule for such a budget awaits a decision.
+  ([How time is measured](fairness.md#how-time-is-measured)); the type's answered fits carry its weight. A problem
+  whose index is undefined for every method ([Over problems](#over-problems)) is not in the order, so no budget is
+  timed on it.
+- **A type with fewer than 4 answered fits** is left out, and the other types share the weight. The budget's time and
+  the index then carry the note "timed on *k* of 4 types".
+- **A budget without a time.** Where no type has 4 answered fits, the budget has no time and the method no index. Its
+  entry reads "incomplete: budget *b* could not be timed, too few answered fits". No index over the other budgets
+  takes its place.
 
-In formulas, with \(m_u\) the timing problems of unit \(u\) (a benchmark, or its part of one type) that have a time at
-budget \(b\), and \(W_u\) the unit's weight among the units with such a problem,
+In formulas, with \(S_{t}\) the answered fits of type \(t\) at budget \(b\), \(W_t\) the type's weight and the outer
+sums over the types that count,
 
 $$
-\log_{10} t_b = \sum_{s} v_s \log_{10} t_{s,b}, \qquad v_s = \frac{W_{u(s)}}{m_{u(s)}} .
+\log_{10} t_b = \frac{\sum_t W_t\, \mu_{bt}}{\sum_t W_t}, \qquad
+\mu_{bt} = \frac{\sum_{p \in S_t} (v_p / \lambda_p) \log_{10} t_{p,b}}{\sum_{p \in S_t} v_p / \lambda_p} .
 $$
 
 On a logarithmic time axis the geometric mean is the problems' average position, the usual summary of benchmark times
@@ -295,55 +298,44 @@ would still read as the four-type average. Such an average is refused (`srbf.agg
 
 ### The interval of the index
 
-Every problem's index depends on the budget times, and the budget times are estimates: averages over the timing
-subset, whose times vary from problem to problem. The interval must count that error too. Take 100 problems with one
-budget, a front area of 60 % on each, and a run time of 0.1 s or 10 s, each with probability one half. In expectation
-the budget time is 1 s and the index is 30 %. In a sample, the budget time is the geometric mean of the 100 times, and
-every problem's index moves with it by the same amount. The indices do not vary across problems, so an interval that
-counts only their spread has width 0. It covers 30 % only when exactly 50 runs are fast, which happens with
-probability 7.96 %.
+Every problem's index depends on the budget times, and the budget times are estimates: averages over the problems a
+budget was timed on, whose times vary from problem to problem. The interval must count that error too. Take 100
+problems with one budget, a front area of 60 % on each, and a run time of 0.1 s or 10 s, each with probability one
+half. In expectation the budget time is 1 s and the index is 30 %. In a sample, the budget time is the geometric mean
+of the 100 times, and every problem's index moves with it by the same amount. The indices do not vary across problems,
+so an interval that counts only their spread has width 0. It covers 30 % only when exactly 50 runs are fast, which
+happens with probability 7.96 %.
 
 The interval counts the time error by linearisation ([Woodruff 1971](#sources)), as for an estimator from two-phase
 sampling ([Särndal et al. 1992](#sources), ch. 9). With \(\tau_b = \log_{10} t_b\), the index is
-\(\bar I = \sum_p w_p I_p(\tau)\), and to first order an error in the budget times moves it by
-\(\sum_b G_b\,(\hat\tau_b - \tau_b)\), where \(G_b = \sum_p w_p\, \partial I_p / \partial \tau_b\). The estimate
-\(\hat\tau_b = \sum_s v_s \log_{10} t_{s,b}\) is itself an average over the timing problems. So each problem's index is
-replaced by a pseudo-value
+\(\bar I = \sum_p v_p I_p(\tau)\), and to first order an error in the budget times moves it by
+\(\sum_b G_b\,(\hat\tau_b - \tau_b)\), where \(G_b = \sum_p v_p\, \partial I_p / \partial \tau_b\). The estimate
+\(\hat\tau_b\) is itself an average over timed problems. So each problem's index is replaced by a pseudo-value that adds
+the problem's share of that error,
 
 $$
-z_p = I_p(\hat\tau) + [p \text{ is a timing problem}]\; \frac{v_p}{w_p} \sum_b G_b \left(\log_{10} t_{p,b} - \hat\tau_b\right),
+z_p = I_p(\hat\tau) + \sum_b G_b\, \frac{W_t}{W_b}\, a_{bt}\, \frac{\log_{10} t_{p,b} - \mu_{bt}}{\lambda_p D_{bt}},
 $$
 
-and the pseudo-values are averaged by the same average, with the same strata, variances and degrees of freedom. The
-added terms sum to zero under the weights, because \(\hat\tau_b\) is the \(v\)-weighted mean of the
-\(\log_{10} t_{p,b}\). The index itself is therefore unchanged; only its interval widens. In the example every
-\(z_p\) is 40 % or 20 %, and the interval covers 30 % with probability 94.3 %; its half-width is
-\(t_{0.975,\,99}\,|G|\,s/\sqrt{m}\) exactly, the delta method's, with \(s\) the standard deviation of the
-\(m = 100\) log times.
+where the sum runs over the budgets \(p\) was timed on and answered. \(t\) is the type of \(p\), \(W_b\) the weight of
+the types that count at budget \(b\), and \(D_{bt} = \sum_{p \in S_t} v_p / \lambda_p\). The pseudo-values are averaged
+by the same average, with the same strata, variances and degrees of freedom. The added terms sum to zero under the
+weights at every budget, because \(\mu_{bt}\) is the mean that the same weights give. The index itself is therefore
+unchanged; only its interval widens. In the example every \(z_p\) is 40 % or 20 %, and the interval covers 30 % with
+probability 94.3 %; its half-width is \(t_{0.975,\,99}\,|G|\,s/\sqrt{m}\) exactly, the delta method's, with \(s\) the
+standard deviation of the \(m = 100\) log times.
 
-**Centred within the timing cells.** The formula above centres each time on the budget time \(\hat\tau_b\). The
-timing subset, though, is drawn catalog by catalog, a fixed number of problems from each, so the catalogs' mean times
-are not sampled: only the spread within a catalog is. Each time is therefore centred on the \(v\)-weighted mean
-\(c_{p,b}\) of the timed problems in its **timing cell**, the timing problems of its catalog within its unit
-(benchmark and problem type):
+**Centred on the type's time.** The order samples problems within the types, so which problems of a type are timed,
+and from which benchmarks, is chance, and which types are timed is not. A timed problem's share is therefore its distance
+from its type's time \(\mu_{bt}\). Two benchmarks of one type whose times lie two decades apart widen the interval; two
+types that far apart do not. A benchmark of one problem is no exception: had the suite held another problem in its
+place, the time would have been another one. An earlier version of this page said that such a benchmark, once timed, is
+measured in full and adds no error to the time. For this design that was wrong.
 
-$$
-z_p = I_p(\hat\tau) + [p \text{ is a timing problem}]\; \frac{v_p}{w_p} \sum_b G_b \left(\log_{10} t_{p,b} - c_{p,b}\right).
-$$
-
-Centred on \(\hat\tau_b\), two catalogs whose times lie two decades apart would count that gap as error, and the
-interval would grow with it. Centred on its own mean, a cell of \(m\) timed problems keeps \(m - 1\) degrees of
-freedom, which the average's strata, of \(n\) problems each, do not see: with \(m = 5\) of \(n = 200\) its variance
-would come out at 4/5 of the delta method's. Each cell's terms are therefore multiplied by
-\(\sqrt{m (n - 1) / ((m - 1) n)}\), \(n\) the cell's problems with an index, which gives the cell the delta method's
-share \(s^2 / m\) exactly where the cell is a stratum, and is 1 where every problem of the cell is timed. \(v\) and
-the factor are the same for every timing problem of a cell, so the added terms still sum to zero. Cells of one timed problem are pooled as the average pools strata of one problem: the catalogs of a unit with one
-timed problem each form one cell together, and a single one joins the unit's largest other cell. A cell can hold one
-timed problem only where its unit has one. If that problem stands for others (the cell has more problems), the spread
-of its times, and with it the error of the budget time, is unknown, not zero: where such a cell is timed at a budget
-that moves the index (\(G_b \neq 0\)), the interval is \((-\infty, \infty)\), as every srbf average reports an
-unknown variance. A benchmark of one problem, timed, is measured in full: its time carries no sampling error, and its
-pseudo-value is its index.
+**The factor \(a_{bt}\).** A mean over \(k\) answered fits uses one degree of freedom for its own centre, which the
+average's strata, with all \(N_t\) problems of the type, do not see. The factor
+\(a_{bt} = \sqrt{k (N_t - 1) / ((k - 1) N_t)}\) gives the type's share the variance \(s^2 / k\) with \(k - 1\) in the
+denominator of \(s^2\). It is 1 where the whole type was timed.
 
 The derivative \(\partial I_p / \partial \tau_b\) is exact: the curve is piecewise linear, and moving a budget's time
 moves its corner. With \(R = 6\) the width of the time range, an interior budget \(k\) inside the range has derivative
@@ -351,11 +343,10 @@ moves its corner. With \(R = 6\) the width of the time range, an interior budget
 \(-A_1 / R\) when it is the only one. The last budget has \((A_{K-1} - A_K) / (2R)\). A budget beyond an edge of the
 range counts only with the part of the curve inside it, and a budget that does not count has derivative 0.
 
-**Why two phases.** The problems are one sample of what their benchmarks stand for. The timing problems are a second,
-smaller sample within it, because times come from the fixed 262-problem timing subset
-([How time is measured](fairness.md#how-time-is-measured)), not from every problem. The factor \(v_p / w_p\) compares a
-timing problem's weight among the timing problems with its weight among all problems, and so scales the subset's share
-of the time error up to the suite.
+**Why two phases.** The problems are one sample of what their benchmarks stand for. The problems a budget is timed on
+are a second, smaller sample within it. The factor \(1 / \lambda_p\) scales this second sample's share of the error up
+to the suite. A type that is timed in full has \(\lambda_p = 1\), and its times still count, as part of the first
+sample. The time error is the larger part of the interval for a method with slow budgets, which are timed on 16 problems.
 
 **Why linearisation, not the bootstrap.** A bootstrap that redraws the problems within each subset and recomputes the
 budget times would see the time error too. Within small strata, though, it is biased low: drawing \(n\) problems with
@@ -364,8 +355,13 @@ subsets of two problems ([Rao and Wu 1988](#sources)). Linearisation keeps the v
 uses, with the same strata and degrees of freedom, so the index's interval reads like the others.
 
 **Differences.** Two methods are compared by the paired differences \(z^A_p - z^B_p\), each method's correction from
-its own budget times and timing problems. Both methods' budget times are taken over the timing problems that both have
-an index on, so the two are compared on the same problems throughout.
+its own budget times. Both are timed along one order, so at budgets timed on the same problems a hard problem slows
+both, and that common part cancels. Both methods' budget times are taken over the problems that both have an index on.
+
+**How it was checked.** On simulated suites drawn anew each time, with no failed fits and with a third of them failing,
+the interval covers the index that a full timing would give: 97.0 % of the draws without failed fits, 95.0 % with them
+(300 draws each; 95 % is the aim, and 300 draws of a 95 % interval give 91.5 to 98.5 %). Without the time terms it covers
+only 65.7 % and 88.3 %.
 
 ## Limits
 
@@ -375,27 +371,35 @@ an index on, so the two are compared on the same problems throughout.
 - The interval of the index holds fixed which budgets count ([Which budgets count](#which-budgets-count)), as decided
   from the estimated budget times. Two budgets whose times nearly tie could swap order in another sample, and the
   interval does not see that.
-- The interval's degrees of freedom are those of the problems' strata. The budget times rest on fewer: a cell of
-  \(m\) timed problems carries \(m - 1\). Where a few small cells carry most of the time error, the interval is too
-  narrow: with 5 cells of 5 timed problems among 1,000, the standard error is right on average (0.97 of the true
-  spread, the shortfall that of a standard deviation estimated on 20 degrees of freedom), and the interval uses
-  \(t = 1.96\) where 20 degrees of freedom call for 2.09; it held its value in 276 of 300 draws (92.0 %).
+- The interval's degrees of freedom are those of the problems' strata, although a slow budget's time rests on 4 answered
+  fits per type. In simulations of the release (112 benchmarks, 14,261 problems, 2,000 draws per setting) this kept its
+  value: 94.3 to 95.9 % coverage. Degrees of freedom built from the few fits gave intervals about a tenth wider that
+  covered 96 to 98 %.
+- A benchmark of one problem has no spread of its own, and takes the pooled variance of its type's subsets, the time
+  terms of the sampled problems included. Such benchmarks carry 27 % (no failed fits) and 32 % (a third of them failing)
+  of the time terms' variance in the same simulations, against 23 to 24 % of the areas' own. They make the interval a
+  little too wide.
+- The interval of one problem type's index rests on that type's timed problems alone, at slow budgets on 4 of them. It
+  is the least certain of the intervals here.
+  Its areas and its budget times both use the weights of an average over that type alone. Inside the average over all
+  four types the same problems have slightly different weights, so a budget's time for one type is not exactly the type's
+  part of the budget's time (0.6 % apart in the median of 2,900 stored cases, at most 12 %).
 - The best known front's interval does not count the error of the budget times yet. Its times are those of all the
   methods, each with its own error, and its index is averaged as a plain per-problem value. A method's gap to the
   best known front, `difference_over_problems(best, method)`, therefore counts no time error on either side: neither
   the best known front's nor the method's.
 - \(L_{\mathrm{hi}}\) is a worst case over all datasets with the targets' variance; see
   [the right edge](#the-right-edge-writing-the-targets-out).
-- The budget times will be read off the timing order with a stopping rule: every budget is timed on its first 16
-  problems, and moves on to the first 128, 1,024, 8,192 or all of them while the time measured on the current prefix
-  falls in a faster band (under 64 s, 8 s, 1 s, 1/8 s). A budget near a band edge whose first problems happen to run slowly stops
-  early, and one whose first problems run fast is timed again on more, so the measured time leans toward slow times,
-  never toward fast ones. The lean falls on methods whose run times vary a lot near a band edge. Replayed on earlier
-  timing records of 30 methods at 320 budgets, it moved 14 budget times by more than 1 % and 5 by more than 5 %, the
-  largest by +19 %, and no method's index by more than 0.006 points. Deciding each budget's band from the next faster
-  budget's time instead leans less (at most +4.5 %), but it times fewer problems wherever a method's time grows more
-  slowly than its budget, and its error is the larger one at 46 of the 320 budgets against 14; the stopping rule
-  above is kept.
+- The budget times are read off the timing order with a stopping rule: every budget is timed on its first 16
+problems, and moves on to the first 128, 1,024, 8,192 or all of them while the time measured on the current prefix
+falls in a faster band (under 64 s, 8 s, 1 s, 1/8 s). A budget near a band edge whose first problems happen to run
+slowly stops early, and one whose first problems run fast is timed again on more, so the measured time leans toward
+slow times, never toward fast ones. The lean falls on methods whose run times vary a lot near a band edge. Replayed on
+earlier timing records of 30 methods at 320 budgets, it moved 14 budget times by more than 1 % and 5 by more than 5 %,
+the largest by +19 %, and no method's index by more than 0.006 points. Deciding each budget's band from the next
+faster budget's time instead leans less (at most +4.5 %), but it times fewer problems wherever a method's time grows
+more slowly than its budget, and its error is the larger one at 46 of the 320 budgets against 14; the stopping rule
+above is kept.
 
 ## In the package
 
@@ -404,7 +408,7 @@ MDL columns use. It prices a candidate as written: the expression the method ret
 with nothing simplified (the data flow is in [Metrics](metrics.md#formula-length-predicted_mdl-ground_truth_mdl-mdl_ratio)):
 
 ```python
-from srbf.headline import (Measurements, Run, average_over_problems, best_known_index, box_edges, budget_times,
+from srbf.headline import (Measurements, Run, Timed, average_over_problems, best_known_index, box_edges, budget_times,
                             difference_over_problems, index_difference, index_over_problems, problem_front_area,
                             time_index)
 
@@ -415,19 +419,18 @@ l_lo, l_hi = box_edges(y_support, engine)
 # count, the fitting ones on a problem without validation points; None where the targets have no variance
 area = problem_front_area(bits, fvu_val, fvu_fit, l_lo=l_lo, l_hi=l_hi, y_validation=y_validation, y_fit=y_support)
 
-# a method on the suite: its budgets, every problem's front area at each budget, and on the timing subset each
-# problem's calibrated seconds at each budget (None for a failed fit); problems keyed by catalog and key, every
-# problem of the suite in areas (one shown here)
-pysr = Measurements(budgets=[1, 8, 64], areas={"feynman": {"I.6.2": [0.31, 0.42, 0.47]}},
-                    times={"feynman": {"I.6.2": [0.04, 0.3, None]}})
+# a method on the suite: its budgets, every problem's front area at each budget (keyed by catalog and row), and per
+# budget the calibrated seconds of the problems it was timed on (None for a failed fit) with the sample they are, as the
+# ladder of the timing order records it (None: every problem was timed). One problem is written out here
+pysr = Measurements(budgets=[1, 8, 64], areas={"feynman": {0: [0.31, 0.42, 0.47]}},
+                    timing=[Timed({("feynman", 0): 0.04}, sample), ...], order=timing_order, method="PySR")
 # where each problem stands: its catalog's benchmark, its subset and its problem type
-placed = dict(benchmarks={"feynman": "Feynman"}, subsets={"feynman": {"I.6.2": "I"}},
-              types={"feynman": {"I.6.2": "scientific"}})
+placed = dict(benchmarks={"feynman": "Feynman"}, subsets={"feynman": {0: "I"}}, types={"feynman": {0: "scientific"}})
 
-t = budget_times(pysr, **placed)                  # each budget's time: weighted geometric mean, failures left out
-index = time_index(pysr.budgets, t, pysr.areas["feynman"]["I.6.2"])          # one problem's index
+t = [b.seconds for b in budget_times(pysr, **placed)]    # each budget's time, None where it has none
+index = time_index(pysr.budgets, t, pysr.areas["feynman"][0])          # one problem's index
 result = index_over_problems(pysr, **placed)      # the method's index; its interval counts the times' error
-print(result.value, result.lo, result.hi)
+print(result.value, result.lo, result.hi, result.label)  # an IncompleteIndex has a label and no value
 gap = index_difference(pysr, other, **placed)     # two methods, paired by problem
 
 # per problem: every method's runs (budget, budget time, candidates), the oracle's among them where there is a true
@@ -457,10 +460,33 @@ is `srbf.aggregate.problem_weights`, the average's own weights.
 
 The timing order is `srbf.timing_order`, built and checked with `scripts/build_timing_order.py`. It is one frozen
 order of the suite's problems per problem type, by the key U / w (sequential Poisson sampling, Ohlsson 1998),
-with the four types interleaved so that the prefixes 16, 128, 1,024 and 8,192 nest. `build_order` draws it from
+with the four types interleaved so that the prefixes 16, 128, 1,024 and 8,192 nest. The script reads every problem's
+targets from the frozen draws and leaves out the problems without an index; the manifest lists them per catalog
+(`without_index`), and they still count in their benchmark's weight, as in the index. `build_order` draws the order from
 the problems and a recorded seed, `check_order` refuses a manifest that is not exactly that order, `prefix` and
 `type_prefix` read problems off it, and `inclusion` gives each problem's inclusion probability at a prefix. The
-budget times above do not read it yet.
+budget times above are read off it.
+
+A budget is timed on the order by `srbf.timing_order.next_step`, a rule that reads nothing but the fits of the problems
+run so far. The budget starts on the first 16 problems. While its measured time is below 64 s it moves on to the first
+128, below 8 s to 1,024, below 1 s to 8,192 and below 1/8 s to the whole suite, and it never moves back. In each prefix
+a problem type with fewer than 4 answered fits goes on along its own order, one problem at a time, until it has 4 or has
+run its part of the next prefix. The measured time is the mean log10 time of each type, its fits weighted by
+\(w / \lambda\) (the problem's weight in the srbf average over its probability of being in a sample of that size),
+averaged over the types with 4 answered fits at the types' weights. When a type is left out, the time carries the label
+"timed on *k* of 4 types"; when every type is, the budget has no time. `scripts/run_timing_ladder.py --order` runs the
+rule:
+
+```bash
+SRBF_ROOT=<root> python scripts/run_timing_ladder.py -c <config> --order <order.json> --model-name mymethod
+```
+
+It starts the method once per step, so at most a few times per budget, and writes one result file per budget, whose rows
+name their catalog.
+
+A budget that an earlier call timed is read again unless the same srbf, libraries and config timed it: `srbf run` compares
+its result file with the run, fits nothing, and the budget has no time where another srbf, config, worker or checkpoint
+wrote the file.
 
 The order is a sample, so its seed is fixed before any manifest of a release is built, by a stated rule, and never
 chosen by looking: a seed picked after a look at the orders, or redrawn until a prefix looks right, would bias every

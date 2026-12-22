@@ -35,6 +35,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/ai-feynman-2-0-modular-equations/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/ai-feynman-2-0-modular-equations/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/ai-feynman-2-0-modular-equations/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/ai-feynman-2-0-modular-equations/restarts_000512.pkl']}
@@ -68,6 +69,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/ai-feynman-database-100-main-equations/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/ai-feynman-database-100-main-equations/restarts_000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/ai-feynman-database-100-main-equations/restarts_000064.pkl',
@@ -102,6 +104,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/ai-hilbert-problem-set/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/ai-hilbert-problem-set/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/ai-hilbert-problem-set/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/ai-hilbert-problem-set/restarts_000512.pkl']}
@@ -135,6 +138,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/bms-synthetic-prior-expression-and-bessel-functions/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/bms-synthetic-prior-expression-and-bessel-functions/restarts_000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/bms-synthetic-prior-expression-and-bessel-functions/restarts_000064.pkl',
@@ -169,6 +173,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/chen-luo-jiang-block-building-test-cases/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/chen-luo-jiang-block-building-test-cases/restarts_000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/chen-luo-jiang-block-building-test-cases/restarts_000064.pkl',
@@ -203,6 +208,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/constant/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/constant/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/constant/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/constant/restarts_000512.pkl']}
@@ -236,6 +242,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/cvgp-trigonometric-control-variable-datasets/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/cvgp-trigonometric-control-variable-datasets/restarts_000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/cvgp-trigonometric-control-variable-datasets/restarts_000064.pkl',
@@ -270,6 +277,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/ddrsr-simple-test-and-complex-test/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/ddrsr-simple-test-and-complex-test/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/ddrsr-simple-test-and-complex-test/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/ddrsr-simple-test-and-complex-test/restarts_000512.pkl']}
@@ -303,6 +311,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/decomposable-nsr-synthetic-e1-e13/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/decomposable-nsr-synthetic-e1-e13/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/decomposable-nsr-synthetic-e1-e13/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/decomposable-nsr-synthetic-e1-e13/restarts_000512.pkl']}
@@ -336,6 +345,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/dgsr-additional-feynman/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/dgsr-additional-feynman/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/dgsr-additional-feynman/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/dgsr-additional-feynman/restarts_000512.pkl']}
@@ -369,6 +379,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/dgsr-feynman-d-2-d-5-subsets/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/dgsr-feynman-d-2-d-5-subsets/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/dgsr-feynman-d-2-d-5-subsets/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/dgsr-feynman-d-2-d-5-subsets/restarts_000512.pkl']}
@@ -402,6 +413,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/dgsr-synthetic-d-12/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/dgsr-synthetic-d-12/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/dgsr-synthetic-d-12/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/dgsr-synthetic-d-12/restarts_000512.pkl']}
@@ -435,6 +447,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/dso-benchmark-registry/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/dso-benchmark-registry/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/dso-benchmark-registry/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/dso-benchmark-registry/restarts_000512.pkl']}
@@ -468,6 +481,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/e2e-in-domain-synthetic-validation-set/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/e2e-in-domain-synthetic-validation-set/restarts_000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/e2e-in-domain-synthetic-validation-set/restarts_000064.pkl',
@@ -502,6 +516,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/eql-cart-pendulum/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/eql-cart-pendulum/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/eql-cart-pendulum/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/eql-cart-pendulum/restarts_000512.pkl']}
@@ -535,6 +550,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/eql-formulas-f-1-f-4-and-division-formula/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/eql-formulas-f-1-f-4-and-division-formula/restarts_000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/eql-formulas-f-1-f-4-and-division-formula/restarts_000064.pkl',
@@ -569,6 +585,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/eql-pendulum-vector-field/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/eql-pendulum-vector-field/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/eql-pendulum-vector-field/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/eql-pendulum-vector-field/restarts_000512.pkl']}
@@ -602,6 +619,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/eql-robotic-arm-forward-kinematics/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/eql-robotic-arm-forward-kinematics/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/eql-robotic-arm-forward-kinematics/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/eql-robotic-arm-forward-kinematics/restarts_000512.pkl']}
@@ -635,6 +653,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/erbench-densities/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/erbench-densities/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/erbench-densities/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/erbench-densities/restarts_000512.pkl']}
@@ -668,6 +687,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/erbench-eponymous/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/erbench-eponymous/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/erbench-eponymous/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/erbench-eponymous/restarts_000512.pkl']}
@@ -701,6 +721,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/erbench-oeis/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/erbench-oeis/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/erbench-oeis/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/erbench-oeis/restarts_000512.pkl']}
@@ -734,6 +755,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/erbench-phybench/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/erbench-phybench/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/erbench-phybench/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/erbench-phybench/restarts_000512.pkl']}
@@ -767,6 +789,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/erbench-public-legacy-formulas/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/erbench-public-legacy-formulas/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/erbench-public-legacy-formulas/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/erbench-public-legacy-formulas/restarts_000512.pkl']}
@@ -800,6 +823,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/erbench-syneq/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/erbench-syneq/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/erbench-syneq/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/erbench-syneq/restarts_000512.pkl']}
@@ -833,6 +857,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/errless-synthetic-posterior-set/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/errless-synthetic-posterior-set/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/errless-synthetic-posterior-set/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/errless-synthetic-posterior-set/restarts_000512.pkl']}
@@ -866,6 +891,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/esr-cosmology-datasets/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/esr-cosmology-datasets/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/esr-cosmology-datasets/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/esr-cosmology-datasets/restarts_000512.pkl']}
@@ -899,6 +925,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/evomo-sr-random-expression-datasets-p1-p4/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/evomo-sr-random-expression-datasets-p1-p4/restarts_000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/evomo-sr-random-expression-datasets-p1-p4/restarts_000064.pkl',
@@ -933,6 +960,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/fastsrb/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/fastsrb/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/fastsrb/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/fastsrb/restarts_000512.pkl']}
@@ -966,6 +994,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/feynman/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/feynman/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/feynman/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/feynman/restarts_000512.pkl']}
@@ -999,6 +1028,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/feynman-bonus/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/feynman-bonus/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/feynman-bonus/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/feynman-bonus/restarts_000512.pkl']}
@@ -1032,6 +1062,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/friedman-functions/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/friedman-functions/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/friedman-functions/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/friedman-functions/restarts_000512.pkl']}
@@ -1065,6 +1096,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/friedman-random-function-generator-instances/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/friedman-random-function-generator-instances/restarts_000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/friedman-random-function-generator-instances/restarts_000064.pkl',
@@ -1099,6 +1131,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/geobench/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/geobench/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/geobench/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/geobench/restarts_000512.pkl']}
@@ -1132,6 +1165,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/gfn-sr-noisy-near-twin-set/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/gfn-sr-noisy-near-twin-set/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/gfn-sr-noisy-near-twin-set/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/gfn-sr-noisy-near-twin-set/restarts_000512.pkl']}
@@ -1165,6 +1199,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/gp-benchmarks-sr-table/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/gp-benchmarks-sr-table/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/gp-benchmarks-sr-table/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/gp-benchmarks-sr-table/restarts_000512.pkl']}
@@ -1198,6 +1233,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/gplearn-documentation-examples/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/gplearn-documentation-examples/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/gplearn-documentation-examples/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/gplearn-documentation-examples/restarts_000512.pkl']}
@@ -1231,6 +1267,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/gpu-lm-inner-constant-recovery-problems/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/gpu-lm-inner-constant-recovery-problems/restarts_000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/gpu-lm-inner-constant-recovery-problems/restarts_000064.pkl',
@@ -1265,6 +1302,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/gsr-symset/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/gsr-symset/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/gsr-symset/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/gsr-symset/restarts_000512.pkl']}
@@ -1298,6 +1336,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/hep-llm-sr-angular-distribution-problems/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/hep-llm-sr-angular-distribution-problems/restarts_000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/hep-llm-sr-angular-distribution-problems/restarts_000064.pkl',
@@ -1332,6 +1371,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/heuristiclab-physics-instances/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/heuristiclab-physics-instances/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/heuristiclab-physics-instances/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/heuristiclab-physics-instances/restarts_000512.pkl']}
@@ -1365,6 +1405,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/heuristiclab-regression-instance-providers/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/heuristiclab-regression-instance-providers/restarts_000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/heuristiclab-regression-instance-providers/restarts_000064.pkl',
@@ -1399,6 +1440,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/hierbosss-single-atom-catalysis-and-synthetic-polynomial/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/hierbosss-single-atom-catalysis-and-synthetic-polynomial/restarts_000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/hierbosss-single-atom-catalysis-and-synthetic-polynomial/restarts_000064.pkl',
@@ -1433,6 +1475,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/jin/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/jin/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/jin/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/jin/restarts_000512.pkl']}
@@ -1466,6 +1509,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/kan-feynman-no-units-subset/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/kan-feynman-no-units-subset/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/kan-feynman-no-units-subset/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/kan-feynman-no-units-subset/restarts_000512.pkl']}
@@ -1499,6 +1543,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/kan-toy-functions/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/kan-toy-functions/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/kan-toy-functions/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/kan-toy-functions/restarts_000512.pkl']}
@@ -1532,6 +1577,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/keijzer/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/keijzer/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/keijzer/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/keijzer/restarts_000512.pkl']}
@@ -1565,6 +1611,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/kim-et-al-eql-benchmark-functions/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/kim-et-al-eql-benchmark-functions/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/kim-et-al-eql-benchmark-functions/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/kim-et-al-eql-benchmark-functions/restarts_000512.pkl']}
@@ -1598,6 +1645,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/knowledge-integration-newtonian-cases/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/knowledge-integration-newtonian-cases/restarts_000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/knowledge-integration-newtonian-cases/restarts_000064.pkl',
@@ -1632,6 +1680,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/korns/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/korns/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/korns/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/korns/restarts_000512.pkl']}
@@ -1665,6 +1714,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/koza/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/koza/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/koza/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/koza/restarts_000512.pkl']}
@@ -1698,6 +1748,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/lasr-noisy-feynman-with-distractors/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/lasr-noisy-feynman-with-distractors/restarts_000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/lasr-noisy-feynman-with-distractors/restarts_000064.pkl',
@@ -1732,6 +1783,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/lasr-synthetic-equations/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/lasr-synthetic-equations/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/lasr-synthetic-equations/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/lasr-synthetic-equations/restarts_000512.pkl']}
@@ -1765,6 +1817,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/livermore/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/livermore/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/livermore/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/livermore/restarts_000512.pkl']}
@@ -1798,6 +1851,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/livermore2/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/livermore2/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/livermore2/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/livermore2/restarts_000512.pkl']}
@@ -1831,6 +1885,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/llm-lex-random-mathematica-functions/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/llm-lex-random-mathematica-functions/restarts_000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/llm-lex-random-mathematica-functions/restarts_000064.pkl',
@@ -1865,6 +1920,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/meier/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/meier/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/meier/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/meier/restarts_000512.pkl']}
@@ -1898,6 +1954,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/neat/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/neat/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/neat/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/neat/restarts_000512.pkl']}
@@ -1931,6 +1988,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/nguyen/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/nguyen/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/nguyen/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/nguyen/restarts_000512.pkl']}
@@ -1964,6 +2022,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/nsrwh-only-five-variables-nc/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/nsrwh-only-five-variables-nc/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/nsrwh-only-five-variables-nc/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/nsrwh-only-five-variables-nc/restarts_000512.pkl']}
@@ -1997,6 +2056,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/nsrwh-only-five-variables-wc/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/nsrwh-only-five-variables-wc/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/nsrwh-only-five-variables-wc/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/nsrwh-only-five-variables-wc/restarts_000512.pkl']}
@@ -2030,6 +2090,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/nsrwh-train-nc/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/nsrwh-train-nc/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/nsrwh-train-nc/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/nsrwh-train-nc/restarts_000512.pkl']}
@@ -2063,6 +2124,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/nsrwh-train-wc/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/nsrwh-train-wc/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/nsrwh-train-wc/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/nsrwh-train-wc/restarts_000512.pkl']}
@@ -2096,6 +2158,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/phye2e-llm-generated-synthetic-formulas/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/phye2e-llm-generated-synthetic-formulas/restarts_000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/phye2e-llm-generated-synthetic-formulas/restarts_000064.pkl',
@@ -2130,6 +2193,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/physo-astro/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/physo-astro/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/physo-astro/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/physo-astro/restarts_000512.pkl']}
@@ -2163,6 +2227,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/physo-astrophysical-case-studies/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/physo-astrophysical-case-studies/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/physo-astrophysical-case-studies/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/physo-astrophysical-case-studies/restarts_000512.pkl']}
@@ -2196,6 +2261,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/poly/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/poly/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/poly/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/poly/restarts_000512.pkl']}
@@ -2229,6 +2295,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/pse-high-dimensional-distractor-set/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/pse-high-dimensional-distractor-set/restarts_000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/pse-high-dimensional-distractor-set/restarts_000064.pkl',
@@ -2263,6 +2330,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/pysr-empiricalbench-formulas/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/pysr-empiricalbench-formulas/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/pysr-empiricalbench-formulas/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/pysr-empiricalbench-formulas/restarts_000512.pkl']}
@@ -2296,6 +2364,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/reproduction-bias-not-included-test-sets/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/reproduction-bias-not-included-test-sets/restarts_000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/reproduction-bias-not-included-test-sets/restarts_000064.pkl',
@@ -2330,6 +2399,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/rils-rols-random-instances/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/rils-rols-random-instances/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/rils-rols-random-instances/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/rils-rols-random-instances/restarts_000512.pkl']}
@@ -2363,6 +2433,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/rsrm-constant-optimization-benchmark/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/rsrm-constant-optimization-benchmark/restarts_000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/rsrm-constant-optimization-benchmark/restarts_000064.pkl',
@@ -2397,6 +2468,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/scimed-settling-sphere-configurations/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/scimed-settling-sphere-configurations/restarts_000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/scimed-settling-sphere-configurations/restarts_000064.pkl',
@@ -2431,6 +2503,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/scrbenchmark/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/scrbenchmark/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/scrbenchmark/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/scrbenchmark/restarts_000512.pkl']}
@@ -2464,6 +2537,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/shape-constrained-sr-synthetic/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/shape-constrained-sr-synthetic/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/shape-constrained-sr-synthetic/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/shape-constrained-sr-synthetic/restarts_000512.pkl']}
@@ -2497,6 +2571,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/soose-fc/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/soose-fc/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/soose-fc/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/soose-fc/restarts_000512.pkl']}
@@ -2530,6 +2605,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/soose-nc/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/soose-nc/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/soose-nc/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/soose-nc/restarts_000512.pkl']}
@@ -2563,6 +2639,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/soose-wc/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/soose-wc/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/soose-wc/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/soose-wc/restarts_000512.pkl']}
@@ -2596,6 +2673,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/spl-noise-data-scarcity-grid/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/spl-noise-data-scarcity-grid/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/spl-noise-data-scarcity-grid/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/spl-noise-data-scarcity-grid/restarts_000512.pkl']}
@@ -2629,6 +2707,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/srsd-dummy/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/srsd-dummy/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/srsd-dummy/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/srsd-dummy/restarts_000512.pkl']}
@@ -2662,6 +2741,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/sym-q-ai-feynman-with-drift-terms/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/sym-q-ai-feynman-with-drift-terms/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/sym-q-ai-feynman-with-drift-terms/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/sym-q-ai-feynman-with-drift-terms/restarts_000512.pkl']}
@@ -2695,6 +2775,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/symantic-synthetic-set/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/symantic-synthetic-set/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/symantic-synthetic-set/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/symantic-synthetic-set/restarts_000512.pkl']}
@@ -2728,6 +2809,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/symbolicgpt-bivariate-set/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/symbolicgpt-bivariate-set/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/symbolicgpt-bivariate-set/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/symbolicgpt-bivariate-set/restarts_000512.pkl']}
@@ -2761,6 +2843,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/symbolicgpt-test-sets/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/symbolicgpt-test-sets/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/symbolicgpt-test-sets/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/symbolicgpt-test-sets/restarts_000512.pkl']}
@@ -2794,6 +2877,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/symbolicregression-com-toy-test-suite-1/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/symbolicregression-com-toy-test-suite-1/restarts_000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/symbolicregression-com-toy-test-suite-1/restarts_000064.pkl',
@@ -2828,6 +2912,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/symformer-in-domain-synthetic-evaluation/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/symformer-in-domain-synthetic-evaluation/restarts_000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/symformer-in-domain-synthetic-evaluation/restarts_000064.pkl',
@@ -2862,6 +2947,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/symtree-benchmark-functions/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/symtree-benchmark-functions/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/symtree-benchmark-functions/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/symtree-benchmark-functions/restarts_000512.pkl']}
@@ -2895,6 +2981,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/torchsisso-synthetic-expressions/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/torchsisso-synthetic-expressions/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/torchsisso-synthetic-expressions/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/torchsisso-synthetic-expressions/restarts_000512.pkl']}
@@ -2928,6 +3015,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/vladislavleva/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/vladislavleva/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/vladislavleva/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/vladislavleva/restarts_000512.pkl']}
@@ -2961,6 +3049,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/ai-descartes-real-data/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/ai-descartes-real-data/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/ai-descartes-real-data/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/ai-descartes-real-data/restarts_000512.pkl']}
@@ -2994,6 +3083,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/ai-hilbert-real-data/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/ai-hilbert-real-data/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/ai-hilbert-real-data/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/ai-hilbert-real-data/restarts_000512.pkl']}
@@ -3027,6 +3117,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/black-hole-spiral-plane/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/black-hole-spiral-plane/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/black-hole-spiral-plane/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/black-hole-spiral-plane/restarts_000512.pkl']}
@@ -3060,6 +3151,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/bms-real-data/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/bms-real-data/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/bms-real-data/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/bms-real-data/restarts_000512.pkl']}
@@ -3093,6 +3185,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/bms-rossler/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/bms-rossler/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/bms-rossler/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/bms-rossler/restarts_000512.pkl']}
@@ -3126,6 +3219,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/bms-synthetic-prior-expression-and-bessel-functions-points/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/bms-synthetic-prior-expression-and-bessel-functions-points/restarts_000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/bms-synthetic-prior-expression-and-bessel-functions-points/restarts_000064.pkl',
@@ -3160,6 +3254,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/coevolved-fitness-predictors-test-problems-points/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/coevolved-fitness-predictors-test-problems-points/restarts_000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/coevolved-fitness-predictors-test-problems-points/restarts_000064.pkl',
@@ -3194,6 +3289,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/cp3-bench/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/cp3-bench/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/cp3-bench/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/cp3-bench/restarts_000512.pkl']}
@@ -3227,6 +3323,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/cp3-bench-standard-tuning-datasets-points/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/cp3-bench-standard-tuning-datasets-points/restarts_000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/cp3-bench-standard-tuning-datasets-points/restarts_000064.pkl',
@@ -3261,6 +3358,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/dimensionless-learning/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/dimensionless-learning/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/dimensionless-learning/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/dimensionless-learning/restarts_000512.pkl']}
@@ -3294,6 +3392,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/dow-chemical-evostar-2010/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/dow-chemical-evostar-2010/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/dow-chemical-evostar-2010/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/dow-chemical-evostar-2010/restarts_000512.pkl']}
@@ -3327,6 +3426,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/dow-distillation-tower/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/dow-distillation-tower/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/dow-distillation-tower/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/dow-distillation-tower/restarts_000512.pkl']}
@@ -3360,6 +3460,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/dow-emulator/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/dow-emulator/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/dow-emulator/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/dow-emulator/restarts_000512.pkl']}
@@ -3393,6 +3494,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/drsr-debcat/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/drsr-debcat/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/drsr-debcat/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/drsr-debcat/restarts_000512.pkl']}
@@ -3426,6 +3528,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/dso-benchmark-registry-points/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/dso-benchmark-registry-points/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/dso-benchmark-registry-points/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/dso-benchmark-registry-points/restarts_000512.pkl']}
@@ -3459,6 +3562,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/eql-double-pendulum/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/eql-double-pendulum/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/eql-double-pendulum/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/eql-double-pendulum/restarts_000512.pkl']}
@@ -3492,6 +3596,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/esr-cosmology/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/esr-cosmology/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/esr-cosmology/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/esr-cosmology/restarts_000512.pkl']}
@@ -3525,6 +3630,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/evogp-uci/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/evogp-uci/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/evogp-uci/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/evogp-uci/restarts_000512.pkl']}
@@ -3558,6 +3664,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/falling-balls/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/falling-balls/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/falling-balls/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/falling-balls/restarts_000512.pkl']}
@@ -3591,6 +3698,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/ffx-cmos-ota/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/ffx-cmos-ota/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/ffx-cmos-ota/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/ffx-cmos-ota/restarts_000512.pkl']}
@@ -3624,6 +3732,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/ffx-high-dimensional-circuits/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/ffx-high-dimensional-circuits/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/ffx-high-dimensional-circuits/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/ffx-high-dimensional-circuits/restarts_000512.pkl']}
@@ -3657,6 +3766,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/gecco-2013-2017-real/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/gecco-2013-2017-real/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/gecco-2013-2017-real/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/gecco-2013-2017-real/restarts_000512.pkl']}
@@ -3690,6 +3800,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/gecco-2013-2017-real-restricted/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/gecco-2013-2017-real-restricted/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/gecco-2013-2017-real-restricted/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/gecco-2013-2017-real-restricted/restarts_000512.pkl']}
@@ -3723,6 +3834,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/gecco-2013-2017-real-share-alike/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/gecco-2013-2017-real-share-alike/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/gecco-2013-2017-real-share-alike/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/gecco-2013-2017-real-share-alike/restarts_000512.pkl']}
@@ -3756,6 +3868,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/gecco-2022-covid-ny/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/gecco-2022-covid-ny/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/gecco-2022-covid-ny/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/gecco-2022-covid-ny/restarts_000512.pkl']}
@@ -3789,6 +3902,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/gecco-2022-exact-rediscovery/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/gecco-2022-exact-rediscovery/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/gecco-2022-exact-rediscovery/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/gecco-2022-exact-rediscovery/restarts_000512.pkl']}
@@ -3822,6 +3936,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/gecco-2022-extrapolation/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/gecco-2022-extrapolation/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/gecco-2022-extrapolation/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/gecco-2022-extrapolation/restarts_000512.pkl']}
@@ -3855,6 +3970,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/gecco-2022-feature-selection/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/gecco-2022-feature-selection/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/gecco-2022-feature-selection/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/gecco-2022-feature-selection/restarts_000512.pkl']}
@@ -3888,6 +4004,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/gecco-2022-local-optima/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/gecco-2022-local-optima/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/gecco-2022-local-optima/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/gecco-2022-local-optima/restarts_000512.pkl']}
@@ -3921,6 +4038,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/gecco-2022-noise/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/gecco-2022-noise/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/gecco-2022-noise/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/gecco-2022-noise/restarts_000512.pkl']}
@@ -3954,6 +4072,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/gecco-2023-performance/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/gecco-2023-performance/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/gecco-2023-performance/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/gecco-2023-performance/restarts_000512.pkl']}
@@ -3987,6 +4106,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/gp-benchmarks-sr-table-points/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/gp-benchmarks-sr-table-points/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/gp-benchmarks-sr-table-points/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/gp-benchmarks-sr-table-points/restarts_000512.pkl']}
@@ -4020,6 +4140,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/gp-gomea-real-world/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/gp-gomea-real-world/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/gp-gomea-real-world/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/gp-gomea-real-world/restarts_000512.pkl']}
@@ -4053,6 +4174,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/gp-gomea-real-world-restricted/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/gp-gomea-real-world-restricted/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/gp-gomea-real-world-restricted/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/gp-gomea-real-world-restricted/restarts_000512.pkl']}
@@ -4086,6 +4208,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/gplearn-diabetes/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/gplearn-diabetes/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/gplearn-diabetes/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/gplearn-diabetes/restarts_000512.pkl']}
@@ -4119,6 +4242,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/grammarvae-points/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/grammarvae-points/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/grammarvae-points/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/grammarvae-points/restarts_000512.pkl']}
@@ -4152,6 +4276,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/gsgp-real-world/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/gsgp-real-world/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/gsgp-real-world/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/gsgp-real-world/restarts_000512.pkl']}
@@ -4185,6 +4310,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/heuristiclab-real-world/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/heuristiclab-real-world/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/heuristiclab-real-world/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/heuristiclab-real-world/restarts_000512.pkl']}
@@ -4218,6 +4344,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/heuristiclab-regression-instance-providers-points/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/heuristiclab-regression-instance-providers-points/restarts_000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/heuristiclab-regression-instance-providers-points/restarts_000064.pkl',
@@ -4252,6 +4379,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/hierbosss-single-atom/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/hierbosss-single-atom/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/hierbosss-single-atom/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/hierbosss-single-atom/restarts_000512.pkl']}
@@ -4285,6 +4413,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/ideasearch-pdf/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/ideasearch-pdf/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/ideasearch-pdf/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/ideasearch-pdf/restarts_000512.pkl']}
@@ -4318,6 +4447,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/keijzer-points/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/keijzer-points/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/keijzer-points/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/keijzer-points/restarts_000512.pkl']}
@@ -4351,6 +4481,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/langlaw-perovskites/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/langlaw-perovskites/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/langlaw-perovskites/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/langlaw-perovskites/restarts_000512.pkl']}
@@ -4384,6 +4515,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/langlaw-perovskites-restricted/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/langlaw-perovskites-restricted/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/langlaw-perovskites-restricted/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/langlaw-perovskites-restricted/restarts_000512.pkl']}
@@ -4417,6 +4549,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/lasr-bigbench/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/lasr-bigbench/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/lasr-bigbench/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/lasr-bigbench/restarts_000512.pkl']}
@@ -4450,6 +4583,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/llm-lex-random-mathematica-functions-points/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/llm-lex-random-mathematica-functions-points/restarts_000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/llm-lex-random-mathematica-functions-points/restarts_000064.pkl',
@@ -4484,6 +4618,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/llm-pysr-battery/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/llm-pysr-battery/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/llm-pysr-battery/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/llm-pysr-battery/restarts_000512.pkl']}
@@ -4517,6 +4652,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/llm-sr-bactgrow/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/llm-sr-bactgrow/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/llm-sr-bactgrow/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/llm-sr-bactgrow/restarts_000512.pkl']}
@@ -4550,6 +4686,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/llm-sr-oscillators/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/llm-sr-oscillators/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/llm-sr-oscillators/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/llm-sr-oscillators/restarts_000512.pkl']}
@@ -4583,6 +4720,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/llm-sr-stress-strain/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/llm-sr-stress-strain/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/llm-sr-stress-strain/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/llm-sr-stress-strain/restarts_000512.pkl']}
@@ -4616,6 +4754,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/llm-srbench/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/llm-srbench/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/llm-srbench/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/llm-srbench/restarts_000512.pkl']}
@@ -4649,6 +4788,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/materials-laws-multi-agent/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/materials-laws-multi-agent/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/materials-laws-multi-agent/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/materials-laws-multi-agent/restarts_000512.pkl']}
@@ -4682,6 +4822,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/mcdermott-predictive-modelling/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/mcdermott-predictive-modelling/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/mcdermott-predictive-modelling/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/mcdermott-predictive-modelling/restarts_000512.pkl']}
@@ -4715,6 +4856,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/mcdermott-predictive-modelling-restricted/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/mcdermott-predictive-modelling-restricted/restarts_000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/mcdermott-predictive-modelling-restricted/restarts_000064.pkl',
@@ -4749,6 +4891,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/neat-points/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/neat-points/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/neat-points/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/neat-points/restarts_000512.pkl']}
@@ -4782,6 +4925,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/nguyen-c-points/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/nguyen-c-points/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/nguyen-c-points/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/nguyen-c-points/restarts_000512.pkl']}
@@ -4815,6 +4959,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/nikuradse/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/nikuradse/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/nikuradse/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/nikuradse/restarts_000512.pkl']}
@@ -4848,6 +4993,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/nonic-points/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/nonic-points/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/nonic-points/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/nonic-points/restarts_000512.pkl']}
@@ -4881,6 +5027,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/nuclear-misr/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/nuclear-misr/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/nuclear-misr/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/nuclear-misr/restarts_000512.pkl']}
@@ -4914,6 +5061,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/nuclear-misr-restricted/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/nuclear-misr-restricted/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/nuclear-misr-restricted/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/nuclear-misr-restricted/restarts_000512.pkl']}
@@ -4947,6 +5095,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/oxygen-ion-conductors/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/oxygen-ion-conductors/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/oxygen-ion-conductors/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/oxygen-ion-conductors/restarts_000512.pkl']}
@@ -4980,6 +5129,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/pagie-points/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/pagie-points/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/pagie-points/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/pagie-points/restarts_000512.pkl']}
@@ -5013,6 +5163,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/phye2e-space-physics/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/phye2e-space-physics/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/phye2e-space-physics/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/phye2e-space-physics/restarts_000512.pkl']}
@@ -5046,6 +5197,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/phye2e-space-physics-restricted/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/phye2e-space-physics-restricted/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/phye2e-space-physics-restricted/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/phye2e-space-physics-restricted/restarts_000512.pkl']}
@@ -5079,6 +5231,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/pysr-empiricalbench/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/pysr-empiricalbench/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/pysr-empiricalbench/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/pysr-empiricalbench/restarts_000512.pkl']}
@@ -5112,6 +5265,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/r-rationals-points/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/r-rationals-points/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/r-rationals-points/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/r-rationals-points/restarts_000512.pkl']}
@@ -5145,6 +5299,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/rsrm-gaussian-cdf-extrapolation-test-points/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/rsrm-gaussian-cdf-extrapolation-test-points/restarts_000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/rsrm-gaussian-cdf-extrapolation-test-points/restarts_000064.pkl',
@@ -5179,6 +5334,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/scilaws-real/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/scilaws-real/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/scilaws-real/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/scilaws-real/restarts_000512.pkl']}
@@ -5212,6 +5368,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/scilaws-real-restricted/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/scilaws-real-restricted/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/scilaws-real-restricted/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/scilaws-real-restricted/restarts_000512.pkl']}
@@ -5245,6 +5402,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/scilaws-real-share-alike/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/scilaws-real-share-alike/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/scilaws-real-share-alike/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/scilaws-real-share-alike/restarts_000512.pkl']}
@@ -5278,6 +5436,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/shadow-economies/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/shadow-economies/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/shadow-economies/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/shadow-economies/restarts_000512.pkl']}
@@ -5311,6 +5470,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/shape-constrained-real-world/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/shape-constrained-real-world/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/shape-constrained-real-world/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/shape-constrained-real-world/restarts_000512.pkl']}
@@ -5344,6 +5504,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/shape-constrained-real-world-restricted/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/shape-constrained-real-world-restricted/restarts_000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/shape-constrained-real-world-restricted/restarts_000064.pkl',
@@ -5378,6 +5539,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/sine-points/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/sine-points/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/sine-points/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/sine-points/restarts_000512.pkl']}
@@ -5411,6 +5573,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/sisso-octet-binaries/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/sisso-octet-binaries/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/sisso-octet-binaries/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/sisso-octet-binaries/restarts_000512.pkl']}
@@ -5444,6 +5607,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/sparc-radial-acceleration/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/sparc-radial-acceleration/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/sparc-radial-acceleration/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/sparc-radial-acceleration/restarts_000512.pkl']}
@@ -5477,6 +5641,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/sr-dynamical-systems/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/sr-dynamical-systems/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/sr-dynamical-systems/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/sr-dynamical-systems/restarts_000512.pkl']}
@@ -5510,6 +5675,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/srbench-2.0-blackbox/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/srbench-2.0-blackbox/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/srbench-2.0-blackbox/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/srbench-2.0-blackbox/restarts_000512.pkl']}
@@ -5543,6 +5709,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/srbench-2.0-blackbox-restricted/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/srbench-2.0-blackbox-restricted/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/srbench-2.0-blackbox-restricted/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/srbench-2.0-blackbox-restricted/restarts_000512.pkl']}
@@ -5576,6 +5743,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/srbench-2.0-first-principles/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/srbench-2.0-first-principles/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/srbench-2.0-first-principles/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/srbench-2.0-first-principles/restarts_000512.pkl']}
@@ -5609,6 +5777,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/srbench-2.0-first-principles-restricted/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/srbench-2.0-first-principles-restricted/restarts_000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/srbench-2.0-first-principles-restricted/restarts_000064.pkl',
@@ -5643,6 +5812,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/srbench-2021-blackbox/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/srbench-2021-blackbox/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/srbench-2021-blackbox/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/srbench-2021-blackbox/restarts_000512.pkl']}
@@ -5676,6 +5846,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/srbench-2021-blackbox-restricted/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/srbench-2021-blackbox-restricted/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/srbench-2021-blackbox-restricted/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/srbench-2021-blackbox-restricted/restarts_000512.pkl']}
@@ -5709,6 +5880,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/srbench-2021-strogatz/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/srbench-2021-strogatz/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/srbench-2021-strogatz/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/srbench-2021-strogatz/restarts_000512.pkl']}
@@ -5742,6 +5914,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/superconductor-tc/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/superconductor-tc/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/superconductor-tc/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/superconductor-tc/restarts_000512.pkl']}
@@ -5775,6 +5948,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/symbolfit-lhc-spectra/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/symbolfit-lhc-spectra/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/symbolfit-lhc-spectra/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/symbolfit-lhc-spectra/restarts_000512.pkl']}
@@ -5808,6 +5982,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/tisr-air-density/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/tisr-air-density/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/tisr-air-density/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/tisr-air-density/restarts_000512.pkl']}
@@ -5841,6 +6016,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/torchsisso-specific-energy/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/torchsisso-specific-energy/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/torchsisso-specific-energy/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/torchsisso-specific-energy/restarts_000512.pkl']}
@@ -5874,6 +6050,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/vladislavleva-points/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/vladislavleva-points/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/vladislavleva-points/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/vladislavleva-points/restarts_000512.pkl']}
@@ -5907,6 +6084,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/white-2013-proposed/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/white-2013-proposed/restarts_000008.pkl', '{{ROOT}}/results/evaluation/release-2026-12/oracle/white-2013-proposed/restarts_000064.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/white-2013-proposed/restarts_000512.pkl']}
@@ -5940,6 +6118,7 @@ experiments:
       limit: null
       save_every: 64
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/oracle/white-et-al-2013-proposed-sr-set-points/restarts_000001.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/white-et-al-2013-proposed-sr-set-points/restarts_000008.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/oracle/white-et-al-2013-proposed-sr-set-points/restarts_000064.pkl',

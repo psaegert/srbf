@@ -9,8 +9,13 @@ on first use, checked against its SHA-256 and cached.
 
 ## The srbf suite
 
-`suite: srbf` names 29 catalogs with 6,660 expressions. In every one of them the targets are computed
-from the ground truth, so a perfect prediction exists for every problem.
+`suite: srbf` names 29 catalogs. In every one of them the targets are computed
+from the ground truth, so a perfect prediction exists for every problem. The suite is the quick way to evaluate a
+method. The published results of a release cover more problem sets, measured data among them, on data frozen for every
+method; they run from [the release's configs](running.md#a-releases-configs).
+
+The tables below count the expressions a catalog's bare name loads. A new version of a catalog can change its count
+([versions](#catalog)): at version 1 of every catalog the suite held 6,660 expressions, the problems of Release 2026-09.
 
 ### Benchmarks and catalogs
 
@@ -30,9 +35,9 @@ average ([How results are averaged](averaging.md#why-problem-types)).
 | `fastsrb` | 120 | 1 to 8 | the FastSRB benchmark: the Feynman equations with realistic, mostly log-uniform ranges | Martinek 2025, [arXiv:2508.14481](https://arxiv.org/abs/2508.14481); MIT |
 | `feynman` | 100 | 1 to 9 | the Feynman Symbolic Regression Database, uniform ranges | Udrescu & Tegmark 2020, Science Advances 6(16); formulas and ranges as cited facts |
 | `feynman-bonus` | 20 | 3 to 7 | the AI Feynman bonus set of named physics results | Udrescu & Tegmark 2020 |
-| `srsd-dummy` | 120 | 2 to 11 | the FastSRB problems with one to three irrelevant variables inserted: a feature-selection test | Matsubara et al. 2024, *Rethinking Symbolic Regression Datasets and Benchmarks for Scientific Discovery*; MIT |
-| `erbench-densities` | 33 | 1 | probability densities from the Equation Recovery Benchmark | Kahlmeyer et al., [arXiv:2606.09276](https://arxiv.org/abs/2606.09276); BSD-3-Clause |
-| `erbench-phybench` | 90 | 1 to 9 | the PHYBench family of the Equation Recovery Benchmark | Kahlmeyer et al.; MIT |
+| `srsd-dummy` | 120 | 3 to 10 | the FastSRB problems with one to three irrelevant variables inserted: a feature-selection test | Matsubara et al. 2024, *Rethinking Symbolic Regression Datasets and Benchmarks for Scientific Discovery*; MIT |
+| `erbench-densities` | 99 | 1 to 2 | probability densities from the Equation Recovery Benchmark | Kahlmeyer et al., [arXiv:2606.09276](https://arxiv.org/abs/2606.09276); BSD-3-Clause |
+| `erbench-phybench` | 270 | 1 to 10 | the PHYBench family of the Equation Recovery Benchmark | Kahlmeyer et al.; MIT |
 | `physo-astro` | 2 | 1 | the two astrophysical laws of the PhySO paper | Tenachi et al. 2023, [arXiv:2303.03192](https://arxiv.org/abs/2303.03192) |
 | `physo-class` | 8 | 1 to 2 | the Class-SR benchmark expressions, one realization each | Tenachi et al. 2024, [arXiv:2312.01816](https://arxiv.org/abs/2312.01816); MIT |
 
@@ -47,13 +52,13 @@ uniformly here.
 | catalog | expressions | variables | origin |
 |---|---|---|---|
 | `nguyen` | 12 | 1 to 2 | Uy et al. 2011 |
-| `keijzer` | 15 | 1 to 3 | Keijzer 2003 |
-| `korns` | 12 | 5 | Korns 2011 |
+| `keijzer` | 7 | 2 to 3 | Keijzer 2003 |
+| `korns` | 15 | 5 | Korns 2011 |
 | `koza` | 2 | 1 | Koza 1992, 1994 |
 | `livermore` | 25 | 1 to 2 | Petersen et al. 2021, Mundhenk et al. 2021 |
 | `livermore2` | 150 | 2 to 7 | Mundhenk et al. 2021 |
-| `vladislavleva` | 8 | 1 to 5 | Vladislavleva et al. 2009 |
-| `jin` | 6 | 2 | Jin et al. 2019 |
+| `vladislavleva` | 6 | 2 to 5 | Vladislavleva et al. 2009 |
+| `jin` | 18 | 2 | Jin et al. 2019 |
 | `neat` | 8 | 1 to 2 | Trujillo et al. 2016 |
 | `pagie` | 1 | 2 | Pagie & Hogeweg 1997 |
 | `poly` | 6 | 1 to 10 | Poli 2003 |
@@ -61,23 +66,22 @@ uniformly here.
 | `sine` | 1 | 1 | McDermott et al. 2012 |
 | `meier` | 2 | 2 | Meier et al. |
 | `r-rationals` | 6 | 1 | Krawiec & Pawlak 2013 |
-| `constant` | 10 | 1 to 2 | Petersen et al. 2021 |
+| `constant` | 8 | 1 to 2 | Petersen et al. 2021 |
 | `grammarvae` | 1 | 1 | Kusner et al. 2017 |
 
 ### Synthetic
 
 | catalog | expressions | variables | what it is | source and license |
 |---|---|---|---|---|
-| `erbench-syneq` | 5,301 | 1 to 3 | the synthetic family of the Equation Recovery Benchmark | Kahlmeyer et al.; MIT |
-| `soose-nc` | 200 | 1 to 3 | the NeSymReS out-of-sample test skeletons without constants | Biggio et al. 2021, [arXiv:2106.06427](https://arxiv.org/abs/2106.06427); MIT |
-| `soose-wc` | 200 | 1 to 3 | the same skeletons with up to three constants | Biggio et al. 2021; MIT |
-| `soose-fc` | 200 | 1 to 3 | the same skeletons with every constant slot filled | Biggio et al. 2021; MIT |
+| `erbench-syneq` | 15,903 | 1 to 4 | the synthetic family of the Equation Recovery Benchmark | Kahlmeyer et al.; MIT |
+| `soose-nc` | 400 | 1 to 3 | the NeSymReS out-of-sample test skeletons without constants | Biggio et al. 2021, [arXiv:2106.06427](https://arxiv.org/abs/2106.06427); MIT |
+| `soose-wc` | 400 | 1 to 3 | the same skeletons with up to three constants | Biggio et al. 2021; MIT |
+| `soose-fc` | 400 | 1 to 3 | the same skeletons with every constant slot filled | Biggio et al. 2021; MIT |
 
-`erbench-syneq` holds four fifths of all expressions. A number pooled over all expressions is therefore
-close to a number on that one catalog. The [results explorer](https://psaegert.github.io/srbf/) averages
-over catalogs instead, each weighted about equally
-([how](averaging.md)), lets you choose the catalogs, and shows
-per-catalog tables.
+`erbench-syneq` holds most of the suite's expressions. A number pooled over all expressions is therefore
+close to a number on that one catalog. The [results explorer](https://psaegert.github.io/srbf/) and `srbf analyze`
+average over the benchmarks instead, so that no single catalog decides the number
+([how](averaging.md)). The explorer also lets you choose the catalogs and shows per-catalog tables.
 
 The catalog specifications reproduce formulas, sampling ranges and variable names from the cited
 sources. Full attributions are in
@@ -123,7 +127,7 @@ data_source:
 
 | form | example | resolves to |
 |---|---|---|
-| a name | `fastsrb`, `fastsrb@2` | the asset repository `psaegert/symbolic-data-assets`; without `@version`, the catalog's default version |
+| a name | `fastsrb`, `fastsrb@4` | the asset repository `psaegert/symbolic-data-assets`; without `@version`, the catalog's default version |
 | a third-party reference | `user/repo:name@1` | the manifest of another Hugging Face dataset repository |
 | a path | `./my_catalog.yaml`, `{{ROOT}}/data/nguyen.npz` | a local file, used as it is, without network access |
 | a mapping | `{type: lample_charton, ...}` | a generative catalog defined in place |
@@ -135,9 +139,11 @@ path relative to the working directory. A fresh install needs network access the
 catalog is used; after that the cache is enough (`HF_HUB_OFFLINE=1` works). A cached file that fails
 its checksum is an error, not a silent re-download.
 
-Versions only move forward, and a bare name follows the default. `fastsrb` currently resolves to
-version 2, which has all 120 expressions realizable; pin `fastsrb@1` to reproduce numbers made on version
-1, and do not pool rates across the two.
+Versions only move forward, and a bare name follows the default: `fastsrb` loads version 4 today. A new version can
+add, drop or correct expressions, so do not pool results of two versions. Pin the version (`fastsrb@4`) where your
+numbers have to stay comparable: a result file records the name as the config writes it, so after a bare name nothing
+says which version the run read. To reproduce older numbers, pin the version they were made on; old versions such as
+`fastsrb@1` and `erbench-syneq@1` still load.
 
 ### `sampling`
 
@@ -218,7 +224,15 @@ catalogs: 2 formula catalogs, 3 of the data part) and
 and name it as the `root` of its catalogs, with the render's manifest SHA-256 as `manifest_sha256`. Name each catalog
 at the version the draws were rendered from (its `version` in `manifest.json`); a later version of a catalog has no
 draws in the release. Every result records the manifest's SHA-256, and `srbf.releases.release_of` gives the release it
-belongs to, for either render.
+belongs to, for either render. The commands for all of this are [below](#download-a-releases-data).
+
+**Test data that contradict the fitting data.** The six problems of `ffx-cmos-ota` (McConaghy 2011, performance measures
+of an amplifier circuit) use the authors' files as they are. Their 162 fitting rows and 241 test rows come from two
+simulation designs, and the test design varies the circuit in smaller steps. The files give both designs the same input
+values, though: 161 of the 241 test rows repeat the inputs of a fitting row, 160 of them with another target. No
+formula can fit both. One that explains more than about 42 % of the variance of the fitting rows has an FVU above 1 on
+the test rows, worse than predicting their mean, so on these six problems a better fit can score worse. The rows are
+the same for every method, and the six are a small part of any average.
 
 **Protocol ids.** srbf numbers every change a result can depend on (the draws and their acceptance, the judge's engine
 and metric definitions, the run rules) as `YYYY-MM.dev_N`, the month being the calendar month of the change
@@ -227,6 +241,10 @@ it ran under (`protocol_dev` in its provenance). Once a dev id has proven stable
 `YYYY-MM.x`, cited as "Protocol YYYY-MM.x" (`srbf.releases.PROTOCOLS`): x counts the protocols published from that month,
 so it is usually 1. Results are published only for runs under a published protocol. Release 2026-12 is
 2026-12.dev_1, its formula render and its data part alike; it has no public id yet.
+
+A run records srbf's own dev id, so it must read that protocol's draws. `srbf run` refuses to start on the draws of a
+release that belongs to another protocol, and names both; `--allow-other-release` runs them anyway, with both on record.
+Draws that no release names are read without a question, since nothing says which protocol they were made for.
 
 **What a protocol freezes.** On the day a dev id is tagged, `scripts/freeze_paths.py` writes its frozen set into
 `srbf.frozen_paths`. The set holds one fingerprint for each method srbf ships, one for each of the two judges, and one for
@@ -270,17 +288,6 @@ on (`system`), and the replay reports them per method: a numerical library can p
 method's answers can depend on the machine. The test that checks the frozen set leaves this group alone, since a replay
 takes the methods' environments and a cluster.
 
-
-```bash
-# the formula render
-hf download psaegert/symbolic-data-assets --repo-type dataset --include "draws/2026-12/*" --local-dir srbf-data
-hf download psaegert/symbolic-data-assets-sa --repo-type dataset --include "draws/2026-12/*" --local-dir srbf-data
-# the data part
-hf download psaegert/symbolic-data-assets --repo-type dataset --include "draws/2026-12-data/*" --local-dir srbf-data
-hf download psaegert/symbolic-data-assets-sa --repo-type dataset --include "draws/2026-12-data/*" --local-dir srbf-data
-hf download psaegert/symbolic-data-assets-restricted --repo-type dataset --include "draws/2026-12-data/*" --local-dir srbf-data
-```
-
 A noise level `s` gives the targets `y + s * std(y) * noise` per side from the stored vector, the same definition as
 `noise` without draws, so every noise level of a sweep scales the same vector. Data problems are not noised.
 
@@ -321,6 +328,11 @@ from that problem's own seed, restart r from `(seed, r)`, and nothing is seeded 
 document is the same in any layout. The one exception is the time cap. An attempt that reaches it stops at whatever
 restart the machine's CPU seconds allow, so two runs (on other machines, under another load, or laid out otherwise)
 can stop it at different restarts. It is the one part of a verdict that does not repeat.
+
+CPU seconds do not compare across every kind of host. On one virtual machine, almost idle, a process that did nothing
+but compute was credited with 92 % of the wall time as CPU time (0.280 s of 0.304 s, 2.771 s of 3.004 s, 9.23 s of
+10.00 s). The cap counts CPU seconds, so an attempt that reaches it takes about 8 % longer by the clock there. Run the
+acceptance on machines where a computing process gets CPU time as fast as the clock runs.
 
 The document gives every checked problem one of two outcomes: `accepted`, or `formula_inherent` when no attempt within
 `max_trials` was accepted, with the kind of each failed attempt (`failures`). No outcome drops a problem. That
@@ -379,6 +391,27 @@ Another way to share points is a frozen catalog file: draw the problems once wit
 `ProblemCatalog.save`, and give the file as `catalog`. Its SHA-256 is stored with each result as well, but it holds
 no noise vector, so every noise level draws its own noise.
 
+#### Download a release's data
+
+[The release's configs](running.md#a-releases-configs) read the draws from `{{ROOT}}/data/draws/<render>` and the
+catalogs from `{{ROOT}}/data/catalogs`. These commands put them there, about 2.3 GB in all:
+
+```bash
+data="$SRBF_ROOT/data"
+for repo in symbolic-data-assets symbolic-data-assets-sa symbolic-data-assets-restricted; do
+    # the draws: the formula render (draws/2026-12) and the data part (draws/2026-12-data)
+    hf download "psaegert/$repo" --repo-type dataset --include "draws/2026-12/*" --include "draws/2026-12-data/*" \
+        --local-dir "$data"
+    # the catalogs
+    hf download "psaegert/$repo" --repo-type dataset --include "*.yaml" --include "*.npz" \
+        --exclude "draws/*" --exclude "corpora/*" --local-dir "$data/catalogs"
+done
+python scripts/check_release_complete.py --release 2026-12 "$data/draws/2026-12" "$data/draws/2026-12-data"
+```
+
+The last command checks the draws. A run checks its catalog itself: it finds the draws by the catalog file's SHA-256, so
+a catalog file of another version stops it before the first problem.
+
 ### `select`: some problems of a render
 
 `select` reads only the problems of a render that a file names, so an evaluation on a chosen set of problems reads
@@ -424,6 +457,27 @@ A run stops before its first problem, naming what it found, when:
 - a line of the catalog has no `eq_id`, repeats one, names one the render does not hold or holds more than once, or
   has a `row` that is not a number, differs from the row the render records, or cannot be checked because the render
   records none.
+
+### `timing_order`: many catalogs in one run
+
+A run that times a budget reads the problems of many catalogs in the sequence of a timing order
+([The headline index](headline.md)). `scripts/run_timing_ladder.py --order` writes its config; the block names no
+`catalog` of its own:
+
+```yaml
+data_source:
+  timing_order:
+    file: "{{ROOT}}/data/timing_order.json"    # scripts/build_timing_order.py
+    sha256: "<the file's SHA-256>"
+  plan: "{{ROOT}}/timing/mymethod/plans/000001.json"   # the parts of the order to run, written by the ladder
+  catalogs:                                    # every catalog of the order, each with its own data_source and draws
+    nguyen: {catalog: nguyen, sampling: {n_support: 512, n_validation: 512, noise: 0.0}, draws: {root: "{{ROOT}}/data/draws/2026-12", repeat: 1}}
+```
+
+A row is the one its catalog's own run reads, with the same `eval_row_index`, and names its `catalog`. A plan only grows,
+so a result file is continued when its rows are the first rows of the run, read from the same draws; any other file is
+refused before the first problem. `__meta__['timing_order']` records the order's file, SHA-256 and seed, the parts run
+and the SHA-256 of each catalog's draws. Such a run takes no `--shard`: its fits are timed one at a time on one machine.
 
 ### `holdouts`
 

@@ -55,7 +55,7 @@ ROOTN_JULIA = (
     r"rootn(x::T, n::T) where {T} = (isfinite(n) && n == round(n) && n != 0 && abs(n) < 9.007199254740992e15) ? "
     r"((x >= 0) ? abs(x)^(one(T)/n) : (isodd(Int(abs(n))) ? -abs(x)^(one(T)/n) : T(NaN))) : T(NaN)"
 )
-BINARY_OPERATORS = ["+", "-", "*", "/", "^", ROOTN_JULIA]
+BINARY_OPERATORS = ["+", "-", "*", "/", "^", "rootn"]        # start_julia defines rootn
 
 
 def create_model(*, timeout_in_seconds, niterations, maxsize=None, model_selection="best", parsimony=None,
@@ -143,6 +143,8 @@ def start_julia(threads):
     started = int(jl.seval("Threads.nthreads()"))
     if started != int(threads):
         raise RuntimeError("Julia started with %d threads, not %d" % (started, int(threads)))
+    # Once, here, and not in every fit, as PySR does with an operator given as a definition
+    jl.seval(ROOTN_JULIA)
     return started
 
 

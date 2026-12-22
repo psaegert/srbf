@@ -164,7 +164,7 @@ def test_the_timing_ladder_turns_the_warmup_on():
     run = {"data_source": {"catalog": "nguyen"}, "model_adapter": {"type": "subprocess"},
            "runner": {"output": "{{ROOT}}/x/nguyen.pkl"}}
     cfg = {"experiments": {"nguyen": run, "koza": {**run, "runner": {**run["runner"], "warmup": False}}}}
-    derived = rtl.timing_config(cfg, ["nguyen", "koza"], None, "m", None, None)
+    derived = rtl.timing_config(cfg, ["nguyen", "koza"], "m", None, None)
     assert derived["experiments"]["nguyen"]["runner"]["warmup"] is True
     assert derived["experiments"]["koza"]["runner"]["warmup"] is False      # a config that says otherwise is kept
 

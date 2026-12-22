@@ -24,6 +24,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -31,6 +32,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/ai-feynman-2-0-modular-equations/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/ai-feynman-2-0-modular-equations/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/ai-feynman-2-0-modular-equations/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/ai-feynman-2-0-modular-equations/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/ai-feynman-2-0-modular-equations/evals_4194304.pkl',
@@ -54,6 +56,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -61,6 +64,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/ai-feynman-database-100-main-equations/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/ai-feynman-database-100-main-equations/evals_0008192.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/ai-feynman-database-100-main-equations/evals_0065536.pkl',
@@ -87,6 +91,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -94,6 +99,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/ai-hilbert-problem-set/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/ai-hilbert-problem-set/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/ai-hilbert-problem-set/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/ai-hilbert-problem-set/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/ai-hilbert-problem-set/evals_4194304.pkl',
@@ -117,6 +123,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -124,6 +131,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/bms-synthetic-prior-expression-and-bessel-functions/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/bms-synthetic-prior-expression-and-bessel-functions/evals_0008192.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/bms-synthetic-prior-expression-and-bessel-functions/evals_0065536.pkl',
@@ -150,6 +158,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -157,6 +166,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/chen-luo-jiang-block-building-test-cases/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/chen-luo-jiang-block-building-test-cases/evals_0008192.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/chen-luo-jiang-block-building-test-cases/evals_0065536.pkl',
@@ -183,6 +193,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -190,6 +201,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/constant/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/constant/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/constant/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/constant/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/constant/evals_4194304.pkl',
@@ -213,6 +225,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -220,6 +233,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/cvgp-trigonometric-control-variable-datasets/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/cvgp-trigonometric-control-variable-datasets/evals_0008192.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/cvgp-trigonometric-control-variable-datasets/evals_0065536.pkl',
@@ -246,6 +260,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -253,6 +268,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/ddrsr-simple-test-and-complex-test/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/ddrsr-simple-test-and-complex-test/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/ddrsr-simple-test-and-complex-test/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/ddrsr-simple-test-and-complex-test/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/ddrsr-simple-test-and-complex-test/evals_4194304.pkl',
@@ -276,6 +292,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -283,6 +300,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/decomposable-nsr-synthetic-e1-e13/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/decomposable-nsr-synthetic-e1-e13/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/decomposable-nsr-synthetic-e1-e13/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/decomposable-nsr-synthetic-e1-e13/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/decomposable-nsr-synthetic-e1-e13/evals_4194304.pkl',
@@ -306,6 +324,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -313,6 +332,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/dgsr-additional-feynman/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/dgsr-additional-feynman/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/dgsr-additional-feynman/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/dgsr-additional-feynman/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/dgsr-additional-feynman/evals_4194304.pkl',
@@ -336,6 +356,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -343,6 +364,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/dgsr-feynman-d-2-d-5-subsets/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/dgsr-feynman-d-2-d-5-subsets/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/dgsr-feynman-d-2-d-5-subsets/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/dgsr-feynman-d-2-d-5-subsets/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/dgsr-feynman-d-2-d-5-subsets/evals_4194304.pkl',
@@ -366,6 +388,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -373,6 +396,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/dgsr-synthetic-d-12/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/dgsr-synthetic-d-12/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/dgsr-synthetic-d-12/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/dgsr-synthetic-d-12/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/dgsr-synthetic-d-12/evals_4194304.pkl',
@@ -396,6 +420,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -403,6 +428,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/dso-benchmark-registry/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/dso-benchmark-registry/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/dso-benchmark-registry/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/dso-benchmark-registry/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/dso-benchmark-registry/evals_4194304.pkl',
@@ -426,6 +452,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -433,6 +460,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/e2e-in-domain-synthetic-validation-set/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/e2e-in-domain-synthetic-validation-set/evals_0008192.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/e2e-in-domain-synthetic-validation-set/evals_0065536.pkl',
@@ -459,6 +487,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -466,6 +495,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/eql-cart-pendulum/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/eql-cart-pendulum/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/eql-cart-pendulum/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/eql-cart-pendulum/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/eql-cart-pendulum/evals_4194304.pkl',
@@ -489,6 +519,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -496,6 +527,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/eql-formulas-f-1-f-4-and-division-formula/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/eql-formulas-f-1-f-4-and-division-formula/evals_0008192.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/eql-formulas-f-1-f-4-and-division-formula/evals_0065536.pkl',
@@ -522,6 +554,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -529,6 +562,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/eql-pendulum-vector-field/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/eql-pendulum-vector-field/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/eql-pendulum-vector-field/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/eql-pendulum-vector-field/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/eql-pendulum-vector-field/evals_4194304.pkl',
@@ -552,6 +586,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -559,6 +594,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/eql-robotic-arm-forward-kinematics/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/eql-robotic-arm-forward-kinematics/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/eql-robotic-arm-forward-kinematics/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/eql-robotic-arm-forward-kinematics/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/eql-robotic-arm-forward-kinematics/evals_4194304.pkl',
@@ -582,6 +618,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -589,6 +626,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/erbench-densities/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/erbench-densities/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/erbench-densities/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/erbench-densities/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/erbench-densities/evals_4194304.pkl',
@@ -612,6 +650,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -619,6 +658,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/erbench-eponymous/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/erbench-eponymous/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/erbench-eponymous/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/erbench-eponymous/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/erbench-eponymous/evals_4194304.pkl',
@@ -642,6 +682,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -649,6 +690,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/erbench-oeis/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/erbench-oeis/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/erbench-oeis/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/erbench-oeis/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/erbench-oeis/evals_4194304.pkl',
@@ -672,6 +714,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -679,6 +722,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/erbench-phybench/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/erbench-phybench/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/erbench-phybench/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/erbench-phybench/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/erbench-phybench/evals_4194304.pkl',
@@ -702,6 +746,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -709,6 +754,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/erbench-public-legacy-formulas/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/erbench-public-legacy-formulas/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/erbench-public-legacy-formulas/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/erbench-public-legacy-formulas/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/erbench-public-legacy-formulas/evals_4194304.pkl',
@@ -732,6 +778,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -739,6 +786,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/erbench-syneq/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/erbench-syneq/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/erbench-syneq/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/erbench-syneq/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/erbench-syneq/evals_4194304.pkl',
@@ -762,6 +810,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -769,6 +818,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/errless-synthetic-posterior-set/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/errless-synthetic-posterior-set/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/errless-synthetic-posterior-set/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/errless-synthetic-posterior-set/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/errless-synthetic-posterior-set/evals_4194304.pkl',
@@ -792,6 +842,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -799,6 +850,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/esr-cosmology-datasets/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/esr-cosmology-datasets/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/esr-cosmology-datasets/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/esr-cosmology-datasets/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/esr-cosmology-datasets/evals_4194304.pkl',
@@ -822,6 +874,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -829,6 +882,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/evomo-sr-random-expression-datasets-p1-p4/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/evomo-sr-random-expression-datasets-p1-p4/evals_0008192.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/evomo-sr-random-expression-datasets-p1-p4/evals_0065536.pkl',
@@ -855,6 +909,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -862,6 +917,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/fastsrb/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/fastsrb/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/fastsrb/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/fastsrb/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/fastsrb/evals_4194304.pkl',
@@ -885,6 +941,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -892,6 +949,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/feynman/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/feynman/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/feynman/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/feynman/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/feynman/evals_4194304.pkl',
@@ -915,6 +973,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -922,6 +981,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/feynman-bonus/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/feynman-bonus/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/feynman-bonus/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/feynman-bonus/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/feynman-bonus/evals_4194304.pkl',
@@ -945,6 +1005,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -952,6 +1013,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/friedman-functions/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/friedman-functions/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/friedman-functions/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/friedman-functions/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/friedman-functions/evals_4194304.pkl',
@@ -975,6 +1037,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -982,6 +1045,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/friedman-random-function-generator-instances/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/friedman-random-function-generator-instances/evals_0008192.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/friedman-random-function-generator-instances/evals_0065536.pkl',
@@ -1008,6 +1072,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -1015,6 +1080,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/geobench/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/geobench/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/geobench/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/geobench/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/geobench/evals_4194304.pkl',
@@ -1038,6 +1104,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -1045,6 +1112,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/gfn-sr-noisy-near-twin-set/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/gfn-sr-noisy-near-twin-set/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/gfn-sr-noisy-near-twin-set/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/gfn-sr-noisy-near-twin-set/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/gfn-sr-noisy-near-twin-set/evals_4194304.pkl',
@@ -1068,6 +1136,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -1075,6 +1144,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/gp-benchmarks-sr-table/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/gp-benchmarks-sr-table/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/gp-benchmarks-sr-table/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/gp-benchmarks-sr-table/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/gp-benchmarks-sr-table/evals_4194304.pkl',
@@ -1098,6 +1168,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -1105,6 +1176,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/gplearn-documentation-examples/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/gplearn-documentation-examples/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/gplearn-documentation-examples/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/gplearn-documentation-examples/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/gplearn-documentation-examples/evals_4194304.pkl',
@@ -1128,6 +1200,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -1135,6 +1208,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/gpu-lm-inner-constant-recovery-problems/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/gpu-lm-inner-constant-recovery-problems/evals_0008192.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/gpu-lm-inner-constant-recovery-problems/evals_0065536.pkl',
@@ -1161,6 +1235,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -1168,6 +1243,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/gsr-symset/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/gsr-symset/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/gsr-symset/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/gsr-symset/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/gsr-symset/evals_4194304.pkl',
@@ -1191,6 +1267,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -1198,6 +1275,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/hep-llm-sr-angular-distribution-problems/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/hep-llm-sr-angular-distribution-problems/evals_0008192.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/hep-llm-sr-angular-distribution-problems/evals_0065536.pkl',
@@ -1224,6 +1302,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -1231,6 +1310,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/heuristiclab-physics-instances/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/heuristiclab-physics-instances/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/heuristiclab-physics-instances/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/heuristiclab-physics-instances/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/heuristiclab-physics-instances/evals_4194304.pkl',
@@ -1254,6 +1334,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -1261,6 +1342,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/heuristiclab-regression-instance-providers/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/heuristiclab-regression-instance-providers/evals_0008192.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/heuristiclab-regression-instance-providers/evals_0065536.pkl',
@@ -1287,6 +1369,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -1294,6 +1377,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/hierbosss-single-atom-catalysis-and-synthetic-polynomial/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/hierbosss-single-atom-catalysis-and-synthetic-polynomial/evals_0008192.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/hierbosss-single-atom-catalysis-and-synthetic-polynomial/evals_0065536.pkl',
@@ -1320,6 +1404,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -1327,6 +1412,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/jin/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/jin/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/jin/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/jin/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/jin/evals_4194304.pkl',
@@ -1350,6 +1436,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -1357,6 +1444,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/kan-feynman-no-units-subset/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/kan-feynman-no-units-subset/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/kan-feynman-no-units-subset/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/kan-feynman-no-units-subset/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/kan-feynman-no-units-subset/evals_4194304.pkl',
@@ -1380,6 +1468,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -1387,6 +1476,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/kan-toy-functions/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/kan-toy-functions/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/kan-toy-functions/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/kan-toy-functions/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/kan-toy-functions/evals_4194304.pkl',
@@ -1410,6 +1500,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -1417,6 +1508,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/keijzer/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/keijzer/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/keijzer/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/keijzer/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/keijzer/evals_4194304.pkl',
@@ -1440,6 +1532,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -1447,6 +1540,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/kim-et-al-eql-benchmark-functions/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/kim-et-al-eql-benchmark-functions/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/kim-et-al-eql-benchmark-functions/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/kim-et-al-eql-benchmark-functions/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/kim-et-al-eql-benchmark-functions/evals_4194304.pkl',
@@ -1470,6 +1564,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -1477,6 +1572,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/knowledge-integration-newtonian-cases/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/knowledge-integration-newtonian-cases/evals_0008192.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/knowledge-integration-newtonian-cases/evals_0065536.pkl',
@@ -1503,6 +1599,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -1510,6 +1607,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/korns/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/korns/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/korns/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/korns/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/korns/evals_4194304.pkl',
@@ -1533,6 +1631,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -1540,6 +1639,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/koza/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/koza/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/koza/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/koza/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/koza/evals_4194304.pkl',
@@ -1563,6 +1663,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -1570,6 +1671,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/lasr-noisy-feynman-with-distractors/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/lasr-noisy-feynman-with-distractors/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/lasr-noisy-feynman-with-distractors/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/lasr-noisy-feynman-with-distractors/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/lasr-noisy-feynman-with-distractors/evals_4194304.pkl',
@@ -1593,6 +1695,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -1600,6 +1703,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/lasr-synthetic-equations/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/lasr-synthetic-equations/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/lasr-synthetic-equations/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/lasr-synthetic-equations/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/lasr-synthetic-equations/evals_4194304.pkl',
@@ -1623,6 +1727,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -1630,6 +1735,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/livermore/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/livermore/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/livermore/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/livermore/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/livermore/evals_4194304.pkl',
@@ -1653,6 +1759,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -1660,6 +1767,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/livermore2/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/livermore2/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/livermore2/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/livermore2/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/livermore2/evals_4194304.pkl',
@@ -1683,6 +1791,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -1690,6 +1799,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/llm-lex-random-mathematica-functions/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/llm-lex-random-mathematica-functions/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/llm-lex-random-mathematica-functions/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/llm-lex-random-mathematica-functions/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/llm-lex-random-mathematica-functions/evals_4194304.pkl',
@@ -1714,6 +1824,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -1721,6 +1832,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/meier/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/meier/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/meier/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/meier/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/meier/evals_4194304.pkl',
@@ -1744,6 +1856,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -1751,6 +1864,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/neat/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/neat/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/neat/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/neat/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/neat/evals_4194304.pkl',
@@ -1774,6 +1888,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -1781,6 +1896,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/nguyen/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/nguyen/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/nguyen/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/nguyen/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/nguyen/evals_4194304.pkl',
@@ -1804,6 +1920,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -1811,6 +1928,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/nsrwh-only-five-variables-nc/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/nsrwh-only-five-variables-nc/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/nsrwh-only-five-variables-nc/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/nsrwh-only-five-variables-nc/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/nsrwh-only-five-variables-nc/evals_4194304.pkl',
@@ -1834,6 +1952,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -1841,6 +1960,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/nsrwh-only-five-variables-wc/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/nsrwh-only-five-variables-wc/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/nsrwh-only-five-variables-wc/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/nsrwh-only-five-variables-wc/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/nsrwh-only-five-variables-wc/evals_4194304.pkl',
@@ -1864,6 +1984,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -1871,6 +1992,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/nsrwh-train-nc/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/nsrwh-train-nc/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/nsrwh-train-nc/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/nsrwh-train-nc/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/nsrwh-train-nc/evals_4194304.pkl',
@@ -1894,6 +2016,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -1901,6 +2024,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/nsrwh-train-wc/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/nsrwh-train-wc/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/nsrwh-train-wc/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/nsrwh-train-wc/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/nsrwh-train-wc/evals_4194304.pkl',
@@ -1924,6 +2048,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -1931,6 +2056,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/phye2e-llm-generated-synthetic-formulas/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/phye2e-llm-generated-synthetic-formulas/evals_0008192.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/phye2e-llm-generated-synthetic-formulas/evals_0065536.pkl',
@@ -1957,6 +2083,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -1964,6 +2091,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/physo-astro/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/physo-astro/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/physo-astro/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/physo-astro/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/physo-astro/evals_4194304.pkl',
@@ -1987,6 +2115,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -1994,6 +2123,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/physo-astrophysical-case-studies/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/physo-astrophysical-case-studies/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/physo-astrophysical-case-studies/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/physo-astrophysical-case-studies/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/physo-astrophysical-case-studies/evals_4194304.pkl',
@@ -2017,6 +2147,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -2024,6 +2155,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/poly/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/poly/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/poly/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/poly/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/poly/evals_4194304.pkl',
@@ -2047,6 +2179,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -2054,6 +2187,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/pse-high-dimensional-distractor-set/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/pse-high-dimensional-distractor-set/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/pse-high-dimensional-distractor-set/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/pse-high-dimensional-distractor-set/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/pse-high-dimensional-distractor-set/evals_4194304.pkl',
@@ -2077,6 +2211,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -2084,6 +2219,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/pysr-empiricalbench-formulas/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/pysr-empiricalbench-formulas/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/pysr-empiricalbench-formulas/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/pysr-empiricalbench-formulas/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/pysr-empiricalbench-formulas/evals_4194304.pkl',
@@ -2107,6 +2243,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -2114,6 +2251,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/reproduction-bias-not-included-test-sets/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/reproduction-bias-not-included-test-sets/evals_0008192.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/reproduction-bias-not-included-test-sets/evals_0065536.pkl',
@@ -2140,6 +2278,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -2147,6 +2286,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/rils-rols-random-instances/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/rils-rols-random-instances/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/rils-rols-random-instances/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/rils-rols-random-instances/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/rils-rols-random-instances/evals_4194304.pkl',
@@ -2170,6 +2310,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -2177,6 +2318,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/rsrm-constant-optimization-benchmark/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/rsrm-constant-optimization-benchmark/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/rsrm-constant-optimization-benchmark/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/rsrm-constant-optimization-benchmark/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/rsrm-constant-optimization-benchmark/evals_4194304.pkl',
@@ -2201,6 +2343,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -2208,6 +2351,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/scimed-settling-sphere-configurations/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/scimed-settling-sphere-configurations/evals_0008192.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/scimed-settling-sphere-configurations/evals_0065536.pkl',
@@ -2234,6 +2378,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -2241,6 +2386,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/scrbenchmark/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/scrbenchmark/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/scrbenchmark/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/scrbenchmark/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/scrbenchmark/evals_4194304.pkl',
@@ -2264,6 +2410,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -2271,6 +2418,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/shape-constrained-sr-synthetic/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/shape-constrained-sr-synthetic/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/shape-constrained-sr-synthetic/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/shape-constrained-sr-synthetic/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/shape-constrained-sr-synthetic/evals_4194304.pkl',
@@ -2294,6 +2442,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -2301,6 +2450,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/soose-fc/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/soose-fc/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/soose-fc/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/soose-fc/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/soose-fc/evals_4194304.pkl',
@@ -2324,6 +2474,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -2331,6 +2482,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/soose-nc/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/soose-nc/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/soose-nc/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/soose-nc/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/soose-nc/evals_4194304.pkl',
@@ -2354,6 +2506,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -2361,6 +2514,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/soose-wc/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/soose-wc/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/soose-wc/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/soose-wc/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/soose-wc/evals_4194304.pkl',
@@ -2384,6 +2538,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -2391,6 +2546,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/spl-noise-data-scarcity-grid/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/spl-noise-data-scarcity-grid/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/spl-noise-data-scarcity-grid/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/spl-noise-data-scarcity-grid/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/spl-noise-data-scarcity-grid/evals_4194304.pkl',
@@ -2414,6 +2570,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -2421,6 +2578,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/srsd-dummy/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/srsd-dummy/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/srsd-dummy/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/srsd-dummy/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/srsd-dummy/evals_4194304.pkl',
@@ -2444,6 +2602,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -2451,6 +2610,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/sym-q-ai-feynman-with-drift-terms/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/sym-q-ai-feynman-with-drift-terms/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/sym-q-ai-feynman-with-drift-terms/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/sym-q-ai-feynman-with-drift-terms/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/sym-q-ai-feynman-with-drift-terms/evals_4194304.pkl',
@@ -2474,6 +2634,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -2481,6 +2642,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/symantic-synthetic-set/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/symantic-synthetic-set/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/symantic-synthetic-set/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/symantic-synthetic-set/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/symantic-synthetic-set/evals_4194304.pkl',
@@ -2504,6 +2666,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -2511,6 +2674,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/symbolicgpt-bivariate-set/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/symbolicgpt-bivariate-set/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/symbolicgpt-bivariate-set/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/symbolicgpt-bivariate-set/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/symbolicgpt-bivariate-set/evals_4194304.pkl',
@@ -2534,6 +2698,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -2541,6 +2706,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/symbolicgpt-test-sets/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/symbolicgpt-test-sets/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/symbolicgpt-test-sets/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/symbolicgpt-test-sets/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/symbolicgpt-test-sets/evals_4194304.pkl',
@@ -2564,6 +2730,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -2571,6 +2738,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/symbolicregression-com-toy-test-suite-1/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/symbolicregression-com-toy-test-suite-1/evals_0008192.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/symbolicregression-com-toy-test-suite-1/evals_0065536.pkl',
@@ -2597,6 +2765,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -2604,6 +2773,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/symformer-in-domain-synthetic-evaluation/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/symformer-in-domain-synthetic-evaluation/evals_0008192.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/symformer-in-domain-synthetic-evaluation/evals_0065536.pkl',
@@ -2630,6 +2800,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -2637,6 +2808,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/symtree-benchmark-functions/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/symtree-benchmark-functions/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/symtree-benchmark-functions/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/symtree-benchmark-functions/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/symtree-benchmark-functions/evals_4194304.pkl',
@@ -2660,6 +2832,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -2667,6 +2840,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/torchsisso-synthetic-expressions/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/torchsisso-synthetic-expressions/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/torchsisso-synthetic-expressions/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/torchsisso-synthetic-expressions/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/torchsisso-synthetic-expressions/evals_4194304.pkl',
@@ -2690,6 +2864,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -2697,6 +2872,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/vladislavleva/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/vladislavleva/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/vladislavleva/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/vladislavleva/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/vladislavleva/evals_4194304.pkl',
@@ -2720,6 +2896,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -2727,6 +2904,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/ai-descartes-real-data/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/ai-descartes-real-data/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/ai-descartes-real-data/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/ai-descartes-real-data/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/ai-descartes-real-data/evals_4194304.pkl',
@@ -2750,6 +2928,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -2757,6 +2936,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/ai-hilbert-real-data/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/ai-hilbert-real-data/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/ai-hilbert-real-data/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/ai-hilbert-real-data/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/ai-hilbert-real-data/evals_4194304.pkl',
@@ -2780,6 +2960,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -2787,6 +2968,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/black-hole-spiral-plane/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/black-hole-spiral-plane/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/black-hole-spiral-plane/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/black-hole-spiral-plane/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/black-hole-spiral-plane/evals_4194304.pkl',
@@ -2810,6 +2992,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -2817,6 +3000,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/bms-real-data/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/bms-real-data/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/bms-real-data/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/bms-real-data/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/bms-real-data/evals_4194304.pkl',
@@ -2840,6 +3024,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -2847,6 +3032,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/bms-rossler/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/bms-rossler/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/bms-rossler/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/bms-rossler/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/bms-rossler/evals_4194304.pkl',
@@ -2870,6 +3056,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -2877,6 +3064,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/bms-synthetic-prior-expression-and-bessel-functions-points/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/bms-synthetic-prior-expression-and-bessel-functions-points/evals_0008192.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/bms-synthetic-prior-expression-and-bessel-functions-points/evals_0065536.pkl',
@@ -2903,6 +3091,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -2910,6 +3099,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/coevolved-fitness-predictors-test-problems-points/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/coevolved-fitness-predictors-test-problems-points/evals_0008192.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/coevolved-fitness-predictors-test-problems-points/evals_0065536.pkl',
@@ -2936,6 +3126,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -2943,6 +3134,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/cp3-bench/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/cp3-bench/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/cp3-bench/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/cp3-bench/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/cp3-bench/evals_4194304.pkl',
@@ -2966,6 +3158,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -2973,6 +3166,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/cp3-bench-standard-tuning-datasets-points/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/cp3-bench-standard-tuning-datasets-points/evals_0008192.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/cp3-bench-standard-tuning-datasets-points/evals_0065536.pkl',
@@ -2999,6 +3193,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -3006,6 +3201,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/dimensionless-learning/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/dimensionless-learning/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/dimensionless-learning/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/dimensionless-learning/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/dimensionless-learning/evals_4194304.pkl',
@@ -3029,6 +3225,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -3036,6 +3233,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/dow-chemical-evostar-2010/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/dow-chemical-evostar-2010/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/dow-chemical-evostar-2010/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/dow-chemical-evostar-2010/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/dow-chemical-evostar-2010/evals_4194304.pkl',
@@ -3059,6 +3257,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -3066,6 +3265,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/dow-distillation-tower/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/dow-distillation-tower/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/dow-distillation-tower/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/dow-distillation-tower/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/dow-distillation-tower/evals_4194304.pkl',
@@ -3089,6 +3289,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -3096,6 +3297,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/dow-emulator/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/dow-emulator/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/dow-emulator/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/dow-emulator/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/dow-emulator/evals_4194304.pkl',
@@ -3119,6 +3321,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -3126,6 +3329,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/drsr-debcat/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/drsr-debcat/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/drsr-debcat/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/drsr-debcat/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/drsr-debcat/evals_4194304.pkl',
@@ -3149,6 +3353,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -3156,6 +3361,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/dso-benchmark-registry-points/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/dso-benchmark-registry-points/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/dso-benchmark-registry-points/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/dso-benchmark-registry-points/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/dso-benchmark-registry-points/evals_4194304.pkl',
@@ -3179,6 +3385,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -3186,6 +3393,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/eql-double-pendulum/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/eql-double-pendulum/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/eql-double-pendulum/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/eql-double-pendulum/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/eql-double-pendulum/evals_4194304.pkl',
@@ -3209,6 +3417,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -3216,6 +3425,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/esr-cosmology/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/esr-cosmology/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/esr-cosmology/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/esr-cosmology/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/esr-cosmology/evals_4194304.pkl',
@@ -3239,6 +3449,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -3246,6 +3457,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/evogp-uci/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/evogp-uci/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/evogp-uci/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/evogp-uci/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/evogp-uci/evals_4194304.pkl',
@@ -3269,6 +3481,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -3276,6 +3489,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/falling-balls/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/falling-balls/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/falling-balls/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/falling-balls/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/falling-balls/evals_4194304.pkl',
@@ -3299,6 +3513,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -3306,6 +3521,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/ffx-cmos-ota/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/ffx-cmos-ota/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/ffx-cmos-ota/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/ffx-cmos-ota/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/ffx-cmos-ota/evals_4194304.pkl',
@@ -3329,6 +3545,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -3336,6 +3553,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/ffx-high-dimensional-circuits/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/ffx-high-dimensional-circuits/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/ffx-high-dimensional-circuits/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/ffx-high-dimensional-circuits/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/ffx-high-dimensional-circuits/evals_4194304.pkl',
@@ -3359,6 +3577,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -3366,6 +3585,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2013-2017-real/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2013-2017-real/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2013-2017-real/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2013-2017-real/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2013-2017-real/evals_4194304.pkl',
@@ -3389,6 +3609,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -3396,6 +3617,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2013-2017-real-restricted/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2013-2017-real-restricted/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2013-2017-real-restricted/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2013-2017-real-restricted/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2013-2017-real-restricted/evals_4194304.pkl',
@@ -3419,6 +3641,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -3426,6 +3649,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2013-2017-real-share-alike/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2013-2017-real-share-alike/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2013-2017-real-share-alike/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2013-2017-real-share-alike/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2013-2017-real-share-alike/evals_4194304.pkl',
@@ -3449,6 +3673,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -3456,6 +3681,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2022-covid-ny/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2022-covid-ny/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2022-covid-ny/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2022-covid-ny/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2022-covid-ny/evals_4194304.pkl',
@@ -3479,6 +3705,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -3486,6 +3713,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2022-exact-rediscovery/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2022-exact-rediscovery/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2022-exact-rediscovery/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2022-exact-rediscovery/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2022-exact-rediscovery/evals_4194304.pkl',
@@ -3509,6 +3737,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -3516,6 +3745,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2022-extrapolation/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2022-extrapolation/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2022-extrapolation/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2022-extrapolation/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2022-extrapolation/evals_4194304.pkl',
@@ -3539,6 +3769,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -3546,6 +3777,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2022-feature-selection/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2022-feature-selection/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2022-feature-selection/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2022-feature-selection/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2022-feature-selection/evals_4194304.pkl',
@@ -3569,6 +3801,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -3576,6 +3809,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2022-local-optima/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2022-local-optima/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2022-local-optima/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2022-local-optima/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2022-local-optima/evals_4194304.pkl',
@@ -3599,6 +3833,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -3606,6 +3841,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2022-noise/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2022-noise/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2022-noise/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2022-noise/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2022-noise/evals_4194304.pkl',
@@ -3629,6 +3865,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -3636,6 +3873,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2023-performance/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2023-performance/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2023-performance/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2023-performance/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/gecco-2023-performance/evals_4194304.pkl',
@@ -3659,6 +3897,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -3666,6 +3905,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/gp-benchmarks-sr-table-points/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/gp-benchmarks-sr-table-points/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/gp-benchmarks-sr-table-points/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/gp-benchmarks-sr-table-points/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/gp-benchmarks-sr-table-points/evals_4194304.pkl',
@@ -3689,6 +3929,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -3696,6 +3937,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/gp-gomea-real-world/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/gp-gomea-real-world/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/gp-gomea-real-world/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/gp-gomea-real-world/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/gp-gomea-real-world/evals_4194304.pkl',
@@ -3719,6 +3961,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -3726,6 +3969,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/gp-gomea-real-world-restricted/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/gp-gomea-real-world-restricted/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/gp-gomea-real-world-restricted/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/gp-gomea-real-world-restricted/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/gp-gomea-real-world-restricted/evals_4194304.pkl',
@@ -3749,6 +3993,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -3756,6 +4001,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/gplearn-diabetes/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/gplearn-diabetes/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/gplearn-diabetes/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/gplearn-diabetes/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/gplearn-diabetes/evals_4194304.pkl',
@@ -3779,6 +4025,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -3786,6 +4033,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/grammarvae-points/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/grammarvae-points/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/grammarvae-points/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/grammarvae-points/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/grammarvae-points/evals_4194304.pkl',
@@ -3809,6 +4057,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -3816,6 +4065,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/gsgp-real-world/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/gsgp-real-world/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/gsgp-real-world/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/gsgp-real-world/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/gsgp-real-world/evals_4194304.pkl',
@@ -3839,6 +4089,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -3846,6 +4097,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/heuristiclab-real-world/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/heuristiclab-real-world/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/heuristiclab-real-world/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/heuristiclab-real-world/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/heuristiclab-real-world/evals_4194304.pkl',
@@ -3869,6 +4121,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -3876,6 +4129,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/heuristiclab-regression-instance-providers-points/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/heuristiclab-regression-instance-providers-points/evals_0008192.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/heuristiclab-regression-instance-providers-points/evals_0065536.pkl',
@@ -3902,6 +4156,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -3909,6 +4164,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/hierbosss-single-atom/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/hierbosss-single-atom/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/hierbosss-single-atom/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/hierbosss-single-atom/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/hierbosss-single-atom/evals_4194304.pkl',
@@ -3932,6 +4188,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -3939,6 +4196,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/ideasearch-pdf/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/ideasearch-pdf/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/ideasearch-pdf/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/ideasearch-pdf/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/ideasearch-pdf/evals_4194304.pkl',
@@ -3962,6 +4220,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -3969,6 +4228,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/keijzer-points/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/keijzer-points/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/keijzer-points/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/keijzer-points/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/keijzer-points/evals_4194304.pkl',
@@ -3992,6 +4252,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -3999,6 +4260,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/langlaw-perovskites/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/langlaw-perovskites/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/langlaw-perovskites/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/langlaw-perovskites/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/langlaw-perovskites/evals_4194304.pkl',
@@ -4022,6 +4284,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -4029,6 +4292,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/langlaw-perovskites-restricted/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/langlaw-perovskites-restricted/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/langlaw-perovskites-restricted/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/langlaw-perovskites-restricted/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/langlaw-perovskites-restricted/evals_4194304.pkl',
@@ -4052,6 +4316,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -4059,6 +4324,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/lasr-bigbench/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/lasr-bigbench/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/lasr-bigbench/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/lasr-bigbench/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/lasr-bigbench/evals_4194304.pkl',
@@ -4082,6 +4348,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -4089,6 +4356,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/llm-lex-random-mathematica-functions-points/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/llm-lex-random-mathematica-functions-points/evals_0008192.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/llm-lex-random-mathematica-functions-points/evals_0065536.pkl',
@@ -4115,6 +4383,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -4122,6 +4391,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/llm-pysr-battery/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/llm-pysr-battery/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/llm-pysr-battery/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/llm-pysr-battery/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/llm-pysr-battery/evals_4194304.pkl',
@@ -4145,6 +4415,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -4152,6 +4423,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/llm-sr-bactgrow/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/llm-sr-bactgrow/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/llm-sr-bactgrow/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/llm-sr-bactgrow/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/llm-sr-bactgrow/evals_4194304.pkl',
@@ -4175,6 +4447,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -4182,6 +4455,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/llm-sr-oscillators/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/llm-sr-oscillators/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/llm-sr-oscillators/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/llm-sr-oscillators/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/llm-sr-oscillators/evals_4194304.pkl',
@@ -4205,6 +4479,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -4212,6 +4487,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/llm-sr-stress-strain/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/llm-sr-stress-strain/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/llm-sr-stress-strain/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/llm-sr-stress-strain/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/llm-sr-stress-strain/evals_4194304.pkl',
@@ -4235,6 +4511,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -4242,6 +4519,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/llm-srbench/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/llm-srbench/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/llm-srbench/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/llm-srbench/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/llm-srbench/evals_4194304.pkl',
@@ -4265,6 +4543,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -4272,6 +4551,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/materials-laws-multi-agent/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/materials-laws-multi-agent/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/materials-laws-multi-agent/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/materials-laws-multi-agent/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/materials-laws-multi-agent/evals_4194304.pkl',
@@ -4295,6 +4575,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -4302,6 +4583,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/mcdermott-predictive-modelling/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/mcdermott-predictive-modelling/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/mcdermott-predictive-modelling/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/mcdermott-predictive-modelling/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/mcdermott-predictive-modelling/evals_4194304.pkl',
@@ -4325,6 +4607,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -4332,6 +4615,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/mcdermott-predictive-modelling-restricted/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/mcdermott-predictive-modelling-restricted/evals_0008192.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/mcdermott-predictive-modelling-restricted/evals_0065536.pkl',
@@ -4358,6 +4642,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -4365,6 +4650,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/neat-points/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/neat-points/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/neat-points/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/neat-points/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/neat-points/evals_4194304.pkl',
@@ -4388,6 +4674,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -4395,6 +4682,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/nguyen-c-points/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/nguyen-c-points/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/nguyen-c-points/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/nguyen-c-points/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/nguyen-c-points/evals_4194304.pkl',
@@ -4418,6 +4706,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -4425,6 +4714,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/nikuradse/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/nikuradse/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/nikuradse/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/nikuradse/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/nikuradse/evals_4194304.pkl',
@@ -4448,6 +4738,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -4455,6 +4746,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/nonic-points/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/nonic-points/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/nonic-points/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/nonic-points/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/nonic-points/evals_4194304.pkl',
@@ -4478,6 +4770,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -4485,6 +4778,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/nuclear-misr/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/nuclear-misr/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/nuclear-misr/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/nuclear-misr/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/nuclear-misr/evals_4194304.pkl',
@@ -4508,6 +4802,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -4515,6 +4810,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/nuclear-misr-restricted/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/nuclear-misr-restricted/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/nuclear-misr-restricted/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/nuclear-misr-restricted/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/nuclear-misr-restricted/evals_4194304.pkl',
@@ -4538,6 +4834,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -4545,6 +4842,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/oxygen-ion-conductors/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/oxygen-ion-conductors/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/oxygen-ion-conductors/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/oxygen-ion-conductors/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/oxygen-ion-conductors/evals_4194304.pkl',
@@ -4568,6 +4866,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -4575,6 +4874,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/pagie-points/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/pagie-points/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/pagie-points/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/pagie-points/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/pagie-points/evals_4194304.pkl',
@@ -4598,6 +4898,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -4605,6 +4906,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/phye2e-space-physics/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/phye2e-space-physics/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/phye2e-space-physics/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/phye2e-space-physics/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/phye2e-space-physics/evals_4194304.pkl',
@@ -4628,6 +4930,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -4635,6 +4938,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/phye2e-space-physics-restricted/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/phye2e-space-physics-restricted/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/phye2e-space-physics-restricted/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/phye2e-space-physics-restricted/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/phye2e-space-physics-restricted/evals_4194304.pkl',
@@ -4658,6 +4962,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -4665,6 +4970,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/pysr-empiricalbench/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/pysr-empiricalbench/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/pysr-empiricalbench/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/pysr-empiricalbench/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/pysr-empiricalbench/evals_4194304.pkl',
@@ -4688,6 +4994,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -4695,6 +5002,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/r-rationals-points/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/r-rationals-points/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/r-rationals-points/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/r-rationals-points/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/r-rationals-points/evals_4194304.pkl',
@@ -4718,6 +5026,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -4725,6 +5034,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/rsrm-gaussian-cdf-extrapolation-test-points/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/rsrm-gaussian-cdf-extrapolation-test-points/evals_0008192.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/rsrm-gaussian-cdf-extrapolation-test-points/evals_0065536.pkl',
@@ -4751,6 +5061,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -4758,6 +5069,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/scilaws-real/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/scilaws-real/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/scilaws-real/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/scilaws-real/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/scilaws-real/evals_4194304.pkl',
@@ -4781,6 +5093,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -4788,6 +5101,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/scilaws-real-restricted/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/scilaws-real-restricted/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/scilaws-real-restricted/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/scilaws-real-restricted/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/scilaws-real-restricted/evals_4194304.pkl',
@@ -4811,6 +5125,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -4818,6 +5133,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/scilaws-real-share-alike/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/scilaws-real-share-alike/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/scilaws-real-share-alike/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/scilaws-real-share-alike/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/scilaws-real-share-alike/evals_4194304.pkl',
@@ -4841,6 +5157,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -4848,6 +5165,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/shadow-economies/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/shadow-economies/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/shadow-economies/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/shadow-economies/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/shadow-economies/evals_4194304.pkl',
@@ -4871,6 +5189,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -4878,6 +5197,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/shape-constrained-real-world/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/shape-constrained-real-world/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/shape-constrained-real-world/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/shape-constrained-real-world/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/shape-constrained-real-world/evals_4194304.pkl',
@@ -4901,6 +5221,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -4908,6 +5229,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/shape-constrained-real-world-restricted/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/shape-constrained-real-world-restricted/evals_0008192.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/shape-constrained-real-world-restricted/evals_0065536.pkl',
@@ -4934,6 +5256,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -4941,6 +5264,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/sine-points/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/sine-points/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/sine-points/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/sine-points/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/sine-points/evals_4194304.pkl',
@@ -4964,6 +5288,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -4971,6 +5296,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/sisso-octet-binaries/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/sisso-octet-binaries/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/sisso-octet-binaries/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/sisso-octet-binaries/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/sisso-octet-binaries/evals_4194304.pkl',
@@ -4994,6 +5320,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -5001,6 +5328,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/sparc-radial-acceleration/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/sparc-radial-acceleration/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/sparc-radial-acceleration/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/sparc-radial-acceleration/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/sparc-radial-acceleration/evals_4194304.pkl',
@@ -5024,6 +5352,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -5031,6 +5360,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/sr-dynamical-systems/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/sr-dynamical-systems/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/sr-dynamical-systems/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/sr-dynamical-systems/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/sr-dynamical-systems/evals_4194304.pkl',
@@ -5054,6 +5384,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -5061,6 +5392,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/srbench-2.0-blackbox/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/srbench-2.0-blackbox/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/srbench-2.0-blackbox/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/srbench-2.0-blackbox/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/srbench-2.0-blackbox/evals_4194304.pkl',
@@ -5084,6 +5416,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -5091,6 +5424,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/srbench-2.0-blackbox-restricted/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/srbench-2.0-blackbox-restricted/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/srbench-2.0-blackbox-restricted/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/srbench-2.0-blackbox-restricted/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/srbench-2.0-blackbox-restricted/evals_4194304.pkl',
@@ -5114,6 +5448,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -5121,6 +5456,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/srbench-2.0-first-principles/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/srbench-2.0-first-principles/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/srbench-2.0-first-principles/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/srbench-2.0-first-principles/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/srbench-2.0-first-principles/evals_4194304.pkl',
@@ -5144,6 +5480,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -5151,6 +5488,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/srbench-2.0-first-principles-restricted/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/srbench-2.0-first-principles-restricted/evals_0008192.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/srbench-2.0-first-principles-restricted/evals_0065536.pkl',
@@ -5177,6 +5515,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -5184,6 +5523,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/srbench-2021-blackbox/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/srbench-2021-blackbox/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/srbench-2021-blackbox/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/srbench-2021-blackbox/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/srbench-2021-blackbox/evals_4194304.pkl',
@@ -5207,6 +5547,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -5214,6 +5555,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/srbench-2021-blackbox-restricted/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/srbench-2021-blackbox-restricted/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/srbench-2021-blackbox-restricted/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/srbench-2021-blackbox-restricted/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/srbench-2021-blackbox-restricted/evals_4194304.pkl',
@@ -5237,6 +5579,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -5244,6 +5587,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/srbench-2021-strogatz/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/srbench-2021-strogatz/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/srbench-2021-strogatz/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/srbench-2021-strogatz/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/srbench-2021-strogatz/evals_4194304.pkl',
@@ -5267,6 +5611,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -5274,6 +5619,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/superconductor-tc/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/superconductor-tc/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/superconductor-tc/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/superconductor-tc/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/superconductor-tc/evals_4194304.pkl',
@@ -5297,6 +5643,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -5304,6 +5651,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/symbolfit-lhc-spectra/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/symbolfit-lhc-spectra/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/symbolfit-lhc-spectra/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/symbolfit-lhc-spectra/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/symbolfit-lhc-spectra/evals_4194304.pkl',
@@ -5327,6 +5675,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -5334,6 +5683,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/tisr-air-density/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/tisr-air-density/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/tisr-air-density/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/tisr-air-density/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/tisr-air-density/evals_4194304.pkl',
@@ -5357,6 +5707,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -5364,6 +5715,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/torchsisso-specific-energy/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/torchsisso-specific-energy/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/torchsisso-specific-energy/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/torchsisso-specific-energy/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/torchsisso-specific-energy/evals_4194304.pkl',
@@ -5387,6 +5739,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -5394,6 +5747,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/vladislavleva-points/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/vladislavleva-points/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/vladislavleva-points/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/vladislavleva-points/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/vladislavleva-points/evals_4194304.pkl',
@@ -5417,6 +5771,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -5424,6 +5779,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/white-2013-proposed/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/white-2013-proposed/evals_0008192.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/white-2013-proposed/evals_0065536.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/white-2013-proposed/evals_0524288.pkl', '{{ROOT}}/results/evaluation/release-2026-12/operon/white-2013-proposed/evals_4194304.pkl',
@@ -5447,6 +5803,7 @@ experiments:
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
       timeout: 7200
+      max_restarts: 100
       options:
         threads: all
         max_evaluations: !sweep {name: ladder, values: [1024, 8192, 65536, 524288, 4194304, 33554432, 268435456]}
@@ -5454,6 +5811,7 @@ experiments:
       limit: null
       save_every: 8
       resume: true
+      check_failures: true
       output: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/operon/white-et-al-2013-proposed-sr-set-points/evals_0001024.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/white-et-al-2013-proposed-sr-set-points/evals_0008192.pkl',
           '{{ROOT}}/results/evaluation/release-2026-12/operon/white-et-al-2013-proposed-sr-set-points/evals_0065536.pkl',

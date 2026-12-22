@@ -8,6 +8,74 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A report of every result file.** `srbf run` prints, as each run ends, how many problems have an answer, how many
+  have none by `error_class`, and each distinct error text with its count (a long list says how much it leaves out);
+  `srbf status` prints it for every run that holds problems without an answer, and puts the unanswered share of every
+  budget of a ladder side by side. Until now both said only that a run was done. In Python:
+  `srbf.result_report.report_rows`.
+- **What killed a method's process (`worker_death`).** A process that used more memory than its job may hold and one
+  that a person stopped both end with signal 9. When a method's process dies on a problem, its row now records the exit
+  code, the signal, how many processes the system killed for memory in the run's control group during the fit
+  (`oom_kill`, versions 1 and 2 of Linux's control groups) and the memory limit; the report counts "killed by the system
+  for memory", "killed by signal 9, cause unknown" and the out-of-memory errors the method raised itself. A worker that
+  runs its fits in processes of its own (DSO, GP-GOMEA, RILS-ROLS) hands srbf the exit code (`exit_code` beside
+  `error`), so that every death is recorded in one place. `error_class` stays `method`. The answer-path fingerprint of
+  every method that runs in a worker moves; the judges' do not.
+- **A run that srbf itself failed is not done.** A problem with `error_class: infra` is no result of the method, and
+  until now a file that held some was called done and entered every table as misses. Now `srbf run` exits non-zero when
+  a run it was given holds any, `srbf status` calls the run `to be run again` and exits non-zero,
+  `scripts/run_timing_ladder.py` does not mark such a unit done, and `srbf merge`, `srbf analyze` and `srbf table`
+  refuse the file, name it and count the rows. `--allow-infra` makes these three go on; the rows then count as misses.
+  A file written before srbf recorded `error_class` is read as before.
+- **`srbf merge` refuses a shard that was not finished.** A shard's file is there from its first save on, so a shard
+  that a time limit stopped was merged as if it were whole. A shard now records how many problems it has
+  (`__meta__['shard']['problems']`), and the merge refuses one with fewer rows, naming it, its rows and its problems.
+  Shards are also measured against each other, which finds an unfinished shard among files that record no number.
+  `--allow-partial` merges what is there, for unfinished shards as for missing ones, and marks the merged file as
+  partial: `srbf status` calls it a `partial merge`, `srbf analyze` says so, and `srbf run` no longer continues such a
+  file, whose rows are not the first problems of the run. The answer-path fingerprint of every method moves (the runner
+  records the number); the judges' do not.
+- **A finished result file is compared with the run before `srbf run` calls it completed.** A partial file was already
+  refused when another srbf, config, worker, checkpoint, protocol or other draws had written it; a full one counted as
+  done whatever had written it, unless its draws or its selection differed. It is now compared in the same entries,
+  before anything is fitted, and `--allow-differing KEY` lets an entry differ as it does for a partial file. No model
+  is loaded for it (`srbf.finished`). `srbf status`, `analyze` and `table` read every file as before. The two ladder
+  scripts passed over a finished unit because it had a marker, whatever had written it. A marker now names what the unit
+  was measured with (code, settings, catalog, checkpoint, worker), and after a change of any of them the unit goes
+  through `srbf run` again, which compares the file and fits nothing; a unit that differs keeps its marker, whose seconds
+  count towards the budget. Both scripts have the option `--allow-differing KEY` and never use it by themselves, and
+  `scripts/run_calibrated_ladder.py` now ends with exit code 1 when a unit failed.
+- **A run is known by what it asks for, not by its config file.** Files and shards were compared by the config file's
+  hash. That was too strict: a comment or one more rung made every finished run of a config another run. And it was too
+  loose: two rungs of one config share the hash, so a file that belonged to another rung passed, and so did shards of
+  two rungs. A result file now records the run itself (`__meta__['run']`: its resolved settings, its values on the
+  sweeps, and their hash), and that is compared as `run.sha256`; the message names the settings that differ with both
+  values. The content of a local catalog is compared too (`inputs.catalog.sha256`), so a catalog replaced under its
+  old path is found. Files written before this are compared by their config file's hash: to continue one, or to call it
+  finished, pass `--allow-differing run.sha256`. The entry `config_sha` can no longer be named there. The answer-path
+  fingerprint of every method moves (the runner records the run); the judges' do not.
+- **Two runs with one result file are refused.** Where a swept config named one `output` for several runs, the second
+  run took the first one's file for its own. `srbf run` and `srbf status` now name such runs and stop.
+- **A run says what stopped it, for every file at once.** Files read with other draws or another selection, and partial
+  merges, ended `srbf run` with a traceback at the first of them. They are now collected and listed as the other
+  differences are. A started file that holds a problem srbf itself failed is no longer continued: its rows would have to
+  be run again anyway. The advice for such a file is to move it aside, since `--no-resume` overwrites the answers it
+  does hold.
+- **Smaller checks of result files.** `srbf merge --allow-partial` does not replace a file that holds more rows; `srbf
+  merge` says when shards do not record how many problems they have, so that their end could not be checked; `srbf
+  table` warns of files that do not hold every problem of their run; `srbf analyze` names the shard that holds a problem
+  srbf itself failed; and the report of a result file names processes ended by SIGTERM, SIGINT, SIGHUP and SIGXCPU.
+- **A problem run again without candidates no longer keeps those of the earlier run.** A result file that is run again
+  from scratch keeps its candidate store, in which the newest record of a problem counts. A problem that the method
+  failed the second time wrote no record, so the first run's candidates stood beside the new row. The run now writes an
+  empty record there (`srbf.benchmark.RunRecorder.drop`), and `iter_candidates` gives the problem with no candidates.
+- **Draws and protocol must belong together.** A config that still named the draws of an earlier release ran, and its
+  results were labelled with the current protocol id. `srbf run` now refuses to start when the draws belong to a release
+  of another protocol than the one it would record, and `srbf check` reports it (`srbf run --allow-other-release` runs
+  them anyway). `srbf table` put files of one catalog side by side whatever draws and protocol each had. It now refuses
+  a catalog whose files differ in either and names them; `--allow-mixed` goes on with a warning. Two renders of one
+  catalog that hold the same points, as those of measured data do, count as the same draws.
+
 - **The timing order (`srbf.timing_order`, `scripts/build_timing_order.py`).** The order of the suite's problems
   whose prefixes a budget is timed on, drawn once per release from a recorded seed of the order (it seeds no
   method). Per problem type, every problem gets the key U / w, U uniform on (0, 1] and w its weight in the srbf
@@ -24,12 +92,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   problem is refused), never overwrites an existing manifest and checks one with `--check`. A problem's row is the
   run's (`eval_row_index`); a render that samples its catalog (erbench-oeis, erbench-syneq) holds its problems at
   other rows than the catalog's, so each problem takes the subset and type of the catalog row its render record names
-  (`labels_of_rows`). Nothing reads the order yet: the timing measurement and the headline's time move to it in the
-  following changes. The keys are U / w, not Rosén's Pareto keys: those depend on the sample size and would break the
-  nesting. The seed is fixed before the first build by a stated rule, never chosen by looking at orders: the first 4
-  bytes, big-endian, of the SHA-256 of "srbf timing order " followed by the release's name (below 2^53, so every JSON
-  reader reads it exactly). Release 2026-12's seed is 3717154459. The order is built once and never redrawn; a
-  rebuild with another seed is a new release of the order, with its reason stated here.
+  (`labels_of_rows`). A problem without an index, whose targets have the same value on every point it is scored on, is
+  left out and named in the manifest (`without_index` per catalog): no method has an index there, so its time would
+  enter no average, while the ladder would count its fit towards the 4 a type needs. Its benchmark's weight still
+  counts it, as the index's does. The script reads the targets from the frozen draws and refuses a config without them.
+  The keys are U / w, not Rosén's Pareto keys: those depend on the sample size and would break the nesting. The seed is
+  fixed before the first build by a stated rule, never chosen by looking at orders: the first 4 bytes, big-endian, of
+  the SHA-256 of "srbf timing order " followed by the release's name (below 2^53, so every JSON reader reads it
+  exactly). Release 2026-12's seed is 3717154459. The order is built once and never redrawn; a rebuild with another
+  seed is a new release of the order, with its reason stated here.
+- **The timing ladder times a budget on the timing order (`scripts/run_timing_ladder.py --order FILE`).** A slow budget
+  is timed on few problems and a fast one on many. `srbf.timing_order.next_step` is the rule: a budget starts on the
+  first 16 problems of the order and moves on to 128, 1,024, 8,192 and all problems while its time is below 64 s, 8 s,
+  1 s and 1/8 s; in each prefix a type with fewer than 4 answered fits goes on along its own order, one problem at a
+  time, until it has 4 or has run its part of the next prefix. The time is the mean of the types' mean log10 times
+  (weights w / lambda within a type, the types' weights between them) over the types with 4 answered fits; a type left
+  out is named by the label "timed on k of 4 types", and a budget without any such type has no time. The rule is a
+  function of the recorded fits alone, so an interrupted ladder takes the same decisions again from its result file and
+  no state is kept beside it. All catalogs of a budget run in one process: starting a method costs seconds each time (a
+  median of 8 to 13 s in the result files of two models), and one start per catalog would cost a fast budget more time
+  than its fits. The new `data_source.timing_order` reads the frozen draws of many catalogs in the order's sequence
+  (`srbf.data_sources.OrderSource`); each row is the one its catalog's own run reads, with the same `eval_row_index`,
+  and names its `catalog`. A budget's result file only grows, and a run continues it only when its rows are the run's
+  own first rows, read from the same draws; `__meta__['timing_order']` records the order's file, SHA-256 and seed, the
+  parts of it that were run and the draws of every catalog. The ladder refuses a config whose catalogs are not the
+  order's or do not share one adapter and runner, a file measured on another order or by another srbf, run, worker or
+  checkpoint (unless `--allow-differing` names the entry), draws of another protocol's release, and a budget with a row that failed outside the method (`error_class`
+  infra). The judges' fingerprints do not move; the answer-path fingerprint of every method does, since every method's
+  answer path reaches the data source.
+- **The site's times come from the timing order.** `scripts/site_timing.py --order FILE --timed KEY=DIR` reads the
+  ladder's result files with the ladder's own rule, so the time on the page is the time the ladder measured: the
+  geometric mean over the problems, no longer the arithmetic mean over a fixed sample of 262. A budget the ladder has
+  not finished is left out and named, and a file measured on another order is refused. The label of a budget timed on
+  fewer than four types travels with its time (`timing_labels` in the release's data) into the tables, the tooltips and
+  a line under every chart that has a time axis; a budget without a time shows its label in the time's place. The
+  frozen sample's tools are gone: `scripts/freeze_timing_subset.py`, `scripts/timing_readout.py`,
+  `configs/timing/timing_subset.json` and the `--data-dir` mode of `scripts/run_timing_ladder.py`. Release 2026-09's
+  times were measured with them and keep their note; srbf 0.22 has the scripts. docs/fairness.md describes the order.
 - **A Flash-ANSR block's `refine:` mapping.** `refine:` names refiner settings in flash-ansr's own spelling (the
   fields of its `RefineConfig`) and is passed to the worker as written, merged over the fields srbf's keys set
   (`n_restarts`, `refiner_method`, `refine_scope`, ...), so a refiner option srbf has no key for reaches the worker.
@@ -284,6 +383,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **A change of the averages or the index judges no result again.** The table judge took one short function from
+  `srbf.headline` (`front_area_split`, the points a front area is measured on), and with it the whole module, the averages
+  and the timing order became part of both judges. A change to an interval therefore moved both judges' fingerprints, and
+  every result file and candidate store counted as judged by another judge. The function now stands in
+  `srbf.metrics.numeric` beside the FVU; `srbf.headline` still offers it. Both judges' fingerprints move once with this
+  change, and what they compute stays. No answer-path fingerprint moves.
+- **`max_restarts` is 100 unless a config sets it (before: 1).** It is the number of crashes or timeouts in a row after
+  which a run gives the worker up and records every remaining problem as `error_class: infra`, and with it the run as to
+  be run again. With 1, two hard problems next to each other were enough. The shipped release and scaling configs already
+  set 100, so nothing changes for them; a config that sets nothing now tries every problem. A method that crashes often
+  can therefore take longer before it is given up: up to 101 crashes in a row, each followed by a new start of the
+  worker. Set `max_restarts` lower for a method whose start is slow, or `runner.check_failures: true`, which stops the
+  run after three failures in a row when the method fails its warm-up problem too. The error of a problem that was not
+  tried now says that the worker was given up, after how many crashes, and names the setting.
 - **The headline index is weighted as every srbf average, and its interval counts the budget times' error** (ruled
   2026-12-21). `srbf.headline.average_over_problems` and `difference_over_problems` take each problem's benchmark,
   subset and problem type (`benchmarks=`, `subsets=`, `types=`, required keywords; `q=` and `split=` as in
@@ -291,37 +404,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   number of problems, the four problem types a quarter each, a benchmark split across types in proportion. Before,
   every catalog was a benchmark of its own and the types were ignored. `difference_over_problems` takes its metadata
   keyed by problem (`{catalog: {problem: label}}`).
-  - **The budget time.** `budget_time(times, weights)` is a weighted geometric mean (the weights are required).
-    `budget_times(measurements, ...)` gives each budget's time over the timing subset, each timing problem carrying its
-    benchmark's weight in the whole suite, shared equally by the benchmark's timing problems. A benchmark with no
-    timing problem is left out and its type's other benchmarks share the type's weight; a type with none is left out
-    and the types present share the whole. A problem whose index is undefined does not enter the time.
+  - **The budget time is read off the timing order.** `Measurements(budgets, areas, timing, order, method)` holds one
+    `Timed(fits, sample)` per budget: the seconds of the problems it was timed on and the sample they are, as the timing
+    ladder records it (`srbf.timing_order.BudgetTime`). `budget_times(measurements, ...)` gives each budget's time: the
+    mean of the types' times at the types' weights, a type's time the mean log10 time of its answered fits weighted by
+    v / lambda, the problem's weight in the average over its inclusion probability. It is recomputed from the fits and
+    must be a sample of the order: a fit outside the sample, a missing one or a problem the order does not know is
+    refused. `budget_time(times, weights)` is the weighted geometric mean of given times (the weights are required). A
+    problem whose index is undefined does not enter the time.
   - **Failed fits leave the budget time.** This corrects docs/headline.md, which since 2026-11-26 said "failed runs
     included". That sentence contradicted the rule srbf's times have followed since 2026-09-18, that failures do not
     count towards the time (docs/fairness.md, "How time is measured"). The page and `budget_times` now follow the rule;
     it is a correction, not a new rule.
-  - **The interval.** `index_over_problems(Measurements(budgets, areas, times), ...)` averages a method's time indices
-    and widens the interval by two-phase linearisation: each problem's index is replaced by the pseudo-value
-    z_p = I_p + (v_p / w_p) sum_b G_b (log10 t_pb - c_pb), with G_b the average's derivative with respect to budget
-    b's log10 time (`time_index_gradient`, exact for the piecewise-linear curve) and c_pb the mean log10 time of the
-    timed problems in p's timing cell (its catalog's timing problems within its unit; the timing subset is drawn per
-    catalog, so the catalogs' mean times are not sampled and their differences are no error). A cell's terms carry the
-    factor sqrt(m (n - 1) / ((m - 1) n)), m its timed problems and n its problems with an index: centred on its own
-    mean, a cell keeps m - 1 degrees of freedom, and without the factor a cell of 5 among 200 gives 4/5 of the delta
-    method's variance. The pseudo-values go through the same average, strata and degrees of freedom; those degrees of
-    freedom overstate the times' where a few small cells carry the time error (docs/headline.md, Limits). The corrections sum to 0, so the index does not move. On
-    100 problems with one budget, area 60 % and a run time of 0.1 s or 10 s, the old interval has width 0 and covers the
-    true 30 % in 7.96 % of samples; the new one covers it in 94.3 %, with the delta method's half-width exactly.
+  - **The interval.** `index_over_problems(measurements, ...)` averages a method's time indices and counts the error of
+    its budget times by two-phase linearisation: each problem's index is replaced by the pseudo-value
+    z_p = I_p + sum_b G_b (W_t / W_b) a_bt (log10 t_pb - mu_bt) / (lambda_p D_bt), over the budgets the problem was timed
+    on and answered. G_b is the average's derivative with respect to budget b's log10 time (`time_index_gradient`, exact
+    for the piecewise-linear curve), mu_bt the type's time, D_bt the sum of v / lambda over its k answered fits, W_t and
+    W_b the weights of the type and of the types that count, and a_bt = sqrt(k (N_t - 1) / ((k - 1) N_t)), 1 where all N_t
+    problems of the type were timed. The order samples within the types, so the types are the only fixed centres. The
+    pseudo-values go through the same average, strata and degrees of freedom. The corrections sum to 0, so the index does
+    not move. On 100 problems with one budget, area 60 % and a run time of 0.1 s or 10 s, an interval without the times'
+    error has width 0 and covers the true 30 % in 7.96 % of samples; this one covers it in 94.3 %, with the delta method's
+    half-width exactly. A simulation of suites drawn anew guards the coverage (`tests/test_eval/test_index_coverage.py`).
     `index_difference(a, b, ...)` pairs two methods' pseudo-values, each with its own times. Which budgets count is
     held fixed; the best known front's interval does not count the time error yet, so a method's gap to it counts no
     time error on either side. `srbf.aggregate.problem_weights` gives each problem its weight in
-    `average(kind="mean")`.
-  - **Unknown time errors are reported as unknown.** Timing cells of one problem pool as the average's strata of one
-    problem do; a cell left with a single timed problem that stands for others (its unit has one, among more problems)
-    at a budget that moves the index has no spread of its own, and the interval is (-inf, inf) rather than one that
-    counts no time error. A benchmark of one problem, timed, is measured in full: no time error, and no unknown.
-  - **A budget without a successful timed fit** has no time; srbf has no rule for it yet, so the index is refused with
-    an error naming the method (`Measurements.method`) and the budget.
+    `average(kind="mean")`, and an `Average` carries its standard error and degrees of freedom (`se`, `df`).
+  - **A budget that is hard to time says so.** A type with fewer than 4 answered fits at a budget is left out of its
+    time, and the time and the index carry the note "timed on k of 4 types" (`Index.label`). A budget where no type has
+    4 has no time, and the method then has an `IncompleteIndex` ("incomplete: budget b could not be timed, too few
+    answered fits"), which holds no number.
   - **Typed problems lacking one of the four types are refused** by every headline average, as `srbf analyze` refuses
     them (`IncompleteTypes`, now defined in `srbf.aggregate` and still importable from `srbf.analysis`), unless
     `partial=True`.
@@ -471,11 +584,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the precision in force as `inference_precision`. The prior reference runs on the CPU and sets no precision.
 
 - **Bingo keeps its hall of fame.** `extra["hall_of_fame"]` holds the hall of fame Bingo's search kept
-  (`archipelago.hall_of_fame`, before the refit), written like the answer with Bingo's complexity and fitness; the
-  scored candidates stay the refitted front (`get_pareto_front`). Nothing is dropped without a record: a member that
-  cannot be written stays in `front` or `hall_of_fame` with its reason (`error`), is counted in `front_unwritten` or
-  `hall_of_fame_unwritten` (as for DSO), and is not a candidate, and a front
-  or hall of fame that cannot be read is named in `front_error` or `hall_of_fame_error` (each a silent skip before).
+  (`archipelago.hall_of_fame`, whose members Bingo refits in place), written like the answer with Bingo's complexity
+  and fitness; the scored candidates stay the refitted front (`get_pareto_front`). Nothing is dropped without a
+  record: a member that cannot be written stays in `front` or `hall_of_fame` with its reason (`error`), is counted in
+  `front_unwritten` or `hall_of_fame_unwritten` (as for DSO), and is not a candidate, and a front or hall of fame that
+  cannot be read is named in `front_error` or `hall_of_fame_error` (each a silent skip before).
 - **`fit_time` ends once the method holds its answer and its candidates.** Writing them as text is not timed,
   whether the method's own printer or srbf's rewrite into the benchmark's operators does it, and neither are the
   predictions a worker asks of the method for srbf; choosing them (a hall of fame, a front, their refit) stays
@@ -534,6 +647,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   word, and the other set is the candidates. A member that cannot be written out stays in its set with `expression` None and its reason
   (`error`), is not a candidate, and is counted (`hall_of_fame_unwritten`, `front_unwritten`); the rest of its set
   stands, as for Bingo's hall of fame and front.
+- **E2E and NeSymReS hand in every candidate they return, not only their answer.** The run stored one candidate per
+  problem for both, so their front area rested on one formula, although both libraries return the others too. E2E's
+  adapter now hands over the list E2E returns for all its trees (`retrieve_tree(all_trees=True, with_infos=True)`):
+  every form it decoded with its constants as decoded, and its ten best also refined; NeSymReS's adapter hands over
+  every fitted hypothesis of the beam (`all_bfgs_preds`). What each method knows about a candidate is stored beside it
+  (`refinement_type` for E2E, `bfgs_loss` for NeSymReS). srbf fits, refines and drops nothing itself. This changes no
+  answer and no `fit_time`: E2E's trees are written as text after the clock, NeSymReS writes its strings inside its own
+  fit. A problem on which NeSymReS finds no finite fit still has no answer, and its hypotheses are now stored. The
+  judges' fingerprints do not move; the answer-path fingerprints of `e2e` and `nesymres` do. Results from earlier
+  versions hold the answer alone: rerun them to compare front areas ([Candidates](docs/adapters.md#candidates)).
 - **The worker protocol states which candidates a method returns.** A method that keeps a hall of fame returns its
   hall of fame (both, if it keeps two such sets, as DSO keeps its front); one without returns the final pool it picks its answer from (its front, its final population, the
   samples or beams it fitted); a method that ends with one model returns none (`srbf/worker/runner.py`,
@@ -541,6 +664,84 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The T8 prior runs again, and holds out what it held out in training.** The training prior beside the T8 checkpoints
+  names the benchmarks it holds out without a version, which reads the newest one. In December 2026 the benchmarks got new
+  versions with laws that the T8 models' environment (flash-ansr 0.19.1, symbolic-data 0.18.0) cannot read, and the prior's
+  worker stopped at its start. `generation_config.holdout_pools` names each held-out benchmark with its version
+  (`name@version`), and both configs of the prior name the versions the models were trained with. The worker refuses a list
+  that is not exactly the prior's own benchmarks, each with a version.
+- **PySR gets `rootn` by its name.** Julia has no `rootn`, so the worker defines it. It now does so once, when Julia
+  starts, and names it in PySR's list of operators. Before, the list held the definition itself, which PySR evaluates
+  in every fit. The search and the predictions are computed as before.
+- **PySR's release config has the guard against stalled fits again, and a worker that fails twice in a row no longer
+  ends its run.** The config generated for the release had lost PySR's hang policy: a fit whose search had ended but
+  whose worker still ran had no limit. It is back with the values of the earlier suite config (hung after 60 seconds
+  without CPU or past 30 times the run's median fit, never under a minute, retried once), a `timeout` 10 minutes past
+  PySR's own limit, and a log of every hang. Every shipped config of a worker now sets `max_restarts: 100`. The
+  default of 1 gave up a run at the second crash or timeout in a row and recorded every later problem as failed
+  without trying it. The time limits of the other methods stay as they were.
+- **A broken machine stops a run and is no longer recorded as the method's failures** (`runner.check_failures`, on in
+  every shipped scaling and release config, off by default). A method on a lost GPU fails every problem, and each
+  failure counted against it. After three problems in a row without an answer the run now sends the method srbf's
+  warm-up problem. If the method answers it, the failures are its own. If it does not, the run stops and keeps none of
+  the rows since the last confirmed one ([Running](docs/running.md#when-a-run-stops-itself)).
+
+- **A long suite no longer overwrites a result file that another job finished meanwhile.** `srbf run` reads the result
+  files of all its runs at the start. A file that another job had finished after that was written over with fewer rows
+  when the suite reached it. Each file is now looked at again when its run begins, and a run replaces only the version
+  of the file it has read or written itself: if another job writes to the same output at the same time, the run stops at
+  its next save and leaves the file as it is. The answer-path fingerprint of every method moves (the runner does this);
+  the judges' do not.
+- **A paired report's p-value is exact.** `paired_report` and `paired_report_at_time` took it from the bootstrap of the
+  interval. Where expressions tied it could exceed 1 (2 for two identical columns), and on few expressions it found a
+  difference between equally good methods too often (16 % of the time on 5 expressions at a threshold of 5 %). It now
+  comes from Fisher's sign-flip test on the mean difference, which for hits and misses is McNemar's exact test. With
+  five or fewer expressions that differ it can no longer fall below 0.05. The other numbers of the report keep their
+  values for a given `rng`; `p_value` is NaN where a difference is infinite. No published number used it.
+- **`scripts/envs/build_tisr_env.sh` takes a relative prefix**, as the docs write it. Its last step changed into
+  the environment's folder and then looked for the relative path there.
+- **The docs say what the code does.** The commands for a report of a single catalog or of `suite: srbf` carry
+  `--partial-types`, without which `srbf analyze` refuses them. docs/benchmarks.md counts the catalogs at the version
+  their names load, has the commands that download a release's draws and catalogs, and says which test data contradict
+  their fitting data (`ffx-cmos-ota`). docs/averaging.md says how high average numeric recovery can get.
+  docs/models.md and the other pages had outdated ladders, versions, credits and descriptions of the methods.
+- **A sum of 200 terms or more is evaluated.** srbf evaluated a formula by compiling the engine's code for it, in
+  which every operator is a call, so each further term of a sum nested one bracket deeper. Python's parser refuses more
+  than 200 nested brackets, and such an answer counted as failed ("too many nested parentheses"). `evaluate_prefix` now
+  applies the engine's operators token by token: the same operations on the same numbers, equal bit for bit, for a
+  formula of any length and depth. A whole number beyond 2^53 is read as its nearest float64, as the engine's own
+  compile entry reads it (`cos` of an integer beyond 64 bits raised an error).
+- **Above ten input columns, E2E's expressions name the columns E2E fitted them on.** E2E reads the ten columns most
+  correlated with the target and numbers them x_0 to x_9 in that order. It also offers its trees in the problem's own
+  columns, but renames them one name after another in one tree: with x_0 to x_7 and then x_7 to x_12, two columns end
+  up as x_12. The adapter read these trees, so the stored answer could be another function than the one E2E fitted and
+  predicts with, and its price, its symbolic recovery and its candidate's FVU were those of the wrong formula; the
+  row's own FVU, from E2E's predictions, was right. The adapter now takes the trees E2E predicts with and names their
+  columns from E2E's selection (`top_k_features`), all at once, for the answer and every candidate. 1,102 of the
+  14,261 problems of Release 2026-12 have more than ten columns; with ten or fewer every text is the one it was. The
+  judges' fingerprints do not move; of the answer-path fingerprints, `e2e` does.
+- **E2E at 512 candidates per bag no longer fills a GPU of 24 GiB.** E2E decodes ever longer sequences, and PyTorch's
+  default keeps the blocks of memory of every length it has seen: it reserved 31 GiB while at most 11 were in use. The
+  adapter now lets PyTorch grow the blocks it holds (`expandable_segments`), with which it reserved 12 GiB on the same
+  problems, and 14.5 GiB on problems with ten or more columns. No computation changes. A setting in `PYTORCH_CUDA_ALLOC_CONF` or `PYTORCH_ALLOC_CONF` is kept as it is.
+- **The Bingo worker starts again.** Its start call still passed an argument that had been removed from the function it
+  calls, so every Bingo run stopped before its first problem, with that error. No released version is affected. A new
+  test starts every shipped worker through srbf's runner with a stand-in for the method's library
+  (`tests/test_eval/test_worker_start.py`); a worker without a stand-in fails it.
+
+- **The CPU cap of a draw's acceptance stops an attempt at the cap, not before it.** The cap's signal comes from the
+  profiling timer, which counts whole scheduler ticks and runs ahead of the CPU time spent when the core is shared: a
+  3 s cap stopped at 2.87 to 2.92 s on a machine with three times more work than cores. The signal now reads the exact
+  CPU time and sets the timer again for what is left (3.001 to 3.002 s there). The release's attempts are not affected
+  in any way that matters: of its 30,689 attempts stopped at the 1,000 s cap, on cores of their own, the earliest
+  stopped at 998.8 s. Verdicts already recorded stay as they are. The docs now say that CPU seconds and times measured
+  on a virtual machine may not compare with those of another machine.
+
+- **The timing ladder finds the budgets of a config whose log files sweep with them.** `scripts/run_timing_ladder.py`
+  took the first sweep named `ladder` under `model_adapter` as the budgets. In five release configs (DSR and the four
+  Flash-ANSR v25.0 ones) that is a per-rung log file, and the ladder stopped with "invalid literal for int()" before
+  its first unit, in every mode. It now takes the budgets as `srbf run --sweep-filter ladder=N` names them
+  (`srbf.sweep.resolve_sweeps`), and a test derives the ladder of every release config.
 - **The NeSymReS weights download from the authors' Hugging Face repository.** docs/models.md said the authors'
   download link was unavailable as of 2026-12. The link that failed is the one in the README at the commit srbf pins
   (2021); the authors have since published the weights on Hugging Face, and the current upstream README links there.
@@ -654,9 +855,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   worker still cannot name a class in the dict it returns; only the runner classes a failure. The run's summary
   line counts the dropped candidates (`candidates_dropped=N in M rows`). No stored v23, v7 or T8 row of Release
   2026-12 was affected: none of those models has one of the 13 operators in its vocabulary.
-- **The timing ladder over a frozen subset reads the subset alone.** With `--data-dir`, `run_timing_ladder.py` drops
-  `data_source.draws` from the config it derives: the subset file holds the problems as the config drew them, and it is
-  no catalog of the release's manifest. The workers' logs (`worker_log`, `hang_log`) move with the results into the
+- **A timing run keeps its workers' logs to itself.** The logs (`worker_log`, `hang_log`) move with the results into the
   timing directory, instead of being written beside the board's results the config names.
 - **The ladder runners start srbf with their own interpreter.** `scripts/run_timing_ladder.py` and
   `scripts/run_calibrated_ladder.py` ran each unit as `srbf run` found on PATH. Called as `<env>/bin/python

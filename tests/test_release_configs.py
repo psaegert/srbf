@@ -13,7 +13,7 @@ import yaml
 
 from srbf.releases import RELEASES
 from srbf.rungs import RESULT_FILE
-from srbf.sweep import Sweep, register_sweep_yaml
+from srbf.sweep import Sweep, register_sweep_yaml, resolve_sweeps
 
 ROOT = Path(__file__).parents[1]
 TAG = "2026-12"
@@ -120,6 +120,45 @@ def test_the_board_keys_and_one_config_per_method(configs):
     assert all(threads[name] == {'"all"'} for name in MULTI_THREADED), {n: threads[n] for n in MULTI_THREADED}
 
 
+#: The adapters that run in this process: they have no worker to restart.
+IN_PROCESS = {"e2e", "nesymres", "oracle"}
+
+
+def test_every_worker_may_fail_a_hundred_times_in_a_row(configs):
+    """The default of 1 gives a run up at the second failure in a row and records every later problem as failed."""
+    for name, config in configs.items():
+        for catalog, experiment in config["experiments"].items():
+            adapter = experiment["model_adapter"]
+            expected = None if adapter["type"] in IN_PROCESS else 100
+            assert adapter.get("max_restarts") == expected, f"{name}: {catalog}"
+
+
+def test_every_run_checks_whether_the_method_still_works(configs):
+    """So a broken machine stops a run and is not recorded as the method's failures."""
+    for name, config in configs.items():
+        for catalog, experiment in config["experiments"].items():
+            assert experiment["runner"].get("check_failures") is True, f"{name}: {catalog}"
+
+
+def test_pysr_has_a_guard_against_stalled_fits_at_every_budget(configs):
+    """PySR's own limit ends its search, not a stall after it. The hang policy catches that one, and `timeout`, above
+    PySR's limit at every budget, the rest."""
+    from srbf.config import build_model_adapter
+    from srbf.sweep import resolve_sweeps
+
+    config = configs["pysr.yaml"]
+    catalog = next(iter(config["experiments"]))
+    for experiment in config["experiments"].values():
+        adapter = experiment["model_adapter"]
+        assert (adapter["hang_after_idle_s"], adapter["hang_overdue_factor"], adapter["hang_overdue_floor_s"]) == (60, 30, 60)
+        own, hard = adapter["timeout_in_seconds"].values, adapter["timeout"].values
+        assert len(own) == len(hard) == len(adapter["hang_log"].values) and all(h > o for o, h in zip(own, hard))
+    runs = [run for run, *_ in resolve_sweeps({"experiments": {catalog: config["experiments"][catalog]}})]
+    built = [build_model_adapter(run["experiments"][catalog]["model_adapter"]) for run in runs]
+    assert [(a.timeout, a.max_restarts, a.hang_after_idle_s, a.hang_overdue_factor) for a in built] == [
+        (hard_s, 100, 60.0, 30.0) for hard_s in (4200.0, 4200.0, 4200.0, 4200.0, 10600.0)]
+
+
 def _ladder_sweeps(node: Any):
     if isinstance(node, Sweep):
         if node.name == "ladder":
@@ -170,36 +209,44 @@ def test_a_manifest_the_release_does_not_pin_is_refused(tmp_path):
         generator.release_parts(TAG, tmp_path / "missing")
 
 
-def test_a_timing_ladder_over_a_frozen_subset_reads_the_subset_alone(configs, tmp_path):
-    """freeze_timing_subset.py writes the problems as the config drew them; the ladder reads that file, not the draws
-    (the subset is no catalog of the release's manifest)."""
-    ladder = _module("run_timing_ladder")
-    catalog = next(iter(configs["qlattice.yaml"]["experiments"]))
-    config = {"experiments": {catalog: configs["qlattice.yaml"]["experiments"][catalog]}}
-    (tmp_path / f"{catalog}.npz").write_bytes(b"")
-    derived = ladder.timing_config(config, [catalog], tmp_path, "qlattice", None, None)
-    source = derived["experiments"][catalog]["data_source"]
-    assert source["catalog"] == str(tmp_path / f"{catalog}.npz") and "draws" not in source
-    assert source["sampling"] == config["experiments"][catalog]["data_source"]["sampling"]
-    whole = ladder.timing_config(config, [catalog], None, "qlattice", None, None)
-    assert whole["experiments"][catalog]["data_source"]["draws"]["manifest_sha256"] == RELEASES[TAG].manifest_sha256
-
-
-def test_the_timing_ladder_writes_results_and_worker_logs_under_its_own_directory(configs, tmp_path):
+def test_the_timing_ladder_writes_results_and_worker_logs_under_its_own_directory(configs):
     """A release config writes its workers' logs beside the board's results; a timing ladder over it writes both under
-    results/evaluation/timing/<model>/, so a timing run never writes into the board's results."""
+    results/evaluation/timing/<model>/order/, so a timing run never writes into the board's results."""
     ladder = _module("run_timing_ladder")
     catalog = next(iter(configs["dso_dsr.yaml"]["experiments"]))
     config = {"experiments": {catalog: configs["dso_dsr.yaml"]["experiments"][catalog]}}
-    (tmp_path / f"{catalog}.npz").write_bytes(b"")
-    derived = ladder.timing_config(config, [catalog], tmp_path, "dsr", None, None)["experiments"][catalog]
-    timing = f"{{{{ROOT}}}}/results/evaluation/timing/dsr/{catalog}/"
+    derived = ladder.timing_config(config, [catalog], "dsr", None, None, place="order")["experiments"][catalog]
+    timing = "{{ROOT}}/results/evaluation/timing/dsr/order/"
     keys = [key for key in ("worker_log", "hang_log") if key in config["experiments"][catalog]["model_adapter"]]
     assert keys, "dso_dsr.yaml names no worker log: pick a config that does"
     for key in keys:
         board = config["experiments"][catalog]["model_adapter"][key].values
         assert derived["model_adapter"][key].values == [timing + value.rsplit("/", 1)[1] for value in board]
     assert all(value.startswith(timing) for value in derived["runner"]["output"].values)
+
+
+def test_the_timing_ladder_runs_every_boards_budgets_on_one_order(configs):
+    """Every board config is one the timing ladder can run on a timing order: its catalogs share one adapter and one
+    runner, the ladder's rungs are the budgets its result files name (not the worker and hang logs swept with them), and
+    `srbf run --sweep-filter ladder=N` picks from the derived config the run that has rung N's plan and result file."""
+    ladder = _module("run_timing_ladder")
+    order = {"file": "order.json", "sha256": "0" * 64}
+    for name, config in configs.items():
+        rungs, catalogs = _rungs(name, config), list(config["experiments"])
+        assert ladder.ladder_of(config, catalogs[0]) == rungs, name
+        derived = ladder.order_config(config, {"catalogs": dict.fromkeys(catalogs)}, order, "m", None, None)
+        source = derived["experiments"]["order"]["data_source"]
+        assert source["catalogs"] == {c: config["experiments"][c]["data_source"] for c in catalogs}, name
+        runs = resolve_sweeps(derived["experiments"]["order"])
+        assert [labels for _, labels in runs] == [{"ladder": r} for r in rungs], name
+        for rung, (run, _) in zip(rungs, runs):
+            assert run["data_source"]["plan"] == ladder.plan_path("{{ROOT}}", "m", rung), name
+            assert int(RESULT_FILE.search(Path(run["runner"]["output"]).name).group(1)) == rung, name
+            files = [run["runner"]["output"], *(run["model_adapter"][k] for k in ("worker_log", "hang_log") if k in run["model_adapter"])]
+            assert all(f.startswith("{{ROOT}}/results/evaluation/timing/m/order/") for f in files), (name, files)
+        other = {"experiments": {c: config["experiments"][c] for c in catalogs[1:]}}
+        with pytest.raises(ValueError, match="name different catalogs: 1, first"):
+            ladder.order_config(other, {"catalogs": dict.fromkeys(catalogs)}, order, "m", None, None)
 
 
 def test_answer_replay_takes_each_methods_block_from_its_board_config(configs):

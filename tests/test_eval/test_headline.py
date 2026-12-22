@@ -7,6 +7,7 @@ import pytest
 
 from srbf import aggregate as ag
 from srbf import headline as hl
+from srbf import timing_order as to
 
 EPS = np.finfo(np.float64).eps
 #: No metadata: every catalog its own benchmark and its own subset, every problem untyped (said explicitly).
@@ -469,68 +470,147 @@ def test_the_paired_difference_weighs_by_benchmark_and_type():
 
 
 # ---- the budget time ---------------------------------------------------------------------------------------------
-def _suite(sizes, timed, kinds=None, area=0.5):
-    """Measurements on a suite of one-budget catalogs (one benchmark each, of ``sizes[c]`` problems with ``area``),
-    ``timed[c]`` the times of its first problems; with metadata keyed by problem (``kinds[c]``: the catalog's type)."""
+KINDS = {"syn": "synthetic", "sci": "scientific", "han": "handcrafted", "mea": "measured"}
+
+
+def _suite(sizes, kinds=None, area=0.5):
+    """The areas (one budget, ``area`` everywhere) of a suite of one-benchmark catalogs, ``sizes[c]`` problems each, with
+    the metadata keyed by problem (``kinds[c]``: the catalog's type; untyped without)."""
     areas = {c: {i: [area] for i in range(n)} for c, n in sizes.items()}
-    times = {c: {i: [t] for i, t in enumerate(ts)} for c, ts in timed.items()}
     types = None if kinds is None else {c: {i: kinds[c] for i in range(n)} for c, n in sizes.items()}
-    return hl.Measurements([1], areas, times), dict(benchmarks=None, subsets=None, types=types)
+    return areas, dict(benchmarks={c: c for c in sizes}, subsets=None, types=types)
 
 
-def test_a_timing_problem_carries_its_benchmarks_weight_in_the_whole_suite():
-    """One timing problem in a benchmark of 100 problems and one in a benchmark of 4: they weigh sqrt(100) : sqrt(4),
-    the benchmarks' weights in the suite, not 1 : 1 as two problems of the timing subset would."""
-    m, meta = _suite({"big": 100, "small": 4}, {"big": [0.01], "small": [100.0]})
-    (t,) = hl.budget_times(m, **meta)
-    assert math.log10(t) == pytest.approx((10 * -2 + 2 * 2) / 12)
-    assert abs(math.log10(t) - 0.0) > 1          # the unweighted geometric mean is 1 s
-    # a benchmark's weight is shared by its timing problems
-    m, meta = _suite({"big": 100, "small": 4}, {"big": [0.01, 0.1], "small": [100.0]})
-    (t,) = hl.budget_times(m, **meta)
-    assert math.log10(t) == pytest.approx((10 * (-2 - 1) / 2 + 2 * 2) / 12)
+def _all_timed(times):
+    """One budget timed on every problem: {catalog: [seconds or None per problem]}."""
+    return hl.Timed({(c, i): t for c, ts in times.items() for i, t in enumerate(ts)})
 
 
-def test_a_benchmark_without_timing_problems_leaves_its_weight_to_its_type():
-    kinds = {"a": "synthetic", "b": "synthetic", "c": "measured"}
-    # b has no timing problem: a holds the synthetic half alone, c the measured half
-    m, meta = _suite({"a": 100, "b": 4, "c": 9}, {"a": [0.01], "c": [100.0]}, kinds)
-    (t,) = hl.budget_times(m, **meta, partial=True)
-    assert math.log10(t) == pytest.approx((-2 + 2) / 2)
-    # the measured type has none: the synthetic benchmarks hold the whole weight, by their suite sizes
-    m, meta = _suite({"a": 100, "b": 4, "c": 9}, {"a": [0.01], "b": [100.0]}, kinds)
-    (t,) = hl.budget_times(m, **meta, partial=True)
-    assert math.log10(t) == pytest.approx((10 * -2 + 2 * 2) / 12)
+def _order(sizes, kinds, seed=1):
+    """The timing order of the suite of :func:`_suite`."""
+    return to.build_order(to.suite_problems(sizes, benchmarks={c: c for c in sizes}, subsets={}, types=kinds), seed)
+
+
+def _sampled(order, sizes, seconds):
+    """A budget timed on the first ``sizes[t]`` problems of each type's order: ``seconds(catalog, row)`` per problem."""
+    fits = {p: seconds(*p) for t, n in sizes.items() for p in to.type_prefix(order, t, n)}
+    return hl.Timed(fits, to.BudgetTime(sum(sizes.values()), dict(sizes), {}, None))
+
+
+def _ladder(order, seconds):
+    """A budget timed by the ladder's own rule (:func:`srbf.timing_order.next_step`)."""
+    fits = {}
+    while True:
+        step = to.next_step(order, fits)
+        if step.outcome is not None:
+            return hl.Timed(fits, step.outcome)
+        fits.update({p: seconds(*p) for p in step.missing})
+
+
+def test_the_types_weigh_the_same_and_problems_their_average_weight():
+    """Two benchmarks of one type weigh as in every srbf average, sqrt(16) : sqrt(4), and the two types the same."""
+    areas, meta = _suite({"a": 16, "b": 4, "c": 9}, {"a": "synthetic", "b": "synthetic", "c": "measured"})
+    timed = _all_timed({"a": [0.01] * 16, "b": [1.0] * 4, "c": [100.0] * 9})
+    (t,) = hl.budget_times(hl.Measurements([1], areas, [timed]), **meta, partial=True)
+    assert t.log10_time == pytest.approx(((4 * -2 + 2 * 0) / 6 + 2) / 2)
+    assert t.type_log10_time == pytest.approx({"synthetic": -8 / 6, "measured": 2.0})
+    assert (t.sizes, t.answered, t.label) == ({"synthetic": 20, "measured": 9}, {"synthetic": 20, "measured": 9}, None)
 
 
 def test_failed_fits_do_not_count_towards_the_time():
-    """Owner ruling 2026-09-18: a failed fit (no prediction) does not enter the budget's time. Its benchmark's other
-    timing problems carry the benchmark's weight; a benchmark whose timing fits all failed leaves it to its type."""
-    budgets = [1, 2]
-    areas = {"a": {0: [0.1, 0.2], 1: [0.1, 0.2]}, "b": {0: [0.3, 0.4], 1: [0.3, 0.4]}}
-    times = {"a": {0: [0.01, None], 1: [0.1, 1.0]}, "b": {0: [1.0, 10.0]}}
-    t = hl.budget_times(hl.Measurements(budgets, areas, times), **UNPLACED)
-    # budget 1: a's mean log time (-2 - 1) / 2 and b's 0, the benchmarks equal (2 problems each)
-    assert math.log10(t[0]) == pytest.approx(((-2 - 1) / 2 + 0) / 2)
-    # budget 2: a's failed fit leaves; a's survivor holds a's weight
-    assert math.log10(t[1]) == pytest.approx((0 + 1) / 2)
-    assert math.log10(t[1]) != pytest.approx(((-2 + 0) / 2 + 1) / 2)     # failures counted at 0.01 s would give this
-    times["a"] = {0: [0.01, None], 1: [0.1, None]}
-    t = hl.budget_times(hl.Measurements(budgets, areas, times), **UNPLACED)
-    assert math.log10(t[1]) == pytest.approx(1.0)                         # every timing fit of a failed: b's alone
-    times["b"] = {0: [1.0, None]}
-    with pytest.raises(ValueError, match="has no time"):
-        hl.budget_times(hl.Measurements(budgets, areas, times), **UNPLACED)
+    """Owner ruling 2026-09-18: a failed fit (no prediction) does not enter the budget's time; the type's answered fits
+    share its weight."""
+    areas, meta = _suite({"a": 9, "b": 9}, {"a": "synthetic", "b": "measured"})
+    timed = _all_timed({"a": [0.01] * 4 + [None] * 5, "b": [1.0] * 9})
+    (t,) = hl.budget_times(hl.Measurements([1], areas, [timed]), **meta, partial=True)
+    assert t.log10_time == pytest.approx((-2 + 0) / 2) and t.answered == {"synthetic": 4, "measured": 9}
 
 
-def test_bad_timing_rows_raise():
-    areas = {"a": {0: [0.1], 1: [0.2]}}
-    for times in ({"a": {2: [1.0]}}, {"a": {0: [1.0, 2.0]}}, {"a": {0: [0.0]}}, {"a": {0: [-1.0]}},
-                  {"a": {0: [np.inf]}}, {"b": {0: [1.0]}}):
-        with pytest.raises(ValueError):
-            hl.budget_times(hl.Measurements([1], areas, times), **UNPLACED)
-    with pytest.raises(ValueError, match="has no time"):
-        hl.budget_times(hl.Measurements([1], areas, {}), **UNPLACED)
+def test_a_type_with_too_few_answered_fits_is_left_out_and_named():
+    areas, meta = _suite({c: 9 for c in KINDS}, KINDS)
+    times = {c: [10.0 ** i] * 9 for i, c in enumerate(KINDS)}
+    times["mea"] = [1e3] * 3 + [None] * 6                      # three answered: one short of the four a type needs
+    (t,) = hl.budget_times(hl.Measurements([1], areas, [_all_timed(times)]), **meta)
+    assert t.log10_time == pytest.approx((0 + 1 + 2) / 3) and t.label == "timed on 3 of 4 types"
+    times = {c: [1.0] * 3 + [None] * 6 for c in KINDS}
+    (t,) = hl.budget_times(hl.Measurements([1], areas, [_all_timed(times)]), **meta)
+    assert t.seconds is None and t.label == "could not be timed, too few answered fits"
+
+
+SIZES = {"syn": 900, "syn2": 60, "sci": 200, "sci2": 1, "han": 40, "mea": 30, "mea2": 6}
+SIZE_KINDS = {c: KINDS[c[:3]] for c in SIZES}
+
+
+def test_a_sampled_budget_has_the_ladders_time():
+    """Where every problem has an index, the time read here is the one the ladder measured, at every prefix, its sample
+    read off the ladder's record."""
+    order = _order(SIZES, SIZE_KINDS)
+    areas, meta = _suite(SIZES, SIZE_KINDS)
+    rng = np.random.default_rng(3)
+    prefixes = set()
+    for centre in (200.0, 30.0, 3.0, 0.1):
+        fits = {}
+
+        def seconds(c, i):
+            return fits.setdefault((c, i), None if rng.random() < 0.2 else centre * 10 ** rng.normal(0, 0.3))
+        timed = _ladder(order, seconds)
+        (t,) = hl.budget_times(hl.Measurements([1], areas, [timed], order), **meta)
+        assert t.log10_time == pytest.approx(timed.sample.log10_time, abs=1e-12)
+        assert (t.prefix, t.sizes, t.answered) == (timed.sample.prefix, timed.sample.sizes, timed.sample.answered)
+        prefixes.add(t.prefix)
+    assert prefixes == {16, 128, 1024, sum(SIZES.values())}
+
+
+def test_a_sample_estimates_the_time_over_the_whole_type():
+    """Problems of large weight are timed first, and here they are the slow ones. Weighted by v / lambda the samples of
+    many orders average to the type's time; the plain mean of the weights alone would not."""
+    sizes, kinds = {"few": 4, "many": 400}, {"few": "synthetic", "many": "synthetic"}
+    areas, meta = _suite(sizes, kinds)
+
+    def seconds(c, i):
+        return 10.0 if c == "few" else 0.1
+    whole = hl.budget_times(hl.Measurements([1], areas, [_all_timed({"few": [10.0] * 4, "many": [0.1] * 400})]), **meta,
+                            partial=True)[0].log10_time
+    assert whole == pytest.approx((2 * 1 + 20 * -1) / 22)
+    got, unexpanded = [], []
+    for seed in range(400):
+        order = _order(sizes, kinds, seed)
+        timed = _sampled(order, {"synthetic": 60}, seconds)
+        got.append(hl.budget_times(hl.Measurements([1], areas, [timed], order), **meta, partial=True)[0].log10_time)
+        w = {p: 2 / 4 if p[0] == "few" else 20 / 400 for p in timed.fits}
+        unexpanded.append(sum(w[p] * math.log10(t) for p, t in timed.fits.items()) / sum(w.values()))
+    assert np.mean(got) == pytest.approx(whole, abs=4 * np.std(got) / 20)
+    assert abs(np.mean(unexpanded) - whole) > 0.2
+
+
+def test_bad_timings_raise():
+    sizes, kinds = {"syn": 30, "mea": 30}, {"syn": "synthetic", "mea": "measured"}
+    order = _order(sizes, kinds)
+    areas, meta = _suite(sizes, kinds)
+    good = _sampled(order, {"synthetic": 8, "measured": 8}, lambda c, i: 1.0)
+    first = next(iter(good.fits))
+    unused = to.type_prefix(order, "synthetic", 9)[-1]
+
+    def times(timing, order=order, areas=areas, meta=meta):
+        return hl.budget_times(hl.Measurements([1], areas, timing, order), **meta, partial=True)
+    assert times([good])[0].log10_time == 0.0
+    missing = {p: t for p, t in good.fits.items() if p != first}
+    for timing, message in (([], "0 timings for 1 budgets"), ([good._replace(sample=None)], "the ladder's record"),
+                            ([good._replace(fits=missing)], "without a recorded fit"),
+                            ([good._replace(fits={**good.fits, unused: 1.0})], "outside its recorded sample"),
+                            *(([good._replace(fits={**good.fits, first: bad})], "positive finite seconds")
+                              for bad in (0.0, -1.0, math.inf, math.nan))):
+        with pytest.raises(ValueError, match=message):
+            times(timing)
+    with pytest.raises(ValueError, match="needs the timing order"):
+        times([good], order=None)
+    with pytest.raises(ValueError, match="not in the timing order"):
+        more, more_meta = _suite({**sizes, "syn": 31}, kinds)
+        times([good], areas=more, meta=more_meta)
+    with pytest.raises(ValueError, match="scientific in the average and synthetic in the timing order"):
+        times([good], meta=_suite(sizes, {**kinds, "syn": "scientific"})[1])
+    with pytest.raises(ValueError, match="2 areas for 1 budgets"):
+        times([good], areas={**areas, "mea": {i: [0.1, 0.2] for i in range(30)}})
 
 
 # ---- the derivative of the index ---------------------------------------------------------------------------------
@@ -573,57 +653,79 @@ def test_the_index_derivative_matches_central_finite_differences():
 
 
 # ---- the index over problems and its interval --------------------------------------------------------------------
-def _messy():
-    """A method on 6 catalogs of 3 benchmarks and the 4 types, with subsets, undefined problems, failed timing fits, a
-    budget out of order and budgets beyond both edges of the time range."""
-    rng = np.random.default_rng(5)
-    budgets = [1, 2, 8, 64, 512]
-    scale = [10 ** -3.6, 10 ** -3.3, 10 ** -2.0, 10 ** -0.5, 10 ** 1.2]
-    areas, times = {}, {}
-    benchmarks, subsets, types = {}, {}, {}
-    for c in range(6):
-        cat = f"cat{c}"
-        benchmarks[cat] = f"bench{c // 2}"
-        areas[cat], times[cat], subsets[cat], types[cat] = {}, {}, {}, {}
-        for p in range(3 + 2 * c):
-            key = f"p{p}"
-            undefined = p == 1 and c in (1, 4)
-            areas[cat][key] = [None] * 5 if undefined else list(np.sort(rng.uniform(0, 1, 5)))
-            subsets[cat][key] = "first" if p % 3 else "second"
-            types[cat][key] = ag.PROBLEM_TYPES[c % 4]
-            if p % 2 == 0 or undefined:
-                spread = 10 ** rng.uniform(-0.4, 0.4)
-                row = [s * spread * (300.0 if j == 4 and c == 5 else 1.0) for j, s in enumerate(scale)]
-                row[1] = row[2] * 1.3 if c == 0 else row[1]          # budget 2 out of order on cat0
-                # a failed fit at budget 64 wherever its catalog keeps two timed problems (a cell of one would
-                # leave the interval unknown, tested on its own)
-                times[cat][key] = [None if (p == 2 and j == 3 and c > 0) else x for j, x in enumerate(row)]
-    return hl.Measurements(budgets, areas, times), dict(benchmarks=benchmarks, subsets=subsets, types=types)
+def _reference(m, meta, *, only_areas=False, inverse_only=False, expand=True, centre="type"):
+    """The pseudo-values of docs/headline.md, term by term in plain loops, and their average: the check on the code, and
+    with a keyword the mistakes the simulation has to notice (``only_areas``: no time error; ``inverse_only``: the time
+    weighs its problems by 1 / lambda; ``expand=False``: the residuals without 1 / lambda; ``centre="budget"``: the
+    residuals from the budget's time instead of the type's). Every problem of ``m`` has an index."""
+    keys = [(c, i) for c, ps in m.areas.items() for i in ps]
+    kind = {(c, i): meta["types"][c][i] for c, i in keys}
+    v = {(c, i): x for c, xs in ag.problem_weights(
+        {c: [[1.0]] * len(ps) for c, ps in m.areas.items()}, benchmarks=meta["benchmarks"],
+        types={c: list(ts.values()) for c, ts in meta["types"].items()}).items() for i, x in enumerate(xs)}
+    types = sorted(set(kind.values()))
+    n_t = {t: sum(kind[p] == t for p in keys) for t in types}
+    w_t = {t: math.fsum(v[p] for p in keys if kind[p] == t) for t in types}
+    lam, mean, tau = [], [], []
+    for timed in m.timing:
+        lam_b, mean_b = {}, {}
+        for t in types:
+            size = timed.sample.sizes[t]
+            chance = to.inclusion(m.order["types"][t]["weight"], size)
+            lam_b.update({p: chance[r] for r, p in enumerate(to.type_prefix(m.order, t, size))})
+            answered = [p for p in to.type_prefix(m.order, t, size) if timed.fits[p] is not None]
+            if len(answered) >= 4:
+                c = {p: (1.0 if inverse_only else v[p]) / lam_b[p] for p in answered}
+                mean_b[t] = sum(c[p] * math.log10(timed.fits[p]) for p in answered) / sum(c.values())
+        lam.append(lam_b)
+        mean.append(mean_b)
+        tau.append(sum(w_t[t] * x for t, x in mean_b.items()) / sum(w_t[t] for t in mean_b))
+    seconds = [10.0 ** x for x in tau]
+    index = {p: hl.time_index(m.budgets, seconds, m.areas[p[0]][p[1]]) for p in keys}
+    grad = {p: hl.time_index_gradient(m.budgets, seconds, m.areas[p[0]][p[1]]) for p in keys}
+    z = dict(index)
+    for b, timed in enumerate(m.timing):
+        g = sum(v[p] * grad[p][b] for p in keys)
+        w_b = sum(w_t[t] for t in mean[b])
+        for t in () if only_areas else mean[b]:
+            answered = [p for p in lam[b] if kind[p] == t and timed.fits[p] is not None]
+            k, d = len(answered), sum(v[p] / lam[b][p] for p in answered)
+            a = 1.0 if timed.sample.sizes[t] == n_t[t] else math.sqrt(k * (n_t[t] - 1) / ((k - 1) * n_t[t]))
+            for p in answered:
+                away = math.log10(timed.fits[p]) - (mean[b][t] if centre == "type" else tau[b])
+                z[p] += g * w_t[t] / w_b * a * away / ((lam[b][p] if expand else 1.0) * d)
+    lists = dict(meta, types={c: list(ts.values()) for c, ts in meta["types"].items()})
+    return hl.average_over_problems({c: [z[(c, i)] for i in ps] for c, ps in m.areas.items()}, **lists), index
 
 
-def _plain_indices(m, meta):
-    t = hl.budget_times(m, **meta)
-    return {c: {k: hl.time_index(m.budgets, t, a) for k, a in ps.items()} for c, ps in m.areas.items()}
+def _method(rng, order, sizes, *, budgets=5, slow=0.0, fail=0.15, name="", areas=None):
+    """A method on the suite ``sizes``, timed by the ladder's rule: log times with benchmark and problem effects, areas
+    that grow with the budget, fits that fail."""
+    levels = np.linspace(-2.2, 2.2, budgets) + slow
+    shift = {c: 0.3 * rng.normal() for c in sizes}
+    problem = {(c, i): 0.3 * rng.normal() for c, n in sizes.items() for i in range(n)}
+    failed = {p: rng.random() < fail for p in problem}
+    if areas is None:
+        areas = {c: {i: [0.0 if failed[(c, i)] else 0.8 / (1 + math.exp(-1.5 * (x - problem[(c, i)] - shift[c])))
+                         for x in levels] for i in range(n)} for c, n in sizes.items()}
+    timing = [_ladder(order, lambda c, i, x=x: None if failed[(c, i)] else 10 ** (x + shift[c] + problem[(c, i)]))
+              for x in levels]
+    return hl.Measurements(list(range(1, budgets + 1)), areas, timing, order, name)
 
 
-def _as_lists(values, meta):
-    """Problem-keyed values and metadata as the list form of average_over_problems."""
-    rows = {c: list(v.values()) for c, v in values.items()}
-    lists = {name: None if meta[name] is None else {c: [meta[name][c][k] for k in values[c]] for c in values}
-             for name in ("subsets", "types")}
-    return rows, dict(benchmarks=meta["benchmarks"], **lists)
-
-
-def test_the_correction_leaves_the_value_unchanged():
-    """The pseudo-values' corrections sum to 0 under the average's weights, so the linearised index is the average of
-    the problems' indices at the estimated budget times; only the interval changes."""
-    m, meta = _messy()
-    got = hl.index_over_problems(m, **meta)
-    rows, lists = _as_lists(_plain_indices(m, meta), meta)
-    plain = hl.average_over_problems(rows, **lists)
-    assert got.value == pytest.approx(plain.value, abs=1e-12)
-    assert (got.n_problems, got.n_sets, got.weights) == (plain.n_problems, plain.n_sets, pytest.approx(plain.weights))
-    assert got.hi - got.lo > plain.hi - plain.lo       # the budget times' error widens it
+def test_the_index_is_the_average_of_the_pseudo_values():
+    """The value and the interval against the formula of docs/headline.md written out in loops, on a suite with samples
+    of every size, failed fits and a benchmark of one problem; the value is the plain average of the indices."""
+    order, (_, meta) = _order(SIZES, SIZE_KINDS), _suite(SIZES, SIZE_KINDS)
+    for seed in range(3):
+        m = _method(np.random.default_rng(seed), order, SIZES)
+        assert len({t.sample.prefix for t in m.timing}) >= 4
+        got = hl.index_over_problems(m, **meta)
+        want, index = _reference(m, meta)
+        assert (got.value, got.lo, got.hi, got.df) == pytest.approx((want.value, want.lo, want.hi, want.df), rel=1e-9)
+        plain, _ = _reference(m, meta, only_areas=True)
+        assert got.value == pytest.approx(plain.value, abs=1e-12) and got.se > plain.se
+        assert isinstance(got, hl.Index) and got.label is None and math.isfinite(got.lo) and math.isfinite(got.hi)
 
 
 def test_the_interval_covers_a_suite_of_fast_and_slow_runs():
@@ -633,148 +735,105 @@ def test_the_interval_covers_a_suite_of_fast_and_slow_runs():
     with probability 7.96 %. The linearised interval counts the times' spread. Exact repeated-sampling coverage over
     K ~ Binomial(100, 1/2) fast runs."""
     linearised = plain = 0.0
+    areas, _ = _suite({"c": 100}, area=0.6)
     for k in range(101):
-        m, meta = _suite({"c": 100}, {"c": [0.1] * k + [10.0] * (100 - k)}, area=0.6)
+        m = hl.Measurements([1], areas, [_all_timed({"c": [0.1] * k + [10.0] * (100 - k)})])
         p = math.comb(100, k) / 2 ** 100
-        got = hl.index_over_problems(m, **meta)
+        got = hl.index_over_problems(m, **UNPLACED)
         linearised += p * (got.lo <= 0.3 <= got.hi)
-        naive = hl.average_over_problems({"c": [x for x in _plain_indices(m, meta)["c"].values()]}, **UNPLACED)
+        (t,) = hl.budget_times(m, **UNPLACED)
+        naive = hl.average_over_problems({"c": [hl.time_index([1], [t.seconds], [0.6])] * 100}, **UNPLACED)
         plain += p * (naive.lo <= 0.3 <= naive.hi)
     assert linearised >= 0.93
     assert plain == pytest.approx(math.comb(100, 50) / 2 ** 100)        # 7.96 %: the gate fails without the correction
 
 
-def test_one_timing_cell_gives_the_delta_methods_half_width_exactly():
+def test_one_type_timed_in_full_gives_the_delta_methods_half_width_exactly():
     """The fast-and-slow suite with 50 fast runs: every problem is timed, so the index's error is G (tau_hat - tau),
     G = -0.6 / 6 = -0.1, and tau_hat a mean of 100 log times of standard deviation sqrt(100 / 99). The half-width is
-    t_{0.975, 99} |G| sd / sqrt(m), to rounding: the interval is the delta method's, not merely some widening of it."""
-    m, meta = _suite({"c": 100}, {"c": [0.1] * 50 + [10.0] * 50}, area=0.6)
-    got = hl.index_over_problems(m, **meta)
-    assert got.value == pytest.approx(0.3, abs=1e-12)
-    assert (got.hi - got.lo) / 2 == pytest.approx(ag.t_ppf(0.975, 99) * 0.1 * math.sqrt(100 / 99) / 10, rel=1e-9)
+    t_{0.975, 99} |G| sd / sqrt(m), to rounding."""
+    areas, _ = _suite({"c": 100}, area=0.6)
+    got = hl.index_over_problems(hl.Measurements([1], areas, [_all_timed({"c": [0.1] * 50 + [10.0] * 50})]), **UNPLACED)
+    assert got.value == pytest.approx(0.3, abs=1e-12) and got.df == pytest.approx(99)
+    assert got.se == pytest.approx(0.1 * math.sqrt(100 / 99) / 10, rel=1e-9)
+    assert (got.hi - got.lo) / 2 == pytest.approx(ag.t_ppf(0.975, 99) * got.se, rel=1e-9)
 
 
 def test_the_time_error_shrinks_with_the_timed_problems_not_with_all():
-    """400 problems of which 100 are timed (one in four): the budget time is a mean over the 100, so its error, and the
-    index's, scale as 1 / sqrt(100), not 1 / sqrt(400). The standard error is |G| sd / sqrt(m) to within the
-    stratified variance's (n - 1) terms."""
-    m, meta = _suite({"c": 400}, {"c": [0.1] * 50 + [10.0] * 50}, area=0.6)
-    got = hl.index_over_problems(m, **meta)
-    se = (got.hi - got.lo) / 2 / ag.t_ppf(0.975, 399)
-    by_timed = 0.1 * math.sqrt(100 / 99) / math.sqrt(100)
-    assert se == pytest.approx(by_timed, rel=0.01)
-    assert se > 1.9 * by_timed * math.sqrt(100 / 400)          # scaling with all 400 would halve it
+    """400 problems of which 5 or 100 are timed: the budget time is a mean over these, so the index's error is
+    |G| sd / sqrt(k) with sd the timed problems' own, k - 1 in its denominator. Scaling with all 400 would make it
+    smaller by sqrt(k / 400), and a spread over k by sqrt((k - 1) / k)."""
+    sizes, kinds = {"c": 400}, {"c": "synthetic"}
+    order = _order(sizes, kinds)
+    areas, meta = _suite(sizes, kinds, area=0.6)
+    for k in (5, 100):
+        logs = np.random.default_rng(k).normal(0, 0.4, k)
+        place = {p: 10.0 ** x for p, x in zip(to.type_prefix(order, "synthetic", k), logs)}
+        m = hl.Measurements([1], areas, [_sampled(order, {"synthetic": k}, lambda c, i: place[(c, i)])], order)
+        got = hl.index_over_problems(m, **meta, partial=True)
+        assert got.se == pytest.approx(0.1 * np.std(logs, ddof=1) / math.sqrt(k), rel=1e-9)
 
 
-def test_a_small_timing_cell_counts_the_degree_of_freedom_its_own_mean_uses():
-    """5 catalogs of 200 problems, 5 timed in each, the areas equal: the index's only error is the budget time's, a
-    weighted mean of 5 cell means of 5 times. Centred on its own mean a cell keeps 4 degrees of freedom, so its share
-    of the variance is V_c^2 s_c^2 / m_c with s_c^2 = sum e^2 / (m_c - 1): without the cell's factor
-    sqrt(m (n - 1) / ((m - 1) n)) the stratified variance over the 200 problems would see sum e^2 / m_c and fall short by
-    (m_c - 1) / m_c = 0.8."""
-    spread = {c: [s * k for s in (-0.4, -0.1, 0.0, 0.2, 0.3)] for k, c in enumerate("abcde", start=1)}
-    m, meta = _suite({c: 200 for c in "abcde"}, {c: [10.0 ** (0.2 * k + e) for e in spread[c]]
-                                                 for k, c in enumerate("abcde")}, area=0.6)
-    got = hl.index_over_problems(m, **meta)
-    g = 0.6 / 6
-    delta = g * math.sqrt(sum((1 / 5) ** 2 * (sum(e * e for e in es) - sum(es) ** 2 / 5) / 4 / 5
-                              for es in spread.values()))
-    t = (got.hi - got.lo) / 2 / delta
-    assert 1.96 < t < 1.97            # the delta method's standard error, on the strata's degrees of freedom (995)
+def test_the_benchmarks_mean_times_are_sampled():
+    """The order samples within a problem type, not within a benchmark, so which benchmarks' problems a budget was timed
+    on is chance: two benchmarks whose times lie 2 decades apart give a wider interval than two whose times coincide."""
+    sizes, kinds = {"a": 60, "b": 60}, {"a": "synthetic", "b": "synthetic"}
+    order = _order(sizes, kinds)
+    areas, meta = _suite(sizes, kinds, area=0.6)
+    width = {}
+    for gap in (0.0, 2.0):
+        timed = _sampled(order, {"synthetic": 16},
+                         lambda c, i: 10.0 ** ((gap / 2 if c == "a" else -gap / 2) + 0.1 * (-1) ** i))
+        got = hl.index_over_problems(hl.Measurements([1], areas, [timed], order), **meta, partial=True)
+        width[gap] = got.hi - got.lo
+    assert width[2.0] > 5 * width[0.0] > 0
 
 
-def test_differences_between_the_catalogs_mean_times_are_no_error():
-    """The timing subset is drawn catalog by catalog, a fixed number from each, so the catalogs' mean times are not
-    sampled: two catalogs whose times lie 2 decades apart give the same interval as two whose times coincide, when the
-    times within each catalog spread alike. Centred on the suite's mean time instead, the gap would widen it."""
-    spread = [-0.3, 0.3, -0.1, 0.1, 0.2, -0.2]
-
-    def at(gap):
-        timed = {c: [10.0 ** (sign * gap / 2 + e) for e in spread] for c, sign in (("a", -1), ("b", 1))}
-        m, meta = _suite({"a": 60, "b": 60}, timed, area=0.6)
-        return hl.index_over_problems(m, **meta)
-
-    same, apart = at(0.0), at(2.0)
-    assert apart.value == pytest.approx(same.value, abs=1e-12)
-    assert (apart.lo, apart.hi) == pytest.approx((same.lo, same.hi), abs=1e-12)
-    assert same.hi - same.lo > 0
-
-
-def test_a_cell_of_one_timed_problem_leaves_the_interval_unknown():
-    """One timed problem has no spread, so the budget time's error is unknown, not 0: the interval is (-inf, inf), as
-    srbf.aggregate gives for an unknown variance. Cells of one problem pool as strata of one problem do: two catalogs of
-    one benchmark with one timed problem each form one cell, and a single one joins its unit's largest other cell."""
-    m, meta = _suite({"a": 20}, {"a": [1.0]}, area=0.5)
-    lone = hl.index_over_problems(m, **meta)
-    assert lone.value == pytest.approx(0.5 * 3 / 6) and (lone.lo, lone.hi) == (-math.inf, math.inf)
-    one_bench = dict(benchmarks={"a": "B", "b": "B", "c": "B"}, subsets=None, types=None)
-    areas = {c: {i: [0.5] for i in range(10)} for c in "abc"}
-    pooled = hl.Measurements([1], areas, {"a": {0: [1.0]}, "b": {0: [10.0]}})
-    joined = hl.Measurements([1], areas, {"a": {0: [1.0]}, "b": {0: [10.0], 1: [3.0], 2: [0.3]}})
-    for m in (pooled, joined):
-        got = hl.index_over_problems(m, **one_bench)
-        assert math.isfinite(got.lo) and math.isfinite(got.hi) and got.hi > got.lo
-    # a second benchmark with a single timed problem: unknown again
-    alone = hl.Measurements([1], {**areas, "d": {i: [0.5] for i in range(10)}}, {**joined.times, "d": {0: [2.0]}})
-    got = hl.index_over_problems(alone, benchmarks={**one_bench["benchmarks"], "d": "D"}, subsets=None, types=None)
-    assert (got.lo, got.hi) == (-math.inf, math.inf)
-    # at a budget that does not move the index (its area is the one before it, so the curve is flat whatever its time)
-    # a lone cell costs nothing
-    late = hl.Measurements([1, 2], {"a": {i: [0.5, 0.5] for i in range(20)}},
-                           {"a": {0: [1.0, 50.0], 1: [2.0, None], 2: [0.5, None]}})
-    got = hl.index_over_problems(late, **UNPLACED)
-    assert math.isfinite(got.lo) and math.isfinite(got.hi)
-    diff = hl.index_difference(hl.Measurements([1], {"a": {i: [0.5] for i in range(20)}}, {"a": {0: [1.0]}}),
-                               hl.Measurements([1], {"a": {i: [0.4] for i in range(20)}},
-                                               {"a": {0: [1.0], 1: [2.0]}}), **UNPLACED)
-    assert (diff.lo, diff.hi) == (-math.inf, math.inf)
+def test_a_budget_without_a_time_leaves_no_index():
+    """Case 2: with fewer than four answered fits in every type a budget has no time, and the method no index: not the
+    index of the other budgets, not a number of any kind. The difference to another method has none either."""
+    order, (_, meta) = _order(SIZES, SIZE_KINDS), _suite(SIZES, SIZE_KINDS)
+    rng = np.random.default_rng(0)
+    good = _method(rng, order, SIZES, name="good")
+    dead = _ladder(order, lambda c, i: 10.0 if (c, i) in to.prefix(order, 12) else None)
+    assert dead.sample.log10_time is None and max(dead.sample.answered.values()) == 3
+    for j in range(5):
+        bad = good._replace(method="bad", timing=[dead if i == j else t for i, t in enumerate(good.timing)])
+        assert hl.budget_times(bad, **meta)[j].seconds is None
+        for got in (hl.index_over_problems(bad, **meta), hl.index_difference(bad, good, **meta),
+                    hl.index_difference(good, bad, **meta)):
+            assert got == hl.IncompleteIndex("bad", float(j + 1))
+            assert not hasattr(got, "value") and not any(isinstance(x, float) and x != j + 1 for x in vars(got).values())
+            assert got.label == f"incomplete: budget {j + 1} could not be timed, too few answered fits"
 
 
-def test_a_benchmark_of_one_problem_timed_in_full_has_no_time_error():
-    """A cell of one problem whose problem is timed is measured in full: no sampling error, so the interval stays
-    finite. The release suite has such benchmarks (catalogs under 10 problems are timed in full); counted as unknown,
-    they made every index interval (-inf, inf). Its time still enters the budget time, so it moves the value."""
-    areas = {"a": {i: [0.2 + 0.03 * i] for i in range(20)}, "s": {0: [0.9]}}
-    timed = {"a": {0: [1.0], 1: [3.0], 2: [0.3]}}
-    got = {t: hl.index_over_problems(hl.Measurements([1], areas, {**timed, "s": {0: [t]}}), **UNPLACED)
-           for t in (50.0, 0.05)}
-    for r in got.values():
-        assert math.isfinite(r.lo) and math.isfinite(r.hi) and r.hi > r.lo
-    assert got[50.0].value != pytest.approx(got[0.05].value)
-    # also where that benchmark is the only unit of its type
-    kinds = {"a": "synthetic", "s": "measured"}
-    types = {c: {i: kinds[c] for i in areas[c]} for c in areas}
-    typed = hl.index_over_problems(hl.Measurements([1], areas, {**timed, "s": {0: [50.0]}}), benchmarks=None,
-                                   subsets=None, types=types, partial=True)
-    assert math.isfinite(typed.lo) and math.isfinite(typed.hi) and typed.hi > typed.lo
-    # a one-problem benchmark that holds the only timed problem of its unit, but the unit has more problems: unknown
-    two = {"a": areas["a"], "s": {0: [0.9], 1: [0.8]}}
-    lone = hl.index_over_problems(hl.Measurements([1], two, {**timed, "s": {0: [50.0]}}),
-                                  benchmarks={"a": "A", "s": "S"}, subsets=None, types=None)
-    assert (lone.lo, lone.hi) == (-math.inf, math.inf)
-
-
-def test_a_budget_without_a_successful_timed_fit_names_the_budget_and_the_method():
-    """srbf has no rule yet for a budget whose timing fits all failed (docs/headline.md, A budget's time): the index is
-    refused, and the message says which method and which budget."""
-    areas = {"a": {i: [0.3, 0.5] for i in range(4)}}
-    m = hl.Measurements([1, 8], areas, {"a": {0: [0.1, None], 1: [0.2, None]}}, method="pysr")
-    with pytest.raises(ValueError, match="method 'pysr': budget 8 has no time"):
-        hl.index_over_problems(m, **UNPLACED)
-    with pytest.raises(ValueError, match="an unnamed method .*budget 8 has no time"):
-        hl.budget_times(m._replace(method=""), **UNPLACED)
+def test_a_budget_timed_on_fewer_types_is_labelled():
+    """Case 1: a type with fewer than four answered fits at a budget leaves its time to the other types. The index says
+    so, and the difference says for which method; the quality average keeps all four types."""
+    order, (_, meta) = _order(SIZES, SIZE_KINDS), _suite(SIZES, SIZE_KINDS)
+    a = _method(np.random.default_rng(1), order, SIZES, fail=0.0, name="a")
+    limits = to.type_prefix(order, "measured", 3)
+    short = _ladder(order, lambda c, i: None if SIZE_KINDS[c] == "measured" and (c, i) not in limits else 30.0)
+    b = a._replace(method="b", timing=[*a.timing[:3], short, a.timing[4]])
+    assert hl.budget_times(b, **meta)[3].label == "timed on 3 of 4 types"
+    got = hl.index_over_problems(b, **meta)
+    assert got.notes == ("budget 4: timed on 3 of 4 types",) and got.label == got.notes[0]
+    assert got.type_shares == pytest.approx({t: 0.25 for t in ag.PROBLEM_TYPES})
+    assert hl.index_difference(a, b, **meta).label == "b, budget 4: timed on 3 of 4 types"
+    assert hl.index_difference(a, a, **meta).label is None
+    want, _ = _reference(b, meta)
+    assert (got.value, got.lo, got.hi) == pytest.approx((want.value, want.lo, want.hi), rel=1e-9)
 
 
 def test_typed_problems_lacking_a_type_are_refused_unless_partial():
     """Every headline average counts the problem types present equally; over problems that lack one of the four it
     would still read as the four-type average. Refused, as srbf analyze refuses it, unless partial=True."""
     three = {c: ag.PROBLEM_TYPES[i] for i, c in enumerate("abc")}
-    areas = {c: {i: [0.2 + 0.1 * i] for i in range(3)} for c in "abc"}
-    times = {c: {0: [0.5], 1: [2.0]} for c in "abc"}
-    m = hl.Measurements([1], areas, times)
-    keyed = dict(benchmarks=None, subsets=None, types={c: {i: t for i in range(3)} for c, t in three.items()})
-    listed = dict(benchmarks=None, subsets=None, types={c: [t] * 3 for c, t in three.items()})
-    values = {c: [0.2, 0.3, 0.4] for c in "abc"}
+    areas = {c: {i: [0.2 + 0.1 * i] for i in range(4)} for c in "abc"}
+    m = hl.Measurements([1], areas, [_all_timed({c: [0.5, 2.0, 1.0, 1.0] for c in "abc"})])
+    keyed = dict(benchmarks=None, subsets=None, types={c: {i: t for i in range(4)} for c, t in three.items()})
+    listed = dict(benchmarks=None, subsets=None, types={c: [t] * 4 for c, t in three.items()})
+    values = {c: [0.2, 0.3, 0.4, 0.5] for c in "abc"}
     scalar = {c: {i: v for i, v in enumerate(vs)} for c, vs in values.items()}
     calls = (lambda **k: hl.average_over_problems(values, **listed, **k),
              lambda **k: hl.difference_over_problems(scalar, scalar, **keyed, **k),
@@ -791,44 +850,38 @@ def test_typed_problems_lacking_a_type_are_refused_unless_partial():
 
 
 def test_an_undefined_index_keeps_its_times_out():
-    """A problem whose index is undefined (constant targets, the same for every method) is left out of the mean, and
-    its times stay out of the budget times: the timing problems are the timing subset's problems with an index."""
-    m, meta = _messy()
-    assert m.times["cat1"]["p1"] is not None and m.areas["cat1"]["p1"][0] is None
-    without = hl.Measurements(m.budgets, m.areas, {c: {k: v for k, v in ps.items() if not (c == "cat1" and k == "p1")}
-                                                   for c, ps in m.times.items()})
-    slower = hl.Measurements(m.budgets, m.areas, {c: {k: ([x * 50 if x else x for x in v] if (c, k) == ("cat1", "p1")
-                                                          else v) for k, v in ps.items()} for c, ps in m.times.items()})
-    assert list(hl.budget_times(m, **meta)) == list(hl.budget_times(without, **meta)) == list(hl.budget_times(slower, **meta))
-    assert hl.index_over_problems(m, **meta) == hl.index_over_problems(without, **meta)
+    """A problem whose index is undefined (constant targets, the same for every method) is left out of the mean and
+    counts in its benchmark's weight, and its times stay out of the budget times."""
+    sizes = {"a": 12, "b": 12}
+    areas = {c: {i: [None, None] if (c, i) == ("a", 3) else [0.2 + 0.01 * i, 0.4] for i in range(12)} for c in sizes}
+    meta = dict(benchmarks=None, subsets=None, types={c: {i: t for i in range(12)}
+                                                      for c, t in (("a", "synthetic"), ("b", "measured"))})
 
-
-def test_the_messy_suite_has_a_known_interval():
-    """_messy has failed fits and undefined problems but no timing cell of one problem: its intervals are finite, so
-    the tests that compare their widths compare numbers."""
-    m, meta = _messy()
-    got = hl.index_over_problems(m, **meta)
-    assert math.isfinite(got.lo) and math.isfinite(got.hi)
-    assert any(x is None for ps in m.times.values() for row in ps.values() for x in row)
-
-
-def test_a_method_against_itself_differs_by_nothing():
-    m, meta = _messy()
-    got = hl.index_difference(m, m, **meta)
-    assert (got.value, got.lo, got.hi) == (0.0, 0.0, 0.0)
+    def at(seconds):
+        times = {c: [seconds if (c, i) == ("a", 3) else 1.0 + i for i in range(12)] for c in sizes}
+        m = hl.Measurements([1, 2], areas, [_all_timed(times), _all_timed({c: [30 * x for x in ts]
+                                                                           for c, ts in times.items()})])
+        return hl.budget_times(m, **meta, partial=True), hl.index_over_problems(m, **meta, partial=True)
+    (fast, index), (slow, other) = at(0.001), at(1000.0)
+    assert fast == slow and index == other
+    assert fast[0].sizes == {"synthetic": 11, "measured": 12} and index.n_problems == 23
+    with pytest.raises(ValueError, match="undefined for every budget or for none"):
+        hl.index_over_problems(hl.Measurements([1, 2], {"a": {0: [None, 0.5]}}, [hl.Timed({})] * 2), **UNPLACED)
+    assert hl.index_over_problems(hl.Measurements([1], {"a": {0: [None]}}, [_all_timed({"a": [1.0]})]), **UNPLACED) is None
 
 
 def test_the_difference_is_paired_and_counts_both_methods_times():
-    m, meta = _messy()
-    slow = hl.Measurements(m.budgets, m.areas, {c: {k: [x * 3 if x else x for x in v] for k, v in ps.items()}
-                                                for c, ps in m.times.items()})
-    got = hl.index_difference(m, slow, **meta)
-    plain = hl.difference_over_problems(_plain_indices(m, meta), _plain_indices(slow, meta), **meta)
+    order, (_, meta) = _order(SIZES, SIZE_KINDS), _suite(SIZES, SIZE_KINDS)
+    a = _method(np.random.default_rng(4), order, SIZES, name="a")
+    b = _method(np.random.default_rng(4), order, SIZES, slow=0.4, areas=a.areas, name="b")
+    same = hl.index_difference(a, a, **meta)
+    assert (same.value, same.lo, same.hi) == (0.0, 0.0, 0.0)
+    got = hl.index_difference(a, b, **meta)
+    (_, ia), (_, ib) = _reference(a, meta), _reference(b, meta)
+    scalar = [{c: {i: x[(c, i)] for i in ps} for c, ps in a.areas.items()} for x in (ia, ib)]
+    plain = hl.difference_over_problems(*scalar, **meta)
     assert got.value == pytest.approx(plain.value, abs=1e-12) and got.value > 0       # the same results, sooner
     assert got.hi - got.lo > plain.hi - plain.lo
-    assert hl.index_difference(m, hl.Measurements(m.budgets, {}, {}), **meta) is None
-
-
-def test_the_index_without_any_problem_with_an_index():
-    m = hl.Measurements([1], {"a": {0: [None]}}, {"a": {0: [1.0]}})
-    assert hl.index_over_problems(m, **UNPLACED) is None
+    apart = math.hypot(*(hl.index_over_problems(m, **meta).se for m in (a, b)))
+    assert got.se < 0.5 * apart                  # the same problems and nearly the same times: paired, their errors cancel
+    assert hl.index_difference(a, a._replace(areas={}), **meta) is None
