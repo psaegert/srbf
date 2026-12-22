@@ -92,8 +92,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   problem is refused), never overwrites an existing manifest and checks one with `--check`. A problem's row is the
   run's (`eval_row_index`); a render that samples its catalog (erbench-oeis, erbench-syneq) holds its problems at
   other rows than the catalog's, so each problem takes the subset and type of the catalog row its render record names
-  (`labels_of_rows`). Nothing reads the order yet: the timing measurement and the headline's time move to it in the
-  following changes. The keys are U / w, not Rosén's Pareto keys: those depend on the sample size and would break the
+  (`labels_of_rows`). The keys are U / w, not Rosén's Pareto keys: those depend on the sample size and would break the
   nesting. The seed is fixed before the first build by a stated rule, never chosen by looking at orders: the first 4
   bytes, big-endian, of the SHA-256 of "srbf timing order " followed by the release's name (below 2^53, so every JSON
   reader reads it exactly). Release 2026-12's seed is 3717154459. The order is built once and never redrawn; a
@@ -115,8 +114,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   parts of it that were run and the draws of every catalog. The ladder refuses a config whose catalogs are not the
   order's or do not share one adapter and runner, a file measured on another order or by another srbf, run, worker or
   checkpoint (unless `--allow-differing` names the entry), draws of another protocol's release, and a budget with a row that failed outside the method (`error_class`
-  infra). The published times, the headline's times and the `--data-dir` mode do not
-  change. The judges' fingerprints do not move; the answer-path fingerprint of every method does, since every method's
+  infra). The published times and the `--data-dir` mode do not change. The judges' fingerprints do not move; the answer-path fingerprint of every method does, since every method's
   answer path reaches the data source.
 - **A Flash-ANSR block's `refine:` mapping.** `refine:` names refiner settings in flash-ansr's own spelling (the
   fields of its `RefineConfig`) and is passed to the worker as written, merged over the fields srbf's keys set
@@ -393,37 +391,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   number of problems, the four problem types a quarter each, a benchmark split across types in proportion. Before,
   every catalog was a benchmark of its own and the types were ignored. `difference_over_problems` takes its metadata
   keyed by problem (`{catalog: {problem: label}}`).
-  - **The budget time.** `budget_time(times, weights)` is a weighted geometric mean (the weights are required).
-    `budget_times(measurements, ...)` gives each budget's time over the timing subset, each timing problem carrying its
-    benchmark's weight in the whole suite, shared equally by the benchmark's timing problems. A benchmark with no
-    timing problem is left out and its type's other benchmarks share the type's weight; a type with none is left out
-    and the types present share the whole. A problem whose index is undefined does not enter the time.
+  - **The budget time is read off the timing order.** `Measurements(budgets, areas, timing, order, method)` holds one
+    `Timed(fits, sample)` per budget: the seconds of the problems it was timed on and the sample they are, as the timing
+    ladder records it (`srbf.timing_order.BudgetTime`). `budget_times(measurements, ...)` gives each budget's time: the
+    mean of the types' times at the types' weights, a type's time the mean log10 time of its answered fits weighted by
+    v / lambda, the problem's weight in the average over its inclusion probability. It is recomputed from the fits and
+    must be a sample of the order: a fit outside the sample, a missing one or a problem the order does not know is
+    refused. `budget_time(times, weights)` is the weighted geometric mean of given times (the weights are required). A
+    problem whose index is undefined does not enter the time.
   - **Failed fits leave the budget time.** This corrects docs/headline.md, which since 2026-11-26 said "failed runs
     included". That sentence contradicted the rule srbf's times have followed since 2026-09-18, that failures do not
     count towards the time (docs/fairness.md, "How time is measured"). The page and `budget_times` now follow the rule;
     it is a correction, not a new rule.
-  - **The interval.** `index_over_problems(Measurements(budgets, areas, times), ...)` averages a method's time indices
-    and widens the interval by two-phase linearisation: each problem's index is replaced by the pseudo-value
-    z_p = I_p + (v_p / w_p) sum_b G_b (log10 t_pb - c_pb), with G_b the average's derivative with respect to budget
-    b's log10 time (`time_index_gradient`, exact for the piecewise-linear curve) and c_pb the mean log10 time of the
-    timed problems in p's timing cell (its catalog's timing problems within its unit; the timing subset is drawn per
-    catalog, so the catalogs' mean times are not sampled and their differences are no error). A cell's terms carry the
-    factor sqrt(m (n - 1) / ((m - 1) n)), m its timed problems and n its problems with an index: centred on its own
-    mean, a cell keeps m - 1 degrees of freedom, and without the factor a cell of 5 among 200 gives 4/5 of the delta
-    method's variance. The pseudo-values go through the same average, strata and degrees of freedom; those degrees of
-    freedom overstate the times' where a few small cells carry the time error (docs/headline.md, Limits). The corrections sum to 0, so the index does not move. On
-    100 problems with one budget, area 60 % and a run time of 0.1 s or 10 s, the old interval has width 0 and covers the
-    true 30 % in 7.96 % of samples; the new one covers it in 94.3 %, with the delta method's half-width exactly.
+  - **The interval.** `index_over_problems(measurements, ...)` averages a method's time indices and counts the error of
+    its budget times by two-phase linearisation: each problem's index is replaced by the pseudo-value
+    z_p = I_p + sum_b G_b (W_t / W_b) a_bt (log10 t_pb - mu_bt) / (lambda_p D_bt), over the budgets the problem was timed
+    on and answered. G_b is the average's derivative with respect to budget b's log10 time (`time_index_gradient`, exact
+    for the piecewise-linear curve), mu_bt the type's time, D_bt the sum of v / lambda over its k answered fits, W_t and
+    W_b the weights of the type and of the types that count, and a_bt = sqrt(k (N_t - 1) / ((k - 1) N_t)), 1 where all N_t
+    problems of the type were timed. The order samples within the types, so the types are the only fixed centres. The
+    pseudo-values go through the same average, strata and degrees of freedom. The corrections sum to 0, so the index does
+    not move. On 100 problems with one budget, area 60 % and a run time of 0.1 s or 10 s, an interval without the times'
+    error has width 0 and covers the true 30 % in 7.96 % of samples; this one covers it in 94.3 %, with the delta method's
+    half-width exactly. A simulation of suites drawn anew guards the coverage (`tests/test_eval/test_index_coverage.py`).
     `index_difference(a, b, ...)` pairs two methods' pseudo-values, each with its own times. Which budgets count is
     held fixed; the best known front's interval does not count the time error yet, so a method's gap to it counts no
     time error on either side. `srbf.aggregate.problem_weights` gives each problem its weight in
-    `average(kind="mean")`.
-  - **Unknown time errors are reported as unknown.** Timing cells of one problem pool as the average's strata of one
-    problem do; a cell left with a single timed problem that stands for others (its unit has one, among more problems)
-    at a budget that moves the index has no spread of its own, and the interval is (-inf, inf) rather than one that
-    counts no time error. A benchmark of one problem, timed, is measured in full: no time error, and no unknown.
-  - **A budget without a successful timed fit** has no time; srbf has no rule for it yet, so the index is refused with
-    an error naming the method (`Measurements.method`) and the budget.
+    `average(kind="mean")`, and an `Average` carries its standard error and degrees of freedom (`se`, `df`).
+  - **A budget that is hard to time says so.** A type with fewer than 4 answered fits at a budget is left out of its
+    time, and the time and the index carry the note "timed on k of 4 types" (`Index.label`). A budget where no type has
+    4 has no time, and the method then has an `IncompleteIndex` ("incomplete: budget b could not be timed, too few
+    answered fits"), which holds no number.
   - **Typed problems lacking one of the four types are refused** by every headline average, as `srbf analyze` refuses
     them (`IncompleteTypes`, now defined in `srbf.aggregate` and still importable from `srbf.analysis`), unless
     `partial=True`.

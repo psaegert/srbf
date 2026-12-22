@@ -24,6 +24,7 @@ ladder that was interrupted takes the same decisions again from its result file.
 """
 from __future__ import annotations
 
+import functools
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
@@ -41,6 +42,7 @@ PREFIXES: tuple[int, ...] = (16, 128, 1024, 8192)   # the prefixes before the wh
 # the shortest time, in seconds, that keeps a budget on each prefix: a faster one moves on to the next (64 / 8^k)
 BAND_FLOORS: tuple[float, ...] = (64.0, 8.0, 1.0, 0.125)
 MIN_ANSWERED = 4        # answered fits a problem type needs in a budget's sample to count in the budget's time
+TOO_FEW_ANSWERED = "could not be timed, too few answered fits"      # what stands beside a budget without a time
 _TOL = 1e-12
 
 
@@ -141,14 +143,21 @@ def interleave(counts: Mapping[str, int], m: int | None = None) -> list[str]:
     if set(counts) - set(INTERLEAVE):
         raise ValueError(f"interleave: unknown problem types {sorted(set(counts) - set(INTERLEAVE))}")
     total = sum(left.values())
-    m = total if m is None else min(int(m), total)
+    return list(_interleaved(tuple(left.values()), total if m is None else min(int(m), total)))
+
+
+@functools.lru_cache(maxsize=64)
+def _interleaved(counts: tuple[int, ...], m: int) -> tuple[str, ...]:
+    """:func:`interleave` for the counts of the types of :data:`INTERLEAVE`, kept: the rule of a ladder asks for the
+    prefixes of one order again and again."""
+    left = dict(zip(INTERLEAVE, counts))
     out: list[str] = []
     while len(out) < m:
         for t in INTERLEAVE:
             if left[t] and len(out) < m:
                 out.append(t)
                 left[t] -= 1
-    return out
+    return tuple(out)
 
 
 def type_counts(counts: Mapping[str, int], m: int) -> dict[str, int]:
@@ -318,7 +327,7 @@ class BudgetTime:
     def label(self) -> str | None:
         """What every surface that shows the time says beside it: None when every type counts."""
         if self.log10_time is None:
-            return "could not be timed, too few answered fits"
+            return TOO_FEW_ANSWERED
         k, n = len(self.counted), len(self.sizes)
         return None if k == n else f"timed on {k} of {n} types"
 
