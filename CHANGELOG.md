@@ -510,11 +510,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the precision in force as `inference_precision`. The prior reference runs on the CPU and sets no precision.
 
 - **Bingo keeps its hall of fame.** `extra["hall_of_fame"]` holds the hall of fame Bingo's search kept
-  (`archipelago.hall_of_fame`, before the refit), written like the answer with Bingo's complexity and fitness; the
-  scored candidates stay the refitted front (`get_pareto_front`). Nothing is dropped without a record: a member that
-  cannot be written stays in `front` or `hall_of_fame` with its reason (`error`), is counted in `front_unwritten` or
-  `hall_of_fame_unwritten` (as for DSO), and is not a candidate, and a front
-  or hall of fame that cannot be read is named in `front_error` or `hall_of_fame_error` (each a silent skip before).
+  (`archipelago.hall_of_fame`, whose members Bingo refits in place), written like the answer with Bingo's complexity
+  and fitness; the scored candidates stay the refitted front (`get_pareto_front`). Nothing is dropped without a
+  record: a member that cannot be written stays in `front` or `hall_of_fame` with its reason (`error`), is counted in
+  `front_unwritten` or `hall_of_fame_unwritten` (as for DSO), and is not a candidate, and a front or hall of fame that
+  cannot be read is named in `front_error` or `hall_of_fame_error` (each a silent skip before).
 - **`fit_time` ends once the method holds its answer and its candidates.** Writing them as text is not timed,
   whether the method's own printer or srbf's rewrite into the benchmark's operators does it, and neither are the
   predictions a worker asks of the method for srbf; choosing them (a hall of fame, a front, their refit) stays
@@ -593,6 +593,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   warm-up problem. If the method answers it, the failures are its own. If it does not, the run stops and keeps none of
   the rows since the last confirmed one ([Running](docs/running.md#when-a-run-stops-itself)).
 
+- **A paired report's p-value is exact.** `paired_report` and `paired_report_at_time` took it from the bootstrap of the
+  interval. Where expressions tied it could exceed 1 (2 for two identical columns), and on few expressions it found a
+  difference between equally good methods too often (16 % of the time on 5 expressions at a threshold of 5 %). It now
+  comes from Fisher's sign-flip test on the mean difference, which for hits and misses is McNemar's exact test. With
+  five or fewer expressions that differ it can no longer fall below 0.05. The other numbers of the report keep their
+  values for a given `rng`; `p_value` is NaN where a difference is infinite. No published number used it.
+- **`scripts/envs/build_tisr_env.sh` takes a relative prefix**, as the docs write it. Its last step changed into
+  the environment's folder and then looked for the relative path there.
+- **The docs say what the code does.** The commands for a report of a single catalog or of `suite: srbf` carry
+  `--partial-types`, without which `srbf analyze` refuses them. docs/benchmarks.md counts the catalogs at the version
+  their names load, has the commands that download a release's draws and catalogs, and says which test data contradict
+  their fitting data (`ffx-cmos-ota`). docs/averaging.md says how high average numeric recovery can get, and
+  docs/fairness.md how to check the holdout of the published T8 models. docs/models.md and the other pages had
+  outdated ladders, versions, credits and descriptions of the methods.
 - **The Bingo worker starts again.** Its start call still passed an argument that had been removed from the function it
   calls, so every Bingo run stopped before its first problem, with that error. No released version is affected. A new
   test starts every shipped worker through srbf's runner with a stand-in for the method's library
