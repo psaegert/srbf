@@ -81,7 +81,7 @@ first within a class. A long text is cut, and a long list ends with the number o
   18 killed by the system for memory, under a memory limit of 64.0 GiB
   1 killed by signal 9, cause unknown
   9 out-of-memory errors that the method raised itself
-      2 x timeout: WorkerTimeout: no reply within 3600 s
+      2 x timeout: WorkerTimeout: no reply within 90000 s
      19 x method: WorkerCrashed: worker exited (returncode -9)
       9 x method: MemoryError
       7 x method: worker returned no expression

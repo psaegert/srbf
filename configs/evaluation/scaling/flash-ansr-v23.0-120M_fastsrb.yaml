@@ -27,10 +27,7 @@ run:
       choices: !sweep {name: ladder, values: [1, 8, 64, 512, 4096, 32768]}
       device: cuda
     startup_timeout: 1800             # the first start loads the checkpoint
-    max_restarts: 100           # crashes or timeouts in a row before the rest of a run is given up (docs/adapters.md)
-    hang_after_idle_s: 600            # a fit whose process tree idles 10 min is killed and retried once
-    hang_overdue_factor: 30           # as is one past 30x the run's median fit (after 10 fits, never under 2 min)
-    hang_overdue_floor_s: 120
+    max_restarts: 100           # crashes or timeouts in a row before the run stops (docs/adapters.md)
     worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v23.0-120M/fastsrb/choices_000001.worker.log', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v23.0-120M/fastsrb/choices_000008.worker.log', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v23.0-120M/fastsrb/choices_000064.worker.log', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v23.0-120M/fastsrb/choices_000512.worker.log', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v23.0-120M/fastsrb/choices_004096.worker.log', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v23.0-120M/fastsrb/choices_032768.worker.log']}
     hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/scaling/flash-ansr-v23.0-120M/fastsrb/choices_000001.hangs.jsonl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v23.0-120M/fastsrb/choices_000008.hangs.jsonl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v23.0-120M/fastsrb/choices_000064.hangs.jsonl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v23.0-120M/fastsrb/choices_000512.hangs.jsonl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v23.0-120M/fastsrb/choices_004096.hangs.jsonl', '{{ROOT}}/results/evaluation/scaling/flash-ansr-v23.0-120M/fastsrb/choices_032768.hangs.jsonl']}
   runner:

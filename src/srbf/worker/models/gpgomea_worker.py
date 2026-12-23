@@ -110,9 +110,9 @@ AUTHOR_CONFIG = {
 }
 SET_PER_FIT = ("evaluations", "parallel")
 
-# Seconds the worker waits beyond the guard for a fit's child before it stops it (the budget is checked only
-# between generations, and a generation of a large configuration takes a while).
-GRACE_SECONDS = 1800
+# Seconds after which the worker stops a fit's child, whatever it does: srbf's own limit, so that no fit is ended for being
+# slow. The method's guard comes first, and it returns the best formula so far.
+PROCESS_LIMIT = 88200
 
 GUARD = 1e-6                                  # p/'s guard (OpNewProtectedDivision.h)
 BINARY = ("p/", "aq", "+", "-", "*")
@@ -419,7 +419,7 @@ def fit(x, y, *, x_val, variables, meta, options, state):
     params = build_params(state["max_evaluations"], state.get("config"), threads)
     extra = {"max_evaluations": state["max_evaluations"], "threads": threads}
     limit = int(params["time"])                  # seconds; not positive = no limit
-    report = run_method(X, Y, params, wait=limit + GRACE_SECONDS if limit > 0 else None)
+    report = run_method(X, Y, params, wait=max(PROCESS_LIMIT, limit) if limit > 0 else None)
     if "error" in report:
         return {"error": report["error"], "exit_code": report.get("exit_code"), "extra": extra}
     # the wall-clock limit stopped the run when the budget was not reached

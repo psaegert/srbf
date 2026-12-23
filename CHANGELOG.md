@@ -392,6 +392,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **No fit is ended for being slow.** Every limit of time per fit that srbf sets is now 24 hours: PySR's, Operon's
+  (which had none), TiSR's, DSR's and uDSR\*'s own limits, where the method returns its best formula so far. srbf's
+  `timeout` lies an hour above them and is the default for every worker. A fit ends earlier for one reason only: its
+  processes do less than 1 CPU second of work in 10 minutes. It is then tried once more. This rule holds for every
+  worker. A fit that takes far longer than the run's other fits is reported with a warning and goes on. The configs
+  don't set `timeout`, `hang_after_idle_s`, `hang_overdue_factor` and `hang_overdue_floor_s`, and `null` takes a limit
+  away. Four methods have a shorter limit of their own: GP-GOMEA (7,200 s), QLattice and RILS-ROLS (3,600 s) and Bingo
+  (3,500 s). PySR's `timeout_in_seconds` defaults to 24 hours instead of 60 seconds. A fit that a limit would have ended
+  can now have an answer; every other fit's answer is the same. The answer-path fingerprint of every method that runs in
+  a worker moves.
 - **A problem the method has not worked on gets no row.** When a worker cannot be started again, or has crashed or timed out
   more than `max_restarts` times in a row, the run stops with an error, saves its rows and leaves the other problems open;
   the same command continues with them. The run also stops when someone outside asks the method's process to stop

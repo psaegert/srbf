@@ -23,11 +23,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ai-feynman-2-0-modular-equations/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ai-feynman-2-0-modular-equations/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ai-feynman-2-0-modular-equations/samples_0064000.hangs.jsonl']}
@@ -60,11 +56,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ai-feynman-database-100-main-equations/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ai-feynman-database-100-main-equations/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ai-feynman-database-100-main-equations/samples_0064000.hangs.jsonl']}
@@ -98,11 +90,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ai-hilbert-problem-set/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ai-hilbert-problem-set/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ai-hilbert-problem-set/samples_0064000.hangs.jsonl']}
       options:
@@ -134,11 +122,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/bms-synthetic-prior-expression-and-bessel-functions/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/bms-synthetic-prior-expression-and-bessel-functions/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/bms-synthetic-prior-expression-and-bessel-functions/samples_0064000.hangs.jsonl']}
@@ -172,11 +156,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/chen-luo-jiang-block-building-test-cases/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/chen-luo-jiang-block-building-test-cases/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/chen-luo-jiang-block-building-test-cases/samples_0064000.hangs.jsonl']}
@@ -210,11 +190,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/constant/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/constant/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/constant/samples_0064000.hangs.jsonl']}
       options:
@@ -246,11 +222,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/cvgp-trigonometric-control-variable-datasets/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/cvgp-trigonometric-control-variable-datasets/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/cvgp-trigonometric-control-variable-datasets/samples_0064000.hangs.jsonl']}
@@ -284,11 +256,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ddrsr-simple-test-and-complex-test/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ddrsr-simple-test-and-complex-test/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ddrsr-simple-test-and-complex-test/samples_0064000.hangs.jsonl']}
@@ -322,11 +290,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/decomposable-nsr-synthetic-e1-e13/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/decomposable-nsr-synthetic-e1-e13/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/decomposable-nsr-synthetic-e1-e13/samples_0064000.hangs.jsonl']}
@@ -359,11 +323,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dgsr-additional-feynman/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dgsr-additional-feynman/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dgsr-additional-feynman/samples_0064000.hangs.jsonl']}
       options:
@@ -395,11 +355,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dgsr-feynman-d-2-d-5-subsets/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dgsr-feynman-d-2-d-5-subsets/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dgsr-feynman-d-2-d-5-subsets/samples_0064000.hangs.jsonl']}
@@ -432,11 +388,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dgsr-synthetic-d-12/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dgsr-synthetic-d-12/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dgsr-synthetic-d-12/samples_0064000.hangs.jsonl']}
       options:
@@ -468,11 +420,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dso-benchmark-registry/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dso-benchmark-registry/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dso-benchmark-registry/samples_0064000.hangs.jsonl']}
       options:
@@ -504,11 +452,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/e2e-in-domain-synthetic-validation-set/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/e2e-in-domain-synthetic-validation-set/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/e2e-in-domain-synthetic-validation-set/samples_0064000.hangs.jsonl']}
@@ -542,11 +486,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/eql-cart-pendulum/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/eql-cart-pendulum/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/eql-cart-pendulum/samples_0064000.hangs.jsonl']}
       options:
@@ -578,11 +518,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/eql-formulas-f-1-f-4-and-division-formula/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/eql-formulas-f-1-f-4-and-division-formula/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/eql-formulas-f-1-f-4-and-division-formula/samples_0064000.hangs.jsonl']}
@@ -616,11 +552,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/eql-pendulum-vector-field/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/eql-pendulum-vector-field/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/eql-pendulum-vector-field/samples_0064000.hangs.jsonl']}
       options:
@@ -652,11 +584,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/eql-robotic-arm-forward-kinematics/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/eql-robotic-arm-forward-kinematics/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/eql-robotic-arm-forward-kinematics/samples_0064000.hangs.jsonl']}
@@ -690,11 +618,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/erbench-densities/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/erbench-densities/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/erbench-densities/samples_0064000.hangs.jsonl']}
       options:
@@ -726,11 +650,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/erbench-eponymous/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/erbench-eponymous/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/erbench-eponymous/samples_0064000.hangs.jsonl']}
       options:
@@ -762,11 +682,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/erbench-oeis/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/erbench-oeis/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/erbench-oeis/samples_0064000.hangs.jsonl']}
       options:
@@ -798,11 +714,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/erbench-phybench/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/erbench-phybench/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/erbench-phybench/samples_0064000.hangs.jsonl']}
       options:
@@ -834,11 +746,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/erbench-public-legacy-formulas/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/erbench-public-legacy-formulas/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/erbench-public-legacy-formulas/samples_0064000.hangs.jsonl']}
@@ -871,11 +779,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/erbench-syneq/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/erbench-syneq/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/erbench-syneq/samples_0064000.hangs.jsonl']}
       options:
@@ -907,11 +811,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/errless-synthetic-posterior-set/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/errless-synthetic-posterior-set/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/errless-synthetic-posterior-set/samples_0064000.hangs.jsonl']}
@@ -944,11 +844,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/esr-cosmology-datasets/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/esr-cosmology-datasets/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/esr-cosmology-datasets/samples_0064000.hangs.jsonl']}
       options:
@@ -980,11 +876,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/evomo-sr-random-expression-datasets-p1-p4/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/evomo-sr-random-expression-datasets-p1-p4/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/evomo-sr-random-expression-datasets-p1-p4/samples_0064000.hangs.jsonl']}
@@ -1018,11 +910,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/fastsrb/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/fastsrb/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/fastsrb/samples_0064000.hangs.jsonl']}
       options:
@@ -1054,11 +942,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/feynman/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/feynman/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/feynman/samples_0064000.hangs.jsonl']}
       options:
@@ -1090,11 +974,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/feynman-bonus/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/feynman-bonus/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/feynman-bonus/samples_0064000.hangs.jsonl']}
       options:
@@ -1126,11 +1006,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/friedman-functions/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/friedman-functions/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/friedman-functions/samples_0064000.hangs.jsonl']}
       options:
@@ -1162,11 +1038,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/friedman-random-function-generator-instances/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/friedman-random-function-generator-instances/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/friedman-random-function-generator-instances/samples_0064000.hangs.jsonl']}
@@ -1200,11 +1072,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/geobench/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/geobench/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/geobench/samples_0064000.hangs.jsonl']}
       options:
@@ -1236,11 +1104,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gfn-sr-noisy-near-twin-set/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gfn-sr-noisy-near-twin-set/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gfn-sr-noisy-near-twin-set/samples_0064000.hangs.jsonl']}
@@ -1273,11 +1137,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gp-benchmarks-sr-table/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gp-benchmarks-sr-table/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gp-benchmarks-sr-table/samples_0064000.hangs.jsonl']}
       options:
@@ -1309,11 +1169,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gplearn-documentation-examples/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gplearn-documentation-examples/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gplearn-documentation-examples/samples_0064000.hangs.jsonl']}
@@ -1346,11 +1202,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gpu-lm-inner-constant-recovery-problems/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gpu-lm-inner-constant-recovery-problems/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gpu-lm-inner-constant-recovery-problems/samples_0064000.hangs.jsonl']}
@@ -1384,11 +1236,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gsr-symset/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gsr-symset/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gsr-symset/samples_0064000.hangs.jsonl']}
       options:
@@ -1420,11 +1268,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/hep-llm-sr-angular-distribution-problems/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/hep-llm-sr-angular-distribution-problems/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/hep-llm-sr-angular-distribution-problems/samples_0064000.hangs.jsonl']}
@@ -1458,11 +1302,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/heuristiclab-physics-instances/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/heuristiclab-physics-instances/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/heuristiclab-physics-instances/samples_0064000.hangs.jsonl']}
@@ -1495,11 +1335,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/heuristiclab-regression-instance-providers/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/heuristiclab-regression-instance-providers/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/heuristiclab-regression-instance-providers/samples_0064000.hangs.jsonl']}
@@ -1533,11 +1369,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/hierbosss-single-atom-catalysis-and-synthetic-polynomial/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/hierbosss-single-atom-catalysis-and-synthetic-polynomial/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/hierbosss-single-atom-catalysis-and-synthetic-polynomial/samples_0064000.hangs.jsonl']}
@@ -1571,11 +1403,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/jin/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/jin/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/jin/samples_0064000.hangs.jsonl']}
       options:
@@ -1607,11 +1435,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/kan-feynman-no-units-subset/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/kan-feynman-no-units-subset/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/kan-feynman-no-units-subset/samples_0064000.hangs.jsonl']}
@@ -1644,11 +1468,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/kan-toy-functions/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/kan-toy-functions/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/kan-toy-functions/samples_0064000.hangs.jsonl']}
       options:
@@ -1680,11 +1500,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/keijzer/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/keijzer/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/keijzer/samples_0064000.hangs.jsonl']}
       options:
@@ -1716,11 +1532,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/kim-et-al-eql-benchmark-functions/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/kim-et-al-eql-benchmark-functions/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/kim-et-al-eql-benchmark-functions/samples_0064000.hangs.jsonl']}
@@ -1753,11 +1565,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/knowledge-integration-newtonian-cases/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/knowledge-integration-newtonian-cases/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/knowledge-integration-newtonian-cases/samples_0064000.hangs.jsonl']}
@@ -1791,11 +1599,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/korns/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/korns/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/korns/samples_0064000.hangs.jsonl']}
       options:
@@ -1827,11 +1631,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/koza/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/koza/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/koza/samples_0064000.hangs.jsonl']}
       options:
@@ -1863,11 +1663,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/lasr-noisy-feynman-with-distractors/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/lasr-noisy-feynman-with-distractors/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/lasr-noisy-feynman-with-distractors/samples_0064000.hangs.jsonl']}
@@ -1901,11 +1697,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/lasr-synthetic-equations/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/lasr-synthetic-equations/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/lasr-synthetic-equations/samples_0064000.hangs.jsonl']}
       options:
@@ -1937,11 +1729,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/livermore/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/livermore/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/livermore/samples_0064000.hangs.jsonl']}
       options:
@@ -1973,11 +1761,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/livermore2/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/livermore2/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/livermore2/samples_0064000.hangs.jsonl']}
       options:
@@ -2009,11 +1793,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-lex-random-mathematica-functions/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-lex-random-mathematica-functions/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-lex-random-mathematica-functions/samples_0064000.hangs.jsonl']}
@@ -2047,11 +1827,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/meier/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/meier/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/meier/samples_0064000.hangs.jsonl']}
       options:
@@ -2083,11 +1859,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/neat/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/neat/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/neat/samples_0064000.hangs.jsonl']}
       options:
@@ -2119,11 +1891,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nguyen/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nguyen/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nguyen/samples_0064000.hangs.jsonl']}
       options:
@@ -2155,11 +1923,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nsrwh-only-five-variables-nc/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nsrwh-only-five-variables-nc/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nsrwh-only-five-variables-nc/samples_0064000.hangs.jsonl']}
@@ -2192,11 +1956,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nsrwh-only-five-variables-wc/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nsrwh-only-five-variables-wc/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nsrwh-only-five-variables-wc/samples_0064000.hangs.jsonl']}
@@ -2229,11 +1989,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nsrwh-train-nc/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nsrwh-train-nc/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nsrwh-train-nc/samples_0064000.hangs.jsonl']}
       options:
@@ -2265,11 +2021,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nsrwh-train-wc/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nsrwh-train-wc/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nsrwh-train-wc/samples_0064000.hangs.jsonl']}
       options:
@@ -2301,11 +2053,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/phye2e-llm-generated-synthetic-formulas/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/phye2e-llm-generated-synthetic-formulas/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/phye2e-llm-generated-synthetic-formulas/samples_0064000.hangs.jsonl']}
@@ -2339,11 +2087,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/physo-astro/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/physo-astro/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/physo-astro/samples_0064000.hangs.jsonl']}
       options:
@@ -2375,11 +2119,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/physo-astrophysical-case-studies/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/physo-astrophysical-case-studies/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/physo-astrophysical-case-studies/samples_0064000.hangs.jsonl']}
@@ -2412,11 +2152,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/poly/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/poly/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/poly/samples_0064000.hangs.jsonl']}
       options:
@@ -2448,11 +2184,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/pse-high-dimensional-distractor-set/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/pse-high-dimensional-distractor-set/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/pse-high-dimensional-distractor-set/samples_0064000.hangs.jsonl']}
@@ -2486,11 +2218,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/pysr-empiricalbench-formulas/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/pysr-empiricalbench-formulas/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/pysr-empiricalbench-formulas/samples_0064000.hangs.jsonl']}
@@ -2523,11 +2251,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/reproduction-bias-not-included-test-sets/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/reproduction-bias-not-included-test-sets/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/reproduction-bias-not-included-test-sets/samples_0064000.hangs.jsonl']}
@@ -2561,11 +2285,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/rils-rols-random-instances/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/rils-rols-random-instances/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/rils-rols-random-instances/samples_0064000.hangs.jsonl']}
@@ -2598,11 +2318,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/rsrm-constant-optimization-benchmark/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/rsrm-constant-optimization-benchmark/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/rsrm-constant-optimization-benchmark/samples_0064000.hangs.jsonl']}
@@ -2636,11 +2352,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/scimed-settling-sphere-configurations/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/scimed-settling-sphere-configurations/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/scimed-settling-sphere-configurations/samples_0064000.hangs.jsonl']}
@@ -2674,11 +2386,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/scrbenchmark/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/scrbenchmark/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/scrbenchmark/samples_0064000.hangs.jsonl']}
       options:
@@ -2710,11 +2418,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/shape-constrained-sr-synthetic/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/shape-constrained-sr-synthetic/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/shape-constrained-sr-synthetic/samples_0064000.hangs.jsonl']}
@@ -2747,11 +2451,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/soose-fc/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/soose-fc/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/soose-fc/samples_0064000.hangs.jsonl']}
       options:
@@ -2783,11 +2483,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/soose-nc/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/soose-nc/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/soose-nc/samples_0064000.hangs.jsonl']}
       options:
@@ -2819,11 +2515,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/soose-wc/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/soose-wc/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/soose-wc/samples_0064000.hangs.jsonl']}
       options:
@@ -2855,11 +2547,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/spl-noise-data-scarcity-grid/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/spl-noise-data-scarcity-grid/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/spl-noise-data-scarcity-grid/samples_0064000.hangs.jsonl']}
@@ -2892,11 +2580,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srsd-dummy/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srsd-dummy/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srsd-dummy/samples_0064000.hangs.jsonl']}
       options:
@@ -2928,11 +2612,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/sym-q-ai-feynman-with-drift-terms/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/sym-q-ai-feynman-with-drift-terms/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/sym-q-ai-feynman-with-drift-terms/samples_0064000.hangs.jsonl']}
@@ -2965,11 +2645,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symantic-synthetic-set/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symantic-synthetic-set/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symantic-synthetic-set/samples_0064000.hangs.jsonl']}
       options:
@@ -3001,11 +2677,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symbolicgpt-bivariate-set/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symbolicgpt-bivariate-set/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symbolicgpt-bivariate-set/samples_0064000.hangs.jsonl']}
       options:
@@ -3037,11 +2709,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symbolicgpt-test-sets/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symbolicgpt-test-sets/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symbolicgpt-test-sets/samples_0064000.hangs.jsonl']}
       options:
@@ -3073,11 +2741,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symbolicregression-com-toy-test-suite-1/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symbolicregression-com-toy-test-suite-1/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symbolicregression-com-toy-test-suite-1/samples_0064000.hangs.jsonl']}
@@ -3111,11 +2775,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symformer-in-domain-synthetic-evaluation/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symformer-in-domain-synthetic-evaluation/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symformer-in-domain-synthetic-evaluation/samples_0064000.hangs.jsonl']}
@@ -3149,11 +2809,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symtree-benchmark-functions/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symtree-benchmark-functions/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symtree-benchmark-functions/samples_0064000.hangs.jsonl']}
@@ -3186,11 +2842,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/torchsisso-synthetic-expressions/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/torchsisso-synthetic-expressions/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/torchsisso-synthetic-expressions/samples_0064000.hangs.jsonl']}
@@ -3223,11 +2875,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/vladislavleva/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/vladislavleva/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/vladislavleva/samples_0064000.hangs.jsonl']}
       options:
@@ -3259,11 +2907,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ai-descartes-real-data/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ai-descartes-real-data/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ai-descartes-real-data/samples_0064000.hangs.jsonl']}
       options:
@@ -3295,11 +2939,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ai-hilbert-real-data/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ai-hilbert-real-data/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ai-hilbert-real-data/samples_0064000.hangs.jsonl']}
       options:
@@ -3331,11 +2971,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/black-hole-spiral-plane/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/black-hole-spiral-plane/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/black-hole-spiral-plane/samples_0064000.hangs.jsonl']}
       options:
@@ -3367,11 +3003,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/bms-real-data/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/bms-real-data/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/bms-real-data/samples_0064000.hangs.jsonl']}
       options:
@@ -3403,11 +3035,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/bms-rossler/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/bms-rossler/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/bms-rossler/samples_0064000.hangs.jsonl']}
       options:
@@ -3439,11 +3067,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/bms-synthetic-prior-expression-and-bessel-functions-points/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/bms-synthetic-prior-expression-and-bessel-functions-points/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/bms-synthetic-prior-expression-and-bessel-functions-points/samples_0064000.hangs.jsonl']}
@@ -3477,11 +3101,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/coevolved-fitness-predictors-test-problems-points/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/coevolved-fitness-predictors-test-problems-points/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/coevolved-fitness-predictors-test-problems-points/samples_0064000.hangs.jsonl']}
@@ -3515,11 +3135,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/cp3-bench/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/cp3-bench/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/cp3-bench/samples_0064000.hangs.jsonl']}
       options:
@@ -3551,11 +3167,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/cp3-bench-standard-tuning-datasets-points/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/cp3-bench-standard-tuning-datasets-points/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/cp3-bench-standard-tuning-datasets-points/samples_0064000.hangs.jsonl']}
@@ -3589,11 +3201,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dimensionless-learning/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dimensionless-learning/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dimensionless-learning/samples_0064000.hangs.jsonl']}
       options:
@@ -3625,11 +3233,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dow-chemical-evostar-2010/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dow-chemical-evostar-2010/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dow-chemical-evostar-2010/samples_0064000.hangs.jsonl']}
       options:
@@ -3661,11 +3265,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dow-distillation-tower/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dow-distillation-tower/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dow-distillation-tower/samples_0064000.hangs.jsonl']}
       options:
@@ -3697,11 +3297,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dow-emulator/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dow-emulator/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dow-emulator/samples_0064000.hangs.jsonl']}
       options:
@@ -3733,11 +3329,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/drsr-debcat/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/drsr-debcat/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/drsr-debcat/samples_0064000.hangs.jsonl']}
       options:
@@ -3769,11 +3361,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dso-benchmark-registry-points/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dso-benchmark-registry-points/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/dso-benchmark-registry-points/samples_0064000.hangs.jsonl']}
@@ -3806,11 +3394,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/eql-double-pendulum/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/eql-double-pendulum/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/eql-double-pendulum/samples_0064000.hangs.jsonl']}
       options:
@@ -3842,11 +3426,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/esr-cosmology/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/esr-cosmology/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/esr-cosmology/samples_0064000.hangs.jsonl']}
       options:
@@ -3878,11 +3458,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/evogp-uci/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/evogp-uci/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/evogp-uci/samples_0064000.hangs.jsonl']}
       options:
@@ -3914,11 +3490,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/falling-balls/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/falling-balls/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/falling-balls/samples_0064000.hangs.jsonl']}
       options:
@@ -3950,11 +3522,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ffx-cmos-ota/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ffx-cmos-ota/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ffx-cmos-ota/samples_0064000.hangs.jsonl']}
       options:
@@ -3986,11 +3554,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ffx-high-dimensional-circuits/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ffx-high-dimensional-circuits/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ffx-high-dimensional-circuits/samples_0064000.hangs.jsonl']}
@@ -4023,11 +3587,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2013-2017-real/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2013-2017-real/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2013-2017-real/samples_0064000.hangs.jsonl']}
       options:
@@ -4059,11 +3619,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2013-2017-real-restricted/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2013-2017-real-restricted/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2013-2017-real-restricted/samples_0064000.hangs.jsonl']}
@@ -4096,11 +3652,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2013-2017-real-share-alike/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2013-2017-real-share-alike/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2013-2017-real-share-alike/samples_0064000.hangs.jsonl']}
@@ -4133,11 +3685,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2022-covid-ny/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2022-covid-ny/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2022-covid-ny/samples_0064000.hangs.jsonl']}
       options:
@@ -4169,11 +3717,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2022-exact-rediscovery/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2022-exact-rediscovery/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2022-exact-rediscovery/samples_0064000.hangs.jsonl']}
@@ -4206,11 +3750,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2022-extrapolation/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2022-extrapolation/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2022-extrapolation/samples_0064000.hangs.jsonl']}
       options:
@@ -4242,11 +3782,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2022-feature-selection/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2022-feature-selection/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2022-feature-selection/samples_0064000.hangs.jsonl']}
@@ -4279,11 +3815,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2022-local-optima/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2022-local-optima/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2022-local-optima/samples_0064000.hangs.jsonl']}
       options:
@@ -4315,11 +3847,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2022-noise/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2022-noise/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2022-noise/samples_0064000.hangs.jsonl']}
       options:
@@ -4351,11 +3879,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2023-performance/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2023-performance/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gecco-2023-performance/samples_0064000.hangs.jsonl']}
       options:
@@ -4387,11 +3911,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gp-benchmarks-sr-table-points/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gp-benchmarks-sr-table-points/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gp-benchmarks-sr-table-points/samples_0064000.hangs.jsonl']}
@@ -4424,11 +3944,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gp-gomea-real-world/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gp-gomea-real-world/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gp-gomea-real-world/samples_0064000.hangs.jsonl']}
       options:
@@ -4460,11 +3976,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gp-gomea-real-world-restricted/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gp-gomea-real-world-restricted/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gp-gomea-real-world-restricted/samples_0064000.hangs.jsonl']}
@@ -4497,11 +4009,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gplearn-diabetes/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gplearn-diabetes/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gplearn-diabetes/samples_0064000.hangs.jsonl']}
       options:
@@ -4533,11 +4041,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/grammarvae-points/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/grammarvae-points/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/grammarvae-points/samples_0064000.hangs.jsonl']}
       options:
@@ -4569,11 +4073,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gsgp-real-world/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gsgp-real-world/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/gsgp-real-world/samples_0064000.hangs.jsonl']}
       options:
@@ -4605,11 +4105,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/heuristiclab-real-world/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/heuristiclab-real-world/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/heuristiclab-real-world/samples_0064000.hangs.jsonl']}
       options:
@@ -4641,11 +4137,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/heuristiclab-regression-instance-providers-points/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/heuristiclab-regression-instance-providers-points/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/heuristiclab-regression-instance-providers-points/samples_0064000.hangs.jsonl']}
@@ -4679,11 +4171,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/hierbosss-single-atom/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/hierbosss-single-atom/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/hierbosss-single-atom/samples_0064000.hangs.jsonl']}
       options:
@@ -4715,11 +4203,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ideasearch-pdf/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ideasearch-pdf/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/ideasearch-pdf/samples_0064000.hangs.jsonl']}
       options:
@@ -4751,11 +4235,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/keijzer-points/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/keijzer-points/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/keijzer-points/samples_0064000.hangs.jsonl']}
       options:
@@ -4787,11 +4267,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/langlaw-perovskites/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/langlaw-perovskites/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/langlaw-perovskites/samples_0064000.hangs.jsonl']}
       options:
@@ -4823,11 +4299,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/langlaw-perovskites-restricted/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/langlaw-perovskites-restricted/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/langlaw-perovskites-restricted/samples_0064000.hangs.jsonl']}
@@ -4860,11 +4332,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/lasr-bigbench/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/lasr-bigbench/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/lasr-bigbench/samples_0064000.hangs.jsonl']}
       options:
@@ -4896,11 +4364,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-lex-random-mathematica-functions-points/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-lex-random-mathematica-functions-points/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-lex-random-mathematica-functions-points/samples_0064000.hangs.jsonl']}
@@ -4934,11 +4398,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-pysr-battery/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-pysr-battery/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-pysr-battery/samples_0064000.hangs.jsonl']}
       options:
@@ -4970,11 +4430,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-sr-bactgrow/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-sr-bactgrow/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-sr-bactgrow/samples_0064000.hangs.jsonl']}
       options:
@@ -5006,11 +4462,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-sr-oscillators/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-sr-oscillators/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-sr-oscillators/samples_0064000.hangs.jsonl']}
       options:
@@ -5042,11 +4494,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-sr-stress-strain/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-sr-stress-strain/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-sr-stress-strain/samples_0064000.hangs.jsonl']}
       options:
@@ -5078,11 +4526,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-srbench/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-srbench/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/llm-srbench/samples_0064000.hangs.jsonl']}
       options:
@@ -5114,11 +4558,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/materials-laws-multi-agent/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/materials-laws-multi-agent/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/materials-laws-multi-agent/samples_0064000.hangs.jsonl']}
@@ -5151,11 +4591,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/mcdermott-predictive-modelling/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/mcdermott-predictive-modelling/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/mcdermott-predictive-modelling/samples_0064000.hangs.jsonl']}
@@ -5188,11 +4624,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/mcdermott-predictive-modelling-restricted/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/mcdermott-predictive-modelling-restricted/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/mcdermott-predictive-modelling-restricted/samples_0064000.hangs.jsonl']}
@@ -5226,11 +4658,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/neat-points/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/neat-points/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/neat-points/samples_0064000.hangs.jsonl']}
       options:
@@ -5262,11 +4690,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nguyen-c-points/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nguyen-c-points/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nguyen-c-points/samples_0064000.hangs.jsonl']}
       options:
@@ -5298,11 +4722,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nikuradse/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nikuradse/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nikuradse/samples_0064000.hangs.jsonl']}
       options:
@@ -5334,11 +4754,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nonic-points/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nonic-points/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nonic-points/samples_0064000.hangs.jsonl']}
       options:
@@ -5370,11 +4786,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nuclear-misr/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nuclear-misr/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nuclear-misr/samples_0064000.hangs.jsonl']}
       options:
@@ -5406,11 +4818,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nuclear-misr-restricted/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nuclear-misr-restricted/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/nuclear-misr-restricted/samples_0064000.hangs.jsonl']}
       options:
@@ -5442,11 +4850,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/oxygen-ion-conductors/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/oxygen-ion-conductors/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/oxygen-ion-conductors/samples_0064000.hangs.jsonl']}
       options:
@@ -5478,11 +4882,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/pagie-points/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/pagie-points/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/pagie-points/samples_0064000.hangs.jsonl']}
       options:
@@ -5514,11 +4914,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/phye2e-space-physics/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/phye2e-space-physics/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/phye2e-space-physics/samples_0064000.hangs.jsonl']}
       options:
@@ -5550,11 +4946,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/phye2e-space-physics-restricted/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/phye2e-space-physics-restricted/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/phye2e-space-physics-restricted/samples_0064000.hangs.jsonl']}
@@ -5587,11 +4979,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/pysr-empiricalbench/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/pysr-empiricalbench/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/pysr-empiricalbench/samples_0064000.hangs.jsonl']}
       options:
@@ -5623,11 +5011,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/r-rationals-points/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/r-rationals-points/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/r-rationals-points/samples_0064000.hangs.jsonl']}
       options:
@@ -5659,11 +5043,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/rsrm-gaussian-cdf-extrapolation-test-points/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/rsrm-gaussian-cdf-extrapolation-test-points/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/rsrm-gaussian-cdf-extrapolation-test-points/samples_0064000.hangs.jsonl']}
@@ -5697,11 +5077,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/scilaws-real/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/scilaws-real/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/scilaws-real/samples_0064000.hangs.jsonl']}
       options:
@@ -5733,11 +5109,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/scilaws-real-restricted/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/scilaws-real-restricted/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/scilaws-real-restricted/samples_0064000.hangs.jsonl']}
       options:
@@ -5769,11 +5141,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/scilaws-real-share-alike/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/scilaws-real-share-alike/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/scilaws-real-share-alike/samples_0064000.hangs.jsonl']}
       options:
@@ -5805,11 +5173,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/shadow-economies/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/shadow-economies/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/shadow-economies/samples_0064000.hangs.jsonl']}
       options:
@@ -5841,11 +5205,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/shape-constrained-real-world/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/shape-constrained-real-world/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/shape-constrained-real-world/samples_0064000.hangs.jsonl']}
@@ -5878,11 +5238,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/shape-constrained-real-world-restricted/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/shape-constrained-real-world-restricted/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/shape-constrained-real-world-restricted/samples_0064000.hangs.jsonl']}
@@ -5916,11 +5272,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/sine-points/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/sine-points/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/sine-points/samples_0064000.hangs.jsonl']}
       options:
@@ -5952,11 +5304,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/sisso-octet-binaries/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/sisso-octet-binaries/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/sisso-octet-binaries/samples_0064000.hangs.jsonl']}
       options:
@@ -5988,11 +5336,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/sparc-radial-acceleration/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/sparc-radial-acceleration/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/sparc-radial-acceleration/samples_0064000.hangs.jsonl']}
       options:
@@ -6024,11 +5368,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/sr-dynamical-systems/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/sr-dynamical-systems/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/sr-dynamical-systems/samples_0064000.hangs.jsonl']}
       options:
@@ -6060,11 +5400,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2.0-blackbox/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2.0-blackbox/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2.0-blackbox/samples_0064000.hangs.jsonl']}
       options:
@@ -6096,11 +5432,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2.0-blackbox-restricted/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2.0-blackbox-restricted/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2.0-blackbox-restricted/samples_0064000.hangs.jsonl']}
@@ -6133,11 +5465,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2.0-first-principles/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2.0-first-principles/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2.0-first-principles/samples_0064000.hangs.jsonl']}
@@ -6170,11 +5498,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2.0-first-principles-restricted/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2.0-first-principles-restricted/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2.0-first-principles-restricted/samples_0064000.hangs.jsonl']}
@@ -6208,11 +5532,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2021-blackbox/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2021-blackbox/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2021-blackbox/samples_0064000.hangs.jsonl']}
       options:
@@ -6244,11 +5564,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2021-blackbox-restricted/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2021-blackbox-restricted/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2021-blackbox-restricted/samples_0064000.hangs.jsonl']}
@@ -6281,11 +5597,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2021-strogatz/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2021-strogatz/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/srbench-2021-strogatz/samples_0064000.hangs.jsonl']}
       options:
@@ -6317,11 +5629,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/superconductor-tc/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/superconductor-tc/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/superconductor-tc/samples_0064000.hangs.jsonl']}
       options:
@@ -6353,11 +5661,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symbolfit-lhc-spectra/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symbolfit-lhc-spectra/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/symbolfit-lhc-spectra/samples_0064000.hangs.jsonl']}
       options:
@@ -6389,11 +5693,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/tisr-air-density/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/tisr-air-density/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/tisr-air-density/samples_0064000.hangs.jsonl']}
       options:
@@ -6425,11 +5725,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/torchsisso-specific-energy/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/torchsisso-specific-energy/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/torchsisso-specific-energy/samples_0064000.hangs.jsonl']}
@@ -6462,11 +5758,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/vladislavleva-points/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/vladislavleva-points/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/vladislavleva-points/samples_0064000.hangs.jsonl']}
       options:
@@ -6498,11 +5790,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/white-2013-proposed/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/white-2013-proposed/samples_0008000.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/white-2013-proposed/samples_0064000.hangs.jsonl']}
       options:
@@ -6534,11 +5822,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: upstream_default
       simplipy_engine: acj-4-llm_0.15
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/white-et-al-2013-proposed-sr-set-points/samples_0001000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/white-et-al-2013-proposed-sr-set-points/samples_0008000.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/dso_dsr/white-et-al-2013-proposed-sr-set-points/samples_0064000.hangs.jsonl']}

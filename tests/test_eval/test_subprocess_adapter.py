@@ -433,11 +433,10 @@ def test_the_tree_keeps_the_cpu_of_the_children_it_reaped() -> None:
 
 
 class TestHangPolicy:
-    """A worker that shows no CPU activity for a minute while a problem is in flight is hung;
+    """A worker that shows no CPU activity for ten minutes while a problem is in flight is hung;
     the problem is retried once in a fresh worker, a second hang fails it, and every hang is logged apart for
-    statistics. The window is 2 s here instead of 60 s, and the CPU a window must hold shrinks with it: production's
-    strictest setting is 1 CPU s per 60 s (``hang_idle_cpu_s`` 1.0, the shortest window a shipped config sets), so 2/60
-    CPU s here. Everything else is the production path. (1 CPU s in a 2 s window would ask a busy tree for half a core,
+    statistics. The window is 2 s here instead of 600 s, and the CPU a window must hold shrinks with it, to 1 CPU s per
+    60 s, which is stricter than srbf's 1 CPU s per 600 s. Everything else is the production path. (1 CPU s in a 2 s window would ask a busy tree for half a core,
     which a test process does not get on a loaded machine: a busy tree was called hung there.) An idle worker reads
     0.0 CPU s a window, and the pool test's worker whose children's CPU went uncounted 0.00-0.02 CPU s, the clock's
     tick; test_the_tree_keeps_the_cpu_of_the_children_it_reaped checks that count on CPU alone."""
@@ -471,6 +470,10 @@ class TestHangPolicy:
             if eq == "spins":                        # working hard for longer than the window, then answers
                 end = time.time() + 5.0
                 while time.time() < end:
+                    pass
+            if eq == "works-until-mark":             # working hard until the mark is there, however loaded the machine is
+                end = time.time() + 120.0
+                while time.time() < end and not os.path.exists(MARK):
                     pass
             if eq == "stalls-busy":                  # busy for far longer than any limit here; it leaves a mark if it
                 _burn(60.0)                          # ever gets to its end
@@ -515,33 +518,75 @@ class TestHangPolicy:
         finally:
             adapter.close()
 
-    def test_a_problem_that_runs_far_longer_than_the_ones_before_it_is_overdue(self, engine, tmp_path) -> None:
-        """A stall can be BUSY (one thread, after the search, exporting a pathological result), so no CPU
-        measure tells it from a healthy fit. Time does: the limit is a multiple of the median
-        answered request of the run, with a floor, once there is a history. Nothing here is held against a wall time
-        of its own: on a loaded machine the healthy requests and the kill take longer too, so the limit is read from
-        the requests before, as the rule does, and that the stalled worker was stopped shows in the mark it never left."""
-        finished = tmp_path / "finished"
-        worker = _write_worker(tmp_path, self.WORKER.format(mark=str(finished)))
-        adapter = SubprocessAdapter(worker=worker, simplipy_engine=engine, drop_unused_variables=False, timeout=600,
+    def test_a_slow_fit_that_computes_is_reported_and_goes_on(self, engine, tmp_path) -> None:
+        """A fit that takes far longer than the ones before it may be stuck or just slow, and no measure tells the two
+        apart. It is reported, with a warning and in the log, and it goes on to its answer. This one works until the
+        report is in the log."""
+        worker = _write_worker(tmp_path, self.WORKER.format(mark=str(tmp_path / "hangs.jsonl")))
+        adapter = SubprocessAdapter(worker=worker, simplipy_engine=engine, drop_unused_variables=False,
                                     hang_overdue_factor=20, hang_overdue_floor_s=2.0, hang_overdue_min_history=3,
                                     hang_log=str(tmp_path / "hangs.jsonl"))
         adapter.prepare()
         try:
-            first = adapter.evaluate_sample(_sample(eq_id="spins")).to_mapping()      # 5 s, busy, no history yet:
-            assert first["prediction_success"] is True and first["worker_hangs"] == 0   # nothing to call it overdue by
-            adapter._answered_s.clear()
-            for _ in range(3):
-                assert adapter.evaluate_sample(_sample(eq_id="fine")).to_mapping()["prediction_success"] is True
-            limit = max(2.0, 20 * sorted(adapter._answered_s)[1])                      # 20 x a few ms: the floor, on a free core
-            assert adapter._overdue_limit() == limit < 30.0
-            row = adapter.evaluate_sample(_sample(eq_id="stalls-busy")).to_mapping()   # overdue at the limit, twice
-            assert row["prediction_success"] is False and row["worker_hangs"] == 2 and "overdue" in row["error"]
-            events = self._log(tmp_path)
-            assert [e["kind"] for e in events] == ["overdue", "overdue"] and [e["outcome"] for e in events] == ["retry", "failed"]
-            assert all(e["limit_s"] == limit <= e["seconds"] for e in events) and not finished.exists(), events
-            assert adapter.evaluate_sample(_sample(eq_id="fine")).to_mapping()["prediction_success"] is True
-            assert adapter._restarts == 0
+            adapter._answered_s[:] = [0.01, 0.01, 0.01]
+            assert adapter._overdue_limit() == 2.0
+            with pytest.warns(RuntimeWarning, match=r"the fit of problem works-until-mark has run for \d+ s, the median of this run's 3 fits "
+                                                    r"is 0\.01 s; it goes on"):
+                row = adapter.evaluate_sample(_sample(eq_id="works-until-mark")).to_mapping()
+            assert row["prediction_success"] is True and row["worker_hangs"] == 0 and row.get("error") is None
+            assert [(e["kind"], e["outcome"], e["limit_s"]) for e in self._log(tmp_path)] == [("overdue", "goes on", 2.0)]
+        finally:
+            adapter.close()
+
+    def test_a_fit_at_the_limit_is_not_tried_again(self, engine, tmp_path) -> None:
+        """It computed all the time, so a second try would take as long. An idle one is tried again."""
+        adapter = self._adapter(engine, tmp_path)
+        adapter.timeout = 5.0
+        adapter.prepare()
+        try:
+            row = adapter.evaluate_sample(_sample(eq_id="stalls-busy")).to_mapping()
+            assert row["error"].startswith("WorkerTimeout: no reply within 5 s") and row["error_class"] == "timeout"
+            assert row["worker_hangs"] == 0
+            assert [(e["kind"], e["outcome"]) for e in self._log(tmp_path)] == [("timeout", "failed")]
+        finally:
+            adapter.close()
+
+    def test_a_config_without_limits_gets_srbfs_own(self, engine, tmp_path, monkeypatch) -> None:
+        """25 hours, above the 24 hours at which a method stops itself, and 10 minutes without work. null takes one away."""
+        import srbf.config
+        from srbf.subprocess_adapter import IDLE_S
+
+        worker = str(_write_worker(tmp_path, self.WORKER.format(mark=str(tmp_path / "mark"))))
+        config = {"type": "subprocess", "worker": worker, "simplipy_engine": "acj-4-llm_0.15"}
+        for built in (srbf.config.build_model_adapter(config), SubprocessAdapter(worker=worker, simplipy_engine=engine)):
+            assert (built.timeout, built.hang_after_idle_s, built.hang_idle_cpu_s) == (25 * 3600, 600, 1)
+            assert (built.hang_overdue_factor, built.hang_overdue_floor_s) == (100, 4 * 3600)
+        without = srbf.config.build_model_adapter({**config, "timeout": None, "hang_after_idle_s": None, "hang_overdue_factor": None})
+        assert (without.timeout, without.hang_after_idle_s, without.hang_overdue_factor) == (None, None, None)
+
+        assert IDLE_S == 600
+        monkeypatch.setattr(srbf.config, "IDLE_S", 2.0)                  # the same rule with a shorter window
+        adapter = srbf.config.build_model_adapter({**config, "hang_idle_cpu_s": self.IDLE_CPU_S, "timeout": 60})
+        adapter.prepare()
+        try:
+            row = adapter.evaluate_sample(_sample(eq_id="sleeps")).to_mapping()
+            assert row["error"].startswith("hung twice (WorkerHang: no CPU activity") and row["error_class"] == "timeout"
+        finally:
+            adapter.close()
+
+    def test_a_job_that_stood_still_is_not_a_hang(self, engine, tmp_path, monkeypatch) -> None:
+        """A suspended job stops srbf and the worker alike: the next look comes late, and the window starts over. Here
+        every look counts as late, so the worker that sleeps is never called idle and runs into the limit."""
+        from srbf import subprocess_adapter as sa
+
+        assert sa._STOOD_STILL_S > 10 * sa._POLL_S
+        monkeypatch.setattr(sa, "_STOOD_STILL_S", 0.5)
+        adapter = self._adapter(engine, tmp_path)
+        adapter.timeout = 9.0
+        adapter.prepare()
+        try:
+            row = adapter.evaluate_sample(_sample(eq_id="sleeps")).to_mapping()
+            assert row["error"].startswith("WorkerTimeout") and row["worker_hangs"] == 0
         finally:
             adapter.close()
 

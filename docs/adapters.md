@@ -282,7 +282,6 @@ run:
     python: '{{ROOT}}/envs/mymethod/bin/python'
     options: {}
     simplipy_engine: acj-4-llm_0.15
-    timeout: 3600
     worker_log: '{{ROOT}}/results/evaluation/mymethod/worker.log'
   runner:
     output: '{{ROOT}}/results/evaluation/mymethod/{catalog}.pkl'
@@ -309,7 +308,10 @@ complete config and the job array that runs it.
 | `cwd` | none | the worker's working directory |
 | `worker_log` | none | a file that receives everything the worker prints; each shard of a run has its own ([Sharding](running.md#sharding-a-run-across-gpus)) |
 | `startup_timeout` | `600` | seconds the worker may take to start and run `load` and `setup` |
-| `timeout` | none | seconds one `fit` may take. When it passes, the worker is stopped, the problem is recorded as an error and a new worker is started |
+| `timeout` | `90000` | seconds one `fit` may take, 25 hours by default; `null` takes the limit away. When it passes, the worker is stopped, the problem is recorded as an error and a new worker is started |
+| `hang_after_idle_s`, `hang_idle_cpu_s` | `600`, `1` | a fit whose processes use less than so many CPU seconds in so many seconds is hung (below); `hang_after_idle_s: null` turns the rule off |
+| `hang_overdue_factor`, `hang_overdue_floor_s` | `100`, `14400` | a fit that takes so many times the run's median fit, and at least so many seconds, is reported with a warning (below); `hang_overdue_factor: null` turns it off |
+| `hang_log` | none | a JSON-lines file with every fit that these rules end or report |
 | `max_restarts` | `100` | how many crashes or timeouts in a row a run survives; the count starts over whenever the worker answers a problem. After that the run stops with an error, and the problems it has not tried stay open |
 | `selection` | none | how to pick one of a worker's `candidates`. `{mode: mdl}` takes the shortest two-part code, the rule Flash-ANSR ranks its own candidates by (below) |
 
@@ -323,16 +325,24 @@ evaluate or price is never picked. The row keeps every candidate with its FVU, b
 `selection`, and the time the choice took is part of `fit_time` (`worker_fit_time` is the worker's
 own).
 
-**Searches that stall.** Two optional policies stop a fit that hangs; both are off unless you set
-them. A search that hangs usually still burns a CPU thread, so it only shows in the time it takes.
-`hang_overdue_factor: 30` treats a fit as hung when it takes more than 30 times
-the run's median fit, and never less than `hang_overdue_floor_s` (60 seconds), once
-`hang_overdue_min_history` (10) fits have returned. `hang_after_idle_s: 120` treats a fit as hung
-when the worker's processes used less than `hang_idle_cpu_s` (1) CPU second in the last 120 seconds. Their count
-includes the processes they started and reaped, so a worker whose process pool has ended keeps the pool's CPU; a
-window in which the count falls (a process that ended and was reaped outside the worker's processes) is not idle.
-A hung fit is stopped, the worker restarted without touching `max_restarts`, and the problem tried
-once more; `hang_log` names a file that records every such event.
+**Time limits.** srbf ends no fit for being slow. A budget is a count, and the time it takes depends on the machine and on
+the problem. Two rules stay, the same for every method:
+
+- **A fit that does no work is hung.** Its processes used less than `hang_idle_cpu_s` CPU seconds in the last
+  `hang_after_idle_s` seconds. Their count includes the processes they started and reaped, so a worker whose process pool
+  has ended keeps the pool's CPU; a window in which the count falls (a process that ended and was reaped outside the
+  worker's processes) is not idle, and after a pause of the whole job the window starts over. A hung fit is stopped, the
+  worker restarted without touching `max_restarts`, and the problem tried once more; a second hang fails it.
+- **24 hours.** A method that can stop itself (PySR, Operon, TiSR, DSR and uDSR\*) has its own limit of 24 hours and returns
+  its best formula so far there. srbf's `timeout` lies an hour above it, ends a fit whatever it does, and records the
+  problem as failed. Four methods have a shorter limit of their own: [GP-GOMEA](models.md#gp-gomea),
+  [QLattice](models.md#qlattice), [RILS-ROLS](models.md#rils-rols) and [Bingo](models.md#bingo) name it and its source.
+
+A fit can also be stuck while it computes, and no measure tells that from a long search. A fit that takes
+`hang_overdue_factor` times as long as the run's median fit and at least `hang_overdue_floor_s` seconds, once
+`hang_overdue_min_history` (10) fits have returned, is therefore reported with a warning, for a person to look at. It goes
+on. `hang_log` names a file that records every fit these rules end or report. An oracle or another adapter that runs inside
+srbf's own process has no limit.
 
 **Crashes in a row.** With `max_restarts: 100`, the default and the value in the shipped release and scaling configs, a
 few hard problems next to each other do not end a run. A method that crashes on every problem is given up only after 101

@@ -117,7 +117,7 @@ def test_tisr_runs_at_its_defaults_with_the_benchmark_operators_the_budget_and_o
         assert "%s = %s(; )" % (section, w.SECTIONS[section]) in source      # TiSR's own defaults
     assert "fit_weights" not in source and "max_compl" not in source
     call = julia.calls[-1]
-    assert call["n_gens"] == 64 and call["t_lim"] == 3600.0 and call["values"] == ()
+    assert call["n_gens"] == 64 and call["t_lim"] == 86400.0 and call["values"] == ()
     assert "seed" not in out["extra"]
     assert out["fit_time"] == 1.25 and out["extra"]["generations"] == 64 and out["extra"]["generations_run"] == 8
     assert not out["extra"]["hit_time_guard"]

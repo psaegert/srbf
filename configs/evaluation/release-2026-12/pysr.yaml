@@ -20,13 +20,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/ai-feynman-2-0-modular-equations/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/ai-feynman-2-0-modular-equations/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/ai-feynman-2-0-modular-equations/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/ai-feynman-2-0-modular-equations/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/ai-feynman-2-0-modular-equations/niter_04096.hangs.jsonl']}
@@ -59,13 +55,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/ai-feynman-database-100-main-equations/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/ai-feynman-database-100-main-equations/niter_00008.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/ai-feynman-database-100-main-equations/niter_00064.hangs.jsonl',
@@ -100,13 +92,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/ai-hilbert-problem-set/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/ai-hilbert-problem-set/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/ai-hilbert-problem-set/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/ai-hilbert-problem-set/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/ai-hilbert-problem-set/niter_04096.hangs.jsonl']}
@@ -139,13 +127,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/bms-synthetic-prior-expression-and-bessel-functions/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/bms-synthetic-prior-expression-and-bessel-functions/niter_00008.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/bms-synthetic-prior-expression-and-bessel-functions/niter_00064.hangs.jsonl',
@@ -182,13 +166,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/chen-luo-jiang-block-building-test-cases/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/chen-luo-jiang-block-building-test-cases/niter_00008.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/chen-luo-jiang-block-building-test-cases/niter_00064.hangs.jsonl',
@@ -223,13 +203,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/constant/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/constant/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/constant/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/constant/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/constant/niter_04096.hangs.jsonl']}
@@ -262,13 +238,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/cvgp-trigonometric-control-variable-datasets/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/cvgp-trigonometric-control-variable-datasets/niter_00008.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/cvgp-trigonometric-control-variable-datasets/niter_00064.hangs.jsonl',
@@ -305,13 +277,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/ddrsr-simple-test-and-complex-test/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/ddrsr-simple-test-and-complex-test/niter_00008.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/ddrsr-simple-test-and-complex-test/niter_00064.hangs.jsonl',
@@ -346,13 +314,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/decomposable-nsr-synthetic-e1-e13/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/decomposable-nsr-synthetic-e1-e13/niter_00008.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/decomposable-nsr-synthetic-e1-e13/niter_00064.hangs.jsonl',
@@ -387,13 +351,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/dgsr-additional-feynman/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/dgsr-additional-feynman/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/dgsr-additional-feynman/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/dgsr-additional-feynman/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/dgsr-additional-feynman/niter_04096.hangs.jsonl']}
@@ -426,13 +386,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/dgsr-feynman-d-2-d-5-subsets/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/dgsr-feynman-d-2-d-5-subsets/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/dgsr-feynman-d-2-d-5-subsets/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/dgsr-feynman-d-2-d-5-subsets/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/dgsr-feynman-d-2-d-5-subsets/niter_04096.hangs.jsonl']}
@@ -465,13 +421,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/dgsr-synthetic-d-12/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/dgsr-synthetic-d-12/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/dgsr-synthetic-d-12/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/dgsr-synthetic-d-12/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/dgsr-synthetic-d-12/niter_04096.hangs.jsonl']}
@@ -504,13 +456,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/dso-benchmark-registry/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/dso-benchmark-registry/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/dso-benchmark-registry/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/dso-benchmark-registry/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/dso-benchmark-registry/niter_04096.hangs.jsonl']}
@@ -543,13 +491,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/e2e-in-domain-synthetic-validation-set/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/e2e-in-domain-synthetic-validation-set/niter_00008.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/e2e-in-domain-synthetic-validation-set/niter_00064.hangs.jsonl',
@@ -584,13 +528,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/eql-cart-pendulum/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/eql-cart-pendulum/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/eql-cart-pendulum/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/eql-cart-pendulum/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/eql-cart-pendulum/niter_04096.hangs.jsonl']}
@@ -623,13 +563,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/eql-formulas-f-1-f-4-and-division-formula/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/eql-formulas-f-1-f-4-and-division-formula/niter_00008.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/eql-formulas-f-1-f-4-and-division-formula/niter_00064.hangs.jsonl',
@@ -666,13 +602,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/eql-pendulum-vector-field/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/eql-pendulum-vector-field/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/eql-pendulum-vector-field/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/eql-pendulum-vector-field/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/eql-pendulum-vector-field/niter_04096.hangs.jsonl']}
@@ -705,13 +637,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/eql-robotic-arm-forward-kinematics/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/eql-robotic-arm-forward-kinematics/niter_00008.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/eql-robotic-arm-forward-kinematics/niter_00064.hangs.jsonl',
@@ -746,13 +674,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/erbench-densities/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/erbench-densities/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/erbench-densities/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/erbench-densities/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/erbench-densities/niter_04096.hangs.jsonl']}
@@ -785,13 +709,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/erbench-eponymous/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/erbench-eponymous/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/erbench-eponymous/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/erbench-eponymous/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/erbench-eponymous/niter_04096.hangs.jsonl']}
@@ -824,13 +744,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/erbench-oeis/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/erbench-oeis/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/erbench-oeis/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/erbench-oeis/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/erbench-oeis/niter_04096.hangs.jsonl']}
@@ -863,13 +779,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/erbench-phybench/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/erbench-phybench/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/erbench-phybench/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/erbench-phybench/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/erbench-phybench/niter_04096.hangs.jsonl']}
@@ -902,13 +814,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/erbench-public-legacy-formulas/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/erbench-public-legacy-formulas/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/erbench-public-legacy-formulas/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/erbench-public-legacy-formulas/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/erbench-public-legacy-formulas/niter_04096.hangs.jsonl']}
@@ -941,13 +849,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/erbench-syneq/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/erbench-syneq/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/erbench-syneq/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/erbench-syneq/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/erbench-syneq/niter_04096.hangs.jsonl']}
@@ -980,13 +884,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/errless-synthetic-posterior-set/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/errless-synthetic-posterior-set/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/errless-synthetic-posterior-set/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/errless-synthetic-posterior-set/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/errless-synthetic-posterior-set/niter_04096.hangs.jsonl']}
@@ -1019,13 +919,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/esr-cosmology-datasets/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/esr-cosmology-datasets/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/esr-cosmology-datasets/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/esr-cosmology-datasets/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/esr-cosmology-datasets/niter_04096.hangs.jsonl']}
@@ -1058,13 +954,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/evomo-sr-random-expression-datasets-p1-p4/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/evomo-sr-random-expression-datasets-p1-p4/niter_00008.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/evomo-sr-random-expression-datasets-p1-p4/niter_00064.hangs.jsonl',
@@ -1101,13 +993,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/fastsrb/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/fastsrb/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/fastsrb/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/fastsrb/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/fastsrb/niter_04096.hangs.jsonl']}
@@ -1140,13 +1028,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/feynman/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/feynman/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/feynman/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/feynman/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/feynman/niter_04096.hangs.jsonl']}
@@ -1179,13 +1063,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/feynman-bonus/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/feynman-bonus/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/feynman-bonus/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/feynman-bonus/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/feynman-bonus/niter_04096.hangs.jsonl']}
@@ -1218,13 +1098,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/friedman-functions/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/friedman-functions/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/friedman-functions/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/friedman-functions/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/friedman-functions/niter_04096.hangs.jsonl']}
@@ -1257,13 +1133,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/friedman-random-function-generator-instances/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/friedman-random-function-generator-instances/niter_00008.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/friedman-random-function-generator-instances/niter_00064.hangs.jsonl',
@@ -1300,13 +1172,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/geobench/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/geobench/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/geobench/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/geobench/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/geobench/niter_04096.hangs.jsonl']}
@@ -1339,13 +1207,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/gfn-sr-noisy-near-twin-set/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/gfn-sr-noisy-near-twin-set/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/gfn-sr-noisy-near-twin-set/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/gfn-sr-noisy-near-twin-set/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/gfn-sr-noisy-near-twin-set/niter_04096.hangs.jsonl']}
@@ -1378,13 +1242,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/gp-benchmarks-sr-table/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/gp-benchmarks-sr-table/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/gp-benchmarks-sr-table/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/gp-benchmarks-sr-table/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/gp-benchmarks-sr-table/niter_04096.hangs.jsonl']}
@@ -1417,13 +1277,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/gplearn-documentation-examples/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/gplearn-documentation-examples/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/gplearn-documentation-examples/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/gplearn-documentation-examples/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/gplearn-documentation-examples/niter_04096.hangs.jsonl']}
@@ -1456,13 +1312,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/gpu-lm-inner-constant-recovery-problems/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/gpu-lm-inner-constant-recovery-problems/niter_00008.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/gpu-lm-inner-constant-recovery-problems/niter_00064.hangs.jsonl',
@@ -1497,13 +1349,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/gsr-symset/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/gsr-symset/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/gsr-symset/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/gsr-symset/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/gsr-symset/niter_04096.hangs.jsonl']}
@@ -1536,13 +1384,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/hep-llm-sr-angular-distribution-problems/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/hep-llm-sr-angular-distribution-problems/niter_00008.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/hep-llm-sr-angular-distribution-problems/niter_00064.hangs.jsonl',
@@ -1577,13 +1421,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/heuristiclab-physics-instances/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/heuristiclab-physics-instances/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/heuristiclab-physics-instances/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/heuristiclab-physics-instances/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/heuristiclab-physics-instances/niter_04096.hangs.jsonl']}
@@ -1616,13 +1456,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/heuristiclab-regression-instance-providers/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/heuristiclab-regression-instance-providers/niter_00008.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/heuristiclab-regression-instance-providers/niter_00064.hangs.jsonl',
@@ -1659,13 +1495,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/hierbosss-single-atom-catalysis-and-synthetic-polynomial/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/hierbosss-single-atom-catalysis-and-synthetic-polynomial/niter_00008.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/hierbosss-single-atom-catalysis-and-synthetic-polynomial/niter_00064.hangs.jsonl',
@@ -1702,13 +1534,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/jin/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/jin/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/jin/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/jin/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/jin/niter_04096.hangs.jsonl']}
@@ -1741,13 +1569,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/kan-feynman-no-units-subset/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/kan-feynman-no-units-subset/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/kan-feynman-no-units-subset/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/kan-feynman-no-units-subset/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/kan-feynman-no-units-subset/niter_04096.hangs.jsonl']}
@@ -1780,13 +1604,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/kan-toy-functions/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/kan-toy-functions/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/kan-toy-functions/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/kan-toy-functions/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/kan-toy-functions/niter_04096.hangs.jsonl']}
@@ -1819,13 +1639,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/keijzer/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/keijzer/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/keijzer/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/keijzer/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/keijzer/niter_04096.hangs.jsonl']}
@@ -1858,13 +1674,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/kim-et-al-eql-benchmark-functions/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/kim-et-al-eql-benchmark-functions/niter_00008.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/kim-et-al-eql-benchmark-functions/niter_00064.hangs.jsonl',
@@ -1899,13 +1711,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/knowledge-integration-newtonian-cases/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/knowledge-integration-newtonian-cases/niter_00008.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/knowledge-integration-newtonian-cases/niter_00064.hangs.jsonl',
@@ -1940,13 +1748,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/korns/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/korns/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/korns/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/korns/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/korns/niter_04096.hangs.jsonl']}
@@ -1979,13 +1783,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/koza/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/koza/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/koza/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/koza/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/koza/niter_04096.hangs.jsonl']}
@@ -2018,13 +1818,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/lasr-noisy-feynman-with-distractors/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/lasr-noisy-feynman-with-distractors/niter_00008.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/lasr-noisy-feynman-with-distractors/niter_00064.hangs.jsonl',
@@ -2059,13 +1855,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/lasr-synthetic-equations/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/lasr-synthetic-equations/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/lasr-synthetic-equations/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/lasr-synthetic-equations/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/lasr-synthetic-equations/niter_04096.hangs.jsonl']}
@@ -2098,13 +1890,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/livermore/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/livermore/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/livermore/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/livermore/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/livermore/niter_04096.hangs.jsonl']}
@@ -2137,13 +1925,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/livermore2/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/livermore2/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/livermore2/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/livermore2/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/livermore2/niter_04096.hangs.jsonl']}
@@ -2176,13 +1960,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/llm-lex-random-mathematica-functions/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/llm-lex-random-mathematica-functions/niter_00008.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/llm-lex-random-mathematica-functions/niter_00064.hangs.jsonl',
@@ -2217,13 +1997,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/meier/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/meier/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/meier/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/meier/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/meier/niter_04096.hangs.jsonl']}
@@ -2256,13 +2032,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/neat/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/neat/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/neat/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/neat/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/neat/niter_04096.hangs.jsonl']}
@@ -2295,13 +2067,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/nguyen/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/nguyen/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/nguyen/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/nguyen/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/nguyen/niter_04096.hangs.jsonl']}
@@ -2334,13 +2102,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/nsrwh-only-five-variables-nc/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/nsrwh-only-five-variables-nc/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/nsrwh-only-five-variables-nc/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/nsrwh-only-five-variables-nc/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/nsrwh-only-five-variables-nc/niter_04096.hangs.jsonl']}
@@ -2373,13 +2137,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/nsrwh-only-five-variables-wc/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/nsrwh-only-five-variables-wc/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/nsrwh-only-five-variables-wc/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/nsrwh-only-five-variables-wc/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/nsrwh-only-five-variables-wc/niter_04096.hangs.jsonl']}
@@ -2412,13 +2172,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/nsrwh-train-nc/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/nsrwh-train-nc/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/nsrwh-train-nc/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/nsrwh-train-nc/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/nsrwh-train-nc/niter_04096.hangs.jsonl']}
@@ -2451,13 +2207,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/nsrwh-train-wc/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/nsrwh-train-wc/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/nsrwh-train-wc/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/nsrwh-train-wc/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/nsrwh-train-wc/niter_04096.hangs.jsonl']}
@@ -2490,13 +2242,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/phye2e-llm-generated-synthetic-formulas/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/phye2e-llm-generated-synthetic-formulas/niter_00008.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/phye2e-llm-generated-synthetic-formulas/niter_00064.hangs.jsonl',
@@ -2531,13 +2279,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/physo-astro/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/physo-astro/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/physo-astro/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/physo-astro/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/physo-astro/niter_04096.hangs.jsonl']}
@@ -2570,13 +2314,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/physo-astrophysical-case-studies/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/physo-astrophysical-case-studies/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/physo-astrophysical-case-studies/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/physo-astrophysical-case-studies/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/physo-astrophysical-case-studies/niter_04096.hangs.jsonl']}
@@ -2609,13 +2349,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/poly/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/poly/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/poly/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/poly/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/poly/niter_04096.hangs.jsonl']}
@@ -2648,13 +2384,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/pse-high-dimensional-distractor-set/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/pse-high-dimensional-distractor-set/niter_00008.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/pse-high-dimensional-distractor-set/niter_00064.hangs.jsonl',
@@ -2689,13 +2421,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/pysr-empiricalbench-formulas/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/pysr-empiricalbench-formulas/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/pysr-empiricalbench-formulas/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/pysr-empiricalbench-formulas/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/pysr-empiricalbench-formulas/niter_04096.hangs.jsonl']}
@@ -2728,13 +2456,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/reproduction-bias-not-included-test-sets/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/reproduction-bias-not-included-test-sets/niter_00008.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/reproduction-bias-not-included-test-sets/niter_00064.hangs.jsonl',
@@ -2769,13 +2493,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/rils-rols-random-instances/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/rils-rols-random-instances/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/rils-rols-random-instances/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/rils-rols-random-instances/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/rils-rols-random-instances/niter_04096.hangs.jsonl']}
@@ -2808,13 +2528,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/rsrm-constant-optimization-benchmark/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/rsrm-constant-optimization-benchmark/niter_00008.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/rsrm-constant-optimization-benchmark/niter_00064.hangs.jsonl',
@@ -2849,13 +2565,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/scimed-settling-sphere-configurations/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/scimed-settling-sphere-configurations/niter_00008.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/scimed-settling-sphere-configurations/niter_00064.hangs.jsonl',
@@ -2890,13 +2602,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/scrbenchmark/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/scrbenchmark/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/scrbenchmark/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/scrbenchmark/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/scrbenchmark/niter_04096.hangs.jsonl']}
@@ -2929,13 +2637,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/shape-constrained-sr-synthetic/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/shape-constrained-sr-synthetic/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/shape-constrained-sr-synthetic/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/shape-constrained-sr-synthetic/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/shape-constrained-sr-synthetic/niter_04096.hangs.jsonl']}
@@ -2968,13 +2672,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/soose-fc/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/soose-fc/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/soose-fc/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/soose-fc/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/soose-fc/niter_04096.hangs.jsonl']}
@@ -3007,13 +2707,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/soose-nc/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/soose-nc/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/soose-nc/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/soose-nc/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/soose-nc/niter_04096.hangs.jsonl']}
@@ -3046,13 +2742,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/soose-wc/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/soose-wc/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/soose-wc/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/soose-wc/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/soose-wc/niter_04096.hangs.jsonl']}
@@ -3085,13 +2777,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/spl-noise-data-scarcity-grid/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/spl-noise-data-scarcity-grid/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/spl-noise-data-scarcity-grid/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/spl-noise-data-scarcity-grid/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/spl-noise-data-scarcity-grid/niter_04096.hangs.jsonl']}
@@ -3124,13 +2812,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/srsd-dummy/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/srsd-dummy/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/srsd-dummy/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/srsd-dummy/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/srsd-dummy/niter_04096.hangs.jsonl']}
@@ -3163,13 +2847,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/sym-q-ai-feynman-with-drift-terms/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/sym-q-ai-feynman-with-drift-terms/niter_00008.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/sym-q-ai-feynman-with-drift-terms/niter_00064.hangs.jsonl',
@@ -3204,13 +2884,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/symantic-synthetic-set/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/symantic-synthetic-set/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/symantic-synthetic-set/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/symantic-synthetic-set/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/symantic-synthetic-set/niter_04096.hangs.jsonl']}
@@ -3243,13 +2919,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/symbolicgpt-bivariate-set/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/symbolicgpt-bivariate-set/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/symbolicgpt-bivariate-set/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/symbolicgpt-bivariate-set/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/symbolicgpt-bivariate-set/niter_04096.hangs.jsonl']}
@@ -3282,13 +2954,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/symbolicgpt-test-sets/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/symbolicgpt-test-sets/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/symbolicgpt-test-sets/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/symbolicgpt-test-sets/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/symbolicgpt-test-sets/niter_04096.hangs.jsonl']}
@@ -3321,13 +2989,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/symbolicregression-com-toy-test-suite-1/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/symbolicregression-com-toy-test-suite-1/niter_00008.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/symbolicregression-com-toy-test-suite-1/niter_00064.hangs.jsonl',
@@ -3362,13 +3026,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/symformer-in-domain-synthetic-evaluation/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/symformer-in-domain-synthetic-evaluation/niter_00008.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/symformer-in-domain-synthetic-evaluation/niter_00064.hangs.jsonl',
@@ -3403,13 +3063,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/symtree-benchmark-functions/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/symtree-benchmark-functions/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/symtree-benchmark-functions/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/symtree-benchmark-functions/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/symtree-benchmark-functions/niter_04096.hangs.jsonl']}
@@ -3442,13 +3098,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/torchsisso-synthetic-expressions/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/torchsisso-synthetic-expressions/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/torchsisso-synthetic-expressions/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/torchsisso-synthetic-expressions/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/torchsisso-synthetic-expressions/niter_04096.hangs.jsonl']}
@@ -3481,13 +3133,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/vladislavleva/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/vladislavleva/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/vladislavleva/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/vladislavleva/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/vladislavleva/niter_04096.hangs.jsonl']}
@@ -3520,13 +3168,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/ai-descartes-real-data/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/ai-descartes-real-data/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/ai-descartes-real-data/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/ai-descartes-real-data/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/ai-descartes-real-data/niter_04096.hangs.jsonl']}
@@ -3559,13 +3203,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/ai-hilbert-real-data/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/ai-hilbert-real-data/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/ai-hilbert-real-data/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/ai-hilbert-real-data/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/ai-hilbert-real-data/niter_04096.hangs.jsonl']}
@@ -3598,13 +3238,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/black-hole-spiral-plane/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/black-hole-spiral-plane/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/black-hole-spiral-plane/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/black-hole-spiral-plane/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/black-hole-spiral-plane/niter_04096.hangs.jsonl']}
@@ -3637,13 +3273,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/bms-real-data/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/bms-real-data/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/bms-real-data/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/bms-real-data/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/bms-real-data/niter_04096.hangs.jsonl']}
@@ -3676,13 +3308,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/bms-rossler/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/bms-rossler/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/bms-rossler/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/bms-rossler/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/bms-rossler/niter_04096.hangs.jsonl']}
@@ -3715,13 +3343,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/bms-synthetic-prior-expression-and-bessel-functions-points/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/bms-synthetic-prior-expression-and-bessel-functions-points/niter_00008.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/bms-synthetic-prior-expression-and-bessel-functions-points/niter_00064.hangs.jsonl',
@@ -3758,13 +3382,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/coevolved-fitness-predictors-test-problems-points/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/coevolved-fitness-predictors-test-problems-points/niter_00008.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/coevolved-fitness-predictors-test-problems-points/niter_00064.hangs.jsonl',
@@ -3801,13 +3421,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/cp3-bench/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/cp3-bench/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/cp3-bench/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/cp3-bench/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/cp3-bench/niter_04096.hangs.jsonl']}
@@ -3840,13 +3456,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/cp3-bench-standard-tuning-datasets-points/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/cp3-bench-standard-tuning-datasets-points/niter_00008.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/cp3-bench-standard-tuning-datasets-points/niter_00064.hangs.jsonl',
@@ -3883,13 +3495,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/dimensionless-learning/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/dimensionless-learning/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/dimensionless-learning/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/dimensionless-learning/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/dimensionless-learning/niter_04096.hangs.jsonl']}
@@ -3922,13 +3530,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/dow-chemical-evostar-2010/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/dow-chemical-evostar-2010/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/dow-chemical-evostar-2010/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/dow-chemical-evostar-2010/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/dow-chemical-evostar-2010/niter_04096.hangs.jsonl']}
@@ -3961,13 +3565,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/dow-distillation-tower/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/dow-distillation-tower/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/dow-distillation-tower/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/dow-distillation-tower/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/dow-distillation-tower/niter_04096.hangs.jsonl']}
@@ -4000,13 +3600,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/dow-emulator/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/dow-emulator/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/dow-emulator/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/dow-emulator/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/dow-emulator/niter_04096.hangs.jsonl']}
@@ -4039,13 +3635,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/drsr-debcat/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/drsr-debcat/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/drsr-debcat/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/drsr-debcat/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/drsr-debcat/niter_04096.hangs.jsonl']}
@@ -4078,13 +3670,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/dso-benchmark-registry-points/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/dso-benchmark-registry-points/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/dso-benchmark-registry-points/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/dso-benchmark-registry-points/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/dso-benchmark-registry-points/niter_04096.hangs.jsonl']}
@@ -4117,13 +3705,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/eql-double-pendulum/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/eql-double-pendulum/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/eql-double-pendulum/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/eql-double-pendulum/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/eql-double-pendulum/niter_04096.hangs.jsonl']}
@@ -4156,13 +3740,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/esr-cosmology/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/esr-cosmology/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/esr-cosmology/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/esr-cosmology/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/esr-cosmology/niter_04096.hangs.jsonl']}
@@ -4195,13 +3775,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/evogp-uci/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/evogp-uci/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/evogp-uci/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/evogp-uci/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/evogp-uci/niter_04096.hangs.jsonl']}
@@ -4234,13 +3810,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/falling-balls/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/falling-balls/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/falling-balls/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/falling-balls/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/falling-balls/niter_04096.hangs.jsonl']}
@@ -4273,13 +3845,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/ffx-cmos-ota/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/ffx-cmos-ota/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/ffx-cmos-ota/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/ffx-cmos-ota/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/ffx-cmos-ota/niter_04096.hangs.jsonl']}
@@ -4312,13 +3880,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/ffx-high-dimensional-circuits/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/ffx-high-dimensional-circuits/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/ffx-high-dimensional-circuits/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/ffx-high-dimensional-circuits/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/ffx-high-dimensional-circuits/niter_04096.hangs.jsonl']}
@@ -4351,13 +3915,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2013-2017-real/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2013-2017-real/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2013-2017-real/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2013-2017-real/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2013-2017-real/niter_04096.hangs.jsonl']}
@@ -4390,13 +3950,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2013-2017-real-restricted/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2013-2017-real-restricted/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2013-2017-real-restricted/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2013-2017-real-restricted/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2013-2017-real-restricted/niter_04096.hangs.jsonl']}
@@ -4429,13 +3985,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2013-2017-real-share-alike/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2013-2017-real-share-alike/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2013-2017-real-share-alike/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2013-2017-real-share-alike/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2013-2017-real-share-alike/niter_04096.hangs.jsonl']}
@@ -4468,13 +4020,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2022-covid-ny/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2022-covid-ny/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2022-covid-ny/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2022-covid-ny/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2022-covid-ny/niter_04096.hangs.jsonl']}
@@ -4507,13 +4055,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2022-exact-rediscovery/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2022-exact-rediscovery/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2022-exact-rediscovery/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2022-exact-rediscovery/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2022-exact-rediscovery/niter_04096.hangs.jsonl']}
@@ -4546,13 +4090,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2022-extrapolation/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2022-extrapolation/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2022-extrapolation/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2022-extrapolation/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2022-extrapolation/niter_04096.hangs.jsonl']}
@@ -4585,13 +4125,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2022-feature-selection/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2022-feature-selection/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2022-feature-selection/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2022-feature-selection/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2022-feature-selection/niter_04096.hangs.jsonl']}
@@ -4624,13 +4160,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2022-local-optima/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2022-local-optima/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2022-local-optima/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2022-local-optima/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2022-local-optima/niter_04096.hangs.jsonl']}
@@ -4663,13 +4195,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2022-noise/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2022-noise/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2022-noise/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2022-noise/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2022-noise/niter_04096.hangs.jsonl']}
@@ -4702,13 +4230,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2023-performance/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2023-performance/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2023-performance/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2023-performance/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/gecco-2023-performance/niter_04096.hangs.jsonl']}
@@ -4741,13 +4265,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/gp-benchmarks-sr-table-points/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/gp-benchmarks-sr-table-points/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/gp-benchmarks-sr-table-points/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/gp-benchmarks-sr-table-points/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/gp-benchmarks-sr-table-points/niter_04096.hangs.jsonl']}
@@ -4780,13 +4300,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/gp-gomea-real-world/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/gp-gomea-real-world/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/gp-gomea-real-world/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/gp-gomea-real-world/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/gp-gomea-real-world/niter_04096.hangs.jsonl']}
@@ -4819,13 +4335,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/gp-gomea-real-world-restricted/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/gp-gomea-real-world-restricted/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/gp-gomea-real-world-restricted/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/gp-gomea-real-world-restricted/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/gp-gomea-real-world-restricted/niter_04096.hangs.jsonl']}
@@ -4858,13 +4370,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/gplearn-diabetes/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/gplearn-diabetes/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/gplearn-diabetes/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/gplearn-diabetes/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/gplearn-diabetes/niter_04096.hangs.jsonl']}
@@ -4897,13 +4405,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/grammarvae-points/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/grammarvae-points/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/grammarvae-points/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/grammarvae-points/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/grammarvae-points/niter_04096.hangs.jsonl']}
@@ -4936,13 +4440,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/gsgp-real-world/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/gsgp-real-world/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/gsgp-real-world/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/gsgp-real-world/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/gsgp-real-world/niter_04096.hangs.jsonl']}
@@ -4975,13 +4475,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/heuristiclab-real-world/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/heuristiclab-real-world/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/heuristiclab-real-world/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/heuristiclab-real-world/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/heuristiclab-real-world/niter_04096.hangs.jsonl']}
@@ -5014,13 +4510,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/heuristiclab-regression-instance-providers-points/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/heuristiclab-regression-instance-providers-points/niter_00008.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/heuristiclab-regression-instance-providers-points/niter_00064.hangs.jsonl',
@@ -5057,13 +4549,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/hierbosss-single-atom/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/hierbosss-single-atom/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/hierbosss-single-atom/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/hierbosss-single-atom/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/hierbosss-single-atom/niter_04096.hangs.jsonl']}
@@ -5096,13 +4584,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/ideasearch-pdf/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/ideasearch-pdf/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/ideasearch-pdf/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/ideasearch-pdf/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/ideasearch-pdf/niter_04096.hangs.jsonl']}
@@ -5135,13 +4619,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/keijzer-points/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/keijzer-points/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/keijzer-points/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/keijzer-points/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/keijzer-points/niter_04096.hangs.jsonl']}
@@ -5174,13 +4654,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/langlaw-perovskites/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/langlaw-perovskites/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/langlaw-perovskites/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/langlaw-perovskites/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/langlaw-perovskites/niter_04096.hangs.jsonl']}
@@ -5213,13 +4689,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/langlaw-perovskites-restricted/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/langlaw-perovskites-restricted/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/langlaw-perovskites-restricted/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/langlaw-perovskites-restricted/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/langlaw-perovskites-restricted/niter_04096.hangs.jsonl']}
@@ -5252,13 +4724,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/lasr-bigbench/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/lasr-bigbench/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/lasr-bigbench/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/lasr-bigbench/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/lasr-bigbench/niter_04096.hangs.jsonl']}
@@ -5291,13 +4759,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/llm-lex-random-mathematica-functions-points/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/llm-lex-random-mathematica-functions-points/niter_00008.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/llm-lex-random-mathematica-functions-points/niter_00064.hangs.jsonl',
@@ -5334,13 +4798,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/llm-pysr-battery/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/llm-pysr-battery/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/llm-pysr-battery/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/llm-pysr-battery/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/llm-pysr-battery/niter_04096.hangs.jsonl']}
@@ -5373,13 +4833,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/llm-sr-bactgrow/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/llm-sr-bactgrow/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/llm-sr-bactgrow/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/llm-sr-bactgrow/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/llm-sr-bactgrow/niter_04096.hangs.jsonl']}
@@ -5412,13 +4868,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/llm-sr-oscillators/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/llm-sr-oscillators/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/llm-sr-oscillators/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/llm-sr-oscillators/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/llm-sr-oscillators/niter_04096.hangs.jsonl']}
@@ -5451,13 +4903,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/llm-sr-stress-strain/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/llm-sr-stress-strain/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/llm-sr-stress-strain/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/llm-sr-stress-strain/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/llm-sr-stress-strain/niter_04096.hangs.jsonl']}
@@ -5490,13 +4938,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/llm-srbench/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/llm-srbench/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/llm-srbench/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/llm-srbench/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/llm-srbench/niter_04096.hangs.jsonl']}
@@ -5529,13 +4973,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/materials-laws-multi-agent/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/materials-laws-multi-agent/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/materials-laws-multi-agent/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/materials-laws-multi-agent/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/materials-laws-multi-agent/niter_04096.hangs.jsonl']}
@@ -5568,13 +5008,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/mcdermott-predictive-modelling/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/mcdermott-predictive-modelling/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/mcdermott-predictive-modelling/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/mcdermott-predictive-modelling/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/mcdermott-predictive-modelling/niter_04096.hangs.jsonl']}
@@ -5607,13 +5043,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/mcdermott-predictive-modelling-restricted/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/mcdermott-predictive-modelling-restricted/niter_00008.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/mcdermott-predictive-modelling-restricted/niter_00064.hangs.jsonl',
@@ -5650,13 +5082,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/neat-points/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/neat-points/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/neat-points/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/neat-points/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/neat-points/niter_04096.hangs.jsonl']}
@@ -5689,13 +5117,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/nguyen-c-points/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/nguyen-c-points/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/nguyen-c-points/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/nguyen-c-points/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/nguyen-c-points/niter_04096.hangs.jsonl']}
@@ -5728,13 +5152,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/nikuradse/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/nikuradse/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/nikuradse/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/nikuradse/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/nikuradse/niter_04096.hangs.jsonl']}
@@ -5767,13 +5187,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/nonic-points/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/nonic-points/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/nonic-points/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/nonic-points/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/nonic-points/niter_04096.hangs.jsonl']}
@@ -5806,13 +5222,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/nuclear-misr/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/nuclear-misr/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/nuclear-misr/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/nuclear-misr/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/nuclear-misr/niter_04096.hangs.jsonl']}
@@ -5845,13 +5257,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/nuclear-misr-restricted/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/nuclear-misr-restricted/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/nuclear-misr-restricted/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/nuclear-misr-restricted/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/nuclear-misr-restricted/niter_04096.hangs.jsonl']}
@@ -5884,13 +5292,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/oxygen-ion-conductors/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/oxygen-ion-conductors/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/oxygen-ion-conductors/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/oxygen-ion-conductors/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/oxygen-ion-conductors/niter_04096.hangs.jsonl']}
@@ -5923,13 +5327,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/pagie-points/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/pagie-points/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/pagie-points/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/pagie-points/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/pagie-points/niter_04096.hangs.jsonl']}
@@ -5962,13 +5362,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/phye2e-space-physics/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/phye2e-space-physics/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/phye2e-space-physics/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/phye2e-space-physics/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/phye2e-space-physics/niter_04096.hangs.jsonl']}
@@ -6001,13 +5397,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/phye2e-space-physics-restricted/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/phye2e-space-physics-restricted/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/phye2e-space-physics-restricted/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/phye2e-space-physics-restricted/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/phye2e-space-physics-restricted/niter_04096.hangs.jsonl']}
@@ -6040,13 +5432,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/pysr-empiricalbench/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/pysr-empiricalbench/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/pysr-empiricalbench/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/pysr-empiricalbench/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/pysr-empiricalbench/niter_04096.hangs.jsonl']}
@@ -6079,13 +5467,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/r-rationals-points/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/r-rationals-points/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/r-rationals-points/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/r-rationals-points/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/r-rationals-points/niter_04096.hangs.jsonl']}
@@ -6118,13 +5502,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/rsrm-gaussian-cdf-extrapolation-test-points/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/rsrm-gaussian-cdf-extrapolation-test-points/niter_00008.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/rsrm-gaussian-cdf-extrapolation-test-points/niter_00064.hangs.jsonl',
@@ -6161,13 +5541,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/scilaws-real/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/scilaws-real/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/scilaws-real/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/scilaws-real/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/scilaws-real/niter_04096.hangs.jsonl']}
@@ -6200,13 +5576,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/scilaws-real-restricted/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/scilaws-real-restricted/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/scilaws-real-restricted/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/scilaws-real-restricted/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/scilaws-real-restricted/niter_04096.hangs.jsonl']}
@@ -6239,13 +5611,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/scilaws-real-share-alike/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/scilaws-real-share-alike/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/scilaws-real-share-alike/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/scilaws-real-share-alike/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/scilaws-real-share-alike/niter_04096.hangs.jsonl']}
@@ -6278,13 +5646,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/shadow-economies/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/shadow-economies/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/shadow-economies/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/shadow-economies/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/shadow-economies/niter_04096.hangs.jsonl']}
@@ -6317,13 +5681,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/shape-constrained-real-world/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/shape-constrained-real-world/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/shape-constrained-real-world/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/shape-constrained-real-world/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/shape-constrained-real-world/niter_04096.hangs.jsonl']}
@@ -6356,13 +5716,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/shape-constrained-real-world-restricted/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/shape-constrained-real-world-restricted/niter_00008.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/shape-constrained-real-world-restricted/niter_00064.hangs.jsonl',
@@ -6397,13 +5753,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/sine-points/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/sine-points/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/sine-points/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/sine-points/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/sine-points/niter_04096.hangs.jsonl']}
@@ -6436,13 +5788,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/sisso-octet-binaries/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/sisso-octet-binaries/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/sisso-octet-binaries/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/sisso-octet-binaries/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/sisso-octet-binaries/niter_04096.hangs.jsonl']}
@@ -6475,13 +5823,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/sparc-radial-acceleration/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/sparc-radial-acceleration/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/sparc-radial-acceleration/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/sparc-radial-acceleration/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/sparc-radial-acceleration/niter_04096.hangs.jsonl']}
@@ -6514,13 +5858,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/sr-dynamical-systems/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/sr-dynamical-systems/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/sr-dynamical-systems/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/sr-dynamical-systems/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/sr-dynamical-systems/niter_04096.hangs.jsonl']}
@@ -6553,13 +5893,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/srbench-2.0-blackbox/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/srbench-2.0-blackbox/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/srbench-2.0-blackbox/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/srbench-2.0-blackbox/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/srbench-2.0-blackbox/niter_04096.hangs.jsonl']}
@@ -6592,13 +5928,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/srbench-2.0-blackbox-restricted/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/srbench-2.0-blackbox-restricted/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/srbench-2.0-blackbox-restricted/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/srbench-2.0-blackbox-restricted/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/srbench-2.0-blackbox-restricted/niter_04096.hangs.jsonl']}
@@ -6631,13 +5963,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/srbench-2.0-first-principles/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/srbench-2.0-first-principles/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/srbench-2.0-first-principles/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/srbench-2.0-first-principles/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/srbench-2.0-first-principles/niter_04096.hangs.jsonl']}
@@ -6670,13 +5998,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/srbench-2.0-first-principles-restricted/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/srbench-2.0-first-principles-restricted/niter_00008.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/srbench-2.0-first-principles-restricted/niter_00064.hangs.jsonl',
@@ -6711,13 +6035,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/srbench-2021-blackbox/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/srbench-2021-blackbox/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/srbench-2021-blackbox/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/srbench-2021-blackbox/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/srbench-2021-blackbox/niter_04096.hangs.jsonl']}
@@ -6750,13 +6070,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/srbench-2021-blackbox-restricted/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/srbench-2021-blackbox-restricted/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/srbench-2021-blackbox-restricted/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/srbench-2021-blackbox-restricted/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/srbench-2021-blackbox-restricted/niter_04096.hangs.jsonl']}
@@ -6789,13 +6105,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/srbench-2021-strogatz/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/srbench-2021-strogatz/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/srbench-2021-strogatz/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/srbench-2021-strogatz/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/srbench-2021-strogatz/niter_04096.hangs.jsonl']}
@@ -6828,13 +6140,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/superconductor-tc/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/superconductor-tc/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/superconductor-tc/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/superconductor-tc/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/superconductor-tc/niter_04096.hangs.jsonl']}
@@ -6867,13 +6175,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/symbolfit-lhc-spectra/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/symbolfit-lhc-spectra/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/symbolfit-lhc-spectra/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/symbolfit-lhc-spectra/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/symbolfit-lhc-spectra/niter_04096.hangs.jsonl']}
@@ -6906,13 +6210,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/tisr-air-density/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/tisr-air-density/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/tisr-air-density/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/tisr-air-density/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/tisr-air-density/niter_04096.hangs.jsonl']}
@@ -6945,13 +6245,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/torchsisso-specific-energy/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/torchsisso-specific-energy/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/torchsisso-specific-energy/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/torchsisso-specific-energy/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/torchsisso-specific-energy/niter_04096.hangs.jsonl']}
@@ -6984,13 +6280,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/vladislavleva-points/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/vladislavleva-points/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/vladislavleva-points/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/vladislavleva-points/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/vladislavleva-points/niter_04096.hangs.jsonl']}
@@ -7023,13 +6315,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/white-2013-proposed/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/white-2013-proposed/niter_00008.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/white-2013-proposed/niter_00064.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/white-2013-proposed/niter_00512.hangs.jsonl', '{{ROOT}}/results/evaluation/release-2026-12/pysr/white-2013-proposed/niter_04096.hangs.jsonl']}
@@ -7062,13 +6350,9 @@ experiments:
     model_adapter:
       config_provenance: upstream_default
       type: pysr
-      timeout_in_seconds: !sweep {name: ladder, values: [3600, 3600, 3600, 3600, 10000]}
-      timeout: !sweep {name: ladder, values: [4200, 4200, 4200, 4200, 10600]}
+      timeout_in_seconds: 86400
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 60
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 60
       hang_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/pysr/white-et-al-2013-proposed-sr-set-points/niter_00001.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/white-et-al-2013-proposed-sr-set-points/niter_00008.hangs.jsonl',
           '{{ROOT}}/results/evaluation/release-2026-12/pysr/white-et-al-2013-proposed-sr-set-points/niter_00064.hangs.jsonl',

@@ -23,7 +23,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -53,7 +52,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -84,7 +82,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -114,7 +111,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -145,7 +141,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -176,7 +171,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -206,7 +200,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -237,7 +230,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -267,7 +259,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -297,7 +288,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -327,7 +317,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -357,7 +346,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -387,7 +375,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -417,7 +404,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -448,7 +434,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -478,7 +463,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -509,7 +493,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -539,7 +522,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -569,7 +551,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -599,7 +580,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -629,7 +609,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -659,7 +638,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -689,7 +667,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -719,7 +696,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -749,7 +725,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -779,7 +754,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -809,7 +783,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -840,7 +813,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -870,7 +842,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -900,7 +871,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -930,7 +900,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -960,7 +929,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -991,7 +959,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -1021,7 +988,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -1051,7 +1017,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -1081,7 +1046,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -1111,7 +1075,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -1142,7 +1105,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -1172,7 +1134,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -1203,7 +1164,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -1233,7 +1193,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -1264,7 +1223,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -1295,7 +1253,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -1325,7 +1282,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -1355,7 +1311,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -1385,7 +1340,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -1415,7 +1369,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -1445,7 +1398,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -1476,7 +1428,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -1506,7 +1457,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -1536,7 +1486,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -1566,7 +1515,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -1596,7 +1544,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -1626,7 +1573,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -1656,7 +1602,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -1687,7 +1632,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -1717,7 +1661,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -1747,7 +1690,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -1777,7 +1719,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -1807,7 +1748,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -1837,7 +1777,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -1867,7 +1806,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -1897,7 +1835,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -1928,7 +1865,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -1958,7 +1894,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -1988,7 +1923,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -2018,7 +1952,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -2048,7 +1981,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -2078,7 +2010,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -2109,7 +2040,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -2139,7 +2069,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -2170,7 +2099,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -2201,7 +2129,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -2231,7 +2158,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -2261,7 +2187,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -2291,7 +2216,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -2321,7 +2245,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -2351,7 +2274,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -2381,7 +2303,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -2411,7 +2332,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -2441,7 +2361,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -2471,7 +2390,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -2501,7 +2419,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -2531,7 +2448,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -2562,7 +2478,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -2593,7 +2508,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -2623,7 +2537,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -2653,7 +2566,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -2683,7 +2595,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -2713,7 +2624,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -2743,7 +2653,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -2773,7 +2682,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -2803,7 +2711,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -2833,7 +2740,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -2864,7 +2770,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -2895,7 +2800,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -2925,7 +2829,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -2956,7 +2859,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -2986,7 +2888,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -3016,7 +2917,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -3046,7 +2946,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -3076,7 +2975,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -3106,7 +3004,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -3136,7 +3033,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -3166,7 +3062,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -3196,7 +3091,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -3226,7 +3120,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -3256,7 +3149,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -3286,7 +3178,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -3316,7 +3207,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -3346,7 +3236,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -3376,7 +3265,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -3406,7 +3294,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -3436,7 +3323,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -3466,7 +3352,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -3496,7 +3381,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -3526,7 +3410,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -3556,7 +3439,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -3586,7 +3468,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -3616,7 +3497,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -3646,7 +3526,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -3676,7 +3555,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -3706,7 +3584,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -3736,7 +3613,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -3766,7 +3642,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -3796,7 +3671,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -3826,7 +3700,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -3857,7 +3730,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -3887,7 +3759,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -3917,7 +3788,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -3947,7 +3817,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -3977,7 +3846,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -4007,7 +3875,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -4037,7 +3904,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -4068,7 +3934,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -4098,7 +3963,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -4128,7 +3992,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -4158,7 +4021,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -4188,7 +4050,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -4218,7 +4079,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -4248,7 +4108,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -4278,7 +4137,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -4309,7 +4167,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -4339,7 +4196,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -4369,7 +4225,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -4399,7 +4254,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -4429,7 +4283,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -4459,7 +4312,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -4489,7 +4341,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -4519,7 +4370,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -4549,7 +4399,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -4579,7 +4428,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -4609,7 +4457,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -4639,7 +4486,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -4669,7 +4515,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -4700,7 +4545,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -4730,7 +4574,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -4760,7 +4603,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -4790,7 +4632,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -4820,7 +4661,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -4850,7 +4690,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -4881,7 +4720,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -4911,7 +4749,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -4941,7 +4778,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -4971,7 +4807,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -5001,7 +4836,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -5031,7 +4865,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -5061,7 +4894,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -5091,7 +4923,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -5122,7 +4953,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -5152,7 +4982,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -5182,7 +5011,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -5212,7 +5040,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -5242,7 +5069,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -5272,7 +5098,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -5302,7 +5127,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -5332,7 +5156,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -5362,7 +5185,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all
@@ -5392,7 +5214,6 @@ experiments:
       python: '{{ROOT}}/envs/gpgomea/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.15
-      timeout: 9600
       max_restarts: 100
       options:
         threads: all

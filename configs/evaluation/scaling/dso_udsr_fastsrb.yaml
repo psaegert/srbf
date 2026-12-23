@@ -18,9 +18,7 @@ run:
     python: '{{ROOT}}/envs/dso/bin/python'
     config_provenance: author_blessed
     simplipy_engine: acj-4-llm_0.15
-    timeout: 7200
-    max_restarts: 100           # crashes or timeouts in a row before the rest of a run is given up (docs/adapters.md)
-    hang_after_idle_s: 120      # a fit whose process tree idles 2 min is a hang: retried once in a fresh worker
+    max_restarts: 100           # crashes or timeouts in a row before the run stops (docs/adapters.md)
     options:
       # no threads option: uDSR* runs in DSO's default configuration (reward pool n_cores_batch 1), timed with the whole
       # machine available (owner 2026-09-30: "one config, the default one")

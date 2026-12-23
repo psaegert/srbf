@@ -58,7 +58,7 @@ worker does not patch it.
 
 * ``generations`` (int, 512): the budget, TiSR's ``n_gens``, the compute axis of the scaling sweeps. A generation
   breeds, fits and evaluates about 50 new expressions on each of the 20 islands.
-* ``time_guard`` (float, 3,600): TiSR's ``t_lim`` in seconds, the guard.
+* ``time_guard`` (float, 86,400): TiSR's ``t_lim`` in seconds, 24 hours, so that no fit is ended for being slow.
 * ``warmup`` (bool, true): a small throwaway fit in :func:`setup`, before the clock, so that compiling TiSR is no
   part of the first problem's time. It is skipped when srbf's own warm-up problem follows (``runner.warmup: true``):
   that is a fit with the run's own settings, which compiles the same code.
@@ -422,7 +422,7 @@ def _require_julia(threads=1):
 
 def load(options):
     state = {"generations": int(options.get("generations", DEFAULT_GENERATIONS)),
-             "time_guard": float(options.get("time_guard", 3600.0)), "config": dict(options.get("config") or {}),
+             "time_guard": float(options.get("time_guard", 86400.0)), "config": dict(options.get("config") or {}),
              "config_by_problem": {str(k): dict(v) for k, v in (options.get("config_by_problem") or {}).items()},
              "threads": resolve_threads(options.get("threads", 1))}
     if state["generations"] < 1:

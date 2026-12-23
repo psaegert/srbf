@@ -53,7 +53,7 @@ def test_the_author_configuration_the_vocabulary_and_the_budget_reach_the_regres
     assert params["objectives"] == ["r2", "length"] and params["optimizer_iterations"] == 1
     assert params["population_size"] == 1000 and params["max_length"] == 50 and params["max_depth"] == 10
     assert params["model_selection_criterion"] == "minimum_description_length"
-    assert params["n_threads"] == 1 and params["max_time"] is None
+    assert params["n_threads"] == 1 and params["max_time"] == 86400
     assert params["max_evaluations"] == 4096
     assert params["uncertainty"] == [out["extra"]["sigma"]] and out["extra"]["sigma"] >= 0
     symbols = params["allowed_symbols"].split(",")

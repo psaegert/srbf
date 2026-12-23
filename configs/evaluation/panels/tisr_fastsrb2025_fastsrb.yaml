@@ -30,7 +30,6 @@ run:
     python: '{{ROOT}}/envs/tisr/bin/python'
     config_provenance: harness_tuned
     simplipy_engine: acj-4-llm_0.15
-    timeout: 7200
     options:
       generations: !sweep
         name: gate

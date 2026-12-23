@@ -39,9 +39,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/ai-feynman-2-0-modular-equations/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/ai-feynman-2-0-modular-equations/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/ai-feynman-2-0-modular-equations/choices_000064.worker.log',
@@ -97,9 +94,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/ai-feynman-database-100-main-equations/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/ai-feynman-database-100-main-equations/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/ai-feynman-database-100-main-equations/choices_000064.worker.log',
@@ -155,9 +149,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/ai-hilbert-problem-set/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/ai-hilbert-problem-set/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/ai-hilbert-problem-set/choices_000064.worker.log',
@@ -213,9 +204,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/bms-synthetic-prior-expression-and-bessel-functions/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/bms-synthetic-prior-expression-and-bessel-functions/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/bms-synthetic-prior-expression-and-bessel-functions/choices_000064.worker.log',
@@ -271,9 +259,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/chen-luo-jiang-block-building-test-cases/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/chen-luo-jiang-block-building-test-cases/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/chen-luo-jiang-block-building-test-cases/choices_000064.worker.log',
@@ -329,9 +314,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/constant/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/constant/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/constant/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/constant/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/constant/choices_004096.worker.log',
@@ -381,9 +363,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/cvgp-trigonometric-control-variable-datasets/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/cvgp-trigonometric-control-variable-datasets/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/cvgp-trigonometric-control-variable-datasets/choices_000064.worker.log',
@@ -439,9 +418,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/ddrsr-simple-test-and-complex-test/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/ddrsr-simple-test-and-complex-test/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/ddrsr-simple-test-and-complex-test/choices_000064.worker.log',
@@ -497,9 +473,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/decomposable-nsr-synthetic-e1-e13/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/decomposable-nsr-synthetic-e1-e13/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/decomposable-nsr-synthetic-e1-e13/choices_000064.worker.log',
@@ -555,9 +528,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/dgsr-additional-feynman/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/dgsr-additional-feynman/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/dgsr-additional-feynman/choices_000064.worker.log',
@@ -613,9 +583,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/dgsr-feynman-d-2-d-5-subsets/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/dgsr-feynman-d-2-d-5-subsets/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/dgsr-feynman-d-2-d-5-subsets/choices_000064.worker.log',
@@ -671,9 +638,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/dgsr-synthetic-d-12/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/dgsr-synthetic-d-12/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/dgsr-synthetic-d-12/choices_000064.worker.log',
@@ -727,9 +691,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/dso-benchmark-registry/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/dso-benchmark-registry/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/dso-benchmark-registry/choices_000064.worker.log',
@@ -785,9 +746,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/e2e-in-domain-synthetic-validation-set/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/e2e-in-domain-synthetic-validation-set/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/e2e-in-domain-synthetic-validation-set/choices_000064.worker.log',
@@ -843,9 +801,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/eql-cart-pendulum/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/eql-cart-pendulum/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/eql-cart-pendulum/choices_000064.worker.log',
@@ -899,9 +854,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/eql-formulas-f-1-f-4-and-division-formula/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/eql-formulas-f-1-f-4-and-division-formula/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/eql-formulas-f-1-f-4-and-division-formula/choices_000064.worker.log',
@@ -957,9 +909,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/eql-pendulum-vector-field/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/eql-pendulum-vector-field/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/eql-pendulum-vector-field/choices_000064.worker.log',
@@ -1015,9 +964,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/eql-robotic-arm-forward-kinematics/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/eql-robotic-arm-forward-kinematics/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/eql-robotic-arm-forward-kinematics/choices_000064.worker.log',
@@ -1073,9 +1019,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/erbench-densities/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/erbench-densities/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/erbench-densities/choices_000064.worker.log',
@@ -1129,9 +1072,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/erbench-eponymous/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/erbench-eponymous/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/erbench-eponymous/choices_000064.worker.log',
@@ -1185,9 +1125,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/erbench-oeis/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/erbench-oeis/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/erbench-oeis/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/erbench-oeis/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/erbench-oeis/choices_004096.worker.log',
@@ -1237,9 +1174,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/erbench-phybench/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/erbench-phybench/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/erbench-phybench/choices_000064.worker.log',
@@ -1293,9 +1227,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/erbench-public-legacy-formulas/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/erbench-public-legacy-formulas/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/erbench-public-legacy-formulas/choices_000064.worker.log',
@@ -1351,9 +1282,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/erbench-syneq/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/erbench-syneq/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/erbench-syneq/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/erbench-syneq/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/erbench-syneq/choices_004096.worker.log',
@@ -1405,9 +1333,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/errless-synthetic-posterior-set/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/errless-synthetic-posterior-set/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/errless-synthetic-posterior-set/choices_000064.worker.log',
@@ -1463,9 +1388,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/esr-cosmology-datasets/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/esr-cosmology-datasets/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/esr-cosmology-datasets/choices_000064.worker.log',
@@ -1521,9 +1443,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/evomo-sr-random-expression-datasets-p1-p4/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/evomo-sr-random-expression-datasets-p1-p4/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/evomo-sr-random-expression-datasets-p1-p4/choices_000064.worker.log',
@@ -1579,9 +1498,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/fastsrb/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/fastsrb/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/fastsrb/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/fastsrb/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/fastsrb/choices_004096.worker.log',
@@ -1631,9 +1547,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/feynman/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/feynman/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/feynman/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/feynman/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/feynman/choices_004096.worker.log',
@@ -1683,9 +1596,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/feynman-bonus/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/feynman-bonus/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/feynman-bonus/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/feynman-bonus/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/feynman-bonus/choices_004096.worker.log',
@@ -1737,9 +1647,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/friedman-functions/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/friedman-functions/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/friedman-functions/choices_000064.worker.log',
@@ -1793,9 +1700,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/friedman-random-function-generator-instances/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/friedman-random-function-generator-instances/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/friedman-random-function-generator-instances/choices_000064.worker.log',
@@ -1851,9 +1755,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/geobench/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/geobench/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/geobench/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/geobench/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/geobench/choices_004096.worker.log',
@@ -1903,9 +1804,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gfn-sr-noisy-near-twin-set/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gfn-sr-noisy-near-twin-set/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gfn-sr-noisy-near-twin-set/choices_000064.worker.log',
@@ -1961,9 +1859,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gp-benchmarks-sr-table/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gp-benchmarks-sr-table/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gp-benchmarks-sr-table/choices_000064.worker.log',
@@ -2019,9 +1914,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gplearn-documentation-examples/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gplearn-documentation-examples/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gplearn-documentation-examples/choices_000064.worker.log',
@@ -2077,9 +1969,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gpu-lm-inner-constant-recovery-problems/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gpu-lm-inner-constant-recovery-problems/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gpu-lm-inner-constant-recovery-problems/choices_000064.worker.log',
@@ -2135,9 +2024,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gsr-symset/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gsr-symset/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gsr-symset/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gsr-symset/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gsr-symset/choices_004096.worker.log',
@@ -2187,9 +2073,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/hep-llm-sr-angular-distribution-problems/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/hep-llm-sr-angular-distribution-problems/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/hep-llm-sr-angular-distribution-problems/choices_000064.worker.log',
@@ -2245,9 +2128,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/heuristiclab-physics-instances/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/heuristiclab-physics-instances/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/heuristiclab-physics-instances/choices_000064.worker.log',
@@ -2303,9 +2183,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/heuristiclab-regression-instance-providers/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/heuristiclab-regression-instance-providers/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/heuristiclab-regression-instance-providers/choices_000064.worker.log',
@@ -2361,9 +2238,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/hierbosss-single-atom-catalysis-and-synthetic-polynomial/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/hierbosss-single-atom-catalysis-and-synthetic-polynomial/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/hierbosss-single-atom-catalysis-and-synthetic-polynomial/choices_000064.worker.log',
@@ -2419,9 +2293,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/jin/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/jin/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/jin/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/jin/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/jin/choices_004096.worker.log',
@@ -2471,9 +2342,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/kan-feynman-no-units-subset/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/kan-feynman-no-units-subset/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/kan-feynman-no-units-subset/choices_000064.worker.log',
@@ -2529,9 +2397,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/kan-toy-functions/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/kan-toy-functions/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/kan-toy-functions/choices_000064.worker.log',
@@ -2585,9 +2450,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/keijzer/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/keijzer/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/keijzer/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/keijzer/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/keijzer/choices_004096.worker.log',
@@ -2637,9 +2499,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/kim-et-al-eql-benchmark-functions/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/kim-et-al-eql-benchmark-functions/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/kim-et-al-eql-benchmark-functions/choices_000064.worker.log',
@@ -2695,9 +2554,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/knowledge-integration-newtonian-cases/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/knowledge-integration-newtonian-cases/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/knowledge-integration-newtonian-cases/choices_000064.worker.log',
@@ -2753,9 +2609,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/korns/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/korns/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/korns/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/korns/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/korns/choices_004096.worker.log',
@@ -2805,9 +2658,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/koza/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/koza/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/koza/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/koza/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/koza/choices_004096.worker.log',
@@ -2857,9 +2707,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/lasr-noisy-feynman-with-distractors/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/lasr-noisy-feynman-with-distractors/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/lasr-noisy-feynman-with-distractors/choices_000064.worker.log',
@@ -2915,9 +2762,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/lasr-synthetic-equations/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/lasr-synthetic-equations/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/lasr-synthetic-equations/choices_000064.worker.log',
@@ -2973,9 +2817,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/livermore/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/livermore/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/livermore/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/livermore/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/livermore/choices_004096.worker.log',
@@ -3025,9 +2866,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/livermore2/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/livermore2/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/livermore2/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/livermore2/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/livermore2/choices_004096.worker.log',
@@ -3077,9 +2915,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/llm-lex-random-mathematica-functions/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/llm-lex-random-mathematica-functions/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/llm-lex-random-mathematica-functions/choices_000064.worker.log',
@@ -3135,9 +2970,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/meier/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/meier/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/meier/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/meier/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/meier/choices_004096.worker.log',
@@ -3187,9 +3019,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/neat/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/neat/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/neat/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/neat/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/neat/choices_004096.worker.log',
@@ -3239,9 +3068,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/nguyen/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/nguyen/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/nguyen/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/nguyen/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/nguyen/choices_004096.worker.log',
@@ -3291,9 +3117,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/nsrwh-only-five-variables-nc/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/nsrwh-only-five-variables-nc/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/nsrwh-only-five-variables-nc/choices_000064.worker.log',
@@ -3349,9 +3172,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/nsrwh-only-five-variables-wc/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/nsrwh-only-five-variables-wc/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/nsrwh-only-five-variables-wc/choices_000064.worker.log',
@@ -3407,9 +3227,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/nsrwh-train-nc/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/nsrwh-train-nc/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/nsrwh-train-nc/choices_000064.worker.log',
@@ -3463,9 +3280,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/nsrwh-train-wc/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/nsrwh-train-wc/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/nsrwh-train-wc/choices_000064.worker.log',
@@ -3519,9 +3333,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/phye2e-llm-generated-synthetic-formulas/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/phye2e-llm-generated-synthetic-formulas/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/phye2e-llm-generated-synthetic-formulas/choices_000064.worker.log',
@@ -3577,9 +3388,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/physo-astro/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/physo-astro/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/physo-astro/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/physo-astro/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/physo-astro/choices_004096.worker.log',
@@ -3629,9 +3437,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/physo-astrophysical-case-studies/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/physo-astrophysical-case-studies/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/physo-astrophysical-case-studies/choices_000064.worker.log',
@@ -3687,9 +3492,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/poly/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/poly/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/poly/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/poly/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/poly/choices_004096.worker.log',
@@ -3739,9 +3541,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/pse-high-dimensional-distractor-set/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/pse-high-dimensional-distractor-set/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/pse-high-dimensional-distractor-set/choices_000064.worker.log',
@@ -3797,9 +3596,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/pysr-empiricalbench-formulas/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/pysr-empiricalbench-formulas/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/pysr-empiricalbench-formulas/choices_000064.worker.log',
@@ -3855,9 +3651,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/reproduction-bias-not-included-test-sets/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/reproduction-bias-not-included-test-sets/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/reproduction-bias-not-included-test-sets/choices_000064.worker.log',
@@ -3913,9 +3706,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/rils-rols-random-instances/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/rils-rols-random-instances/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/rils-rols-random-instances/choices_000064.worker.log',
@@ -3971,9 +3761,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/rsrm-constant-optimization-benchmark/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/rsrm-constant-optimization-benchmark/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/rsrm-constant-optimization-benchmark/choices_000064.worker.log',
@@ -4029,9 +3816,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/scimed-settling-sphere-configurations/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/scimed-settling-sphere-configurations/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/scimed-settling-sphere-configurations/choices_000064.worker.log',
@@ -4087,9 +3871,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/scrbenchmark/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/scrbenchmark/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/scrbenchmark/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/scrbenchmark/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/scrbenchmark/choices_004096.worker.log',
@@ -4139,9 +3920,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/shape-constrained-sr-synthetic/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/shape-constrained-sr-synthetic/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/shape-constrained-sr-synthetic/choices_000064.worker.log',
@@ -4197,9 +3975,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/soose-fc/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/soose-fc/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/soose-fc/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/soose-fc/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/soose-fc/choices_004096.worker.log',
@@ -4249,9 +4024,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/soose-nc/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/soose-nc/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/soose-nc/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/soose-nc/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/soose-nc/choices_004096.worker.log',
@@ -4301,9 +4073,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/soose-wc/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/soose-wc/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/soose-wc/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/soose-wc/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/soose-wc/choices_004096.worker.log',
@@ -4353,9 +4122,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/spl-noise-data-scarcity-grid/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/spl-noise-data-scarcity-grid/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/spl-noise-data-scarcity-grid/choices_000064.worker.log',
@@ -4411,9 +4177,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/srsd-dummy/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/srsd-dummy/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/srsd-dummy/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/srsd-dummy/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/srsd-dummy/choices_004096.worker.log',
@@ -4463,9 +4226,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/sym-q-ai-feynman-with-drift-terms/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/sym-q-ai-feynman-with-drift-terms/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/sym-q-ai-feynman-with-drift-terms/choices_000064.worker.log',
@@ -4521,9 +4281,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/symantic-synthetic-set/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/symantic-synthetic-set/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/symantic-synthetic-set/choices_000064.worker.log',
@@ -4579,9 +4336,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/symbolicgpt-bivariate-set/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/symbolicgpt-bivariate-set/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/symbolicgpt-bivariate-set/choices_000064.worker.log',
@@ -4637,9 +4391,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/symbolicgpt-test-sets/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/symbolicgpt-test-sets/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/symbolicgpt-test-sets/choices_000064.worker.log',
@@ -4695,9 +4446,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/symbolicregression-com-toy-test-suite-1/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/symbolicregression-com-toy-test-suite-1/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/symbolicregression-com-toy-test-suite-1/choices_000064.worker.log',
@@ -4753,9 +4501,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/symformer-in-domain-synthetic-evaluation/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/symformer-in-domain-synthetic-evaluation/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/symformer-in-domain-synthetic-evaluation/choices_000064.worker.log',
@@ -4811,9 +4556,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/symtree-benchmark-functions/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/symtree-benchmark-functions/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/symtree-benchmark-functions/choices_000064.worker.log',
@@ -4869,9 +4611,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/torchsisso-synthetic-expressions/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/torchsisso-synthetic-expressions/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/torchsisso-synthetic-expressions/choices_000064.worker.log',
@@ -4927,9 +4666,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/vladislavleva/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/vladislavleva/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/vladislavleva/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/vladislavleva/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/vladislavleva/choices_004096.worker.log',
@@ -4981,9 +4717,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/ai-descartes-real-data/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/ai-descartes-real-data/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/ai-descartes-real-data/choices_000064.worker.log',
@@ -5039,9 +4772,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/ai-hilbert-real-data/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/ai-hilbert-real-data/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/ai-hilbert-real-data/choices_000064.worker.log',
@@ -5095,9 +4825,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/black-hole-spiral-plane/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/black-hole-spiral-plane/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/black-hole-spiral-plane/choices_000064.worker.log',
@@ -5153,9 +4880,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/bms-real-data/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/bms-real-data/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/bms-real-data/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/bms-real-data/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/bms-real-data/choices_004096.worker.log',
@@ -5207,9 +4931,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/bms-rossler/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/bms-rossler/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/bms-rossler/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/bms-rossler/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/bms-rossler/choices_004096.worker.log',
@@ -5259,9 +4980,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/bms-synthetic-prior-expression-and-bessel-functions-points/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/bms-synthetic-prior-expression-and-bessel-functions-points/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/bms-synthetic-prior-expression-and-bessel-functions-points/choices_000064.worker.log',
@@ -5317,9 +5035,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/coevolved-fitness-predictors-test-problems-points/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/coevolved-fitness-predictors-test-problems-points/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/coevolved-fitness-predictors-test-problems-points/choices_000064.worker.log',
@@ -5375,9 +5090,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/cp3-bench/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/cp3-bench/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/cp3-bench/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/cp3-bench/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/cp3-bench/choices_004096.worker.log',
@@ -5427,9 +5139,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/cp3-bench-standard-tuning-datasets-points/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/cp3-bench-standard-tuning-datasets-points/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/cp3-bench-standard-tuning-datasets-points/choices_000064.worker.log',
@@ -5485,9 +5194,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/dimensionless-learning/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/dimensionless-learning/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/dimensionless-learning/choices_000064.worker.log',
@@ -5543,9 +5249,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/dow-chemical-evostar-2010/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/dow-chemical-evostar-2010/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/dow-chemical-evostar-2010/choices_000064.worker.log',
@@ -5601,9 +5304,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/dow-distillation-tower/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/dow-distillation-tower/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/dow-distillation-tower/choices_000064.worker.log',
@@ -5659,9 +5359,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/dow-emulator/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/dow-emulator/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/dow-emulator/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/dow-emulator/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/dow-emulator/choices_004096.worker.log',
@@ -5711,9 +5408,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/drsr-debcat/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/drsr-debcat/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/drsr-debcat/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/drsr-debcat/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/drsr-debcat/choices_004096.worker.log',
@@ -5763,9 +5457,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/dso-benchmark-registry-points/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/dso-benchmark-registry-points/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/dso-benchmark-registry-points/choices_000064.worker.log',
@@ -5821,9 +5512,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/eql-double-pendulum/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/eql-double-pendulum/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/eql-double-pendulum/choices_000064.worker.log',
@@ -5877,9 +5565,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/esr-cosmology/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/esr-cosmology/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/esr-cosmology/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/esr-cosmology/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/esr-cosmology/choices_004096.worker.log',
@@ -5931,9 +5616,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/evogp-uci/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/evogp-uci/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/evogp-uci/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/evogp-uci/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/evogp-uci/choices_004096.worker.log',
@@ -5983,9 +5665,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/falling-balls/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/falling-balls/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/falling-balls/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/falling-balls/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/falling-balls/choices_004096.worker.log',
@@ -6037,9 +5716,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/ffx-cmos-ota/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/ffx-cmos-ota/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/ffx-cmos-ota/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/ffx-cmos-ota/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/ffx-cmos-ota/choices_004096.worker.log',
@@ -6089,9 +5765,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/ffx-high-dimensional-circuits/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/ffx-high-dimensional-circuits/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/ffx-high-dimensional-circuits/choices_000064.worker.log',
@@ -6147,9 +5820,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gecco-2013-2017-real/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gecco-2013-2017-real/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gecco-2013-2017-real/choices_000064.worker.log',
@@ -6203,9 +5873,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gecco-2013-2017-real-restricted/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gecco-2013-2017-real-restricted/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gecco-2013-2017-real-restricted/choices_000064.worker.log',
@@ -6261,9 +5928,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gecco-2013-2017-real-share-alike/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gecco-2013-2017-real-share-alike/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gecco-2013-2017-real-share-alike/choices_000064.worker.log',
@@ -6319,9 +5983,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gecco-2022-covid-ny/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gecco-2022-covid-ny/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gecco-2022-covid-ny/choices_000064.worker.log',
@@ -6375,9 +6036,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gecco-2022-exact-rediscovery/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gecco-2022-exact-rediscovery/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gecco-2022-exact-rediscovery/choices_000064.worker.log',
@@ -6433,9 +6091,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gecco-2022-extrapolation/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gecco-2022-extrapolation/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gecco-2022-extrapolation/choices_000064.worker.log',
@@ -6491,9 +6146,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gecco-2022-feature-selection/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gecco-2022-feature-selection/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gecco-2022-feature-selection/choices_000064.worker.log',
@@ -6549,9 +6201,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gecco-2022-local-optima/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gecco-2022-local-optima/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gecco-2022-local-optima/choices_000064.worker.log',
@@ -6607,9 +6256,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gecco-2022-noise/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gecco-2022-noise/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gecco-2022-noise/choices_000064.worker.log',
@@ -6663,9 +6309,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gecco-2023-performance/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gecco-2023-performance/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gecco-2023-performance/choices_000064.worker.log',
@@ -6721,9 +6364,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gp-benchmarks-sr-table-points/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gp-benchmarks-sr-table-points/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gp-benchmarks-sr-table-points/choices_000064.worker.log',
@@ -6779,9 +6419,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gp-gomea-real-world/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gp-gomea-real-world/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gp-gomea-real-world/choices_000064.worker.log',
@@ -6835,9 +6472,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gp-gomea-real-world-restricted/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gp-gomea-real-world-restricted/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gp-gomea-real-world-restricted/choices_000064.worker.log',
@@ -6893,9 +6527,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gplearn-diabetes/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gplearn-diabetes/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gplearn-diabetes/choices_000064.worker.log',
@@ -6949,9 +6580,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/grammarvae-points/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/grammarvae-points/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/grammarvae-points/choices_000064.worker.log',
@@ -7005,9 +6633,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gsgp-real-world/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gsgp-real-world/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/gsgp-real-world/choices_000064.worker.log',
@@ -7061,9 +6686,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/heuristiclab-real-world/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/heuristiclab-real-world/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/heuristiclab-real-world/choices_000064.worker.log',
@@ -7119,9 +6741,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/heuristiclab-regression-instance-providers-points/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/heuristiclab-regression-instance-providers-points/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/heuristiclab-regression-instance-providers-points/choices_000064.worker.log',
@@ -7177,9 +6796,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/hierbosss-single-atom/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/hierbosss-single-atom/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/hierbosss-single-atom/choices_000064.worker.log',
@@ -7235,9 +6851,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/ideasearch-pdf/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/ideasearch-pdf/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/ideasearch-pdf/choices_000064.worker.log',
@@ -7291,9 +6904,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/keijzer-points/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/keijzer-points/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/keijzer-points/choices_000064.worker.log',
@@ -7347,9 +6957,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/langlaw-perovskites/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/langlaw-perovskites/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/langlaw-perovskites/choices_000064.worker.log',
@@ -7403,9 +7010,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/langlaw-perovskites-restricted/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/langlaw-perovskites-restricted/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/langlaw-perovskites-restricted/choices_000064.worker.log',
@@ -7461,9 +7065,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/lasr-bigbench/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/lasr-bigbench/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/lasr-bigbench/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/lasr-bigbench/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/lasr-bigbench/choices_004096.worker.log',
@@ -7515,9 +7116,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/llm-lex-random-mathematica-functions-points/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/llm-lex-random-mathematica-functions-points/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/llm-lex-random-mathematica-functions-points/choices_000064.worker.log',
@@ -7573,9 +7171,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/llm-pysr-battery/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/llm-pysr-battery/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/llm-pysr-battery/choices_000064.worker.log',
@@ -7629,9 +7224,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/llm-sr-bactgrow/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/llm-sr-bactgrow/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/llm-sr-bactgrow/choices_000064.worker.log',
@@ -7685,9 +7277,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/llm-sr-oscillators/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/llm-sr-oscillators/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/llm-sr-oscillators/choices_000064.worker.log',
@@ -7741,9 +7330,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/llm-sr-stress-strain/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/llm-sr-stress-strain/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/llm-sr-stress-strain/choices_000064.worker.log',
@@ -7797,9 +7383,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/llm-srbench/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/llm-srbench/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/llm-srbench/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/llm-srbench/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/llm-srbench/choices_004096.worker.log',
@@ -7849,9 +7432,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/materials-laws-multi-agent/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/materials-laws-multi-agent/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/materials-laws-multi-agent/choices_000064.worker.log',
@@ -7907,9 +7487,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/mcdermott-predictive-modelling/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/mcdermott-predictive-modelling/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/mcdermott-predictive-modelling/choices_000064.worker.log',
@@ -7965,9 +7542,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/mcdermott-predictive-modelling-restricted/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/mcdermott-predictive-modelling-restricted/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/mcdermott-predictive-modelling-restricted/choices_000064.worker.log',
@@ -8023,9 +7597,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/neat-points/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/neat-points/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/neat-points/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/neat-points/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/neat-points/choices_004096.worker.log',
@@ -8075,9 +7646,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/nguyen-c-points/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/nguyen-c-points/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/nguyen-c-points/choices_000064.worker.log',
@@ -8131,9 +7699,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/nikuradse/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/nikuradse/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/nikuradse/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/nikuradse/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/nikuradse/choices_004096.worker.log',
@@ -8183,9 +7748,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/nonic-points/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/nonic-points/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/nonic-points/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/nonic-points/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/nonic-points/choices_004096.worker.log',
@@ -8235,9 +7797,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/nuclear-misr/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/nuclear-misr/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/nuclear-misr/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/nuclear-misr/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/nuclear-misr/choices_004096.worker.log',
@@ -8287,9 +7846,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/nuclear-misr-restricted/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/nuclear-misr-restricted/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/nuclear-misr-restricted/choices_000064.worker.log',
@@ -8345,9 +7901,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/oxygen-ion-conductors/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/oxygen-ion-conductors/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/oxygen-ion-conductors/choices_000064.worker.log',
@@ -8403,9 +7956,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/pagie-points/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/pagie-points/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/pagie-points/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/pagie-points/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/pagie-points/choices_004096.worker.log',
@@ -8455,9 +8005,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/phye2e-space-physics/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/phye2e-space-physics/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/phye2e-space-physics/choices_000064.worker.log',
@@ -8511,9 +8058,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/phye2e-space-physics-restricted/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/phye2e-space-physics-restricted/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/phye2e-space-physics-restricted/choices_000064.worker.log',
@@ -8569,9 +8113,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/pysr-empiricalbench/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/pysr-empiricalbench/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/pysr-empiricalbench/choices_000064.worker.log',
@@ -8625,9 +8166,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/r-rationals-points/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/r-rationals-points/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/r-rationals-points/choices_000064.worker.log',
@@ -8681,9 +8219,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/rsrm-gaussian-cdf-extrapolation-test-points/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/rsrm-gaussian-cdf-extrapolation-test-points/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/rsrm-gaussian-cdf-extrapolation-test-points/choices_000064.worker.log',
@@ -8739,9 +8274,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/scilaws-real/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/scilaws-real/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/scilaws-real/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/scilaws-real/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/scilaws-real/choices_004096.worker.log',
@@ -8791,9 +8323,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/scilaws-real-restricted/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/scilaws-real-restricted/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/scilaws-real-restricted/choices_000064.worker.log',
@@ -8849,9 +8378,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/scilaws-real-share-alike/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/scilaws-real-share-alike/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/scilaws-real-share-alike/choices_000064.worker.log',
@@ -8907,9 +8433,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/shadow-economies/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/shadow-economies/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/shadow-economies/choices_000064.worker.log',
@@ -8963,9 +8486,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/shape-constrained-real-world/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/shape-constrained-real-world/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/shape-constrained-real-world/choices_000064.worker.log',
@@ -9021,9 +8541,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/shape-constrained-real-world-restricted/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/shape-constrained-real-world-restricted/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/shape-constrained-real-world-restricted/choices_000064.worker.log',
@@ -9079,9 +8596,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/sine-points/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/sine-points/choices_000008.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/sine-points/choices_000064.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/sine-points/choices_000512.worker.log', '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/sine-points/choices_004096.worker.log',
@@ -9131,9 +8645,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/sisso-octet-binaries/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/sisso-octet-binaries/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/sisso-octet-binaries/choices_000064.worker.log',
@@ -9187,9 +8698,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/sparc-radial-acceleration/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/sparc-radial-acceleration/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/sparc-radial-acceleration/choices_000064.worker.log',
@@ -9245,9 +8753,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/sr-dynamical-systems/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/sr-dynamical-systems/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/sr-dynamical-systems/choices_000064.worker.log',
@@ -9301,9 +8806,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/srbench-2.0-blackbox/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/srbench-2.0-blackbox/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/srbench-2.0-blackbox/choices_000064.worker.log',
@@ -9357,9 +8859,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/srbench-2.0-blackbox-restricted/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/srbench-2.0-blackbox-restricted/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/srbench-2.0-blackbox-restricted/choices_000064.worker.log',
@@ -9415,9 +8914,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/srbench-2.0-first-principles/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/srbench-2.0-first-principles/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/srbench-2.0-first-principles/choices_000064.worker.log',
@@ -9473,9 +8969,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/srbench-2.0-first-principles-restricted/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/srbench-2.0-first-principles-restricted/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/srbench-2.0-first-principles-restricted/choices_000064.worker.log',
@@ -9531,9 +9024,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/srbench-2021-blackbox/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/srbench-2021-blackbox/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/srbench-2021-blackbox/choices_000064.worker.log',
@@ -9589,9 +9079,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/srbench-2021-blackbox-restricted/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/srbench-2021-blackbox-restricted/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/srbench-2021-blackbox-restricted/choices_000064.worker.log',
@@ -9647,9 +9134,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/srbench-2021-strogatz/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/srbench-2021-strogatz/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/srbench-2021-strogatz/choices_000064.worker.log',
@@ -9705,9 +9189,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/superconductor-tc/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/superconductor-tc/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/superconductor-tc/choices_000064.worker.log',
@@ -9761,9 +9242,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/symbolfit-lhc-spectra/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/symbolfit-lhc-spectra/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/symbolfit-lhc-spectra/choices_000064.worker.log',
@@ -9819,9 +9297,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/tisr-air-density/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/tisr-air-density/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/tisr-air-density/choices_000064.worker.log',
@@ -9875,9 +9350,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/torchsisso-specific-energy/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/torchsisso-specific-energy/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/torchsisso-specific-energy/choices_000064.worker.log',
@@ -9933,9 +9405,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/vladislavleva-points/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/vladislavleva-points/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/vladislavleva-points/choices_000064.worker.log',
@@ -9989,9 +9458,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/white-2013-proposed/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/white-2013-proposed/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/white-2013-proposed/choices_000064.worker.log',
@@ -10045,9 +9511,6 @@ experiments:
         device: cuda
       startup_timeout: 1800
       max_restarts: 100
-      hang_after_idle_s: 600
-      hang_overdue_factor: 30
-      hang_overdue_floor_s: 120
       worker_log: !sweep {name: ladder, values: ['{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/white-et-al-2013-proposed-sr-set-points/choices_000001.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/white-et-al-2013-proposed-sr-set-points/choices_000008.worker.log',
           '{{ROOT}}/results/evaluation/release-2026-12/flash-ansr-v23.0-120M/white-et-al-2013-proposed-sr-set-points/choices_000064.worker.log',

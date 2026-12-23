@@ -3,8 +3,9 @@
 Runs in whichever interpreter has ``pysr`` (and its Julia backend); imports pysr and numpy only.
 ``options`` (from the config's ``model_adapter`` block):
 
-* ``timeout_in_seconds`` (int, 60), ``niterations`` (int, 100): the search budget, the compute
-  axis of the scaling sweeps.
+* ``niterations`` (int, 100): the search budget, the compute axis of the scaling sweeps.
+* ``timeout_in_seconds`` (int, 86,400): PySR's own limit of time, 24 hours, so that no search is ended for being slow. PySR
+  returns the best equations it has so far when it passes.
 * ``maxsize``, ``parsimony`` (None = PySR's own defaults; see docs/fairness.md), ``model_selection`` ('best' = PySR's default).
 * ``warmup`` (True): pay the one-off Julia compilation on a throwaway fit in ``setup``, before the
   clock, so the first timed fit starts warm. It is skipped when srbf's own warm-up problem follows
@@ -89,7 +90,7 @@ def create_model(*, timeout_in_seconds, niterations, maxsize=None, model_selecti
 
 def _model_kwargs(options):
     return dict(
-        timeout_in_seconds=options.get("timeout_in_seconds", 60),
+        timeout_in_seconds=options.get("timeout_in_seconds", 86400),
         niterations=options.get("niterations", 100),
         maxsize=options.get("maxsize"),
         model_selection=options.get("model_selection", "best"),

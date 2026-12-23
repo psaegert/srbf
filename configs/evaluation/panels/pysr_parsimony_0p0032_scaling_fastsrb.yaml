@@ -15,9 +15,7 @@ run:
     config_provenance: harness_tuned
     type: pysr
     parsimony: 0.0032
-    timeout_in_seconds: !sweep
-      name: ladder
-      values: [3600, 3600, 3600, 3600, 3600, 3600, 3600, 3600, 3600, 3600, 3600, 10000, 10000]
+    timeout_in_seconds: 86400
     niterations: !sweep
       name: ladder
       values: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384]

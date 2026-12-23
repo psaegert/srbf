@@ -16,14 +16,9 @@ run:
     python: '{{ROOT}}/envs/dso/bin/python'
     config_provenance: upstream_default
     simplipy_engine: acj-4-llm_0.15
-    timeout: 7200
-    max_restarts: 100           # crashes or timeouts in a row before the rest of a run is given up (docs/adapters.md)
+    max_restarts: 100           # crashes or timeouts in a row before the run stops (docs/adapters.md)
     # Every fit runs in a fresh child process (docs/models.md), so DSO's reward pool is never forked from a process
-    # that already runs threads. srbf's hang policy (docs/adapters.md) stays as a backstop: a hung problem is retried
-    # once in a fresh worker.
-    hang_after_idle_s: 60
-    hang_overdue_factor: 30
-    hang_overdue_floor_s: 60
+    # that already runs threads.
     hang_log: '{{ROOT}}/results/evaluation/scaling/dso-dsr/hangs.jsonl'
     options:
       threads: all              # every method gets the whole reference machine

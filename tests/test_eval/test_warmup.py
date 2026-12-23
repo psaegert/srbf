@@ -482,8 +482,8 @@ def test_a_restart_after_a_timeout_and_after_a_hang_rewarms(engine, tmp_path):
         assert "warmup_time" in adapter.setup_events[-1]
     finally:
         adapter.close()
-    hung = SubprocessAdapter(worker=worker, simplipy_engine=engine, options={"cold_s": 0.3}, timeout=2.0,
-                             hang_overdue_factor=30.0)
+    hung = SubprocessAdapter(worker=worker, simplipy_engine=engine, options={"cold_s": 0.3},
+                             hang_after_idle_s=2.0, hang_idle_cpu_s=2.0 / 60.0)
     hung.prepare()
     try:
         hung.warm_up(warmup_sample())

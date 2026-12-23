@@ -70,7 +70,9 @@ AUTHOR_CONFIG = {
     "add_model_scale_term": True,
     "add_model_intercept_term": True,
     "n_threads": 1,      # the author's default; the `threads` option (a resource) replaces it
-    "max_time": None,    # no wall-clock stop: the budget is a count; srbf's worker timeout is the guard
+    "max_time": 86400,   # 24 hours, where Operon returns its best models so far. The author's own configurations for
+                         # SRBench set 86,400 s (2021) and 300 s per search (2024). The budget is the count; a search
+                         # that ends before the limit is the search without one
 }
 
 

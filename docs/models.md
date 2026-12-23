@@ -278,9 +278,7 @@ model_adapter:
 Inference is fp32, the only mode of flash-ansr 0.4.5. The model reads the first columns its encoder was trained on
 (`extra.n_inputs_used`) and sees a narrower problem zero-padded. It writes v23's operators (`pow2`, `pow1_3`, `mult4`,
 `div2`, ...), which the worker writes in the current vocabulary (`x**2`, `rootn(x, 3)`, `4*x`, `x/2`) with the same
-values. The release config stops a fit that hangs ([Adapters](adapters.md#the-config-keys)): one whose worker uses no
-CPU for 600 seconds, or that runs longer than 30 times the run's median fit and 120 seconds, is tried once more, and a
-second hang fails the problem. srbf passes no seed ([Repeatability](#repeatability)): the draws come from torch's
+values. srbf passes no seed ([Repeatability](#repeatability)): the draws come from torch's
 generator, seeded from fresh entropy, and flash-ansr 0.4.5 seeds each refiner process from fresh entropy and collects
 the constant fits in the order they finish, as the paper ran it.
 
@@ -333,8 +331,7 @@ written with the semantics they have in v7: `pow1_2` to `pow1_5` as real powers 
 NaN for x < 0, `inv` as `1/x` and `neg` as `-x`. Two runs of the class on the same 200 problems, each seeded once
 before loading, agreed on 199 or 200 answers: the others differ inside the class's fit, on problems where two answers
 fit to machine precision. srbf's worker passes no seed ([Repeatability](#repeatability)): the starting values of the
-constant fits come from numpy's generator, seeded from fresh entropy. The release config stops a fit that hangs by the
-rule of [v23](#flash-ansr-v23) above.
+constant fits come from numpy's generator, seeded from fresh entropy.
 
 ## The oracle
 
@@ -414,7 +411,6 @@ model_adapter:
   simplipy_engine: acj-4-llm_0.15
   python: "{{ROOT}}/envs/pysr/python"          # the build script's interpreter; default: srbf's
   niterations: 100
-  timeout_in_seconds: 3600
   options:
     threads: all                               # Julia's threads: the CPUs the worker may run on
 ```
@@ -422,7 +418,7 @@ model_adapter:
 | key | default | meaning |
 |---|---|---|
 | `niterations` | `100` | search iterations: the budget |
-| `timeout_in_seconds` | `60` | PySR's own limit on one search; a guard, not the budget |
+| `timeout_in_seconds` | `86400` | PySR's own limit on one search, 24 hours; a guard, not the budget. PySR returns the equations it has when it passes |
 | `maxsize`, `parsimony` | PySR's defaults | passed on only when set; published results leave them unset ([Fairness](fairness.md#baselines-run-at-their-upstream-defaults)) |
 | `model_selection` | `best` | which equation of PySR's hall of fame is the prediction |
 | `options.threads` | `all` | the threads Julia starts with: an int, or `all`, the CPUs the worker may run on (its affinity mask, which a job's allocation or a lane's `taskset` sets), not the machine's. PySR searches its populations on them (its default parallelism, multithreading). The worker sets them before PySR loads Julia, checks the count Julia started with, and records it in every row (`julia_threads` in `extra`); a `PYTHON_JULIACALL_THREADS` or `JULIA_NUM_THREADS` in its environment that disagrees is refused |
@@ -440,10 +436,8 @@ stays in `fit_time`: about 4 to 20 ms per problem on twelve FastSRB problems at 
 ([When the clock stops](fairness.md#when-the-clock-stops)).
 
 PySR's own limit ends a search, not a stall outside it: in some fits one thread kept running after the search had ended,
-turning the result into SymPy, for more than an hour in the worst case. The shipped configs therefore set srbf's hang policy
-([Adapters](adapters.md)): a fit without CPU use for 60 seconds, or 30 times longer than the run's median fit and longer
-than a minute, is tried once more in a fresh worker, and a second hang fails it. Every hang is logged. `timeout` is the
-last resort, 10 minutes past PySR's own limit.
+turning the result into SymPy, for more than an hour in the worst case. srbf lets such a fit go on, up to its own limit
+([Time limits](adapters.md#the-config-keys)), and reports it.
 `configs/evaluation/scaling/pysr_fastsrb.yaml` sweeps the iterations from 1 to 4,096.
 
 **What to know when reading the results:**
@@ -490,6 +484,9 @@ model_adapter:
 |---|---|---|
 | `options.max_evaluations` | `1000000` | evaluations of the model or its derivatives, the local search's included: the budget |
 | `python`, `env`, `timeout`, `max_restarts`, `worker_log` | | as for every worker ([the config keys](adapters.md#the-config-keys)) |
+
+Operon stops by itself after 24 hours (its `max_time`) and returns its best models so far. A search that ends before is the
+search without the limit. The author's own configurations for SRBench set 24 hours (2021) and 300 s per search (2024).
 
 **Operators.** Operon searches over the operators it has among those the expressions are written in:
 - `+ - * / ^` and `abs sin cos tan asin acos atan sinh cosh tanh exp log`;
@@ -549,7 +546,6 @@ model_adapter:
   python: "{{ROOT}}/envs/rilsrols/bin/python"
   config_provenance: author_blessed
   simplipy_engine: acj-4-llm_0.15
-  timeout: 4800
   options:
     max_fit_calls: 1048576
 ```
@@ -560,10 +556,17 @@ model_adapter:
 | `options.config` | none | settings that replace the configuration's; for side experiments only, which are then `harness_tuned` |
 | `python`, `env`, `timeout`, `max_restarts`, `worker_log` | | as for every worker ([the config keys](adapters.md#the-config-keys)) |
 
-RILS-ROLS stops by itself after 3,600 s. Only a few fits at the largest budgets of the ladder reach this guard: they
-return their best expression so far, and `hit_time_guard` marks them. The worker records a fit that runs
-600 s past the guard as the problem's error. Set srbf's `timeout` above both, as above, so that srbf does not restart
-the worker for such a fit.
+RILS-ROLS stops by itself after 3,600 s, the hour of the author's paper: the fit returns its best expression so far, and
+`hit_time_guard` marks it. It spends its budget only on expressions it has not evaluated before. When no change improves
+its best expression any more, it soon knows all the expressions it can reach from there, and then searches until the hour
+is over without spending any more. Most fits that reach the limit are of this kind, and a longer limit would not change
+their answers.
+
+After the search RILS-ROLS gives SymPy two seconds to simplify the model, and takes the unsimplified form when they pass. A
+few models lead SymPy into one long computation that the two seconds cannot interrupt (testing a very large
+number for being prime). Such a fit goes on after its search, for minutes to hours or until srbf's limit
+([Time limits](adapters.md#the-config-keys)), and without an answer by then it counts as failed: a user of the method
+waits as long.
 
 **Operators.** RILS-ROLS's operators are fixed in its code and cannot be chosen: `+ - * /`, `sin cos exp log sqrt`
 and the square, all among the benchmark's operators. It has no `tan`, no inverse or hyperbolic functions, no `abs`
@@ -644,7 +647,7 @@ that the islands do not each start a BLAS pool on the same cores.
 
 **Every run spends its whole budget.** TiSR ends a search at the first of four conditions: the number of
 generations, a wall-clock limit (300 s by default), a user callback, or `q` typed on its input. The worker keeps only
-the number of generations: it raises the wall-clock limit to a guard far above every budget of the ladder, leaves the
+the number of generations: it raises the wall-clock limit to 24 hours, leaves the
 callback at TiSR's default, which never stops, and gives the search no input. A constant fit inside a generation ends
 at TiSR's own iteration limits and convergence test, which end that fit, not the search.
 
@@ -655,7 +658,6 @@ model_adapter:
   python: "{{ROOT}}/envs/tisr/bin/python"
   config_provenance: harness_tuned   # srbf picks the answer (selection), so the maintainers chose part of it
   simplipy_engine: acj-4-llm_0.15
-  timeout: 7200
   selection: {mode: mdl}       # TiSR picks no answer; without this every problem counts as failed
   options:
     generations: 64
@@ -666,7 +668,7 @@ model_adapter:
 |---|---|---|
 | `options.generations` | `512` | TiSR's number of generations: the budget |
 | `options.threads` | `1` | the threads Julia starts with, or `all`; with more than one, TiSR breeds and fits its islands in parallel |
-| `options.time_guard` | `3600` | TiSR's wall-clock limit in seconds, a guard; the `hit_time_guard` column marks a run it stopped |
+| `options.time_guard` | `86400` | TiSR's wall-clock limit in seconds, 24 hours, where it returns what it has so far; the `hit_time_guard` column marks a run it stopped |
 | `options.warmup` | `true` | run a throwaway fit in the worker's `setup`, before the clock, so that compiling TiSR is not part of the first problem's time. Skipped when srbf's warm-up problem follows (`runner.warmup: true`), a fit with the run's own settings that compiles the same code |
 | `options.config`, `options.config_by_problem` | none | TiSR settings that replace its defaults, for every problem or per problem; for side experiments only, which are then `harness_tuned`; they cannot set a stop |
 | `python`, `env`, `timeout`, `max_restarts`, `worker_log` | | as for every worker ([the config keys](adapters.md#the-config-keys)) |
@@ -882,7 +884,6 @@ model_adapter:
   python: "{{ROOT}}/envs/dso/bin/python"
   config_provenance: author_blessed        # upstream_default for arm: dsr
   simplipy_engine: acj-4-llm_0.15
-  timeout: 7200
   options:
     arm: udsr
     n_samples: 13000
@@ -894,7 +895,7 @@ model_adapter:
 | `options.arm` | required | `dsr` or `udsr` |
 | `options.n_samples` | `2000000` | expressions the RNN samples and GP-meld breeds, repeats included: the budget |
 | `options.blas_threads` | `null` | BLAS and OpenMP threads in the worker and every fit; `null` leaves both as the environment set them. uDSR\*'s config sets `1` (see below) |
-| `options.max_seconds` | `3600` | a wall-clock guard far above every budget of the ladders; when it passes, the best expression so far is returned and `guard_hit` is set |
+| `options.max_seconds` | `86400` | a wall-clock limit of 24 hours, checked after every iteration; when it passes, the best expression so far is returned and `guard_hit` is set |
 | `options.warmup` | `true` | run a small throwaway fit in the worker's `setup`, before the clock, so that compiling DSO's numba functions is not part of the first problem's time. Skipped when srbf's warm-up problem follows (`runner.warmup: true`), a fit of the run's own configuration that compiles and caches the same functions |
 | `python`, `env`, `timeout`, `max_restarts`, `worker_log` | | as for every worker ([the config keys](adapters.md#the-config-keys)) |
 
@@ -957,10 +958,6 @@ method; its docstring gives the details.
   process group of its own, and a fit past its time is killed as a group: its reward pool and anything else it
   started go with it, including a process forked during the kill. The answers are the same
   as in-process fits (80 of 80 in the stress test when this was built, 2026-09-30), and `fit_time` does not include the fork.
-- DSR's config also keeps srbf's hang policy ([Adapters](adapters.md)) as a backstop: a problem
-  whose worker stops using the CPU for 60 seconds, or runs 30 times longer than the run's median problem, is tried
-  once more in a fresh worker, and a second hang fails it. Every hang is logged. uDSR\*'s config keeps the first
-  half only: a worker that stops using the CPU for 120 seconds.
 
 The worker returns DSO's two curated sets as the problem's candidates ([Candidates](adapters.md#candidates)), chosen
 within `fit_time` and written out as text after it, with the answer: its hall of fame, the 100 expressions of highest reward over the run, best first, selected as DSO's
@@ -1019,7 +1016,6 @@ model_adapter:
   python: "{{ROOT}}/envs/gpgomea/bin/python"
   config_provenance: author_blessed
   simplipy_engine: acj-4-llm_0.15
-  timeout: 9600
   options:
     max_evaluations: 1048576
 ```
@@ -1030,9 +1026,9 @@ model_adapter:
 | `options.config` | none | settings that replace the configuration's; for side experiments only, which are then `harness_tuned` |
 | `python`, `env`, `timeout`, `max_restarts`, `worker_log` | | as for every worker ([the config keys](adapters.md#the-config-keys)) |
 
-GP-GOMEA stops by itself after 7,200 s, a guard the ladder does not reach. The worker records a fit
-that runs 1,800 s past that as the problem's error. Set srbf's `timeout` above both, as above, so
-that srbf does not restart the worker for such a fit.
+GP-GOMEA stops by itself after 7,200 s, the limit SRBench 2021 ran it with (the first author's configuration sets none),
+and returns its best expression so far; `hit_time_guard` marks the fit. On the reference machine no budget of the ladder
+reaches it. On a slower machine the largest budget can.
 
 **Operators.** GP-GOMEA has `+ - *`, `exp sin cos` and the square `(u)^2` directly. It has
 division, logarithm and square root only in protected form, and each is written as the function it
@@ -1105,7 +1101,6 @@ model_adapter:
   python: "{{ROOT}}/envs/qlattice/bin/python"
   config_provenance: author_blessed
   simplipy_engine: acj-4-llm_0.15
-  timeout: 7200
   options:
     n_epochs: 16
 ```
@@ -1113,7 +1108,7 @@ model_adapter:
 | key | default | meaning |
 |---|---|---|
 | `options.n_epochs` | `200` | epochs of the loop: the budget |
-| `options.max_time` | `3600` | the authors' wall-clock stop in seconds, SRBench's limit for this method; when it passes, the best models so far are returned and `hit_time_guard` is set |
+| `options.max_time` | `3600` | the wall-clock stop of the authors' loop, in seconds; the authors' submission to SRBench sets 3,595 s for up to 1,000 rows and 35,995 s for more; when it passes, the best models so far are returned and `hit_time_guard` is set |
 | `python`, `env`, `timeout`, `max_restarts`, `worker_log` | | as for every worker ([the config keys](adapters.md#the-config-keys)) |
 
 **Budget.** An epoch samples about a thousand new models and refits the whole pool, each model on 20,000 rows
@@ -1183,7 +1178,6 @@ model_adapter:
   python: "{{ROOT}}/envs/bingo/bin/python"
   config_provenance: author_blessed
   simplipy_engine: acj-4-llm_0.15
-  timeout: 7200
   options:
     max_evals: 262144
 ```
@@ -1196,8 +1190,8 @@ model_adapter:
 
 Bingo checks the budget after its initial population and then every 10 generations, so a run
 overshoots it by up to 10 generations. The `evaluations` column records what a fit spent. Bingo
-also stops by itself after 3,500 s, the limit SRBench 2.0 ran it with, a guard the ladder does not
-reach (the authors' own configuration stops after 350 s).
+also stops by itself after 3,500 s, the limit SRBench 2.0 ran it with, where it returns its best equation so far (the
+authors' own configuration stops after 350 s).
 
 **Operators.** Bingo searches over the operators it evaluates among those the expressions are
 written in:
