@@ -576,8 +576,8 @@ class SubprocessAdapter(EvaluationModelAdapter):
 
     :meth:`warm_up` arms srbf's warm-up problem: it runs at once and then in every worker the adapter starts, before
     that worker's first timed problem. :attr:`setup_events` records every worker start: why it started (``start``,
-    ``restart``, ``restart after a hang``), the seconds of its ``load`` and ``setup``, and its warm-up's seconds and
-    error, if any.
+    ``restart``, ``restart after a hang``), the seconds of its ``load`` and ``setup``, why a throwaway fit of the
+    worker's own failed (``throwaway_fit_error``), and its warm-up's seconds and error, if any.
     """
 
     def __init__(
@@ -700,6 +700,13 @@ class SubprocessAdapter(EvaluationModelAdapter):
         self._info = dict(process.info)
         self.setup_events.append({"reason": reason, "time": time.strftime("%Y-%m-%dT%H:%M:%S"),
                                   "load_time": process.load_time, "setup_time": process.setup_time})
+        if "throwaway_fit_error" in self._info:      # the worker's own throwaway fit: None when it went well
+            error = self._info["throwaway_fit_error"]
+            error = None if error is None else (str(error).rstrip().splitlines() or ["no message"])[-1]
+            self.setup_events[-1]["throwaway_fit_error"] = error
+            if error is not None:
+                warnings.warn(f"the throwaway fit failed in the worker {self.worker.name}, so its first timed fit may pay "
+                              f"for compiling: {error}", RuntimeWarning)
         if self._warmup is not None:
             self._warm()
 

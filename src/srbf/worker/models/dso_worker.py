@@ -702,7 +702,7 @@ def load(options):
 def setup(state, options, *, warmup):
     """Before the clock: the throwaway fit (``options.warmup``), unless srbf's warm-up problem follows (``warmup``)."""
     if options.get("warmup", True) and not warmup:
-        warmup_fit(state)
+        state["throwaway_fit_error"] = warmup_fit(state)
 
 
 # A run small enough to take a second or two that still calls every compiled function of the real runs.
@@ -711,11 +711,13 @@ WARMUP = {"training": {"n_samples": 1, "batch_size": 20}, "gp_meld": {"populatio
 
 def warmup_fit(state):
     """One small throwaway fit with the arm's configuration, outside any timed fit. It runs in a child like every fit,
-    so it leaves the worker without TensorFlow or OpenMP threads, and it stores numba's compiled functions."""
+    so it leaves the worker without TensorFlow or OpenMP threads, and it stores numba's compiled functions. Returns the
+    error it reports, or None."""
     rng = np.random.RandomState(0)
     X = rng.uniform(1.0, 2.0, size=(32, 2))
     small = dict(state, config=merge(state["config"], WARMUP), max_seconds=float("inf"))
-    fit_in_child(X, X[:, 0] * X[:, 1] + 1.0, x_val=[], variables=["a", "b"], meta={}, options={}, state=small)
+    out = fit_in_child(X, X[:, 0] * X[:, 1] + 1.0, x_val=[], variables=["a", "b"], meta={}, options={}, state=small)
+    return out.get("error")
 
 
 def _source_commit(dso_module):
@@ -736,6 +738,8 @@ def info(state):
     out = {"worker": "dso", "arm": state["arm"], "patches": list(state["patches"]),
            "blas_threads": state.get("blas_threads"), "blas_threads_in_use": state.get("blas"),
            "blas_architecture": blas_architecture()}
+    if "throwaway_fit_error" in state:
+        out["throwaway_fit_error"] = state["throwaway_fit_error"]
     try:
         import tensorflow as tf
         out["tensorflow"] = tf.__version__

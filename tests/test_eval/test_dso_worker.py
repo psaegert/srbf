@@ -344,6 +344,16 @@ def test_setup_warms_up_with_a_small_run_of_the_arm(fake_dso):
     (warmup,) = Optimizer.instances
     assert warmup.config["training"]["n_samples"] == 1 and warmup.config["training"]["batch_size"] == 20
     assert warmup.config["gp_meld"]["population_size"] == 20 and warmup.config["policy_optimizer"]["pqt_k"] == 10
+    assert w.info(state)["throwaway_fit_error"] is None
+
+
+def test_a_throwaway_fit_that_reports_an_error_is_named_in_the_info(fake_dso, monkeypatch):
+    options = {"arm": "udsr"}
+    state = w.load(options)
+    assert "throwaway_fit_error" not in w.info(state)
+    monkeypatch.setattr(w, "fit_in_child", lambda *args, **kwargs: {"error": "no program"})
+    w.setup(state, options, warmup=False)
+    assert w.info(state)["throwaway_fit_error"] == "no program"
 
 
 def test_setup_leaves_the_warm_up_to_srbfs_problem_or_to_nobody(fake_dso):

@@ -65,6 +65,8 @@ Worker contract -- a Python file (or module) defining:
     every restart too). A returned object other than None replaces ``state``. Written as
     ``setup(state, options, *, warmup)``, it is told whether srbf's warm-up problem follows
     (``init``'s ``warmup``), so that it can leave a throwaway fit of its own to that problem.
+    A worker that makes one says how it went in ``info`` under ``throwaway_fit_error`` (None, or
+    why it failed); srbf records it with the worker's start and warns about a failure.
 ``info(state) -> dict``
     Optional. Versions and provenance for the ``ready`` message.
 

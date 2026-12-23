@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A failed throwaway fit is recorded (`throwaway_fit_error`).** The PySR, TiSR and DSO workers make a small fit of their
+  own before the clock, unless srbf's warm-up problem follows, so that compiling is not part of the first problem's
+  time. When that fit failed, PySR's worker went on without a word, and so did the other two when their fit reported an
+  error instead of raising it. srbf now warns about it and writes the reason into `__meta__['setup']['events']`, at the
+  worker's start it belongs to. A failure of srbf's own warm-up problem was recorded before. No answer and no label
+  changes; the answer-path fingerprint of every method that runs in a worker moves.
 - **A report of every result file.** `srbf run` prints, as each run ends, how many problems have an answer, how many
   have none by `error_class`, and each distinct error text with its count (a long list says how much it leaves out);
   `srbf status` prints it for every run that holds problems without an answer, and puts the unanswered share of every

@@ -219,6 +219,20 @@ def fit(x, y, *, x_val, variables, meta, options, state):
 '''
 
 
+THROWAWAY_WORKER = '''
+def load(options):
+    return dict(options)
+
+
+def info(state):
+    return {"throwaway_fit_error": state["reason"]} if "reason" in state else {}
+
+
+def fit(x, y, *, x_val, variables, meta, options, state):
+    return {"expression": variables[0]}
+'''
+
+
 TOLD_WORKER = '''
 import os
 
@@ -335,6 +349,25 @@ def test_a_worker_with_the_setup_hook_records_its_time(engine, tmp_path):
         assert adapter.evaluate_sample(_sample()).to_mapping()["prediction_success"] is True
     finally:
         adapter.close()
+
+
+def test_a_workers_own_throwaway_fit_is_recorded_and_a_failure_warned_about(engine, tmp_path, recwarn):
+    worker = _write(tmp_path, THROWAWAY_WORKER)
+    for options, recorded in (({}, None), ({"reason": None}, {"throwaway_fit_error": None}),
+                              ({"reason": "Traceback ...\nNameError: name 'nan' is not defined"},
+                               {"throwaway_fit_error": "NameError: name 'nan' is not defined"})):
+        recwarn.clear()
+        adapter = SubprocessAdapter(worker=worker, simplipy_engine=engine, options=options)
+        adapter.prepare()
+        try:
+            (event,) = adapter.setup_events
+            assert {k: v for k, v in event.items() if k == "throwaway_fit_error"} == (recorded or {})
+            warned = [str(w.message) for w in recwarn if "throwaway fit" in str(w.message)]
+            assert len(warned) == (1 if recorded and recorded["throwaway_fit_error"] else 0)
+            assert all("name 'nan' is not defined" in text for text in warned)
+            assert adapter.evaluate_sample(_sample()).to_mapping()["prediction_success"] is True   # the run goes on
+        finally:
+            adapter.close()
 
 
 def test_the_worker_warmup_never_enters_fit_time(engine, tmp_path):
