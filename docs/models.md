@@ -509,10 +509,10 @@ turning the result into SymPy, for more than an hour in the worst case. srbf let
   for targets smaller than about \(10^{-23}\) in size it reads 0, and for targets larger than about \(10^{19}\) it
   overflows. On such a problem PySR cannot tell a good formula from a bad one. Some physics problems in SI units have
   targets this small or this large.
-- The answer's values are PySR's own (its `predict`), while a candidate's FVU is computed from its formula. The two
-  differ in how one operator is defined, `rootn`: the worker hands it to PySR's export as a power. A power has no value
-  for a negative number under an odd root, where the formula has one, and it has a value at an index that is no whole
-  number, where the formula has none.
+- The answer's values are PySR's own (its `predict`), and its operators there are the functions the search calls. A
+  candidate's FVU is computed from its formula in double precision. The two can differ where the index of a root is a
+  formula with values above \(2^{24}\): in the search's single precision every such number is whole, and the root exists.
+  In double precision most of them are not whole, and the root is undefined.
 
 ## Operon
 

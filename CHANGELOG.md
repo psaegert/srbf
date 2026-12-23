@@ -699,6 +699,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   worker stopped at its start. `generation_config.holdout_pools` names each held-out benchmark with its version
   (`name@version`), and both configs of the prior name the versions the models were trained with. The worker refuses a list
   that is not exactly the prior's own benchmarks, each with a version.
+- **PySR predicts with the root its search uses.** PySR's predictions come from a SymPy form of the answer. `rootn` in it
+  is now the function the search calls: the signed root of a negative number at an odd index, NaN at an index that is
+  no whole number, and an index above 2^24 counts as whole, as in the search's single precision. The answer-path
+  fingerprints of `pysr` and `subprocess:pysr` move. What the judge makes of a candidate does not change: it evaluates
+  the candidate's text.
 - **PySR gets `rootn` by its name.** Julia has no `rootn`, so the worker defines it. It now does so once, when Julia
   starts, and names it in PySR's list of operators. Before, the list held the definition itself, which PySR evaluates
   in every fit. The search and the predictions are computed as before.

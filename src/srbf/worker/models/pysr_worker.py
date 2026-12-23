@@ -77,11 +77,16 @@ def sympy_mappings():
     PySR turns every equation of its hall of fame into SymPy inside its fit and predicts from that. SymPy's own
     functions of these names rewrite their arguments, and the formula then is another one than the search's: ``max`` and
     ``min`` raise when SymPy finds an argument complex (``max(rootn(-8.0, 3.0), x1)``, -2 in the search), which ends the
-    fit; ``besselj(0.5, -x1)`` becomes a product of powers that is NaN at every x1 but 0."""
+    fit; ``besselj(0.5, -x1)`` becomes a product of powers that is NaN at every x1 but 0. ``rootn(x1, 3)`` as SymPy's
+    power has no real value at a negative x1, where the search has the signed root."""
     from pysr.julia_import import jl
     from sympy.utilities.lambdify import implemented_function
 
-    return {name: implemented_function(name, operators.julia_function(jl, name)) for name in EXPORTED_AS_JULIA}
+    functions = {name: operators.julia_function(jl, name) for name in EXPORTED_AS_JULIA + ("rootn",)}
+    root = functions["rootn"]
+    # The search asks in single precision whether a root's index is a whole number. Every index above 2^24 is one there.
+    functions["rootn"] = lambda x, n: root(x, np.asarray(n, dtype=np.float32))
+    return {name: implemented_function(name, function) for name, function in functions.items()}
 
 
 def create_model(*, timeout_in_seconds, niterations, maxsize=None, model_selection="best", parsimony=None,
@@ -106,8 +111,7 @@ def create_model(*, timeout_in_seconds, niterations, maxsize=None, model_selecti
         model_selection=model_selection,
         unary_operators=list(UNARY_OPERATORS),
         binary_operators=list(BINARY_OPERATORS),
-        # principal branch on export, the convention for fractional powers
-        extra_sympy_mappings={"rootn": lambda x, n: x ** (1 / n), **sympy_mappings()},
+        extra_sympy_mappings=sympy_mappings(),
         **optional,
     )
 

@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 import scipy.special
+from simplipy.operators import rootn
 
 from srbf.worker import srbf_worker_operators as operators
 from srbf.worker.models import operon_worker, pysr_worker, tisr_worker
@@ -62,7 +63,7 @@ def test_pysr_predicts_with_the_functions_of_its_search(monkeypatch):
     """PySR turns a formula's text into SymPy and predicts from that. SymPy's own functions of these names rewrite their
     arguments, so the worker hands it functions SymPy leaves alone."""
     sympy = pytest.importorskip("sympy")
-    search = {"max": np.maximum, "besselj": scipy.special.jv}
+    search = {"max": np.maximum, "besselj": scipy.special.jv, "rootn": rootn}
     julia = types.SimpleNamespace(
         seval=lambda code: search.get(re.search(r"-> (\w+)\.\(", code).group(1), lambda *arguments: arguments[0]))
     monkeypatch.setitem(sys.modules, "pysr", types.ModuleType("pysr"))
@@ -80,6 +81,11 @@ def test_pysr_predicts_with_the_functions_of_its_search(monkeypatch):
 
     np.testing.assert_allclose(predict("max(x1, 0.3)"), [0.3, 0.3, 0.5, 4.0])
     np.testing.assert_allclose(predict("besselj(0.5, -x1)"), scipy.special.jv(0.5, -x))
+    np.testing.assert_allclose(predict("rootn(x1, 3.0) + 1.0"), np.cbrt(x) + 1)            # the signed root
+    np.testing.assert_allclose(predict("rootn(x1, 2.0)"), [np.nan, np.nan, np.sqrt(0.5), 2.0])
+    assert np.isnan(predict("rootn(x1, 2.5)")).all()                                       # no root of that index
+    # whole in the search's single precision, and even: the root of a positive number, none of a negative one
+    np.testing.assert_allclose(predict("rootn(x1, 20000000.3)"), [np.nan, np.nan, 1.0, 1.0], rtol=1e-6)
 
 
 def _section(title):
