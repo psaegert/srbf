@@ -60,8 +60,9 @@ STORE_SUFFIX = ".candidates"
 JUDGE_VERSION = 1
 
 #: Seconds the judge spends on one candidate (reading, pricing and evaluating it) before it gives up on it: the
-#: candidate is unevaluable, with the reason, and the judge goes on with the next one (:func:`judge_candidates`).
-JUDGE_TIMEOUT_S = 10.0
+#: candidate is unevaluable, with the reason, and the judge goes on with the next one (:func:`judge_candidates`). A candidate
+#: usually takes half a millisecond, so the limit also holds on a slow or busy machine.
+JUDGE_TIMEOUT_S = 300.0
 
 STATUS_JUDGED = 0        # read, evaluated and priced
 STATUS_UNREADABLE = 1    # the judge's engine cannot read it (a function outside the vocabulary, a placeholder, ...)

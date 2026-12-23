@@ -402,6 +402,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (3,500 s). PySR's `timeout_in_seconds` defaults to 24 hours instead of 60 seconds. A fit that a limit would have ended
   can now have an answer; every other fit's answer is the same. The answer-path fingerprint of every method that runs in
   a worker moves.
+- **The judge spends up to 5 minutes on one candidate, instead of 10 seconds.** A candidate usually takes half a millisecond;
+  the limit is there for one that would never finish, and a slow machine must not decide it. The fingerprint of the judge
+  of candidates moves; the table judge's does not.
 - **A problem the method has not worked on gets no row.** When a worker cannot be started again, or has crashed or timed out
   more than `max_restarts` times in a row, the run stops with an error, saves its rows and leaves the other problems open;
   the same command continues with them. The run also stops when someone outside asks the method's process to stop
