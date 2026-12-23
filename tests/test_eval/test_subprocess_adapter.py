@@ -15,6 +15,7 @@ import pytest
 from simplipy import SimpliPyEngine
 
 from srbf.core import EvaluationSample
+from srbf.process_death import MethodUnavailable
 from srbf.subprocess_adapter import BUILTIN_WORKERS, SubprocessAdapter, evaluate_prefix, resolve_worker
 from srbf.worker import RUNNER_PATH, srbf_worker_helpers as helpers
 
@@ -290,10 +291,9 @@ class TestFailureHandling:
             second = adapter.evaluate_sample(_sample(eq_id="slow")).to_mapping()
             assert second["prediction_success"] is False
             assert adapter._process is None                                        # two in a row: budget exhausted
-            dead = adapter.evaluate_sample(_sample(eq_id="fine")).to_mapping()
-            assert dead["prediction_success"] is False and dead["error"].startswith("worker unavailable")
-            assert dead["error_class"] == "infra" and dead["error_detail"]
-            assert "given up after 2 crashes or timeouts in a row (max_restarts 1), the last: " in dead["error"]
+            with pytest.raises(MethodUnavailable, match=r"worker unavailable: given up after 2 crashes or timeouts in a row "
+                                                        r"\(max_restarts 1\), the last: "):
+                adapter.evaluate_sample(_sample(eq_id="fine"))                     # never tried, so no record
         finally:
             adapter.close()
 

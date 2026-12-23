@@ -392,6 +392,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **A problem the method has not worked on gets no row.** When a worker cannot be started again, or has crashed or timed out
+  more than `max_restarts` times in a row, the run stops with an error, saves its rows and leaves the other problems open;
+  the same command continues with them. The run also stops when someone outside asks the method's process to stop
+  (SIGTERM, SIGINT, SIGHUP) while srbf goes on, and that problem stays open too. In Python these are
+  `srbf.process_death.MethodUnavailable` and `WorkerStopped`. No answer and no label changes; the answer-path fingerprint
+  of every method moves, no judge fingerprint does.
 - **A change of the averages or the index judges no result again.** The table judge took one short function from
   `srbf.headline` (`front_area_split`, the points a front area is measured on), and with it the whole module, the averages
   and the timing order became part of both judges. A change to an interval therefore moved both judges' fingerprints, and

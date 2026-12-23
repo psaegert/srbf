@@ -46,7 +46,7 @@ from srbf.model_pins import ModelPin, check_model
 from srbf.core import EvaluationModelAdapter, EvaluationResult, EvaluationSample
 from srbf.model_adapters import _compute_fvu_from_predictions
 from srbf.pricing import pricer
-from srbf.process_death import death_note, death_record, oom_kills
+from srbf.process_death import MethodUnavailable, WorkerStopped, death_note, death_record, oom_kills, stopped_by
 from srbf.sample_metadata import METHOD_REPORTED_FIELDS
 from srbf.variable_renaming import skeleton_variable_names
 from srbf.warmup import warmup_outcome
@@ -119,6 +119,11 @@ def _kill_live_groups() -> None:
     for pgid in list(_LIVE_GROUPS):
         _kill_session(pgid)
     _LIVE_GROUPS.clear()
+
+
+#: What becomes of the problems a stopped run has not tried, for the text of its error.
+LEFT_OPEN = ("The run stops here. The problems it has not tried get no row; run the same command again and it continues with "
+             "them.")
 
 
 class WorkerError(RuntimeError):
@@ -583,7 +588,8 @@ class SubprocessAdapter(EvaluationModelAdapter):
     timeout : float, optional
         Seconds per problem; on expiry the worker is killed, the problem recorded as an error and
         the worker restarted (``max_restarts`` times in a row: the count starts over whenever the worker
-        answers a problem). None = unlimited.
+        answers a problem). After that the run stops (:class:`srbf.process_death.MethodUnavailable`): a problem the
+        worker never got has no record. None = unlimited.
     drop_unused_variables : bool
         Accepted so that existing configs keep loading, and ignored: a method sees every column of a
         problem, and choosing the relevant ones is part of what is evaluated.
@@ -778,8 +784,8 @@ class SubprocessAdapter(EvaluationModelAdapter):
             raise WorkerCrashed(f"the warm-up problem took the worker down: {crashed}") from crashed
 
     def _recover(self, reason: str) -> None:
-        """After a crash or timeout: restart within the budget (failures in a row), else mark the worker dead
-        so the remaining problems fail fast instead of hanging."""
+        """After a crash or timeout: restart within the budget (failures in a row), else mark the worker dead: the next
+        problem stops the run."""
         if self._process is not None:
             self._process.kill()
             self._process = None
@@ -833,12 +839,8 @@ class SubprocessAdapter(EvaluationModelAdapter):
         a caller's per-sample overrides such as initial guesses or an iteration budget); the worker decides what to do with them."""
         record = sample.clone_metadata()
         if self._process is None:
-            if self._dead_reason is not None:
-                record["error"] = "worker unavailable: " + self._dead_reason.splitlines()[0]
-                record["error_detail"] = self._dead_reason
-                record["error_class"] = "infra"          # the method never saw this problem
-                record["prediction_success"] = False
-                return EvaluationResult(record)
+            if self._dead_reason is not None:            # the method never sees this problem: no record of it
+                raise MethodUnavailable(f"worker unavailable: {self._dead_reason}\n{LEFT_OPEN}")
             raise RuntimeError("SubprocessAdapter.prepare must be called before evaluation")
 
         payload, X_support, X_val, y_support, variables = self._payload(sample, extra_meta)
@@ -878,6 +880,7 @@ class SubprocessAdapter(EvaluationModelAdapter):
                     record["worker_hangs"] = hangs
                     return EvaluationResult(record)
             except WorkerError as exc:
+                self._stop_if_asked(getattr(exc, "exit_code", None))
                 record["error"] = f"{type(exc).__name__}: {str(exc).splitlines()[0]}"
                 record["error_detail"] = str(exc)
                 record["error_class"] = "method"     # the worker died on this problem: the method's crash or OOM
@@ -908,6 +911,7 @@ class SubprocessAdapter(EvaluationModelAdapter):
             else:
                 record.setdefault("worker_extra", {})[key] = value
         if reply.get("error"):
+            self._stop_if_asked(reply.get("exit_code"))
             detail = str(reply["error"]).rstrip()
             record["error"] = error_line(detail) or "worker error"
             record["error_detail"] = detail
@@ -996,6 +1000,18 @@ class SubprocessAdapter(EvaluationModelAdapter):
             record["validation_fvu"] = _compute_fvu_from_predictions(validation_targets, y_pred_val)
         record["prediction_success"] = True
         return EvaluationResult(record)
+
+    def _stop_if_asked(self, exit_code: int | None) -> None:
+        """Raise :class:`srbf.process_death.WorkerStopped` where the process that died on this problem, the worker or one
+        it ran the fit in, was asked to stop from outside. The worker goes with it."""
+        name = stopped_by(exit_code)
+        if name is None:
+            return
+        if self._process is not None:
+            self._process.kill()
+            self._process = None
+        self._dead_reason = f"the method's process was stopped from outside ({name})"
+        raise WorkerStopped(f"{self._dead_reason}\n{LEFT_OPEN}")
 
     @staticmethod
     def _record_death(record: dict[str, Any], exit_code: int | None, kills_before: int | None) -> None:

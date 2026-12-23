@@ -300,6 +300,17 @@ holds one is to be run again ([Progress](#progress)).
 
 ## When a run stops itself
 
+A problem gets a row only when the method has worked on it. Where that is impossible the run stops with an error,
+saves the rows it has, and leaves the other problems open; the same command later continues with them. There are three
+cases:
+
+- **The worker cannot be started again**, or it has crashed or timed out more than `max_restarts` times in a row
+  ([Crashes in a row](adapters.md#the-config-keys)).
+- **Someone outside asked the method's process to stop** (SIGTERM, SIGINT or SIGHUP: a person, a scheduler, a closing
+  session) while srbf goes on. The problem it worked on stays open too. srbf itself ends processes with signal 9, and a
+  process that dies by another signal is recorded as before ([Killed from outside](results.md#killed-from-outside)).
+- **The method answers no problem at all**, which `runner.check_failures` finds out.
+
 A lost GPU or a broken environment looks like a method that fails every problem. With
 `runner.check_failures: true`, srbf asks which of the two it is. After three problems in a row without
 an answer it sends the method its warm-up problem, an easy law of two inputs
@@ -334,7 +345,7 @@ done                 12 / 12      experiment=nguyen, ladder=1
 to be run again      12 / 12      experiment=nguyen, ladder=4
                  12 rows: 6 answered, 6 without an answer (infra 2, method 4)
                    3 killed by the system for memory, under a memory limit of 16.0 GiB
-                       2 x infra: worker unavailable: worker did not connect within 600 s
+                       2 x infra: ValueError: candidate_extras['size'] has 3 values for 4 candidates
                        3 x method: WorkerCrashed: worker exited (returncode -9)
                        1 x method: worker returned no expression
 started               1 / 2       experiment=koza, ladder=1

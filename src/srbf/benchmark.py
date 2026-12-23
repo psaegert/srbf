@@ -36,6 +36,7 @@ import numpy as np
 from tqdm import tqdm
 
 from srbf.candidates import CANDIDATE_FIELDS, CandidateRecorder, Judgement, _newest, candidate_store_path
+from srbf.process_death import MethodUnavailable
 from srbf.provenance import run_changes, run_record, run_settings
 from srbf.result_checks import OtherRun, listed
 from srbf.store import ResultStore
@@ -139,11 +140,6 @@ def check_failures_setting(value: Any) -> bool:
 #: check (fewer than the 100 crashes in a row a release config allows, a count that an answered check resets).
 CHECK_AFTER = 3
 CHECK_EVERY = 48
-
-
-class MethodUnavailable(RuntimeError):
-    """The method answers no problem, not even srbf's warm-up problem: the machine or the method's environment is at
-    fault, and the run stops (``runner.check_failures``)."""
 
 
 class _FailureCheck:
@@ -731,6 +727,8 @@ class Benchmark:
                         result = self._build_placeholder_record(problem)
                     else:
                         result = self._evaluate(problem)
+                except MethodUnavailable:                  # this problem was not tried to its end: it gets no row
+                    raise
                 except Exception as exc:  # pragma: no cover - defensive guard
                     result = self._handle_exception(problem, exc)
                 record_error_class(result)
@@ -768,10 +766,10 @@ class Benchmark:
                 check.ask(self.result_store.size)
                 self._setup["rows_held_back"] = 0
         except MethodUnavailable:
-            assert check is not None
-            self._setup["rows_held_back"] = 0
-            self.result_store.truncate(check.confirmed)
-            if resolved_output is not None and check.confirmed:
+            if check is not None:
+                self._setup["rows_held_back"] = 0
+                self.result_store.truncate(check.confirmed)
+            if resolved_output is not None and self.result_store.size:
                 meta["setup"] = self._setup_meta()
                 self._save(resolved_output, meta)
             raise

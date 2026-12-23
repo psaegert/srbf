@@ -11,6 +11,10 @@ killed for memory. The row stores what was read (``worker_death``, :func:`death_
 The count belongs to the group, not to one process. Runs that share a group (several runs in one cluster job, or
 everything a person starts in one login) share it, so a process of another run that is killed for memory during the same
 fit is counted too.
+
+A signal that asks a process to stop (:data:`STOP_SIGNALS`) comes from a person, a scheduler or a closing session, never
+from srbf, which ends processes with signal 9. It says nothing about the method, so it ends the run and the problem gets no
+row (:class:`WorkerStopped`).
 """
 from __future__ import annotations
 
@@ -23,6 +27,18 @@ PROC_CGROUP = Path("/proc/self/cgroup")
 CGROUP_MOUNT = Path("/sys/fs/cgroup")
 #: Version 1 of control groups writes "no limit" as the largest number of bytes its counter holds, near 2**63.
 _NO_LIMIT_V1 = 1 << 60
+#: The signals by which someone outside asks a process to stop.
+STOP_SIGNALS = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)
+
+
+class MethodUnavailable(RuntimeError):
+    """The method cannot be given another problem: it answers none, not even srbf's warm-up problem
+    (``runner.check_failures``), or its worker is gone and is not started again. The run stops, and the problems it has not
+    tried get no row: they are no failures of the method, and the next run of the same command continues with them."""
+
+
+class WorkerStopped(MethodUnavailable):
+    """Someone outside asked the method's process to stop (:data:`STOP_SIGNALS`) while it worked on a problem."""
 
 
 def _memory_groups(proc: Path, mount: Path) -> tuple[list[Path], bool]:
@@ -84,6 +100,12 @@ def exit_signal(exit_code: int) -> int | None:
     if exit_code < 0:
         return -exit_code
     return exit_code - 128 if 128 < exit_code <= 128 + 64 else None
+
+
+def stopped_by(exit_code: int | None) -> str | None:
+    """The name of the signal that asked a process with this exit code to stop, None for any other end."""
+    number = None if exit_code is None else exit_signal(int(exit_code))
+    return signal.Signals(number).name if number in STOP_SIGNALS else None
 
 
 def death_record(exit_code: int, kills_before: int | None) -> dict[str, Any]:
