@@ -153,7 +153,7 @@ def test_pysr_worker_setup_runs_a_warmup_fit_by_default(monkeypatch):
 
 
 def test_pysr_worker_reports_a_throwaway_fit_that_failed(monkeypatch):
-    """It used to be swallowed: the first timed fit then paid for the compilation, and nothing said so."""
+    """The worker names the error in its info and goes on."""
     from srbf.worker.models import pysr_worker
     _patch_pysr_factory(monkeypatch)
     options = {"timeout_in_seconds": 10, "niterations": 5}

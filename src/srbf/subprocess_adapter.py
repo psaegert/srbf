@@ -26,6 +26,7 @@ import json
 import math
 import os
 import queue
+import re
 import signal
 import socket
 import subprocess
@@ -232,6 +233,26 @@ def two_part_score(fvu: float, bits: float, n_points: int) -> float:
 # What a worker is told about a problem besides its data: which problem it is and how it was sampled. The ground truth
 # itself (its skeleton, its expression, its constants, its complexity) stays on srbf's side of the socket.
 WORKER_META_KEYS = ("benchmark_eq_id", "eq_id", "catalog", "eval_row_index", "n_support", "noise_level", "variables", "variable_names")
+
+
+#: The line that names a Julia error in the text of juliacall's exception, alone or as a traceback writes it.
+_JULIA_ERROR = re.compile(r"(?=\S).*\bJuliaError\b")
+
+
+def error_line(text: Any) -> str:
+    """The line of an error text that names the error, "" for an empty text. A Python traceback names it last. A Julia
+    error (juliacall's ``JuliaError``) names it first; the rest of its message, the word "Stacktrace:" and the stack
+    frames follow. When it stands for an error in a task of Julia's own, that error (``nested task error: ...``) is
+    added."""
+    lines = str(text).rstrip().splitlines()
+    if not lines:
+        return ""
+    last_block = max((i for i, line in enumerate(lines) if line.startswith("Traceback (most recent call last)")), default=0)
+    for i in range(last_block, len(lines)):
+        if _JULIA_ERROR.match(lines[i]):
+            nested = [line.strip() for line in lines[i + 1:] if line.lstrip().startswith("nested task error:")]
+            return "; ".join([lines[i].rstrip(), *nested[-1:]])
+    return lines[-1]
 
 
 def _json_meta(record: Mapping[str, Any]) -> dict[str, Any]:
@@ -577,7 +598,8 @@ class SubprocessAdapter(EvaluationModelAdapter):
     :meth:`warm_up` arms srbf's warm-up problem: it runs at once and then in every worker the adapter starts, before
     that worker's first timed problem. :attr:`setup_events` records every worker start: why it started (``start``,
     ``restart``, ``restart after a hang``), the seconds of its ``load`` and ``setup``, why a throwaway fit of the
-    worker's own failed (``throwaway_fit_error``), and its warm-up's seconds and error, if any.
+    worker's own failed (``throwaway_fit_error``, and the whole text in ``throwaway_fit_error_detail``), and its
+    warm-up's seconds and error, if any (``warmup_error``, the whole text in ``warmup_error_detail``).
     """
 
     def __init__(
@@ -701,9 +723,10 @@ class SubprocessAdapter(EvaluationModelAdapter):
         self.setup_events.append({"reason": reason, "time": time.strftime("%Y-%m-%dT%H:%M:%S"),
                                   "load_time": process.load_time, "setup_time": process.setup_time})
         if "throwaway_fit_error" in self._info:      # the worker's own throwaway fit: None when it went well
-            error = self._info["throwaway_fit_error"]
-            error = None if error is None else (str(error).rstrip().splitlines() or ["no message"])[-1]
-            self.setup_events[-1]["throwaway_fit_error"] = error
+            detail = self._info["throwaway_fit_error"]
+            error = None if detail is None else error_line(detail) or "no message"
+            self.setup_events[-1].update(throwaway_fit_error=error,
+                                         throwaway_fit_error_detail=None if detail is None else str(detail))
             if error is not None:
                 warnings.warn(f"the throwaway fit failed in the worker {self.worker.name}, so its first timed fit may pay "
                               f"for compiling: {error}", RuntimeWarning)
@@ -740,9 +763,11 @@ class SubprocessAdapter(EvaluationModelAdapter):
         outcome = warmup_outcome(time.perf_counter() - started, {
             "fit_time": reply.get("fit_time"),
             "prediction_success": bool(reply.get("expression") or reply.get("candidates")) and not reply.get("error"),
-            "error": str(reply["error"]).rstrip().splitlines()[-1] if reply.get("error") else None,
+            "error": error_line(reply["error"]) if reply.get("error") else None,
         }, None if crashed is None else f"{type(crashed).__name__}: {str(crashed).splitlines()[0]}")
         self.setup_events[-1].update(outcome)
+        if outcome["warmup_error"] is not None:      # the whole text beside the line, where there is one
+            self.setup_events[-1]["warmup_error_detail"] = str(reply.get("error") or crashed or "") or None
         if outcome["warmup_error"] is not None:
             warnings.warn(f"the warm-up problem failed in the worker {self.worker.name}: {outcome['warmup_error']}",
                           RuntimeWarning)
@@ -884,7 +909,7 @@ class SubprocessAdapter(EvaluationModelAdapter):
                 record.setdefault("worker_extra", {})[key] = value
         if reply.get("error"):
             detail = str(reply["error"]).rstrip()
-            record["error"] = detail.splitlines()[-1] if detail else "worker error"
+            record["error"] = error_line(detail) or "worker error"
             record["error_detail"] = detail
             # the method's own error, reported by its worker; "infra" when the runner says the worker's own code failed
             # around the method (candidate_extras that cannot be matched to the candidates, an answer it cannot write)
