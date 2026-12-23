@@ -518,6 +518,10 @@ and division.
 
 **What to know when reading the results:**
 - Operon searches in single precision (float32).
+- A fit can end without an answer when one model on Operon's Pareto front has no finite value at some data point: pyoperon
+  computes the front's errors with scikit-learn, which refuses such values. It counts as a failure of the method. In stored
+  runs it was 391 of 253,080 fits (0.15 %), 291 of them on data where y or its variance is beyond the range of single
+  precision.
 - `fit_time` is the noise estimate and Operon's fit. pyoperon writes each member of its front at six digits inside
   its fit, which stays in `fit_time`; the worker writes the answer and the front at full precision after the clock
   ([When the clock stops](fairness.md#when-the-clock-stops)).
@@ -531,8 +535,8 @@ The worker returns the whole Pareto front as the problem's candidates ([Candidat
 Operon's measures of each member in the `front` column. `configs/evaluation/scaling/operon_fastsrb.yaml`
 sweeps the evaluations in steps of 8 from 2^10 to 2^28, the first budget past 100 s per problem on the reference machine
 ([The board's ladders](running.md#the-boards-ladders)). The author's
-configuration also limits a search to 1,000 generations, as a backstop rather than a budget: his SRBench 2021
-configuration sets it only high enough for the evaluation budget to end a search first, and at his 10^6 evaluations a
+configuration also limits a search to 1,000 generations, as a backstop rather than a budget: their SRBench 2021
+configuration sets it only high enough for the evaluation budget to end a search first, and at their 10^6 evaluations a
 search runs about 200 generations. Past about 5 x 10^6 evaluations those 1,000 generations would end every search first, so the worker raises
 the limit with the budget to one it cannot reach (`generation_limit`), and the evaluation count stays the only budget.
 The result records the limit used and whether a search reached it.
@@ -690,7 +694,7 @@ model_adapter:
 | `options.generations` | `512` | TiSR's number of generations: the budget |
 | `options.threads` | `1` | the threads Julia starts with, or `all`; with more than one, TiSR breeds and fits its islands in parallel |
 | `options.time_guard` | `86400` | TiSR's wall-clock limit in seconds, 24 hours, where it returns what it has so far; the `hit_time_guard` column marks a run it stopped |
-| `options.warmup` | `true` | run a throwaway fit in the worker's `setup`, before the clock, so that compiling TiSR is not part of the first problem's time. Skipped when srbf's warm-up problem follows (`runner.warmup: true`), a fit with the run's own settings that compiles the same code |
+| `options.warmup` | `true` | compile TiSR in the worker's `setup`, before the clock, so that compiling is part of no problem's time: the constant fit once for every operator and every number of constants a tree can hold, then one short search with TiSR's rare steps brought forward. Julia compiles each of these pairs when a search first meets it, so no single search compiles them all, srbf's warm-up problem included; it runs whether or not that problem follows (`runner.warmup`). The setup takes about 130 CPU seconds; with the search alone it would be 80 |
 | `options.config`, `options.config_by_problem` | none | TiSR settings that replace its defaults, for every problem or per problem; for side experiments only, which are then `harness_tuned`; they cannot set a stop |
 | `python`, `env`, `timeout`, `max_restarts`, `worker_log` | | as for every worker ([the config keys](adapters.md#the-config-keys)) |
 

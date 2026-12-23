@@ -404,7 +404,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a worker moves.
 - **The judge spends up to 5 minutes on one candidate, instead of 10 seconds.** A candidate usually takes half a millisecond;
   the limit is there for one that would never finish, and a slow machine must not decide it. The fingerprint of the judge
-  of candidates moves; the table judge's does not.
+  of candidates moves, and with it the answer-path fingerprint of every method; the table judge's does not.
 - **A problem the method has not worked on gets no row.** When a worker cannot be started again, or has crashed or timed out
   more than `max_restarts` times in a row, the run stops with an error, saves its rows and leaves the other problems open;
   the same command continues with them. The run also stops when someone outside asks the method's process to stop
@@ -672,6 +672,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **TiSR's times contain no compiling.** Julia compiles TiSR's constant fit once per operator and number of constants,
+  each when a search first meets the pair. The worker's `setup` runs the constant fit for every operator with every
+  number of constants, then one short search, whether or not srbf's warm-up problem follows, and a test in the real
+  environment holds that the fits of a started worker compile nothing. The setup takes about 130 CPU seconds instead of
+  80. No setting of a search changes; TiSR's answer-path fingerprint moves.
+- **Operon's times contain no loading of libraries.** The worker imports pyoperon and scikit-learn's random forest in
+  `load`, before any fit's clock. Operon's answer-path fingerprint moves.
 - **The T8 prior runs again, and holds out what it held out in training.** The training prior beside the T8 checkpoints
   names the benchmarks it holds out without a version, which reads the newest one. In December 2026 the benchmarks got new
   versions with laws that the T8 models' environment (flash-ansr 0.19.1, symbolic-data 0.18.0) cannot read, and the prior's
@@ -742,8 +749,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   3 s cap stopped at 2.87 to 2.92 s on a machine with three times more work than cores. The signal now reads the exact
   CPU time and sets the timer again for what is left (3.001 to 3.002 s there). The release's attempts are not affected
   in any way that matters: of its 30,689 attempts stopped at the 1,000 s cap, on cores of their own, the earliest
-  stopped at 998.8 s. Verdicts already recorded stay as they are. The docs now say that CPU seconds and times measured
-  on a virtual machine may not compare with those of another machine.
+  stopped at 998.8 s. Verdicts already recorded stay as they are.
 
 - **The timing ladder finds the budgets of a config whose log files sweep with them.** `scripts/run_timing_ladder.py`
   took the first sweep named `ladder` under `model_adapter` as the budgets. In five release configs (DSR and the four

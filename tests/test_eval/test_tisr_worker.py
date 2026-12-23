@@ -10,6 +10,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from srbf.worker import runner
 from srbf.worker.models import tisr_worker as w
 
 MEASURES = ["ms_processed_e", "compl", "mse", "mae", "one_minus_abs_spearman", "mare", "max_are", "weighted_compl"]
@@ -30,6 +31,10 @@ class _SrbfTiSR:
     def tisr_tree(self):
         return self.fake.tree
 
+    def compile_fits(self, X, y, make, *values):
+        self.fake.compiled.append({"X": np.asarray(X), "y": np.asarray(y), "make": make, "values": values})
+        return 380, 0
+
     def run(self, X, y, make, n_gens, t_lim, *values):
         self.fake.calls.append({"X": np.asarray(X), "y": np.asarray(y), "make": make, "n_gens": n_gens,
                                 "t_lim": t_lim, "values": values})
@@ -44,6 +49,7 @@ class _Julia:
         self.tree = w.TREE
         self.threads = 1
         self.calls = []
+        self.compiled = []
         self.sources = []
         self.SrbfTiSR = _SrbfTiSR(self)
         # 2.5*v1*v2 + 1.0 as TiSR's tree, + (1.0) (* (2.5) (* v1 v2)), and v1*v2; binops are + - * / ^ rootn
@@ -80,15 +86,20 @@ def _data():
     return X, 2.5 * X[:, 0] * X[:, 1] + 1.0
 
 
-def test_setup_warms_up_with_a_short_run_unless_srbfs_warmup_problem_follows(julia):
+def test_setup_compiles_the_constant_fits_and_a_short_run_whether_or_not_srbfs_warmup_problem_follows(julia):
     options = {"generations": 64}
     state = w.load(options)
-    assert julia.calls == []                                         # load fits nothing
-    w.setup(state, options, warmup=True)                             # srbf's warm-up problem compiles the same code
-    w.setup(state, {"warmup": False}, warmup=False)
-    assert julia.calls == []
-    assert w.setup(state, options, warmup=False) is None
-    (call,) = julia.calls
+    assert julia.calls == [] and julia.compiled == []                # load fits nothing
+    w.setup(state, {"warmup": False})
+    assert julia.calls == [] and julia.compiled == []
+    # srbf's warm-up problem is one search: it does not compile every operator with every number of constants, so setup
+    # does not ask whether it follows (srbf passes `warmup` only to a setup that takes it)
+    assert not runner._takes_warmup(w.setup)
+    assert w.setup(state, options) is None
+    (compiled,), (call,) = julia.compiled, julia.calls
+    assert compiled["make"] == state["make"] and compiled["values"] == ()
+    assert "island_extinction_interval = 20" in call["make"][1]      # the throwaway search takes TiSR's rare steps early
+    assert "interval" not in state["make"][1]                        # the fits do not
     assert call["n_gens"] == w.WARMUP_GENERATIONS and state["generations"] == 64
     assert w.info(state)["throwaway_fit_error"] is None
 
@@ -98,7 +109,7 @@ def test_a_throwaway_fit_that_reports_an_error_is_named_in_the_info(julia, monke
     state = w.load(options)
     assert "throwaway_fit_error" not in w.info(state)
     monkeypatch.setattr(w, "fit", lambda *args, **kwargs: {"error": "TiSR's hall of fame is empty"})
-    w.setup(state, options, warmup=False)
+    w.setup(state, options)
     assert w.info(state)["throwaway_fit_error"] == "TiSR's hall of fame is empty"
 
 
@@ -326,7 +337,7 @@ w = importlib.util.module_from_spec(spec); spec.loader.exec_module(w)
 state = w.load({"generations": 3, "warmup": False})
 rng = np.random.default_rng(0)
 X = rng.uniform(1.0, 2.0, size=(64, 2)); y = 2.5 * X[:, 0] * X[:, 1] + 1.0
-report = state["run"](X, y, state["make"], 3, 600.0, 1)
+report = state["run"](X, y, state["make"], 3, 600.0)
 member = report["members"][0]
 print("REPORT " + json.dumps({"keys": sorted(str(k) for k in report.keys()), "member": sorted(str(k) for k in member.keys()),
       "measures": sorted(str(k) for k in member["measures"].keys()), "tokens": [str(t) for t in member["tokens"]],
@@ -337,6 +348,14 @@ out = w.fit(X, y, x_val=[], variables=["a", "b"], meta={}, options={}, state=sta
 print("FIT " + json.dumps({"error": out.get("error"), "candidates": len(out.get("candidates") or []),
       "deviations": [m["string_deviation"] for m in out["extra"]["hall_of_fame"]],
       "generations_run": out["extra"]["generations_run"]}))
+w.setup(state, {})
+jl = state["jl"]; jl.seval("Base.cumulative_compile_timing(true)")
+for n_vars, generations in ((2, 1), (3, 30), (1, 30)):          # other sizes than setup's problem
+    X = rng.uniform(1.0, 2.0, size=(100, n_vars))
+    w.fit(X, X[:, 0] ** 2 + 0.3 * np.exp(X[:, -1]), x_val=[], variables=["a", "b", "c"][:n_vars], meta={}, options={},
+          state=dict(state, generations=generations))
+print("COMPILED " + json.dumps({"seconds": float(jl.seval("Base.cumulative_compile_time_ns()[1] / 1e9")),
+      "throwaway_fit_error": state["throwaway_fit_error"]}))
 """
 
 
@@ -350,7 +369,7 @@ def test_the_stand_in_reports_what_the_real_environment_reports(tmp_path):
                           cwd=str(tmp_path))
     assert done.returncode == 0, done.stderr[-4000:]
     lines = {line.split(" ", 1)[0]: json.loads(line.split(" ", 1)[1]) for line in done.stdout.splitlines()
-             if line.startswith(("REPORT ", "FIT "))}
+             if line.startswith(("REPORT ", "FIT ", "COMPILED "))}
     real, fake = lines["REPORT"], _report([(["v1"], [0.0])])
     assert real["keys"] == sorted(fake) and real["member"] == sorted(fake["members"][0])
     assert real["measures"] == sorted(MEASURES)
@@ -359,3 +378,4 @@ def test_the_stand_in_reports_what_the_real_environment_reports(tmp_path):
     assert all(t[0] in "buvp" for t in real["tokens"])
     assert lines["FIT"]["error"] is None and lines["FIT"]["candidates"] >= 1 and lines["FIT"]["generations_run"] == 3
     assert all(d is not None and d < 1e-9 for d in lines["FIT"]["deviations"])
+    assert lines["COMPILED"] == {"seconds": 0.0, "throwaway_fit_error": None}     # a started worker's fits compile nothing

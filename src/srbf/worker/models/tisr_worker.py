@@ -59,9 +59,15 @@ worker does not patch it.
 * ``generations`` (int, 512): the budget, TiSR's ``n_gens``, the compute axis of the scaling sweeps. A generation
   breeds, fits and evaluates about 50 new expressions on each of the 20 islands.
 * ``time_guard`` (float, 86,400): TiSR's ``t_lim`` in seconds, 24 hours, so that no fit is ended for being slow.
-* ``warmup`` (bool, true): a small throwaway fit in :func:`setup`, before the clock, so that compiling TiSR is no
-  part of the first problem's time. It is skipped when srbf's own warm-up problem follows (``runner.warmup: true``):
-  that is a fit with the run's own settings, which compiles the same code.
+* ``warmup`` (bool, true): compile TiSR in :func:`setup`, before the clock, so that no problem's time contains it. TiSR
+  evaluates a tree operator by operator, and its constant fit differentiates with one number type per number of
+  constants (ForwardDiff, 1 to 12), so Julia compiles every operator once per number of constants, each when a search
+  first meets it. Which ones a single search meets is chance: a warm-up search, srbf's warm-up problem included, would
+  leave some of them to the timed fits, where compiling takes seconds. So ``compile_fits`` runs the constant fit once
+  for every operator and every number of constants a tree can hold, and one short search compiles the rest, with the
+  steps TiSR takes only every 100 to 1,000 generations brought forward. It runs whether or not srbf's own warm-up
+  problem follows (``runner.warmup``). Nothing of it depends on a problem: the number of variables and of points are no
+  types in TiSR.
 * ``threads`` (int or ``"all"``, 1): the threads Julia starts with -- a resource, not a setting of the method. With
   more than one, the worker switches on TiSR's own parallelism (``multithreading``, off by default: the islands of a
   generation are bred and fitted in parallel, ``Threads.@threads`` in src/main_loop.jl), as TiSR documents it: Julia
@@ -164,10 +170,51 @@ function _tokens!(out, node)
     return out
 end
 
+# Compile the constant fits: every operator with 1 to 15 constants (the most a tree of TiSR's default 30 nodes holds),
+# in trees of constants, and once with variables as operands, which reach the operators as views. A few iterations each,
+# on whatever small data it is given. A fit that throws (a value outside an operator's domain) has compiled its code by
+# then. Returns the numbers of fits run and of fits that threw.
+function compile_fits(X, y, make, values...)
+    data_matr = hcat(Matrix{Float64}(X), Vector{Float64}(y))
+    ops, data = make(data_matr, 1, Inf, values...)
+    N = TiSR.Node
+    plus = findfirst(==(+), ops.binops)
+    constants(k, total) = foldl((a, b) -> N(plus, a, b), [N(total / k) for _ in 1:k])
+    trees = Any[]
+    for k in 1:min(div(ops.grammar.max_compl + 1, 2), 24)
+        for (i, op) in enumerate(ops.unaops)
+            push!(trees, N(i, constants(k, op === acosh ? 1.5 : 0.5)))
+        end
+        for i in eachindex(ops.binops)          # 2.0 on the right: an index rootn takes
+            push!(trees, N(i, k == 1 ? N(1) : constants(k - 1, 0.5), N(2.0)))
+        end
+    end
+    plain = length(ops.unaops) + length(ops.binops)          # the trees with one constant
+    shifted() = N(plus, N(1), N(0.5))
+    append!(trees, [N(plus, N(i, N(1)), N(0.5)) for i in eachindex(ops.unaops)])
+    append!(trees, [N(plus, N(i, l(), r()), N(0.5)) for i in eachindex(ops.binops)
+                    for (l, r) in ((() -> N(1), () -> N(1)), (() -> N(1), shifted), (shifted, () -> N(1)))])
+    failed = 0
+    fit_one(tree, fitter) = try
+        fitter(tree, TiSR.list_of_param_nodes(tree))
+        TiSR.eval_equation(tree, data, ops)
+    catch
+        failed += 1
+    end
+    for (j, tree) in enumerate(trees)
+        fit_one(tree, (node, params) -> TiSR.fitting_LM!(node, data, ops, params, 6))
+        j <= plain && fit_one(tree, (node, params) -> TiSR.fitting_Optim!(node, data, ops, params, 6, TiSR.Optim.NelderMead()))
+    end
+    # TiSR shows the reasons when an island loses all its expressions, which few searches meet
+    precompile(show, (typeof(stdout), MIME"text/plain", Dict{String, Int}))
+    return length(trees), failed
+end
+
 # One search: the data matrix with y as its last column, TiSR's Options from `make` (with the problem's own values of
 # any per-problem settings), the loop. The hall of fame comes back in TiSR's export order (convert_to_dict's
 # default: sortperm by :ms_processed_e, which is stable), each member with TiSR's own values of it on the data.
-function run(X, y, make, n_gens, t_lim, values...)
+# Compiled once for every `make`, so that the warm-up's constructor and the run's share it.
+function run(X, y, @nospecialize(make), n_gens, t_lim, values...)
     data_matr = hcat(Matrix{Float64}(X), Vector{Float64}(y))
     started = time()
     ops, data = make(data_matr, n_gens, Float64(t_lim), values...)
@@ -200,10 +247,14 @@ SET_BY_WORKER = {"n_gens": "n_gens", "t_lim": "t_lim", "multithreading": "false"
 # Settings that could end a search, or a fit, before its budget: left at TiSR's defaults, which never do.
 NO_STOPS = {"general": ("callback",), "fitting": ("early_stop_iter",)}
 
-# The budget if a config gives none (the top of the FastSRB ladder), and the fit a started worker runs once to compile
-# TiSR outside any timing.
+# The budget if a config gives none (the top of the FastSRB ladder).
 DEFAULT_GENERATIONS = 512
-WARMUP_GENERATIONS = 3
+# The search a started worker runs once, after compile_fits, to compile the rest of TiSR outside any timing: long enough
+# for the islands to fill and every mutation to occur, with the steps TiSR takes every 100 generations (the logs of seen
+# expressions), 200 and 500 (migration) and 1,000 (an island's extinction) brought forward.
+WARMUP_GENERATIONS = 30
+WARMUP_INTERVALS = {"seen_merge_interval": 10, "seen_forget_interval": 10, "migration_interval": 10,
+                    "hall_of_fame_migration_interval": 10, "island_extinction_interval": 20}
 
 
 def _julia_value(value):
@@ -429,7 +480,6 @@ def load(options):
         raise ValueError("generations must be at least 1, got %r" % state["generations"])
     state["binops"], state["unaops"] = check_config(state["config"])      # a bad option fails at start, not per problem
     state["keys"] = per_problem_keys(state["config"], state["config_by_problem"])
-    source = options_source(state["config"], state["keys"], state["threads"])
     jl = _require_julia(state["threads"])
     tree = str(jl.SrbfTiSR.tisr_tree())
     if tree != TREE:
@@ -439,22 +489,33 @@ def load(options):
         raise RuntimeError("Julia started with %d threads, not %d: juliacall was imported before the worker set "
                            "its threads" % (int(jl.seval("Threads.nthreads()")), state["threads"]))
     state.update(jl=jl, run=jl.SrbfTiSR.run, julia=str(jl.seval("string(VERSION)")),
-                 make=jl.seval("source -> SrbfTiSR.eval(Meta.parse(source))")(source))
+                 make=_make(jl, state["config"], state["keys"], state["threads"]))
     return state
 
 
-def setup(state, options, *, warmup):
-    """Before the clock: the throwaway fit (``options.warmup``), unless srbf's warm-up problem follows (``warmup``)."""
-    if bool(options.get("warmup", True)) and not warmup:
+def _make(jl, config, keys, threads):
+    """The Julia function that builds TiSR's Options for a config (:func:`options_source`)."""
+    return jl.seval("source -> SrbfTiSR.eval(Meta.parse(source))")(options_source(config, keys, threads))
+
+
+def setup(state, options):
+    """Before the clock: compile TiSR (``options.warmup``), also when srbf's warm-up problem follows: that problem is one
+    search, which leaves operators and numbers of constants uncompiled that it did not happen to meet."""
+    if bool(options.get("warmup", True)):
         state["throwaway_fit_error"] = warmup_fit(state)
 
 
 def warmup_fit(state):
-    """A throwaway fit with the configured TiSR settings, outside any timed fit. Returns the error it reports, or None."""
+    """The constant fits (``compile_fits``), then a throwaway search, both with the configured TiSR settings and outside
+    any timed fit. Returns the error the search reports, or None."""
     rng = np.random.RandomState(0)
     X = rng.uniform(1.0, 2.0, size=(64, 2))
-    small = dict(state, generations=WARMUP_GENERATIONS)
-    out = fit(X, X[:, 0] * X[:, 1] + 1.0, x_val=[], variables=["a", "b"], meta={}, options={}, state=small)
+    y = X[:, 0] * X[:, 1] + 1.0
+    values = problem_values(state["config"], state["config_by_problem"], state["keys"], None)
+    state["jl"].SrbfTiSR.compile_fits(X, y, state["make"], *values)
+    config = dict(state["config"], general=dict(state["config"].get("general") or {}, **WARMUP_INTERVALS))
+    small = dict(state, generations=WARMUP_GENERATIONS, make=_make(state["jl"], config, state["keys"], state["threads"]))
+    out = fit(X, y, x_val=[], variables=["a", "b"], meta={}, options={}, state=small)
     return out.get("error")
 
 

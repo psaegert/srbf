@@ -102,10 +102,12 @@ as a warning, and one that takes the worker down counts as a crash.
 
 A `setup` that warms up on a throwaway fit of its own can leave that to srbf's warm-up problem when
 it follows: written as `setup(state, options, *, warmup)`, it is told whether the warm-up problem
-follows (`warmup=True`), and the method is warmed up once, not twice. The shipped PySR, TiSR and
-DSO workers do this ([Models](models.md)). A worker that makes a throwaway fit says how it went in
-what `info` returns, under `throwaway_fit_error`: `None`, or why the fit failed. srbf records it with
-the worker's start and warns about a failure, because the first timed fit may then pay for compiling.
+follows (`warmup=True`), and the method is warmed up once, not twice. The shipped PySR and DSO
+workers do this ([Models](models.md)). When no single fit compiles everything that later fits need,
+as with TiSR, `setup` compiles it whether or not the warm-up problem follows. A worker that makes a
+throwaway fit says how it went in what `info` returns, under `throwaway_fit_error`: `None`, or why
+the fit failed. srbf records it with the worker's start and warns about a failure, because the first
+timed fit may then pay for compiling.
 
 ### Wide problems
 

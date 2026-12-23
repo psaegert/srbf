@@ -58,9 +58,11 @@ The last one makes the time axis of the results explorer. A budget has a place o
 it. Releases up to 2026-09 were timed in another way, on a fixed sample of 262 problems, with the arithmetic mean of the
 seconds.
 
-The reference machine is no virtual machine. On one of those, almost idle, a process that did nothing but compute was
-credited with only 92 % of the wall time as CPU time. Times measured there, wall or CPU, are not comparable with those
-of the reference machine.
+Check a machine's clock before you take times from it. On one virtual machine the clock that Python's
+`time.perf_counter` reads ran 8 % fast, so every fit looked 8 % slower than it was, and a process that did nothing but
+compute seemed to get only 92 % of the wall time as CPU time. Its CPU seconds were right. On Linux,
+`time.clock_gettime(time.CLOCK_MONOTONIC_RAW)` reads a clock that no time service adjusts: over a minute, the two may
+differ by milliseconds, not by seconds.
 
 Recovery metrics do not depend on the machine: a config gives the same numbers, up to sampling
 noise, wherever it runs.
@@ -84,7 +86,9 @@ srbf applies it in three steps before a method's first timed problem:
    method's fit: \(1.5\,x_1 \sin(x_2) + 0.5\) on 512 support and 512 validation points drawn
    uniformly from \([-5, 5]^2\) with seed 0, without noise. Its answer is discarded: it is never
    judged, stored or counted. It runs through the whole fit, at the run's budget, so whatever the
-   method compiles or caches on its first fit is ready before the first timed problem.
+   method compiles or caches on its first fit is ready before the first timed problem. What a method
+   compiles only when a search happens to need it is not: such a method's worker compiles it in
+   `setup` (TiSR's does, [Models](models.md#tisr)).
 
 A worker that crashes, times out or hangs is restarted, and the new process goes through the same
 steps before its next timed problem. The seconds of each step go into the result file's

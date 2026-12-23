@@ -102,12 +102,16 @@ def _require_operon():
     return SymbolicRegressor
 
 
+def _require_forest():
+    from sklearn.ensemble import RandomForestRegressor
+
+    return RandomForestRegressor
+
+
 def noise_level(x, y, n_jobs=1):
     """The author's noise estimate for MDL: the in-sample RMSE of a random forest on the training data
     (``compute_sigma`` in his wrapper, unseeded as there). ``n_jobs`` only spreads the trees over threads."""
-    from sklearn.ensemble import RandomForestRegressor
-
-    forest = RandomForestRegressor(n_jobs=int(n_jobs)).fit(x, y)
+    forest = _require_forest()(n_jobs=int(n_jobs)).fit(x, y)
     return float(np.sqrt(np.mean((y - forest.predict(x)) ** 2)))
 
 
@@ -148,6 +152,9 @@ def create_model(*, max_evaluations, uncertainty, config=None, threads=1):
 
 
 def load(options):
+    """The run's settings. pyoperon and scikit-learn's forest are imported here, before any fit's clock."""
+    _require_operon()
+    _require_forest()
     return {"max_evaluations": int(options.get("max_evaluations", 1_000_000)),
             "threads": resolve_threads(options.get("threads", 1)),
             "config": dict(options.get("config") or {})}

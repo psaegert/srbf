@@ -73,6 +73,15 @@ def test_the_answer_is_spelled_in_the_benchmark_vocabulary_and_carries_the_front
     assert out["candidates"] == [m["expression"] for m in extra["front"]] and out["expression"] in out["candidates"]
 
 
+def test_the_libraries_are_loaded_with_the_worker_not_in_a_fit(monkeypatch):
+    """Loading pyoperon and scikit-learn takes longer than a small search and says nothing about the data."""
+    loaded = []
+    monkeypatch.setattr(w, "_require_operon", lambda: loaded.append("pyoperon") or _Regressor)
+    monkeypatch.setattr(w, "_require_forest", lambda: loaded.append("scikit-learn"))
+    w.load({})
+    assert sorted(loaded) == ["pyoperon", "scikit-learn"]
+
+
 def test_srbf_passes_no_seed(fake_operon, monkeypatch):
     """srbf seeds no method: pyoperon draws its own seed (``random_state=None``) and the noise estimate's forest is
     unseeded, as in the author's wrapper; the row records no seed."""
