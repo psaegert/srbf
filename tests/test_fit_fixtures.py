@@ -7,6 +7,9 @@ starting values. :func:`record_oracle` and :func:`record_refiner` run them, for 
 writes the fixtures, and for the tests. A change of the fitter that moves an answer fails here; it is recorded anew
 together with its reason.
 
+Each problem has 50 points and at most as many constants. The search for a formula with more constants than points is
+tested in ``test_fit_levenberg_marquardt.py``.
+
 Compared exactly: tokens, slots, counts, flags, which fits converged, the order of the answers, the spellings, and every
 random draw (bit for bit: a seeded fit must draw the same starting values). Compared to 1e-12 relative: constants,
 losses, FVUs, prices, scores, predictions and the numbers written into an expression (the tolerance leaves room for a

@@ -51,8 +51,8 @@ REFINER_METHODS: tuple[str, ...] = ("curve_fit_lm", "minimize_bfgs", "minimize_l
 P0_NOISES: tuple[str, ...] = ("uniform", "normal", "cauchy", "magspan")
 
 
-class _EvaluationsSpent(Exception):
-    """The Levenberg-Marquardt fit has used all its evaluations."""
+class _SearchOver(Exception):
+    """The Levenberg-Marquardt fit has used all its evaluations, or has nothing left to fit."""
 
 
 def fit_sort_key(fit: tuple) -> tuple[bool, float]:
@@ -471,7 +471,11 @@ class Refiner:
           ``k``. A search that uses them up returns the best constants it has seen.
 
         An expression with an operator that has no derivative here is fitted with numerical differences, and with scipy's
-        own rule for a step that brings little (``ftol`` 1.5e-8)."""
+        own rule for a step that brings little (``ftol`` 1.5e-8).
+
+        MINPACK needs a point per constant. With fewer points the search is scipy's trust-region one (``least_squares``,
+        ``trf``), with the same derivatives, tolerances and limit. Many sets of constants then fit equally well, so the
+        covariance is empty."""
         n_constants, unit = p0.size, error_unit(y)
         limit = 200 * (n_constants + 1)
         spent, best, best_constants = 0, math.inf, None
@@ -480,7 +484,7 @@ class Refiner:
             nonlocal spent
             spent += evaluations
             if spent > limit:
-                raise _EvaluationsSpent
+                raise _SearchOver
 
         def errors(constants: np.ndarray) -> np.ndarray:
             nonlocal best, best_constants
@@ -490,6 +494,8 @@ class Refiner:
             total = float(np.dot(scaled, scaled))
             if total < best:
                 best, best_constants = total, constants.copy()
+            if total == 0.0 and n_constants > y.size:   # solved; the trust-region search would go on and divide 0 by 0
+                raise _SearchOver
             return error
 
         def slopes(constants: np.ndarray) -> np.ndarray:
@@ -508,11 +514,17 @@ class Refiner:
             # only as a failure
             options = {"Dfun": slopes, "ftol": FLOAT64_EPS, **options}
         try:
+            if n_constants > y.size:
+                # least_squares squares the errors itself: in the unit, no square overflows
+                found = least_squares(lambda c: errors(c) / unit, p0, method="trf", max_nfev=limit + 1,
+                                      jac="2-point" if self._derivatives is None else lambda c: slopes(c) / unit,
+                                      ftol=options.get("ftol", 1.49012e-8), xtol=options.get("xtol", 1.49012e-8), gtol=None)
+                return found.x, np.array([])
             constants, covariance, info, message, status = leastsq(errors, p0, full_output=True, maxfev=limit + 1, **options)
-        except _EvaluationsSpent:
+        except _SearchOver:
             if best_constants is None:
                 raise RuntimeError(f"no finite error within {limit} evaluations") from None
-            return best_constants, np.full((n_constants, n_constants), np.inf)
+            return best_constants, np.array([]) if n_constants > y.size else np.full((n_constants, n_constants), np.inf)
         if status not in (1, 2, 3, 4):
             raise RuntimeError(message)
         if covariance is None or y.size <= n_constants or np.isnan(covariance).any():

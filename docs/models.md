@@ -361,7 +361,7 @@ the problem's candidates ([Candidates](adapters.md#candidates)). No checkpoint, 
 formula over any number of variables, with any operator the engine reads, is fitted as it is written. A problem
 without a ground truth (a data catalog) gets no answer.
 
-The fitter follows flash-ansr 0.20.1's and draws the same starting values from the same seed. It differs in five points:
+The fitter follows flash-ansr 0.20.1's and draws the same starting values from the same seed. It differs in six points:
 
 - **The derivatives come from the formula.** They are computed for all constants in one pass, where flash-ansr moves one
   constant after the other and evaluates the formula each time. A derivative counts as zero where a small step of its
@@ -374,11 +374,15 @@ The fitter follows flash-ansr 0.20.1's and draws the same starting values from t
   except those that have at most eight digits already.
 - **Errors are squared in a unit of the targets' size** (the power of two above the largest \(|y|\)), so that targets
   beyond 1e154, whose squares no float holds, can be fitted.
+- **A formula may have more constants than points to fit.** MINPACK, which runs the Levenberg-Marquardt search, needs a point
+  per constant. With fewer points the search is scipy's trust-region one, with the same derivatives and limits. Many sets of
+  constants then fit equally well, and the answer is one of them. In Release 2026-12 this concerns seven of the twelve
+  formulas of Friedman's random function generator (586 to 938 constants, 512 points).
 - **A fitted value stays a free constant** when a form fitted under `refine_scope: placeholders`, as every re-spelling of
   the ladder is, simplifies after the fit. A value the formula or the ladder wrote stays written.
 
 The [prior sampling and enumeration baselines](#sampling-and-enumeration-baselines) fit their constants with the same
-`Refiner`, so the first, second and fourth point hold for them too.
+`Refiner`, so the first, second, fourth and fifth point hold for them too.
 
 | key | default | meaning |
 |---|---|---|

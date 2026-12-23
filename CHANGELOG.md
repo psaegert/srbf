@@ -613,8 +613,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The fitter squares errors in a unit of the targets' size**, the power of two above the largest |y|, so the oracle
   and the refining baselines can fit targets beyond 1e154, whose squares overflow. `srbf.fit.scoring.target_variance` is
   the variance in that unit.
+- **The oracle and the refining baselines can fit a formula with more constants than points.** The search is then scipy's
+  trust-region one (`least_squares`, `trf`), with the same derivatives, tolerances and limit; the constants are not
+  determined, and the covariance is empty. In Release 2026-12 this concerns seven formulas of
+  `friedman-random-function-generator-instances`, with 586 to 938 constants and 512 points.
 - **The recorded fits of the fitter's tests are srbf's own** and recorded anew for the four changes above. The oracle's
-  first answer moves in 47 of 300 recorded cases, `brute_force`'s in 2 of 38 results and `lample_charton`'s in none of
+  first answer moves in 47 of 295 recorded cases, `brute_force`'s in 2 of 38 results and `lample_charton`'s in none of
   4. The answer-path fingerprints of these three methods move; the judges' do not.
 - **Flash-ANSR runs only as a worker**, in an environment of its own with the flash-ansr and SimpliPy its checkpoint
   was trained with. The four T8 configs (`flash-ansr-v25.0-T8-{3M,20M,120M,prior}_srbf.yaml`) are

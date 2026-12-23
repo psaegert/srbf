@@ -156,6 +156,72 @@ def test_a_search_that_never_saw_a_finite_error_fails(engine, monkeypatch):
     assert not _fit(engine, ["*", "<constant>", "x1"], 2.0 * X[:, 0], [1.0]).valid_fit
 
 
+#: ``c0 * x1 + (c1 + c2)``: three constants for the two points of ``FEW``.
+LINE = ["+", "*", "<constant>", "x1", "+", "<constant>", "<constant>"]
+FEW = np.asarray([[1.0], [2.0]])
+
+
+@pytest.mark.parametrize("exponent", [-170, 0, 160])
+def test_more_constants_than_points_are_fitted(engine, exponent):
+    """MINPACK refuses to start there. The constants are not determined, so there is no covariance. At 1e-170 and at
+    1e160 the square of an error is 0 or infinite."""
+    size = 10.0 ** exponent
+    y = size * np.asarray([3.0, 5.0])
+    tokens = ["+", "*", "<constant>", "x1", "*", "+", "<constant>", "<constant>", repr(size)]
+    found = _fit(engine, tokens, y, [1.0, -1.0, 0.5], X=size * FEW)
+    constants, covariance, loss = found.all_constants_values[0]
+    np.testing.assert_allclose([constants[0], constants[1] + constants[2]], [2.0, 1.0], rtol=1e-7)
+    assert loss < 1e-20 and covariance.size == 0
+
+
+def test_more_constants_than_points_are_fitted_without_derivatives(engine):
+    tokens = ["+", "*", "<constant>", "erfc", "x1", "+", "<constant>", "<constant>"]
+    found = _fit(engine, tokens, np.asarray([3.0, 5.0]), [1.0, -1.0, 0.5], X=FEW)
+    assert found._derivatives is None
+    assert found.valid_fit and found.loss < 1e-12
+
+
+def test_a_search_with_more_constants_than_points_ends_where_nothing_is_left_to_fit(engine, monkeypatch):
+    """The start is a solution, with an error of exactly 0: the first evaluation is the last. ``least_squares`` itself
+    divides 0 by 0 there and goes on until the evaluations run out."""
+    seen: list[np.ndarray] = []
+    least_squares = refiner_module.least_squares
+
+    def counted(errors, p0, **options):
+        return least_squares(lambda c: (seen.append(c), errors(c))[1], p0, **options)
+
+    monkeypatch.setattr(refiner_module, "least_squares", counted)
+    found = _fit(engine, LINE, np.asarray([3.0, 5.0]), [2.0, 1.0, 0.0], X=FEW)
+    constants, covariance, loss = found.all_constants_values[0]
+    assert constants.tolist() == [2.0, 1.0, 0.0] and loss == 0.0 and covariance.size == 0
+    assert len(seen) == 1
+
+
+def test_the_limit_holds_with_more_constants_than_points(engine, monkeypatch):
+    """200 (k + 1) evaluations as everywhere, then the best constants seen, without a covariance."""
+    seen: list[int] = []
+
+    def endless(errors, p0, max_nfev=0, **options):
+        for k in range(max_nfev):
+            errors(np.asarray([2.001 if k == 7 else 5.0 + k, 1.0, 0.0]))
+            seen.append(k)
+        raise AssertionError("the limit was not applied")
+
+    monkeypatch.setattr(refiner_module, "least_squares", endless)
+    constants, covariance, _ = _fit(engine, LINE, np.asarray([3.0, 5.0]), [1.0, 1.0, 1.0], X=FEW).all_constants_values[0]
+    assert constants.tolist() == [2.001, 1.0, 0.0] and covariance.size == 0
+    assert len(seen) == 200 * (3 + 1)
+
+
+def test_as_many_constants_as_points_stay_with_minpack(engine, monkeypatch):
+    def refused(*args, **options):
+        raise AssertionError("the trust-region search was called")
+
+    monkeypatch.setattr(refiner_module, "least_squares", refused)
+    found = _fit(engine, ["+", "*", "<constant>", "x1", "<constant>"], np.asarray([3.0, 5.0]), [1.0, 1.0], X=FEW)
+    np.testing.assert_allclose(found.all_constants_values[0][0], [2.0, 1.0], rtol=1e-12)
+
+
 @pytest.mark.parametrize("y, unit", [([0.3, -0.7], 1.0), ([1.0, 1.0], 2.0), ([5.0, -9.0], 16.0), ([0.0, 0.0], 1.0),
                                      ([np.nan, np.inf, 3.0], 4.0), ([], 1.0), ([1.7e308], 2.0 ** 1023), ([1e-300], 2.0 ** -996)])
 def test_the_error_unit_is_the_power_of_two_above_the_largest_target(y, unit):
