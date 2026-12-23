@@ -40,7 +40,7 @@ from srbf.process_death import MethodUnavailable
 from srbf.provenance import run_changes, run_record, run_settings
 from srbf.result_checks import OtherRun, listed
 from srbf.store import ResultStore
-from srbf.shards import shard_output_path, shard_share
+from srbf.shards import shard_logs, shard_output_path, shard_share
 from srbf.paths import substitute_root_path
 
 
@@ -481,7 +481,8 @@ class Benchmark:
         # LAST: loads the model. `build_adapter=False` resolves a run's progress (existing_results, total_limit,
         # completed) and nothing else: such a Benchmark is read, not run.
         build_started = time.perf_counter()
-        adapter = run_config.build_model_adapter(model_cfg) if build_adapter else None
+        adapter_cfg = model_cfg if shard is None else shard_logs(model_cfg, *shard)  # each shard owns its logs, too
+        adapter = run_config.build_model_adapter(adapter_cfg) if build_adapter else None
         build_time = time.perf_counter() - build_started if build_adapter else None
 
         benchmark = cls(source, adapter, result_store=store, output_path=output_path, save_every=save_every,

@@ -384,7 +384,8 @@ check the status before you read a report as final.
 
 One run can be too long for one GPU: `erbench-syneq` has thousands of problems. `--shard K/N` makes a run
 evaluate every N-th problem starting at the K-th, write its own file
-`<output>.shard-K-of-N.<ext>`, and resume on its own. Submit the N shards as N jobs and put them
+`<output>.shard-K-of-N.<ext>`, and resume on its own. The run's `worker_log` and `hang_log` carry the shard in
+their names likewise, so that no two shards write into one file. Submit the N shards as N jobs and put them
 back together:
 
 ```bash

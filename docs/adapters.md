@@ -307,7 +307,7 @@ complete config and the job array that runs it.
 | `config_provenance` | `harness_tuned` | who chose this configuration ([Fairness](fairness.md#configuration-provenance-labels)) |
 | `env` | `{}` | environment variables for the worker, set on top of the environment srbf runs in, for example `{CUDA_VISIBLE_DEVICES: "0"}`. The worker does not take over srbf's import path or caches ([below](#the-workers-environment)) |
 | `cwd` | none | the worker's working directory |
-| `worker_log` | none | a file that receives everything the worker prints |
+| `worker_log` | none | a file that receives everything the worker prints; each shard of a run has its own ([Sharding](running.md#sharding-a-run-across-gpus)) |
 | `startup_timeout` | `600` | seconds the worker may take to start and run `load` and `setup` |
 | `timeout` | none | seconds one `fit` may take. When it passes, the worker is stopped, the problem is recorded as an error and a new worker is started |
 | `max_restarts` | `100` | how many crashes or timeouts in a row a run survives; the count starts over whenever the worker answers a problem. After that the run stops with an error, and the problems it has not tried stay open |

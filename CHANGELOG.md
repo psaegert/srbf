@@ -398,6 +398,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (SIGTERM, SIGINT, SIGHUP) while srbf goes on, and that problem stays open too. In Python these are
   `srbf.process_death.MethodUnavailable` and `WorkerStopped`. No answer and no label changes; the answer-path fingerprint
   of every method moves, no judge fingerprint does.
+- **Each shard writes its own worker log and hang log.** With `--shard K/N` the paths of `worker_log` and `hang_log` carry
+  the shard in their names, as the result file does (`choices_8.worker.shard-0-of-4.log`), so that no two shards write into
+  one file. What a run records of its configuration, and with it the merge, does not change.
 - **A change of the averages or the index judges no result again.** The table judge took one short function from
   `srbf.headline` (`front_area_split`, the points a front area is measured on), and with it the whole module, the averages
   and the timing order became part of both judges. A change to an interval therefore moved both judges' fingerprints, and
