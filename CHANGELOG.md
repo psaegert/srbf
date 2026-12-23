@@ -396,6 +396,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The tree edit distance of long formulas takes seconds.** srbf computes `zss_edit_distance` itself (`srbf.metrics.zss`):
+  Zhang and Shasha's recurrence for many subtrees at a time, with the costs of the `zss` package, and every value is that
+  package's. Two formulas of 90 tokens take 0.1 s on one processor, and Release 2026-12's longest formula (2,871 tokens)
+  against another of its length about 8 s. Both judges' fingerprints move; no value does.
 - **No fit is ended for being slow.** Every limit of time per fit that srbf sets is now 24 hours: PySR's, Operon's
   (which had none), TiSR's, DSR's and uDSR\*'s own limits, where the method returns its best formula so far. srbf's
   `timeout` lies an hour above them and is the default for every worker. A fit ends earlier for one reason only: its

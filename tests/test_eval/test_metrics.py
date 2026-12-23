@@ -1,8 +1,11 @@
 """Unit tests for evaluation metric helpers."""
 from __future__ import annotations
 
+import random
+
 import numpy as np
 import pytest
+import zss
 
 from srbf.metrics.bootstrap import bootstrapped_metric_ci
 from srbf.metrics.numeric import fvu, is_perfect_fit
@@ -151,6 +154,64 @@ def test_zss_tree_edit_distance_detects_structural_changes() -> None:
     distance = zss_tree_edit_distance(["+", "x", "y"], ["+", "x", "*", "y", "z"], operators)
 
     assert distance > 1.0
+
+
+TREE_OPERATORS = {"+": 2, "*": 2, "pow": 2, "sin": 1, "neg": 1, "sqrt": 1}
+TREE_LEAVES = ("x1", "x2", "x13", "<constant>", "2", "-3.75")
+
+
+def _random_formula(rng: random.Random, size: int, shape: str) -> list[str]:
+    """A prefix expression of ``size`` tokens: with long left arms, with long right arms, or mixed."""
+    if size == 1:
+        return [rng.choice(TREE_LEAVES)]
+    if size == 2 or rng.random() < 0.25:
+        return [rng.choice(("sin", "neg", "sqrt"))] + _random_formula(rng, size - 1, shape)
+    left = {"left": size - 2, "right": 1, "mixed": rng.randint(1, size - 2)}[shape if rng.random() < 0.8 else "mixed"]
+    return [rng.choice(("+", "*", "pow"))] + _random_formula(rng, left, shape) + _random_formula(rng, size - 1 - left, shape)
+
+
+def _package_distance(a: list[str], b: list[str]) -> float:
+    """The distance as the zss package computes it, node by node."""
+    return float(zss.simple_distance(build_tree(a, TREE_OPERATORS), build_tree(b, TREE_OPERATORS)))
+
+
+def _pairs() -> list[tuple[list[str], list[str]]]:
+    rng = random.Random(20261223)
+    sizes, shapes = (1, 2, 3, 5, 8, 13, 21, 34), ("left", "right", "mixed")
+    return [(_random_formula(rng, rng.choice(sizes), rng.choice(shapes)), _random_formula(rng, rng.choice(sizes), rng.choice(shapes)))
+            for _ in range(200)]
+
+
+@pytest.mark.parametrize("entries", [2 ** 25, 300])            # all subtrees in one block; and in many
+def test_the_tree_edit_distance_is_the_zss_package_s(monkeypatch, entries) -> None:
+    monkeypatch.setattr("srbf.metrics.zss.TABLE_ENTRIES", entries)
+    for a, b in _pairs():
+        assert zss_tree_edit_distance(a, b, TREE_OPERATORS) == _package_distance(a, b), (a, b)
+
+
+def test_the_comparison_with_the_zss_package_sees_another_cost(monkeypatch) -> None:
+    monkeypatch.setattr("srbf.metrics.zss.editdistance.eval", lambda a, b: int(a != b))
+    assert any(zss_tree_edit_distance(a, b, TREE_OPERATORS) != _package_distance(a, b) for a, b in _pairs())
+
+
+def test_an_empty_expression_is_a_tree_of_one_node() -> None:
+    empty = ["<EMPTY>"]
+    for a, b in (([], ["x1"]), (["+", "x1", "x2"], []), ([], [])):
+        assert zss_tree_edit_distance(a, b, TREE_OPERATORS) == _package_distance(a or empty, b or empty)
+
+
+@pytest.mark.parametrize("arm", ["left", "right"])
+def test_the_tree_edit_distance_of_long_formulas(arm) -> None:
+    """Sums of 400 terms: ten renamed variables cost one character each, and a missing term its two labels."""
+    def total(leaves: list[str]) -> list[str]:
+        if arm == "left":
+            return ["+"] * (len(leaves) - 1) + leaves
+        return [token for leaf in leaves[:-1] for token in ("+", leaf)] + leaves[-1:]
+
+    leaves = [f"x{i % 9 + 1}" for i in range(400)]
+    renamed = ["y" + leaf[1:] if i % 40 == 7 else leaf for i, leaf in enumerate(leaves)]
+    assert zss_tree_edit_distance(total(leaves), total(renamed), TREE_OPERATORS) == 10
+    assert zss_tree_edit_distance(total(leaves), total(leaves[:200] + leaves[201:]), TREE_OPERATORS) == len("+") + len("x1")
 
 
 # --- WP1: bootstrap_band (shape-agnostic sibling of bootstrapped_metric_ci) ---
