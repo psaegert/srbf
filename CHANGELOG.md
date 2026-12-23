@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A failed throwaway fit is recorded (`throwaway_fit_error`).** The PySR, TiSR and DSO workers make a small fit of their
+  own before the clock, unless srbf's warm-up problem follows. srbf warns when that fit fails and writes the reason into
+  `__meta__['setup']['events']`, at the worker's start it belongs to: the line that names the error, and the whole text
+  in `throwaway_fit_error_detail`. When srbf's own warm-up problem fails in a worker, `warmup_error_detail` holds its
+  whole text likewise. No answer and no label changes; the answer-path fingerprint of every method that runs in a worker
+  moves.
+- **The short text of a Julia error names the error.** `error`, `warmup_error` and `throwaway_fit_error` hold one line of
+  what a worker reports. For an error raised in Julia that line is its message; the error of a failed Julia task is
+  added. `error_detail` holds the whole text.
 - **A report of every result file.** `srbf run` prints, as each run ends, how many problems have an answer, how many
   have none by `error_class`, and each distinct error text with its count (a long list says how much it leaves out);
   `srbf status` prints it for every run that holds problems without an answer, and puts the unanswered share of every

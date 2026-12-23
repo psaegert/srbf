@@ -152,6 +152,24 @@ def test_pysr_worker_setup_runs_a_warmup_fit_by_default(monkeypatch):
     assert warmup.maxsize is None
 
 
+def test_pysr_worker_reports_a_throwaway_fit_that_failed(monkeypatch):
+    """The worker names the error in its info and goes on."""
+    from srbf.worker.models import pysr_worker
+    _patch_pysr_factory(monkeypatch)
+    options = {"timeout_in_seconds": 10, "niterations": 5}
+    state = pysr_worker.load(options)
+    assert "throwaway_fit_error" not in pysr_worker.info(state)       # none was made yet
+    pysr_worker.setup(state, options, warmup=False)
+    assert pysr_worker.info(state)["throwaway_fit_error"] is None     # made, and it went well
+
+    def broken(self, X, y, variable_names=None):
+        raise NameError("name 'nan' is not defined")
+
+    monkeypatch.setattr(_FakePySRModel, "fit", broken)
+    pysr_worker.setup(state, options, warmup=False)                   # the worker goes on
+    assert pysr_worker.info(state)["throwaway_fit_error"] == "NameError: name 'nan' is not defined"
+
+
 def test_pysr_worker_warmup_can_be_disabled_and_leaves_it_to_srbfs_warmup_problem(monkeypatch):
     from srbf.worker.models import pysr_worker
     created = _patch_pysr_factory(monkeypatch)

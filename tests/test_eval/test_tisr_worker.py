@@ -90,6 +90,16 @@ def test_setup_warms_up_with_a_short_run_unless_srbfs_warmup_problem_follows(jul
     assert w.setup(state, options, warmup=False) is None
     (call,) = julia.calls
     assert call["n_gens"] == w.WARMUP_GENERATIONS and state["generations"] == 64
+    assert w.info(state)["throwaway_fit_error"] is None
+
+
+def test_a_throwaway_fit_that_reports_an_error_is_named_in_the_info(julia, monkeypatch):
+    options = {"generations": 64}
+    state = w.load(options)
+    assert "throwaway_fit_error" not in w.info(state)
+    monkeypatch.setattr(w, "fit", lambda *args, **kwargs: {"error": "TiSR's hall of fame is empty"})
+    w.setup(state, options, warmup=False)
+    assert w.info(state)["throwaway_fit_error"] == "TiSR's hall of fame is empty"
 
 
 def test_tisr_runs_at_its_defaults_with_the_benchmark_operators_the_budget_and_one_thread(julia):

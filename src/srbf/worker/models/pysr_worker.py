@@ -98,8 +98,8 @@ def _model_kwargs(options):
 
 
 def warmup_fit(options):
-    """Pay SymbolicRegression.jl's compile cost OUTSIDE timing: a throwaway minimal fit, best-effort (a failing warmup
-    forfeits only the warmup)."""
+    """Pay SymbolicRegression.jl's compile cost OUTSIDE timing: a throwaway minimal fit. Returns None, or why it failed:
+    the worker goes on without it, and srbf warns and records the reason."""
     kwargs = _model_kwargs(options)
     kwargs["niterations"] = 1
     model = create_model(**kwargs)
@@ -107,8 +107,9 @@ def warmup_fit(options):
     y = 2.0 * x[:, 0] + 1.0
     try:
         model.fit(x, y, variable_names=["x0"])
-    except Exception:  # noqa: BLE001 - never blocks evaluation
-        pass
+    except Exception as exc:  # noqa: BLE001 - never blocks evaluation
+        return "%s: %s" % (type(exc).__name__, exc)
+    return None
 
 
 def resolve_threads(value):
@@ -156,7 +157,7 @@ def load(options):
 def setup(state, options, *, warmup):
     """Before the clock: the throwaway fit (``options.warmup``), unless srbf's warm-up problem follows (``warmup``)."""
     if bool(options.get("warmup", True)) and not warmup:
-        warmup_fit(options)
+        state["throwaway_fit_error"] = warmup_fit(options)
 
 
 def info(state):
@@ -165,7 +166,10 @@ def info(state):
         version = getattr(pysr, "__version__", "?")
     except Exception:  # noqa: BLE001
         version = "?"
-    return {"worker": "pysr", "pysr": version, "julia_threads": state.get("julia_threads")}
+    out = {"worker": "pysr", "pysr": version, "julia_threads": state.get("julia_threads")}
+    if "throwaway_fit_error" in state:
+        out["throwaway_fit_error"] = state["throwaway_fit_error"]
+    return out
 
 
 def fit(x, y, *, x_val, variables, meta, options, state):

@@ -446,19 +446,22 @@ def load(options):
 def setup(state, options, *, warmup):
     """Before the clock: the throwaway fit (``options.warmup``), unless srbf's warm-up problem follows (``warmup``)."""
     if bool(options.get("warmup", True)) and not warmup:
-        warmup_fit(state)
+        state["throwaway_fit_error"] = warmup_fit(state)
 
 
 def warmup_fit(state):
-    """A throwaway fit with the configured TiSR settings, outside any timed fit."""
+    """A throwaway fit with the configured TiSR settings, outside any timed fit. Returns the error it reports, or None."""
     rng = np.random.RandomState(0)
     X = rng.uniform(1.0, 2.0, size=(64, 2))
     small = dict(state, generations=WARMUP_GENERATIONS)
-    fit(X, X[:, 0] * X[:, 1] + 1.0, x_val=[], variables=["a", "b"], meta={}, options={}, state=small)
+    out = fit(X, X[:, 0] * X[:, 1] + 1.0, x_val=[], variables=["a", "b"], meta={}, options={}, state=small)
+    return out.get("error")
 
 
 def info(state):
     out = {"worker": "tisr", "tisr_commit": COMMIT, "julia": state.get("julia"), "threads": state.get("threads")}
+    if "throwaway_fit_error" in state:
+        out["throwaway_fit_error"] = state["throwaway_fit_error"]
     try:
         from importlib.metadata import version as _version
         out["juliacall"] = _version("juliacall")
