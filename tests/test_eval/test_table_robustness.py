@@ -2,13 +2,15 @@
 import csv
 import os
 import pickle
+import signal
 import time
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 from srbf import table
-from srbf.table import ResultTree, _judge_job, build_table, judge_dependencies
+from srbf.table import JUDGED_COLUMNS, JudgeJob, ResultTree, _judge_in_parts, _judge_job, build_table, judge_dependencies, judge_result_file
 
 ENGINE = "acj-4-llm_0.15"
 
@@ -40,13 +42,13 @@ def _write(tmp_path, catalog, name, snapshot):
 def _hanging_judge(job):
     """The real job, except for a file under a catalog named ``hang-once`` (it hangs the first time it is judged) or
     ``hang-always`` (it hangs every time). Module level, so the pool's worker processes can import it."""
-    _index, _tree, path, _engine, _progress = job
+    path = job.path
     tried = path + ".tried"
     if "hang-always" in path or ("hang-once" in path and not os.path.exists(tried)):
         if "hang-once" in path:
             open(tried, "w").close()
         from srbf.table import _mark
-        _mark(_progress, "S", _index, path)
+        _mark(job.progress, "S", job.number, path)
         time.sleep(600)
     return _judge_job(job)
 
@@ -103,7 +105,7 @@ def _slow_load_judge(job):
     """The real job, except that for a file under a catalog named ``slow-load`` the worker's engine takes 15 s to load
     (five times the tests' stall_timeout), and under ``hung-load`` it does not load at all. Module level, so the pool's
     worker processes can import it."""
-    path = job[2]
+    path = job.path
     load = table._worker_engine
     if "slow-load" in path or "hung-load" in path:
         def slow(name):
@@ -122,7 +124,7 @@ def _late_answer_judge(job):
     loading, so it is in flight), judges the file (marked done) and then holds its answer back, 1.5 s for
     ``late-answer`` and 60 s for ``lost-answer``, as a busy machine can between a worker's done mark and its answer
     reaching the pool. Module level, so the pool's worker processes can import it."""
-    index, _tree, path, _engine, progress = job
+    index, path, progress = job.number, job.path, job.progress
     if "late-answer" not in path and "lost-answer" not in path:
         return _judge_job(job)
     load = table._worker_engine
@@ -203,6 +205,189 @@ def test_every_file_a_stalled_pool_leaves_out_is_named_in_the_errors(tmp_path, m
     assert report.stalled and report.rows == 2 and len(_rows(out)) == 2
     assert len(report.errors) == 1 and report.errors[0].startswith(hung + ": not judged: the pool stalled")
     assert any(m.startswith("STALLED after") for m in said)
+
+
+def _judge_with_a_bad_problem(job):
+    """The real job, except for problem ``p70``: under a catalog named ``hang`` it never finishes, and under ``killed`` the
+    first worker that reaches it is killed, under ``deadly`` every worker (``<file>.cured`` ends the first). Under ``slow`` every part takes 2 s longer. The rows of each part that was
+    judged are written to ``<file>.judged``. Module level, so the pool's worker processes can import it."""
+    judge = table._judge_rows
+
+    def bad(snap, path, **settings):
+        if "hang" in path and "p70" in snap["benchmark_eq_id"] and not os.path.exists(path + ".cured"):
+            time.sleep(600)
+        if "killed" in path and "p70" in snap["benchmark_eq_id"] and not os.path.exists(path + ".tried"):
+            open(path + ".tried", "w").close()
+            os.kill(os.getpid(), signal.SIGKILL)
+        if "deadly" in path and "p70" in snap["benchmark_eq_id"]:
+            os.kill(os.getpid(), signal.SIGKILL)
+        if "slow" in path:
+            time.sleep(2)
+        rows = judge(snap, path, **settings)
+        with open(path + ".judged", "a") as fh:
+            fh.write(" ".join(map(str, snap["eval_row_index"])) + "\n")
+        return rows
+
+    table._judge_rows = bad
+    try:
+        return _judge_job(job)
+    finally:
+        table._judge_rows = judge
+
+
+def _judged(path):
+    with open(path + ".judged") as fh:
+        return [int(row) for line in fh for row in line.split()]
+
+
+def _rows_of(path):
+    return [int(row[table.COLUMNS.index("row")]) for row in _rows(path)]
+
+
+def test_a_problem_that_never_finishes_is_left_out_alone(tmp_path):
+    path = _write(tmp_path, "hang", "choices_000001.pkl", _snapshot(140))
+    _write(tmp_path, "toy", "choices_000001.pkl", _snapshot(2))
+    tree, cache = ResultTree("m", 1, str(tmp_path / "tree")), str(tmp_path / "cache")
+    out, said = str(tmp_path / "t.csv"), []
+    report = build_table([tree], out, engine=ENGINE, workers=2, cache_dir=cache, stall_timeout=4,
+                         log=said.append, _judge=_judge_with_a_bad_problem)
+    assert report.stalled and report.errors == [f"{path}: row 70 (p70) did not finish in 4s, twice"]
+    assert report.missing == {"m": {table.NEVER_FINISHED: 1}}
+    assert said[-2:] == ["MISSING from the table: 1 problem(s): 1 never finished", "MISSING m: 1 problem(s): 1 never finished"]
+    assert _rows_of(out) == [row for row in range(140) if row != 70] + [0, 1]
+    assert sorted(_judged(path)) == [row for row in range(140) if row != 70]              # each of them once
+
+    # the next call finds the others stored and judges the missing one; the table is the one a whole file gives
+    os.remove(path + ".judged")
+    open(path + ".cured", "w").close()
+    again = build_table([tree], out, engine=ENGINE, workers=2, cache_dir=cache, log=None, _judge=_judge_with_a_bad_problem)
+    assert not again.stalled and again.errors == [] and again.missing == {} and _judged(path) == [70]
+    whole = str(tmp_path / "whole.csv")
+    build_table([tree], whole, engine=ENGINE, workers=1, log=None)
+    assert _rows(out) == _rows(whole) and _rows_of(out) == [*range(140), 0, 1]
+    assert os.listdir(os.path.join(cache, "parts")) == []                                 # a complete file has no parts
+    assert not [name for name in os.listdir(tmp_path) if name.startswith(".srbf-table-")]
+
+
+def test_a_file_that_moves_on_is_not_stopped_however_long_it_takes(tmp_path):
+    _write(tmp_path, "slow", "choices_000001.pkl", _snapshot(4 * table.PART_ROWS))        # 4 parts of 2 s and more
+    said = []
+    report = build_table([ResultTree("m", 1, str(tmp_path / "tree"))], str(tmp_path / "t.csv"), engine=ENGINE, workers=1,
+                         stall_timeout=6, log=said.append, _judge=_judge_with_a_bad_problem)
+    assert not report.stalled and report.errors == [] and report.rows == 4 * table.PART_ROWS and report.seconds > 8
+    assert not any(m.startswith(("STALLED", "RETRY")) for m in said)
+
+
+def test_the_problems_of_a_killed_worker_are_judged_again(tmp_path):
+    path = _write(tmp_path, "killed", "choices_000001.pkl", _snapshot(140))
+    out = str(tmp_path / "t.csv")
+    report = build_table([ResultTree("m", 1, str(tmp_path / "tree"))], out, engine=ENGINE, workers=2,
+                         cache_dir=str(tmp_path / "cache"), stall_timeout=60, log=None, _judge=_judge_with_a_bad_problem)
+    assert os.path.exists(path + ".tried") and not report.stalled and report.errors == [] and report.missing == {}
+    assert _rows_of(out) == list(range(140)) and sorted(_judged(path)) == list(range(140))
+
+
+def test_a_problem_that_kills_every_worker_is_left_out_alone(tmp_path):
+    # found by the worker's process number, not by the stall timeout (a minute here)
+    path, out = _write(tmp_path, "deadly", "choices_000001.pkl", _snapshot(140)), str(tmp_path / "t.csv")
+    report = build_table([ResultTree("m", 1, str(tmp_path / "tree"))], out, engine=ENGINE, workers=2,
+                         stall_timeout=60, log=None, _judge=_judge_with_a_bad_problem)
+    assert report.errors == [f"{path}: row 70 (p70) was left out: its worker died when it was judged alone"]
+    assert report.missing == {"m": {table.WORKER_DIED: 1}} and _rows_of(out) == [row for row in range(140) if row != 70]
+
+
+def test_a_problem_that_raises_an_error_is_left_out_alone_and_the_command_fails(tmp_path, capsys):
+    """One problem of a file cannot be judged (its data are text): the table has every other row, the command names the
+    problem and what is missing, and ends with exit code 1. A file of which no problem can be judged, and one that is
+    not a result file, are reported as such."""
+    from srbf import __main__ as cli
+
+    snapshot = _snapshot(140)
+    snapshot["y"][70] = "text"
+    path, out = _write(tmp_path, "toy", "choices_000001.pkl", snapshot), str(tmp_path / "t.csv")
+    argv = ["table", "--tree", f"m:1:{tmp_path / 'tree'}", "-o", out, "--engine", ENGINE, "--workers", "1",
+            "--cache", str(tmp_path / "cache"), "--lenient-metadata"]
+    with pytest.raises(SystemExit) as stop:
+        cli.main(argv)
+    assert stop.value.code == 1 and _rows_of(out) == [row for row in range(140) if row != 70]
+    said = capsys.readouterr().out.splitlines()
+    assert f"ERR {path}: row 70 (p70) raised ValueError: could not convert string to float: 'text'" in said
+    assert said[-2:] == ["MISSING from the table: 1 problem(s): 1 raised an error", "MISSING m: 1 problem(s): 1 raised an error"]
+
+    snapshot["y"] = ["text"] * 140
+    _write(tmp_path, "none", "choices_000001.pkl", snapshot)
+    broken = _write(tmp_path, "toy", "choices_000008.pkl", None)
+    with open(broken, "wb") as fh:
+        fh.write(b"cut off")
+    report = build_table([ResultTree("m", 1, str(tmp_path / "tree"))], out, engine=ENGINE, workers=1, log=None)
+    assert report.rows == 139 and report.missing == {"m": {table.RAISED: 141, table.WHOLE_FILE: 1}}
+    assert len(report.errors) == 3 and any("each of its 140 problems raised an error" in e for e in report.errors)
+    assert any(f"{broken}: ValueError: the file cannot be read" in e and "still writing it" in e for e in report.errors)
+
+    snapshot["y"] = _snapshot(140)["y"]                                                   # a complete tree
+    for old in (broken, _write(tmp_path, "none", "choices_000001.pkl", snapshot)):
+        os.remove(old)
+    _write(tmp_path, "toy", "choices_000001.pkl", snapshot)
+    capsys.readouterr()
+    cli.main(argv)
+    assert _rows_of(out) == list(range(140)) and "MISSING" not in capsys.readouterr().out
+
+
+def test_what_is_missing_is_said_for_each_method():
+    lines = table.missing_lines({"b": {table.RAISED: 2, table.NEVER_FINISHED: 1}, "a": {table.WHOLE_FILE: 3},
+                                 "c": {table.WORKER_DIED: 4, table.WHOLE_FILE: 1}})
+    assert lines == ["MISSING from the table: 7 problem(s): 1 never finished, 2 raised an error, 4 worker died; all problems of 4 file(s)",
+                     "MISSING a: all problems of 3 file(s)", "MISSING b: 3 problem(s): 1 never finished, 2 raised an error",
+                     "MISSING c: 4 problem(s): 4 worker died; all problems of 1 file(s)"]
+    assert table.missing_lines({}) == []
+
+
+def test_stored_parts_are_read_for_the_same_judge_and_the_same_file_only(tmp_path, monkeypatch):
+    path = _write(tmp_path, "toy", "choices_000001.pkl", _snapshot(140))
+    calls = []
+
+    def judge(snap, _path, **_settings):
+        calls.append(len(snap["eval_row_index"]))
+        return [[eq_id] * len(JUDGED_COLUMNS) for eq_id in snap["benchmark_eq_id"]]
+
+    monkeypatch.setattr(table, "_judge_rows", judge)
+    job = JudgeJob(0, ResultTree("m", 1, str(tmp_path / "tree")), path, ENGINE, None, str(tmp_path / "parts"), "a" * 16)
+
+    def judged(job):
+        calls.clear()
+        rows = [row[0] for row in _judge_in_parts(job, None)[0]]
+        return rows, list(calls)
+
+    expected, all_parts = [f"p{i}" for i in range(140)], [64, 64, 12]
+    assert judged(job) == (expected, all_parts)
+    assert judged(job) == (expected, [])                                                  # every part is stored
+    (part,) = (tmp_path / "parts").glob("*/64-128.pkl")
+    part.write_bytes(b"cut off")
+    assert judged(job) == (expected, [64])                                                # a damaged part again
+    assert judged(job._replace(fingerprint="b" * 16)) == (expected, all_parts)            # another judge
+    assert judged(job._replace(tree=ResultTree("m", 2, job.tree.path))) == (expected, all_parts)     # another draw
+    changed = _snapshot(140)
+    changed["benchmark_eq_id"] = [f"q{i}" for i in range(140)]
+    _write(tmp_path, "toy", "choices_000001.pkl", changed)
+    assert judged(job) == ([f"q{i}" for i in range(140)], all_parts)                      # another content
+
+
+def test_a_file_judged_in_parts_has_the_rows_of_the_whole_file(tmp_path):
+    snap = _snapshot(140)
+    for i in range(0, 140, 7):                                                            # failed problems in between
+        snap["prediction_success"][i], snap["placeholder"][i] = False, True
+        for key in ("predicted_skeleton_prefix", "predicted_expression_prefix", "y_pred", "y_pred_val"):
+            snap[key][i] = None
+    for i in (i for i in range(3, 140, 5) if snap["prediction_success"][i]):
+        snap["predicted_expression_prefix"][i] = ["sin", "*", f"{i}.5", "x1"]
+        snap["predicted_skeleton_prefix"][i] = ["sin", "*", "<constant>", "x1"]
+        snap["y_pred"][i] = snap["y_pred"][i] + i
+    for i in (i for i in range(5, 140, 20) if snap["prediction_success"][i]):              # answers with an empty formula
+        snap["predicted_expression_prefix"][i], snap["predicted_skeleton_prefix"][i] = [], []
+    path = _write(tmp_path, "toy", "choices_000001.pkl", snap)
+    engine = table._worker_engine(ENGINE)
+    parts, raised = _judge_in_parts(JudgeJob(0, ResultTree("m", 1, str(tmp_path / "tree")), path, ENGINE, None), engine)
+    assert raised == {} and parts == judge_result_file(path, method="m", engine=engine) and len({tuple(row) for row in parts}) == 140
 
 
 def test_the_rows_keep_the_files_order_whatever_order_they_finish_in(tmp_path):

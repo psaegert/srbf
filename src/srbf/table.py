@@ -50,6 +50,7 @@ import hashlib
 import math
 import os
 import pickle
+import shutil
 import sys
 import tempfile
 import time
@@ -59,7 +60,7 @@ from dataclasses import dataclass, field
 import multiprocessing
 from multiprocessing import TimeoutError as PoolTimeout
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, Mapping, NamedTuple
 
 from srbf.rungs import RESULT_FILE, RUNG_PREFIXES  # a result file's name: the rung and, for a shard, its index and count
 
@@ -95,6 +96,8 @@ TABLE_VERSION = 4   # 2: n_validation, constant targets, and empty rates where t
 # worker that has taken a file and is still loading its engine counts as in flight for this long too (stall_timeout at
 # least): a second worker's load outlasted a 3 s stall_timeout at load 12 (2026-12-18).
 POOL_START_GRACE = 60.0
+# A worker judges a result file this many problems at a time, and stall_timeout counts from the start of each part.
+PART_ROWS = 64
 
 #: The rates read on the validation points: empty for a problem without them.
 _VALIDATION_RATES = {"numeric_recovery_val", "numeric_recovery_relative_val", "symbolic_recovery_mask_none"}
@@ -255,14 +258,17 @@ def judge_result_file(path: str, *, method: str, draw: int = 1, engine: Any, fir
 
     ``engine`` is a loaded ``SimpliPyEngine``. Raises when the file cannot be read or judged.
     """
-    import numpy as np  # noqa: F401 - the snapshots hold numpy arrays
+    with open(path, "rb") as fh:
+        snap = pickle.load(fh)
+    return _judge_rows(snap, path, method=method, draw=draw, engine=engine, first_index=first_index)
 
+
+def _judge_rows(snap: dict[str, Any], path: str, *, method: str, draw: int, engine: Any, first_index: int | None) -> list[list[Any]]:
+    """The judged rows of the problems in ``snap``: the content of the result file ``path``, or a part of it."""
     from srbf.metrics.numeric import front_area_split
     from srbf.metrics.symbolic import total_nestedness
     from srbf.result_processing import WORST_VALUE
 
-    with open(path, "rb") as fh:
-        snap = pickle.load(fh)
     n = len(snap.get("eval_row_index", []))
     if n == 0:
         return []
@@ -533,13 +539,29 @@ def _cache_load(cache_dir: str, key: str) -> list[list[Any]] | None:
         return None
 
 
-def _cache_store(cache_dir: str, key: str, rows: list[list[Any]]) -> None:
-    d = os.path.join(cache_dir, key[:2])
-    os.makedirs(d, exist_ok=True)
-    tmp = os.path.join(d, f"{key}.{os.getpid()}.tmp")
+def _store(path: str, content: Any) -> None:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = f"{path}.{os.getpid()}.tmp"
     with open(tmp, "wb") as fh:
-        pickle.dump(rows, fh, protocol=pickle.HIGHEST_PROTOCOL)
-    os.replace(tmp, _cache_path(cache_dir, key))
+        pickle.dump(content, fh, protocol=pickle.HIGHEST_PROTOCOL)
+    os.replace(tmp, path)
+
+
+def _cache_store(cache_dir: str, key: str, rows: list[list[Any]]) -> None:
+    _store(_cache_path(cache_dir, key), rows)
+
+
+def _stored_parts(folder: str | None) -> dict[int, list[Any]]:
+    """The rows of a result file that are judged already, by their position in the file. ``folder`` is named by the
+    file's key (:func:`_cache_key`), so it holds rows of this judge and of the file as it is now."""
+    rows: dict[int, list[Any]] = {}
+    for path in sorted(glob.glob(os.path.join(glob.escape(folder), "*.pkl"))) if folder else []:
+        try:
+            with open(path, "rb") as fh:
+                rows.update({int(at): row for at, row in pickle.load(fh).items() if len(row) == len(JUDGED_COLUMNS)})
+        except Exception:  # noqa: BLE001 - a damaged part is judged again
+            continue
+    return rows
 
 
 # ---- parallel judging -------------------------------------------------------------------------------------------
@@ -555,58 +577,138 @@ def _worker_engine(name: str) -> Any:
     return _ENGINE
 
 
-def _mark(progress_path: str | None, tag: str, index: int, path: str) -> None:
+class JudgeJob(NamedTuple):
+    """One result file to judge, for a worker."""
+
+    number: int
+    tree: ResultTree
+    path: str
+    engine: str
+    progress: str | None                    # where the worker writes what it is doing (`_mark`)
+    parts: str | None = None                # the folder of the finished parts of all files
+    fingerprint: str = ""                   # the judge's, for the name of this file's folder in it
+    slow: frozenset[int] = frozenset()      # rows (`eval_row_index`) that did not finish once: each is judged alone
+    left_out: frozenset[int] = frozenset()  # rows that did not finish alone either: not judged
+
+
+class Judged(NamedTuple):
+    """What a worker answers for a :class:`JudgeJob`: the rows, or the ``error`` that kept the whole file from being
+    judged. ``raised`` names the problems that raised an error: {row: (eq_id, error)}."""
+
+    number: int
+    rows: list[list[Any]]
+    error: str | None = None
+    raised: dict[int, tuple[str, str]] = {}
+
+
+def _mark(progress_path: str | None, tag: str, index: int, text: str) -> None:
+    """One line of the progress file: what this process does, when, and its number."""
     if not progress_path:
         return
     try:
         with open(progress_path, "a") as fh:
-            fh.write(f"{tag} {index} {time.time():.3f} {path}\n")
+            fh.write(f"{tag} {index} {time.time():.3f} {os.getpid()} {text}\n")
     except OSError:
         pass
 
 
-def _judge_job(job: tuple[int, ResultTree, str, str, str | None]) -> tuple[int, list[list[Any]], str | None]:
-    """(job index, rows, error). The file is marked taken (``T``) as its worker takes it, started (``S``) once the
+def _judge_in_parts(job: JudgeJob, engine: Any) -> tuple[list[list[Any]], dict[int, tuple[str, str]]]:
+    """The rows of ``job``'s file, judged ``PART_ROWS`` problems at a time, and the problems that raised an error (as in
+    :class:`Judged`). Every part is marked (``P``) as it starts and stored as it ends. A part of which some rows are
+    stored, slow or left out is judged problem by problem, and so is one that raises an error."""
+    folder = os.path.join(job.parts, _cache_key(job.tree, job.path, job.fingerprint)) if job.parts else None
+    try:
+        with open(job.path, "rb") as fh:
+            snap = pickle.load(fh)
+    except Exception as e:
+        raise ValueError(f"the file cannot be read ({type(e).__name__}: {e}). If a run is still writing it, run this command "
+                         "again when the run has ended") from e
+    ids = [int(row) for row in snap.get("eval_row_index", [])]
+    names = snap.get("benchmark_eq_id") or []
+    done = _stored_parts(folder)
+    raised: dict[int, tuple[str, str]] = {}
+    for first in range(0, len(ids), PART_ROWS):
+        block = range(first, min(first + PART_ROWS, len(ids)))
+        missing = [at for at in block if at not in done and ids[at] not in job.left_out]
+        together = len(missing) == len(block) and job.slow.isdisjoint(ids[at] for at in block)
+        waiting = [block] if together else [range(at, at + 1) for at in missing]
+        while waiting:
+            part = waiting.pop(0)
+            name = f"{names[part.start]}" if len(part) == 1 and part.start < len(names) else ""
+            _mark(job.progress, "P", job.number, ",".join(str(ids[at]) for at in part) + f" {name}")
+            columns = {key: value if key == "__meta__" or not hasattr(value, "__len__") else value[part.start:part.stop]
+                       for key, value in snap.items()}
+            try:
+                rows = dict(zip(part, _judge_rows(columns, job.path, method=job.tree.method, draw=job.tree.draw, engine=engine,
+                                                  first_index=job.tree.first_index)))
+            except Exception as e:  # noqa: BLE001 - only the problem that raises it is left out, and it is reported
+                if len(part) > 1:
+                    waiting = [range(at, at + 1) for at in part]
+                else:
+                    raised[ids[part.start]] = (name, f"{type(e).__name__}: {e}")
+                continue
+            done.update(rows)
+            if folder and len(part) < len(ids):
+                try:
+                    _store(os.path.join(folder, f"{part.start}-{part.stop}.pkl"), rows)
+                except OSError:                               # it is judged again if the file has to be taken up again
+                    pass
+    return [done[at] for at in sorted(done)], raised
+
+
+def _judge_job(job: JudgeJob) -> Judged:
+    """Judge one result file in a worker. The file is marked taken (``T``) as its worker takes it, started (``S``) once the
     worker's engine is loaded and done (``D``) at the end, so a file that does not finish can be found and stopped. The
     worker's engine is loaded first (once per worker): its load keeps the file in flight but is not the file's time."""
-    index, tree, path, engine_name, progress_path = job
     warnings.simplefilter("ignore")
-    _mark(progress_path, "T", index, path)
+    _mark(job.progress, "T", job.number, job.path)
     try:
         try:
-            engine = _worker_engine(engine_name)
+            engine = _worker_engine(job.engine)
         except Exception as e:  # noqa: BLE001 - reported for the file, as a failed judgement would be
-            return index, [], f"{path}: {type(e).__name__}: {e}"
-        _mark(progress_path, "S", index, path)
+            return Judged(job.number, [], f"{job.path}: {type(e).__name__}: {e}")
+        _mark(job.progress, "S", job.number, job.path)
         try:
-            rows = judge_result_file(path, method=tree.method, draw=tree.draw, engine=engine,
-                                     first_index=tree.first_index)
-        except Exception as e:  # noqa: BLE001 - a file that cannot be judged is reported, not fatal
-            return index, [], f"{path}: {type(e).__name__}: {e}"
-        return index, rows, None
+            rows, raised = _judge_in_parts(job, engine)
+        except Exception as e:  # noqa: BLE001 - a file that cannot be read is reported, not fatal
+            return Judged(job.number, [], f"{job.path}: {type(e).__name__}: {e}")
+        return Judged(job.number, rows, None, raised)
     finally:
-        _mark(progress_path, "D", index, path)
+        _mark(job.progress, "D", job.number, job.path)
 
 
-def _in_flight(progress_path: str | None) -> tuple[dict[int, tuple[float, str]], dict[int, float], dict[int, float]]:
-    """The jobs in flight and the jobs done: ({job index: (start time, path)} for the files being judged, {job index:
-    time taken} for the files taken by a worker that is still loading its engine, {job index: time done} for the files
-    whose worker is done with them; such a file's answer may not have reached the pool yet)."""
-    running: dict[int, tuple[float, str]] = {}
+class _Judging(NamedTuple):
+    """What a worker is doing: since when, the worker's process number, on which rows (none while it reads the file), and a
+    single row's eq_id."""
+
+    since: float
+    worker: int
+    rows: tuple[int, ...] = ()
+    eq_id: str = ""
+
+
+def _in_flight(progress_path: str | None) -> tuple[dict[int, _Judging], dict[int, float], dict[int, float]]:
+    """The jobs in flight and the jobs done: ({job index: its part} for the files being judged, {job index: time taken}
+    for the files taken by a worker that is still loading its engine, {job index: time done} for the files whose worker
+    is done with them; such a file's answer may not have reached the pool yet)."""
+    running: dict[int, _Judging] = {}
     loading: dict[int, float] = {}
     done: dict[int, float] = {}
     if not progress_path or not os.path.exists(progress_path):
         return running, loading, done
     for line in open(progress_path):
-        parts = line.rstrip("\n").split(" ", 3)
-        if len(parts) < 4:
+        parts = line.rstrip("\n").split(" ", 4)
+        if len(parts) < 5:
             continue
-        tag, index, stamp, path = parts
+        tag, index, stamp, worker, text = parts
         if tag == "T":
             loading[int(index)] = float(stamp)
         elif tag == "S":
             loading.pop(int(index), None)
-            running[int(index)] = (float(stamp), path)
+            running[int(index)] = _Judging(float(stamp), int(worker))
+        elif tag == "P":
+            rows, eq_id = text.split(" ", 1)
+            running[int(index)] = _Judging(float(stamp), int(worker), tuple(map(int, rows.split(","))), eq_id)
         elif tag == "D":
             loading.pop(int(index), None)
             running.pop(int(index), None)
@@ -614,10 +716,28 @@ def _in_flight(progress_path: str | None) -> tuple[dict[int, tuple[float, str]],
     return running, loading, done
 
 
+def _alive(process: int) -> bool:
+    try:
+        os.kill(process, 0)
+    except ProcessLookupError:
+        return False
+    except OSError:                            # it is there, but not ours to signal
+        pass
+    return True
+
+
+#: Why a problem is missing from the table.
+NEVER_FINISHED, RAISED, WORKER_DIED = "never finished", "raised an error", "worker died"
+#: What :attr:`TableReport.missing` counts a file under that could not be read or judged at all.
+WHOLE_FILE = "whole file"
+
+
 @dataclass
 class TableReport:
     """What :func:`build_table` did. ``table_judge`` is the table judge's fingerprint (:func:`judge_fingerprint`), which
-    is not the candidate judge's that the candidate stores carry (:func:`srbf.candidates.judge_identity`)."""
+    is not the candidate judge's that the candidate stores carry (:func:`srbf.candidates.judge_identity`). ``missing``
+    counts what the table lacks: {method: {reason: number}}, in problems for ``NEVER_FINISHED``, ``RAISED`` and
+    ``WORKER_DIED``, and in files for ``WHOLE_FILE``."""
 
     files: int
     judged: int
@@ -628,6 +748,19 @@ class TableReport:
     seconds: float
     table_judge: str = ""
     unmatched: dict[str, int] = field(default_factory=dict)   # catalog -> rows whose eq_id finds none of its problems
+    missing: dict[str, dict[str, int]] = field(default_factory=dict)
+
+
+def missing_lines(missing: Mapping[str, Mapping[str, int]]) -> list[str]:
+    """What a table lacks, for a reader: the sum, then a line for each method. Empty for a complete table."""
+    def text(counts: Mapping[str, int]) -> str:
+        reasons = {why: counts.get(why, 0) for why in (NEVER_FINISHED, RAISED, WORKER_DIED) if counts.get(why)}
+        said = [f"{sum(reasons.values())} problem(s): " + ", ".join(f"{n} {why}" for why, n in reasons.items())] if reasons else []
+        return "; ".join(said + ([f"all problems of {counts[WHOLE_FILE]} file(s)"] if counts.get(WHOLE_FILE) else []))
+    if not missing:
+        return []
+    total = {why: sum(counts.get(why, 0) for counts in missing.values()) for why in (NEVER_FINISHED, RAISED, WORKER_DIED, WHOLE_FILE)}
+    return [f"MISSING from the table: {text(total)}"] + [f"MISSING {method}: {text(missing[method])}" for method in sorted(missing)]
 
 
 def _problem_rows(subsets: Mapping[str, Sequence[str] | None] | None,
@@ -656,7 +789,7 @@ def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-4-l
                 benchmarks: Mapping[str, str] | None = None, subsets: Mapping[str, Sequence[str] | None] | None = None,
                 types: Mapping[str, Sequence[str | None] | str | None] | None = None,
                 problem_ids: Mapping[str, Sequence[str] | None] | None = None,
-                _judge: Callable[..., tuple[int, list[list[Any]], str | None]] = _judge_job) -> TableReport:
+                _judge: Callable[[JudgeJob], Judged] = _judge_job) -> TableReport:
     """Judge every result file of ``trees`` and write the table to ``out`` (CSV, written atomically).
 
     ``benchmarks`` maps a catalog to the benchmark it belongs to, the table's ``benchmark`` column, ``subsets`` a
@@ -667,9 +800,14 @@ def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-4-l
     a row's labels are its problem's, found by the eq_id its run recorded, so a catalog with a label for each problem
     needs its ids, and a ValueError says which do not have them.
 
-    Files are judged by ``workers`` processes, largest first, and taken as they finish. A file still running
-    ``stall_timeout`` seconds after it started is stopped with its pool and judged once more in a fresh one; a file
-    that does not finish twice is left out and reported (``STALLED``, ``stalled``), and every other file is judged. A
+    Files are judged by ``workers`` processes, largest first, and taken as they finish. A worker judges a file in parts of
+    ``PART_ROWS`` problems and stores each finished part: with the cache, for this file and this judge only, or in a
+    temporary folder. A part still running ``stall_timeout`` seconds after it started is stopped with its pool, and a
+    fresh one judges its problems one by one; a problem that does not finish alone either is left out and reported
+    (``STALLED``, ``stalled``), and every other problem is judged. The same holds for a part whose worker died, at once.
+    A problem whose judging raises an error is left out alone too. A file with a problem left out does not enter the cache, so
+    the next call judges what is missing. A file that cannot even be read within ``stall_timeout``, twice, is left out
+    whole. What the table lacks is counted in the report's ``missing`` and said at the end (``MISSING``). A
     pool in which nothing is in flight and nothing finishes for ``stall_timeout`` (``POOL_START_GRACE`` at least, until
     its first file has started) is stopped too, and each of its files not judged is reported in ``errors``; a file
     whose worker is still loading its engine is in flight for ``POOL_START_GRACE`` (``stall_timeout`` at least), and a
@@ -702,24 +840,37 @@ def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-4-l
                 cached.add(i)
     pending = [i for i in range(len(jobs)) if i not in cached]
     say(f"{len(jobs)} files: {len(pending)} to judge, {len(cached)} from the cache")
-    own_progress = progress_path is None
-    if progress_path is None:
-        fd, progress = tempfile.mkstemp(prefix=".srbf-table-", suffix=".progress", dir=os.path.dirname(os.path.abspath(out)))
-        os.close(fd)
-    else:
-        progress = progress_path
+    scratch = tempfile.mkdtemp(prefix=".srbf-table-", dir=os.path.dirname(os.path.abspath(out)))
+    progress = progress_path or os.path.join(scratch, "progress")
+    parts = os.path.join(cache_dir, "parts") if cache_dir else scratch
     open(progress, "w").close()
     errors: list[str] = []
-    held: dict[int, list[list[Any]]] = {}      # rows judged now, without a cache
+    held: dict[int, list[list[Any]]] = {}      # rows judged now that do not enter the cache
     failed: set[int] = set()
+    slow: dict[int, set[int]] = {}             # rows of a file that did not finish once ...
+    left_out: dict[int, set[int]] = {}         # ... and those that did not finish alone either, or raised an error
+    missing: dict[str, dict[str, int]] = {}
     judged, stalled = 0, False
 
-    def keep(i: int, rows: list[list[Any]], err: str | None) -> None:
+    def miss(i: int, why: str, n: int = 1) -> None:
+        counts = missing.setdefault(jobs[i][0].method, {})
+        counts[why] = counts.get(why, 0) + n
+
+    def keep(i: int, rows: list[list[Any]], err: str | None, raised: Mapping[int, tuple[str, str]]) -> None:
+        if raised:
+            left_out.setdefault(i, set()).update(raised)
+            miss(i, RAISED, len(raised))
+            if len(raised) > 1 and not rows:
+                eq_id, what = next(iter(raised.values()))
+                errors.append(f"{jobs[i][1]}: each of its {len(raised)} problems raised an error, the first ({eq_id}) {what}")
+            else:
+                errors.extend(f"{jobs[i][1]}: row {row} ({eq_id}) raised {what}" for row, (eq_id, what) in raised.items())
         if err:
             errors.append(err)
             failed.add(i)
-        elif cache_dir:
+        elif cache_dir and i not in left_out:
             _cache_store(cache_dir, keys[i], rows)
+            shutil.rmtree(os.path.join(parts, keys[i]), ignore_errors=True)
         else:
             held[i] = rows
 
@@ -727,7 +878,7 @@ def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-4-l
     methods = multiprocessing.get_all_start_methods()
     context = multiprocessing.get_context("forkserver" if "forkserver" in methods else "spawn")
     poll = max(0.5, min(30.0, stall_timeout / 10))
-    timeouts: dict[int, int] = {}
+    unread: set[int] = set()                   # files that were not read in time once
     queue = list(pending)
     try:
         while queue:
@@ -735,11 +886,12 @@ def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-4-l
             pool = context.Pool(max(1, workers), maxtasksperchild=25)
             restart, last, begun = False, time.time(), False
             try:
-                results = pool.imap_unordered(_judge, [(i, jobs[i][0], jobs[i][1], engine, progress) for i in queue],
-                                              chunksize=1)
+                results = pool.imap_unordered(
+                    _judge, [JudgeJob(i, *jobs[i], engine, progress, parts, fingerprint, frozenset(slow.get(i, ())),
+                                      frozenset(left_out.get(i, ()))) for i in queue], chunksize=1)
                 while remaining:
                     try:
-                        i, rows, err = results.next(timeout=poll)  # type: ignore[attr-defined]
+                        i, rows, err, raised = results.next(timeout=poll)  # type: ignore[attr-defined]
                     except PoolTimeout:
                         now = time.time()
                         judging, taken, done = _in_flight(progress)
@@ -753,18 +905,39 @@ def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-4-l
                         load_limit = max(stall_timeout, POOL_START_GRACE)
                         loading = [i for i, at in taken.items() if i in remaining and now - at <= load_limit]
                         begun = begun or bool(running)
-                        late = [i for i, (started, _p) in running.items() if now - started > stall_timeout]
+                        died = {i for i, v in running.items() if not _alive(v.worker)}
+                        if died:                           # a worker that finished in the meantime has said so
+                            judging = _in_flight(progress)[0]
+                            died = {i for i in died if judging.get(i) == running[i]}
+                        late = {i: v for i, v in running.items() if i in died or now - v.since > stall_timeout}
                         if late:
-                            for i in late:
-                                timeouts[i] = timeouts.get(i, 0) + 1
-                                if timeouts[i] >= 2:
-                                    say(f"STALLED: {jobs[i][1]} did not finish in {stall_timeout:.0f}s twice; left out")
-                                    errors.append(f"{jobs[i][1]}: did not finish in {stall_timeout:.0f}s, twice")
-                                    failed.add(i)
-                                    remaining.discard(i)
+                            for i, (_since, _worker, rows_late, eq_id) in late.items():
+                                path = jobs[i][1]
+                                why = "its worker died" if i in died else f"not finished after {stall_timeout:.0f}s"
+                                if not rows_late:
+                                    if i in unread:
+                                        gone = "its worker died while reading it" if i in died else f"was not read in {stall_timeout:.0f}s, twice"
+                                        say(f"STALLED: {path}: {gone}; left out")
+                                        errors.append(f"{path}: {gone}")
+                                        failed.add(i)
+                                        remaining.discard(i)
+                                        stalled = True
+                                    else:
+                                        say(f"RETRY {path}: {why} while reading it; reading it once more in a fresh worker")
+                                    unread.add(i)
+                                elif len(rows_late) == 1 and rows_late[0] in slow.get(i, ()):
+                                    problem = f"row {rows_late[0]} ({eq_id})" if eq_id else f"row {rows_late[0]}"
+                                    gone = ("was left out: its worker died when it was judged alone" if i in died
+                                            else f"did not finish in {stall_timeout:.0f}s, twice")
+                                    say(f"STALLED: {path}: {problem} {gone}")
+                                    errors.append(f"{path}: {problem} {gone}")
+                                    left_out.setdefault(i, set()).add(rows_late[0])
+                                    miss(i, WORKER_DIED if i in died else NEVER_FINISHED)
                                     stalled = True
                                 else:
-                                    say(f"RETRY {jobs[i][1]}: not finished after {stall_timeout:.0f}s; judging it once more in a fresh worker")
+                                    say(f"RETRY {path}: {len(rows_late)} problem(s) from row {rows_late[0]} on, {why}; judging them "
+                                        "one by one in a fresh worker")
+                                    slow.setdefault(i, set()).update(rows_late)
                             restart = True
                             break
                         # nothing in flight and nothing finishing; before a fresh pool has started any file its workers
@@ -785,7 +958,7 @@ def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-4-l
                     last, begun = time.time(), True
                     remaining.discard(i)
                     judged += 1
-                    keep(i, rows, err)
+                    keep(i, rows, err, raised)
                     if judged % 50 == 0 or judged == len(pending):
                         say(f"{judged}/{len(pending)} files judged, {time.time() - t0:.0f}s")
             finally:
@@ -793,7 +966,7 @@ def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-4-l
                 pool.join()
             if not restart:
                 break
-            queue = sorted(remaining, key=lambda i: (-timeouts.get(i, 0), i))   # a retried file first, alone if need be
+            queue = sorted(remaining, key=lambda i: (i not in slow and i not in unread, i))        # a retried file first
             open(progress, "w").close()
 
         n_rows, from_cache = 0, 0
@@ -811,8 +984,8 @@ def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-4-l
                     if stored is not None and i in cached:
                         from_cache += 1
                 if stored is None:                             # a cache entry that cannot be read is a miss
-                    _i, stored, err = _judge_job((i, jobs[i][0], jobs[i][1], engine, None))
-                    keep(i, stored, err)
+                    _i, stored, err, raised = _judge_job(JudgeJob(i, *jobs[i], engine, None))
+                    keep(i, stored, err, raised)
                     held.pop(i, None)
                     judged += 1
                     if err:
@@ -824,19 +997,20 @@ def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-4-l
                 n_rows += len(stored)
         os.replace(tmp, out)
     finally:
-        if own_progress:
-            try:
-                os.remove(progress)
-            except OSError:
-                pass
+        shutil.rmtree(scratch, ignore_errors=True)
+    for i in failed:
+        miss(i, WHOLE_FILE)
     report = TableReport(files=len(jobs), judged=judged, from_cache=from_cache, rows=n_rows, errors=errors,
-                         stalled=stalled, seconds=time.time() - t0, table_judge=fingerprint, unmatched=dict(sorted(missed.items())))
+                         stalled=stalled, seconds=time.time() - t0, table_judge=fingerprint, unmatched=dict(sorted(missed.items())),
+                         missing=missing)
     for e in errors:
         say(f"ERR {e}")
     for catalog, n in report.unmatched.items():
         say(f"UNMATCHED {catalog}: {n} row(s) whose eq_id is empty or not among the catalog's problems; their subset and "
             "type are left empty, which the site export refuses")
     say(f"done: {n_rows} rows, {len(errors)} errors, {report.seconds:.0f}s -> {out}")
+    for line in missing_lines(missing):
+        say(line)
     return report
 
 

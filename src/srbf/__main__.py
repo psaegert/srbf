@@ -91,10 +91,10 @@ def build_parser() -> argparse.ArgumentParser:
                                    "only files written by srbf versions that did not rename them at the source need it")
     table_parser.add_argument('--max-rung', type=int, default=None, help='Leave out the rungs above this one')
     table_parser.add_argument('--stall-timeout', type=float, default=1800.0,
-                              help='Seconds a file may run; a file still running is judged once more in a fresh worker, and left out '
-                                   '(STALLED) if it does not finish again')
+                              help='Seconds a part of a file (64 problems) may take; the problems of a part still running are judged one by '
+                                   'one in a fresh worker, and one that does not finish alone either is left out (STALLED, exit code 1)')
     table_parser.add_argument('--progress', type=str, default=None, metavar='FILE',
-                              help='Record every file as it starts and finishes (default: a temporary file), so a file that runs too long is found')
+                              help='Record every part of a file as it starts (default: a temporary file), so a problem that runs too long is found')
     table_parser.add_argument('--allow-infra', action='store_true',
                               help='Judge result files that hold problems srbf itself failed (error_class infra) and '
                                    'count those as misses; without it they are refused, since such a run is to be run '
@@ -414,7 +414,7 @@ def main(argv: list[str] | None = None) -> None:
             report = build_table(trees, args.out, engine=args.engine, workers=args.workers, cache_dir=args.cache,
                                  max_rung=args.max_rung, stall_timeout=args.stall_timeout, progress_path=args.progress,
                                  benchmarks=benchmarks, subsets=subsets, types=types, problem_ids=problem_ids)
-            if report.stalled:
+            if report.missing:                     # what is missing was said at the end
                 sys.exit(1)
         case 'rejudge':
             from simplipy import SimpliPyEngine

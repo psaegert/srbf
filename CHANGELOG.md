@@ -400,6 +400,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Zhang and Shasha's recurrence for many subtrees at a time, with the costs of the `zss` package, and every value is that
   package's. Two formulas of 90 tokens take 0.1 s on one processor, and Release 2026-12's longest formula (2,871 tokens)
   against another of its length about 8 s. Both judges' fingerprints move; no value does.
+- **`srbf table` judges a result file in parts of 64 problems.** `--stall-timeout` counts from the start of a part, so a file
+  may take as long as it needs while its problems get done. A part that does not finish in time, or whose worker dies, is
+  judged again problem by problem. A problem that does not finish alone either, or that raises an error, is left out alone,
+  and the command names its file, row and eq_id. Each finished part is stored, for its file and judge, and the next call
+  with the same `--cache` judges what is missing. The table judge's fingerprint moves; no value does.
+- **`srbf table` ends with exit code 1 when anything is missing from the table,** a file that cannot be read included. Its last
+  lines say how many problems are missing, for which reason and for which method.
 - **No fit is ended for being slow.** Every limit of time per fit that srbf sets is now 24 hours: PySR's, Operon's
   (which had none), TiSR's, DSR's and uDSR\*'s own limits, where the method returns its best formula so far. srbf's
   `timeout` lies an hour above them and is the default for every worker. A fit ends earlier for one reason only: its

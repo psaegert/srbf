@@ -236,6 +236,22 @@ argument maps a catalog to its benchmark; `srbf.suites.catalog_benchmarks` reads
 `srbf.table.judge_result_file` judges a single file, without the `benchmark` column. The per-file cache holds
 the judged rows only, so a catalog whose benchmark changes needs no file judged again.
 
+A result file is judged in parts of 64 problems, and each finished part is stored. When a part does not finish within
+`--stall-timeout` (30 minutes), or its worker dies, its problems are judged one by one in a fresh worker. A problem is left
+out of the table, and only that one, when it does not finish alone either, when its worker dies again, or when judging it
+raises an error. A file that cannot be read, for example because a run is still writing it, is left out whole.
+
+The command names every problem left out with its file, row and eq_id. If anything is missing, its last lines say how much,
+for which reason and for which method, and it ends with exit code 1:
+
+```text
+MISSING from the table: 3 problem(s): 1 never finished, 2 raised an error; all problems of 1 file(s)
+MISSING operon: 1 problem(s): 1 never finished; all problems of 1 file(s)
+MISSING pysr: 2 problem(s): 2 raised an error
+```
+
+The next call with the same `--cache` judges what is missing.
+
 ## The standard report
 
 ```bash
