@@ -1,31 +1,38 @@
 """Constant refinement: the constants of an expression fitted to ``(X, y)``.
 
-Ported from flash-ansr 0.20.1 (``flash_ansr/refine.py``, tag ``v0.20.1``) and frozen at that behaviour: which literals
-become fitted constants (``refinement_slots``: the ``<constant>`` placeholders, and under the ``fittable`` scope every
-literal SimpliPy's ``mask_fittable`` frees; typed literals, a pow exponent, a root index, a Bessel order, stay as
-written), ``n_restarts`` fits from noisy starting values, losses ordered with the divergent ones last, and the fitted
-expression written back with its constants at full precision.
+Written after flash-ansr 0.20.1 (``flash_ansr/refine.py``, tag ``v0.20.1``): which literals become fitted constants
+(``refinement_slots``: the ``<constant>`` placeholders, and under the ``fittable`` scope every literal SimpliPy's
+``mask_fittable`` frees; typed literals, a pow exponent, a root index, a Bessel order, stay as written), ``n_restarts``
+fits from noisy starting values, losses ordered with the divergent ones last, and the fitted expression written back with
+its constants at full precision.
 
-One change of form, none of behaviour: the starting values are drawn from the generator the caller passes (``rng``, a
-``numpy.random.RandomState``; ``None`` draws from numpy's global stream, as flash-ansr does). A ``RandomState`` seeded
-with ``s`` draws exactly what the global stream draws after ``np.random.seed(s)``, so a fit seeded through ``rng``
-reproduces flash-ansr's seeded fit restart for restart without touching numpy's global state. Torch is not used: the
-compiled expressions evaluate on numpy arrays.
+The Levenberg-Marquardt fit is srbf's own (:meth:`Refiner._levenberg_marquardt`): it takes the derivatives from the
+expression (:mod:`srbf.fit.derivatives`), does not stop because a step brings little, and keeps the best constants where
+the evaluations run out. Errors are squared in a unit of the targets' size (:func:`srbf.fit.scoring.error_unit`), so that
+no square overflows.
+
+The starting values are drawn from the generator the caller passes (``rng``, a ``numpy.random.RandomState``; ``None``
+draws from numpy's global stream, as flash-ansr does). A ``RandomState`` seeded with ``s`` draws exactly what the global
+stream draws after ``np.random.seed(s)``, so a fit seeded through ``rng`` starts where flash-ansr's seeded fit starts,
+restart for restart, without touching numpy's global state. Torch is not used: the compiled expressions evaluate on numpy
+arrays.
 """
 from __future__ import annotations
 
 import math
-import warnings
 from collections.abc import Iterable, Sequence
 from fractions import Fraction
 from typing import Any, Callable, Literal
 
 import numpy as np
-from scipy.optimize import OptimizeWarning, curve_fit, least_squares, minimize
+from scipy.optimize import least_squares, leastsq, minimize
 from simplipy import masking
 from simplipy.utils import explicit_constant_placeholders as identify_constants
 from simplipy.utils import is_constant_placeholder
 from symbolic_data.token_ops import apply_variable_mapping
+
+from srbf.fit.derivatives import Derivatives
+from srbf.fit.scoring import FLOAT64_EPS, error_unit
 
 __all__ = ["ConvergenceError", "DEFAULT_REFINE_SCOPE", "DEFAULT_TYPED_SPAN_POLICY", "P0_NOISES", "REFINER_METHODS",
            "RefineScope", "Refiner", "RefinerMethod", "SPECIAL_CONSTANT_TOKENS", "TYPED_ROLES", "TYPED_SPAN_POLICIES",
@@ -42,6 +49,10 @@ RefinerMethod = Literal["curve_fit_lm", "minimize_bfgs", "minimize_lbfgsb", "min
 REFINER_METHODS: tuple[str, ...] = ("curve_fit_lm", "minimize_bfgs", "minimize_lbfgsb", "minimize_neldermead",
                                     "minimize_powell", "least_squares_trf", "least_squares_dogbox")
 P0_NOISES: tuple[str, ...] = ("uniform", "normal", "cauchy", "magspan")
+
+
+class _EvaluationsSpent(Exception):
+    """The Levenberg-Marquardt fit has used all its evaluations."""
 
 
 def fit_sort_key(fit: tuple) -> tuple[bool, float]:
@@ -320,7 +331,7 @@ class Refiner:
                 if np.isnan(diff).any():
                     self.loss = np.nan
                 else:
-                    self.loss = np.mean(diff ** 2)
+                    self.loss = np.mean((diff / error_unit(y)) ** 2)
             except OverflowError:
                 self.loss = np.nan
             self._all_constants_values.append((constants_values, constants_cov, self.loss))
@@ -328,6 +339,8 @@ class Refiner:
             self.valid_fit = bool(np.isfinite(self.loss))
             return self
 
+        self._derivatives = (Derivatives.of(self.prefix_expression_with_constants, self.constants_symbols, literal_value)
+                             if method == "curve_fit_lm" else None)
         self._all_constants_values = []
         self.valid_fit = False
         _r1 = np.all(np.isfinite(y), axis=-1) & np.all(np.isfinite(X), axis=-1)
@@ -343,7 +356,7 @@ class Refiner:
                 if np.isnan(diff).any():
                     loss = np.nan
                 else:
-                    loss = np.mean(diff ** 2)
+                    loss = np.mean((diff / error_unit(y)) ** 2)
             except (OverflowError, TypeError):
                 loss = np.nan
             self._all_constants_values.append((constants, constants_cov, loss))
@@ -401,7 +414,6 @@ class Refiner:
             valid_mask = np.all(np.isfinite(y), axis=-1) & np.all(np.isfinite(X), axis=-1)
             X_valid = X[valid_mask]
             y_valid = y[valid_mask]
-            warnings.filterwarnings("ignore", category=OptimizeWarning)
 
             def objective(p: np.ndarray) -> float:
                 return np.mean((pred_function(X_valid, *p) - y_valid.flatten()) ** 2)
@@ -421,7 +433,7 @@ class Refiner:
 
             match method:
                 case "curve_fit_lm":
-                    popt, pcov = curve_fit(pred_function, X_valid, y_valid.flatten(), p0, **optimizer_kwargs)
+                    popt, pcov = self._levenberg_marquardt(pred_function, X_valid, y_valid.flatten(), p0, **optimizer_kwargs)
                 case "minimize_bfgs":
                     res = minimize(objective, p0, method="BFGS", **optimizer_kwargs)
                     popt, pcov = res.x, _safe_matrix(getattr(res, "hess_inv", None))
@@ -445,6 +457,67 @@ class Refiner:
         except (RuntimeError, TypeError, ValueError) as exc:
             raise ConvergenceError("The optimization did not converge") from exc
         return popt, pcov
+
+    def _levenberg_marquardt(self, predict: Callable, X: np.ndarray, y: np.ndarray, p0: np.ndarray,
+                             **options: Any) -> tuple[np.ndarray, np.ndarray]:
+        """The Levenberg-Marquardt fit from ``p0`` (MINPACK, through scipy's ``leastsq``): the constants and their
+        covariance (infinite where it is not determined). Raises ``RuntimeError`` where the search fails.
+
+        - The derivatives come from the expression. One that could not change any prediction counts as zero: following it
+          moves its constant by many orders of magnitude to remove an error of another constant's.
+        - The search ends where the constants no longer move, not where a step brings little: with constants above 1e8
+          or below 1e-8 a step can bring little far from the solution.
+        - ``200 (k + 1)`` evaluations at most for ``k`` constants (scipy's own limit), a set of derivatives counting as
+          ``k``. A search that uses them up returns the best constants it has seen.
+
+        An expression with an operator that has no derivative here is fitted with numerical differences, and with scipy's
+        own rule for a step that brings little (``ftol`` 1.5e-8)."""
+        n_constants, unit = p0.size, error_unit(y)
+        limit = 200 * (n_constants + 1)
+        spent, best, best_constants = 0, math.inf, None
+
+        def spend(evaluations: int) -> None:
+            nonlocal spent
+            spent += evaluations
+            if spent > limit:
+                raise _EvaluationsSpent
+
+        def errors(constants: np.ndarray) -> np.ndarray:
+            nonlocal best, best_constants
+            spend(1)
+            error = predict(X, *constants) - y
+            scaled = error / unit
+            total = float(np.dot(scaled, scaled))
+            if total < best:
+                best, best_constants = total, constants.copy()
+            return error
+
+        def slopes(constants: np.ndarray) -> np.ndarray:
+            spend(n_constants)
+            with np.errstate(all="ignore"):
+                columns, values = self._derivatives(X, constants)
+                # the step a numerical difference takes: the root of the rounding error, relative to the constant (to 1 at 0)
+                steps = math.sqrt(FLOAT64_EPS) * np.where(constants == 0.0, 1.0, np.abs(constants))
+                shows = np.abs(columns) * steps > FLOAT64_EPS / 2 * np.abs(values)[:, None]
+                silent = ~np.any(shows | ~np.isfinite(columns), axis=0)
+            columns[:, silent] = 0.0
+            return columns
+
+        if self._derivatives is not None:
+            # the smallest ftol that works. Never 0: MINPACK then reports a search whose steps change the error by round-off
+            # only as a failure
+            options = {"Dfun": slopes, "ftol": FLOAT64_EPS, **options}
+        try:
+            constants, covariance, info, message, status = leastsq(errors, p0, full_output=True, maxfev=limit + 1, **options)
+        except _EvaluationsSpent:
+            if best_constants is None:
+                raise RuntimeError(f"no finite error within {limit} evaluations") from None
+            return best_constants, np.full((n_constants, n_constants), np.inf)
+        if status not in (1, 2, 3, 4):
+            raise RuntimeError(message)
+        if covariance is None or y.size <= n_constants or np.isnan(covariance).any():
+            return constants, np.full((n_constants, n_constants), np.inf)
+        return constants, covariance * (np.sum(info["fvec"] ** 2) / (y.size - n_constants))
 
     def predict(self, X: Any, nth_best_constants: int = 0) -> np.ndarray:
         """The expression with its ``nth_best_constants`` fit on ``X`` -> ``(n_points, 1)`` (NaN when the fit has

@@ -3,11 +3,10 @@ the typed-span duplicate; and the pool those make.
 
 Ported from flash-ansr 0.20.1 (``flash_ansr/flash_ansr.py``, tag ``v0.20.1``: ``_refine_candidate_worker``,
 ``_fit_one_candidate``, ``canonicalize_fitted``, ``_refit_merged``, ``price_realized``, ``respell_result``,
-``_thawed_variants``, ``_candidate_refine_seed``, ``FlashANSR._dedup_respelled``) and frozen at that behaviour, with
-one exception: under ``refine_scope='placeholders'`` the canonical form keeps the fitted values as slots
-(:func:`canonicalize_fitted`), where 0.20.1 wrote them as fixed numbers. A candidate travels as a job mapping with
-the keys flash-ansr's refine worker reads (:func:`refine_candidate`), so that the port can be checked against
-flash-ansr's worker job by job.
+``_thawed_variants``, ``_candidate_refine_seed``, ``FlashANSR._dedup_respelled``), with one exception: under
+``refine_scope='placeholders'`` the canonical form keeps the fitted values as slots (:func:`canonicalize_fitted`), where
+0.20.1 wrote them as fixed numbers. A candidate travels as a job mapping with the keys flash-ansr's refine worker reads
+(:func:`refine_candidate`).
 
 Every stage that draws random starting values draws from its own seeded generator, seeded as flash-ansr seeds it: the
 candidate's fit from the job's ``seed``, the refit of a merged canonical form from ``(seed, 'canonical', tokens)``, the

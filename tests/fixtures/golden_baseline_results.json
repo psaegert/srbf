@@ -1,8 +1,4 @@
 {
- "reference": {
-  "srbf": "0.22.0",
-  "flash-ansr": "0.20.1"
- },
  "engine": "acj-4-llm_0.15",
  "versions": {
   "numpy": "2.5.5",
@@ -118,6 +114,66 @@
     "score"
    ],
    "expression": [
+    "tan",
+    "<constant>"
+   ],
+   "raw_beam_decoded": "tan <constant>",
+   "complexity": 2,
+   "constant_count": 1,
+   "score": 0.1,
+   "fvu": 1.0,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
+   "keys": [
+    "beam",
+    "complexity",
+    "constant_count",
+    "expression",
+    "fits",
+    "function",
+    "fvu",
+    "log_prob",
+    "prompt_metadata",
+    "raw_beam",
+    "raw_beam_decoded",
+    "refiner",
+    "requested_complexity",
+    "score"
+   ],
+   "expression": [
+    "erf",
+    "<constant>"
+   ],
+   "raw_beam_decoded": "erf <constant>",
+   "complexity": 2,
+   "constant_count": 1,
+   "score": 0.1,
+   "fvu": 1.0,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
+   "keys": [
+    "beam",
+    "complexity",
+    "constant_count",
+    "expression",
+    "fits",
+    "function",
+    "fvu",
+    "log_prob",
+    "prompt_metadata",
+    "raw_beam",
+    "raw_beam_decoded",
+    "refiner",
+    "requested_complexity",
+    "score"
+   ],
+   "expression": [
     "harmonic",
     "<constant>"
    ],
@@ -178,40 +234,10 @@
     "score"
    ],
    "expression": [
-    "abs",
+    "sin",
     "<constant>"
    ],
-   "raw_beam_decoded": "abs <constant>",
-   "complexity": 2,
-   "constant_count": 1,
-   "score": 0.1,
-   "fvu": 1.0,
-   "n_fits": 1,
-   "function_callable": true,
-   "has_refiner": true
-  },
-  {
-   "keys": [
-    "beam",
-    "complexity",
-    "constant_count",
-    "expression",
-    "fits",
-    "function",
-    "fvu",
-    "log_prob",
-    "prompt_metadata",
-    "raw_beam",
-    "raw_beam_decoded",
-    "refiner",
-    "requested_complexity",
-    "score"
-   ],
-   "expression": [
-    "tan",
-    "<constant>"
-   ],
-   "raw_beam_decoded": "tan <constant>",
+   "raw_beam_decoded": "sin <constant>",
    "complexity": 2,
    "constant_count": 1,
    "score": 0.1,
@@ -358,6 +384,36 @@
     "score"
    ],
    "expression": [
+    "tanh",
+    "<constant>"
+   ],
+   "raw_beam_decoded": "tanh <constant>",
+   "complexity": 2,
+   "constant_count": 1,
+   "score": 0.1,
+   "fvu": 1.0,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
+   "keys": [
+    "beam",
+    "complexity",
+    "constant_count",
+    "expression",
+    "fits",
+    "function",
+    "fvu",
+    "log_prob",
+    "prompt_metadata",
+    "raw_beam",
+    "raw_beam_decoded",
+    "refiner",
+    "requested_complexity",
+    "score"
+   ],
+   "expression": [
     "asinh",
     "<constant>"
    ],
@@ -418,40 +474,10 @@
     "score"
    ],
    "expression": [
-    "erf",
+    "exp",
     "<constant>"
    ],
-   "raw_beam_decoded": "erf <constant>",
-   "complexity": 2,
-   "constant_count": 1,
-   "score": 0.1,
-   "fvu": 1.0,
-   "n_fits": 1,
-   "function_callable": true,
-   "has_refiner": true
-  },
-  {
-   "keys": [
-    "beam",
-    "complexity",
-    "constant_count",
-    "expression",
-    "fits",
-    "function",
-    "fvu",
-    "log_prob",
-    "prompt_metadata",
-    "raw_beam",
-    "raw_beam_decoded",
-    "refiner",
-    "requested_complexity",
-    "score"
-   ],
-   "expression": [
-    "sin",
-    "<constant>"
-   ],
-   "raw_beam_decoded": "sin <constant>",
+   "raw_beam_decoded": "exp <constant>",
    "complexity": 2,
    "constant_count": 1,
    "score": 0.1,
@@ -508,74 +534,14 @@
     "score"
    ],
    "expression": [
-    "tanh",
-    "<constant>"
-   ],
-   "raw_beam_decoded": "tanh <constant>",
-   "complexity": 2,
-   "constant_count": 1,
-   "score": 0.1,
-   "fvu": 1.0,
-   "n_fits": 1,
-   "function_callable": true,
-   "has_refiner": true
-  },
-  {
-   "keys": [
-    "beam",
-    "complexity",
-    "constant_count",
-    "expression",
-    "fits",
-    "function",
-    "fvu",
-    "log_prob",
-    "prompt_metadata",
-    "raw_beam",
-    "raw_beam_decoded",
-    "refiner",
-    "requested_complexity",
-    "score"
-   ],
-   "expression": [
-    "exp",
-    "<constant>"
-   ],
-   "raw_beam_decoded": "exp <constant>",
-   "complexity": 2,
-   "constant_count": 1,
-   "score": 0.1,
-   "fvu": 1.0,
-   "n_fits": 1,
-   "function_callable": true,
-   "has_refiner": true
-  },
-  {
-   "keys": [
-    "beam",
-    "complexity",
-    "constant_count",
-    "expression",
-    "fits",
-    "function",
-    "fvu",
-    "log_prob",
-    "prompt_metadata",
-    "raw_beam",
-    "raw_beam_decoded",
-    "refiner",
-    "requested_complexity",
-    "score"
-   ],
-   "expression": [
     "cos",
     "<constant>"
    ],
    "raw_beam_decoded": "cos <constant>",
    "complexity": 2,
    "constant_count": 1,
-   "score": 0.100001,
-   "fvu": 1.000003,
+   "score": 0.10902,
+   "fvu": 1.020986,
    "n_fits": 1,
    "function_callable": true,
    "has_refiner": true
@@ -696,6 +662,36 @@
    "constant_count": 0,
    "score": 0.42664,
    "fvu": 2.121487,
+   "n_fits": 1,
+   "function_callable": true,
+   "has_refiner": true
+  },
+  {
+   "keys": [
+    "beam",
+    "complexity",
+    "constant_count",
+    "expression",
+    "fits",
+    "function",
+    "fvu",
+    "log_prob",
+    "prompt_metadata",
+    "raw_beam",
+    "raw_beam_decoded",
+    "refiner",
+    "requested_complexity",
+    "score"
+   ],
+   "expression": [
+    "abs",
+    "<constant>"
+   ],
+   "raw_beam_decoded": "abs <constant>",
+   "complexity": 2,
+   "constant_count": 1,
+   "score": 0.457322,
+   "fvu": 2.276786,
    "n_fits": 1,
    "function_callable": true,
    "has_refiner": true

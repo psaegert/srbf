@@ -9,7 +9,8 @@ from simplipy import SimpliPyEngine
 
 from symbolic_data import LampleChartonCatalog, build_catalog
 from srbf.fit.refiner import ConvergenceError, Refiner
-from srbf.fit.scoring import compute_fvu, count_constants, is_constant_token, normalize_variance, score_from_fvu
+from srbf.fit.scoring import (compute_fvu, count_constants, is_constant_token, normalize_variance, score_from_fvu,
+                              target_variance)
 from srbf.paths import substitute_root_path
 
 # The optimizer backends the shared Refiner accepts; single source for both baselines' signatures.
@@ -167,7 +168,7 @@ class _RefiningBaselineModel(BaseEstimator):
         if sample_count <= 1:
             y_variance = float('nan')
         else:
-            y_variance = float(np.var(y_np, axis=0, ddof=0).item())  # ddof=0: match the evaluation-side FVU definition (flash-ansr 0.11.0)
+            y_variance = target_variance(y_np)      # in the unit the fitter squares its errors in
 
         return X_np, y_np, sample_count, y_variance
 

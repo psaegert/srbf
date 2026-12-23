@@ -1,16 +1,18 @@
 """The constant ladder: the fitted constants of a candidate offered in cheaper spellings.
 
-Ported from flash-ansr 0.20.1 (``flash_ansr/spelling.py``, tag ``v0.20.1``) and frozen at that behaviour. For every
-fitted constant a menu of spellings is generated in closed form: the nearest integer, the continued-fraction convergents
-up to a denominator bound, roundings to a few significant digits, small rational multiples of pi and e (and their
-reciprocals), zero, and the float itself. The fit's own curvature (the Gauss-Newton normal matrix of the residual at
-the optimum) predicts, without a re-fit, how much the loss rises when one constant moves to a spelling while the others
-re-optimize. The best predicted spelling per constant is frozen as a literal, the remaining constants are re-fitted once,
-and the re-spelled candidate is returned only if its real score beats the parent's.
+Written after flash-ansr 0.20.1 (``flash_ansr/spelling.py``, tag ``v0.20.1``). For every fitted constant a menu of
+spellings is generated in closed form: the nearest integer, the continued-fraction convergents up to a denominator
+bound, roundings to a few significant digits, small rational multiples of pi and e (and their reciprocals), zero, and
+the float itself. The fit's own curvature (the Gauss-Newton normal matrix of the residual at the optimum) predicts,
+without a re-fit, how much the loss rises when one constant moves to a spelling while the others re-optimize. The best
+predicted spelling per constant is frozen as a literal, the remaining constants are re-fitted once, and the re-spelled
+candidate is returned only if its real score beats the parent's.
 
-One change of form, none of behaviour: the re-fits draw their starting values from the generator the caller passes
-(``rng``; None: numpy's global stream, as flash-ansr does). The generation loop's pool bound (``ladder_floor``) is not
-part of one candidate's ladder and is not ported.
+A constant that is short already, one the menu's roundings reach exactly, is a literal in every re-fit
+(:func:`short_spellings`): fitted again beside the others it would come back a little off, and long.
+
+The re-fits draw their starting values from the generator the caller passes (``rng``; None: numpy's global stream).
+flash-ansr's bound for whole pools (``ladder_floor``) is not part of one candidate's ladder.
 """
 from __future__ import annotations
 
@@ -21,6 +23,7 @@ from typing import Any, Callable, Mapping, Sequence
 
 import numpy as np
 
+from srbf.fit.scoring import error_unit
 from srbf.pricing import fitter_ranking_price
 
 
@@ -28,6 +31,7 @@ __all__ = [
     'ConstantLadderConfig',
     'Spelling',
     'spelling_menu',
+    'short_spellings',
     'SpellingPricer',
     'FitCurvature',
     'choose_spellings',
@@ -112,7 +116,7 @@ class Spelling:
     """One way to write a constant: its prefix tokens, its exact value, and where it came from."""
     tokens: tuple[str, ...]
     value: float
-    kind: str    # 'float' | 'integer' | 'rational' | 'digits' | 'special' | 'zero'
+    kind: str    # 'float' | 'integer' | 'rational' | 'digits' | 'special' | 'zero' | 'short'
 
     @property
     def label(self) -> str:
@@ -246,6 +250,18 @@ def spelling_menu(value: float, config: ConstantLadderConfig, tolerance: float |
                 tokens = ('/', _int_token(fraction.numerator), '*', _int_token(fraction.denominator), name)
             offer(tokens, float(fraction) / s, 'special')
     return menu
+
+
+def short_spellings(constants: Sequence[float], config: ConstantLadderConfig) -> dict[int, Spelling]:
+    """The constants that are short already, by index: those equal to their own rounding to the most digits the menu
+    offers, spelled as they are."""
+    most = max(config.digits, default=0)
+    short: dict[int, Spelling] = {}
+    for i, value in enumerate(float(c) for c in constants):
+        if most and float(f"{value:.{int(most)}g}") == value:
+            whole = value.is_integer() and abs(value) < 10.0 ** most
+            short[i] = Spelling((_int_token(int(value)) if whole else repr(value),), value, 'short')
+    return short
 
 
 def slot_positions(expression: Sequence[str], arity: Mapping[str, int]) -> dict[int, tuple[str | None, int]]:
@@ -520,7 +536,8 @@ def respell_fitted_candidate(
         return None
     pricer = pricer or SpellingPricer(simplipy_engine)
 
-    curvature = FitCurvature.build(lambda cc: _predict_with(refiner, X, cc), constants)
+    unit = error_unit(y)       # the unit of base_rss and y_variance
+    curvature = FitCurvature.build(lambda cc: _predict_with(refiner, X, cc) / unit, constants)
     if curvature is None:
         return None
     positions = slot_positions(list(expression), getattr(simplipy_engine, 'operator_arity', {}) or {})
@@ -555,8 +572,9 @@ def respell_fitted_candidate(
     parent_reads = any(_is_variable(t) for t in expression)
     variable_price = pricer.price(('x1',))
     best: dict[str, Any] | None = None
+    short = short_spellings(constants, config)
     for subset, predicted in attempts:
-        chosen = {c.index: c.spelling for c in subset}
+        chosen = {**short, **{c.index: c.spelling for c in subset}}
         tokens, free = splice_spellings(expression, slots, chosen)
         p0 = np.asarray([constants[k] for k in free], dtype=float)
         verified = _fit_variant(Refiner, simplipy_engine, n_variables, tokens, X, y, p0, method, config, full_fit, rng)

@@ -18,7 +18,7 @@ class LampleChartonModel(_RefiningBaselineModel):
     This model is intended for research/ablation baselines that do **not** use
     the Flash-ANSR transformer. It samples expression skeletons from a provided
     ``LampleChartonCatalog`` and refines their constants against user-provided data
-    using srbf's fitter (`srbf.fit.Refiner`, a port of flash-ansr 0.20.1's refiner).
+    using srbf's fitter (`srbf.fit.Refiner`).
     """
 
     def __init__(

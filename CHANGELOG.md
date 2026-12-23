@@ -333,19 +333,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   another length) fail the problem with the reason, as `infra` (the worker's code, not the method), in the runner and
   in the subprocess adapter alike. This replaces 0.22's opt-in ledger of the in-process Flash-ANSR
   adapter (`candidate_store_dir`) for every method.
-- **`srbf.fit`: srbf's own constant fitter**, a port of flash-ansr 0.20.1's candidate path (tag `v0.20.1`): which
-  literals a fit may move, the restart search (seven optimizers, four kinds of starting-value noise), the canonical form
-  and the refit of a merged one, the MDL price, the score and the two-part code's order, the constant ladder and the
-  typed-span duplicate. It reproduces flash-ansr 0.20.1 fit by fit: `tests/test_fit_fixtures.py` checks it against
-  golden fixtures recorded from flash-ansr 0.20.1 itself (`scripts/make_fitter_fixtures.py`, Release 2026-12 formula
-  problems): the same draws bit for bit, the same results to 1e-12. Each seeded stage draws from its own
-  `numpy.random.RandomState`, seeded as flash-ansr seeds numpy's global stream, so a seeded fit no longer touches the
-  global stream. One check is added: a starting-value noise that is neither a known name nor None raises
-  `ValueError` (flash-ansr 0.20.1 fitted from an unperturbed start instead); it changes no valid fit. The fitter ranks
-  the spellings of a fit by SimpliPy's certified price of their canonical form, through
-  `srbf.pricing.fitter_ranking_price`; the judge's price stays `srbf.pricing.price_bits`. Below the fitter's own
-  floor the fixtures compare values as equal (an FVU at most float64's epsilon; a loss at most epsilon times the
-  target's variance, with its covariance): the fitter reads none of them, and they differ between CPUs.
+- **`srbf.fit`: srbf's own constant fitter**, after flash-ansr 0.20.1's candidate path (tag `v0.20.1`): which literals a
+  fit may move, the restart search (seven optimizers, four kinds of starting-value noise), the canonical form and the
+  refit of a merged one, the MDL price, the score and the two-part code's order, the constant ladder and the typed-span
+  duplicate. Where the two differ is listed in docs/models.md (section on the oracle) and under "Changed" below.
+  `tests/test_fit_fixtures.py` checks the fitter against recorded fits of Release 2026-12's formula problems
+  (`scripts/make_fitter_fixtures.py`): the same draws bit for bit, the same results to 1e-12. A change that moves an
+  answer fails there and is recorded anew on purpose. Each seeded stage draws from its own `numpy.random.RandomState`,
+  seeded as flash-ansr seeds numpy's global stream, so a seeded fit no longer touches the global stream. A
+  starting-value noise that is neither a known name nor None raises `ValueError`. The fitter ranks the spellings of a
+  fit by SimpliPy's certified price of their canonical form, through `srbf.pricing.fitter_ranking_price`; the judge's
+  price stays `srbf.pricing.price_bits`. Below the fitter's own floor the fixtures compare values as equal (an FVU at
+  most float64's epsilon; a loss at most epsilon times the target's variance, with its covariance): the fitter reads
+  none of them, and they differ between CPUs.
 - **The Flash-ANSR worker environment, pinned and checked.** `scripts/envs/flash-ansr-0.19.1-requirements.txt` pins
   the environment the T8 checkpoints were trained with (flash-ansr 0.19.1, torch 2.14.1, Python 3.13; SimpliPy 0.14.8,
   the security release of the 0.14.7 they were trained with), every package at its exact version; `scripts/envs/build_flash_ansr_env.sh PREFIX [VERSION]` installs a recipe
@@ -494,10 +494,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and is read as fitted (on SimpliPy 0.15 a fraction is two literals, so a fraction the ladder wrote can fold into such
   a literal; on SimpliPy 0.16 it is one token). The realized expression, the FVU, the price, the constant count, the
   score and the order of the candidates do not change; a candidate's `expression` holds the slots and its `constants`
-  their values. This is the one place where srbf's fitter differs from flash-ansr 0.20.1's candidate path. Six of the
-  300 oracle cases of the golden fixtures move: `tests/test_fit_fixtures.py` lists them (`SLOTS_KEPT`) with the values
-  each keeps, compares them to the reference under 0.20.1's rule, and checks that under srbf's they differ in those
-  slots only. The judges' fingerprints do not move; of the 19 answer-path fingerprints, the `oracle` one moves and the
+  their values. The judges' fingerprints do not move; of the 19 answer-path fingerprints, the `oracle` one moves and the
   other 18 do not.
 
 - **A Flash-ANSR worker is handed an `emission` only when its block names one.** The `flash_ansr_worker` adapter
@@ -601,11 +598,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
   A time from an earlier version includes these parts: compare times across this change with these sizes in mind.
 - **The oracle and the refining baselines (`lample_charton`, `brute_force`) fit with `srbf.fit`** and no longer need
-  flash-ansr. `tests/test_fit_fixtures.py` runs `srbf.oracle.refit_formula` on the 300 recorded oracle fits and gets
-  every candidate flash-ansr 0.20.1 gave (expression, constants, FVU, price, score, order, spelling). The oracle orders
-  its candidates by the two-part code only: its `ranking` block says `{mode: mdl}`; any other mode, or a fixed
-  `mdl_strength`, now raises where flash-ansr would have ranked by it (every shipped oracle config says `mode: mdl`).
-  The run records the same ranking as before, `{mode: mdl, mdl_strength: null}`.
+  flash-ansr. The oracle orders its candidates by the two-part code only: its `ranking` block says `{mode: mdl}`; any
+  other mode, or a fixed `mdl_strength`, now raises where flash-ansr would have ranked by it (every shipped oracle
+  config says `mode: mdl`). The run records the same ranking as before, `{mode: mdl, mdl_strength: null}`.
+- **The oracle and the refining baselines fit with exact derivatives.** The Levenberg-Marquardt search of `srbf.fit`
+  gets the derivatives with respect to all constants from the formula, in one pass (`srbf.fit.derivatives`). A
+  derivative counts as zero where a small step of its constant (a relative 1.5e-8) changes no prediction. A formula with
+  an operator that has no derivative there, such as a Bessel function, is fitted with numerical differences.
+- **That search ends when the constants stop moving** (by a relative 1.5e-8): its `ftol` is float64's epsilon, so a
+  step that brings little does not end it. With k constants it may spend 200 (k + 1) evaluations, a set of derivatives
+  counting as k, and when they are used up it returns the best constants it has seen.
+- **The constant ladder leaves a short constant as it is.** Where it spells one constant shorter it fits the others
+  again, except those that have at most eight digits already.
+- **The fitter squares errors in a unit of the targets' size**, the power of two above the largest |y|, so the oracle
+  and the refining baselines can fit targets beyond 1e154, whose squares overflow. `srbf.fit.scoring.target_variance` is
+  the variance in that unit.
+- **The recorded fits of the fitter's tests are srbf's own** and recorded anew for the four changes above. The oracle's
+  first answer moves in 47 of 300 recorded cases, `brute_force`'s in 2 of 38 results and `lample_charton`'s in none of
+  4. The answer-path fingerprints of these three methods move; the judges' do not.
 - **Flash-ANSR runs only as a worker**, in an environment of its own with the flash-ansr and SimpliPy its checkpoint
   was trained with. The four T8 configs (`flash-ansr-v25.0-T8-{3M,20M,120M,prior}_srbf.yaml`) are
   `type: flash_ansr_worker` with `python: {{ROOT}}/envs/flash-ansr-0.19.1/bin/python`;

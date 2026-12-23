@@ -353,16 +353,32 @@ model_adapter:
 
 Each fittable literal of the ground truth (a coefficient or an offset: what SimpliPy's `mask_fittable` policy masks)
 becomes a free constant, and each structural literal (a pow exponent, a root index) stays as written. The constants
-are then fitted by srbf's fitter (`srbf.fit`, which reproduces flash-ansr 0.20.1's candidate path fit by fit, with
-one exception: a form fitted under `refine_scope: placeholders`, as every re-spelling of the constant ladder is, keeps
-its fitted values as free constants when it simplifies after the fit, where 0.20.1 wrote them as fixed numbers; a value
-the formula or the ladder wrote stays written):
+are then fitted by srbf's fitter (`srbf.fit`):
 `n_restarts` Levenberg-Marquardt fits from random starting values, the best fit in its canonical form, the constant
 ladder, a duplicate with the exponents free, and the two-part code, which picks the answer among these spellings. The
 oracle ranks by the two-part code only: its `ranking` block says `{mode: mdl}` and nothing else. The answer and every spelling go to the run as
 the problem's candidates ([Candidates](adapters.md#candidates)). No checkpoint, tokenizer or vocabulary takes part: a
 formula over any number of variables, with any operator the engine reads, is fitted as it is written. A problem
 without a ground truth (a data catalog) gets no answer.
+
+The fitter follows flash-ansr 0.20.1's and draws the same starting values from the same seed. It differs in five points:
+
+- **The derivatives come from the formula.** They are computed for all constants in one pass, where flash-ansr moves one
+  constant after the other and evaluates the formula each time. A derivative counts as zero where a small step of its
+  constant (a relative 1.5e-8) changes no prediction. A formula with an operator that has no derivative in
+  `srbf.fit.derivatives`, such as a Bessel function, is fitted with numerical differences as in flash-ansr.
+- **The search ends when the constants stop moving** (by a relative 1.5e-8), and not because a step brings little. With \(k\)
+  constants it has \(200 (k + 1)\) evaluations, a set of derivatives counting as \(k\). When they are used up, the best
+  constants it has seen are kept.
+- **A short constant stays as it is.** Where the constant ladder spells one constant shorter, it fits the others again,
+  except those that have at most eight digits already.
+- **Errors are squared in a unit of the targets' size** (the power of two above the largest \(|y|\)), so that targets
+  beyond 1e154, whose squares no float holds, can be fitted.
+- **A fitted value stays a free constant** when a form fitted under `refine_scope: placeholders`, as every re-spelling of
+  the ladder is, simplifies after the fit. A value the formula or the ladder wrote stays written.
+
+The [prior sampling and enumeration baselines](#sampling-and-enumeration-baselines) fit their constants with the same
+`Refiner`, so the first, second and fourth point hold for them too.
 
 | key | default | meaning |
 |---|---|---|
@@ -382,11 +398,12 @@ strict for the oracle as for every method: where the refitted law comes back in 
 root spelled differently, that is another structure.
 
 **How much a repeat can differ.** A least-squares fit adds up over the points, and sums of rounded numbers depend on
-their order. With the same starting values but the points in another order, the oracle's answer cost another number of
-bits on 16 % of 1,601 problems sampled from the suite. Its mean front area moved by 0.001, with a standard error of
-0.0015. With the numerical libraries limited to other processor instructions, 0.7 % changed and the mean moved by at
-most 0.0001. So averages over many problems can be compared between runs; the bits of a single law can not without
-repeats. Six formulas of more than 500 tokens were left out of this check.
+their order. With the same four starting values but the points in another order, the oracle's answer cost another number
+of bits on 13 % of 1,621 problems sampled from the suite. Its mean front area moved by 0.004, with a standard error of
+0.002. With the numerical libraries limited to other processor instructions, 5 % changed and the mean moved by at most
+0.003, with a standard error of 0.002. So averages over many problems can be compared between runs, to a few thousandths
+of the front area; the bits of a single law can not without repeats. Six formulas of more than 500 tokens and 51 problems
+without an answer were left out of this check.
 
 `fit_time` is the time of the fit alone: the oracle loads nothing and runs no model. A `flash_ansr_worker` block
 refuses `generation_config.method: oracle`; the oracle is this type.
