@@ -700,8 +700,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **TiSR's times contain no compiling.** Julia compiles TiSR's constant fit once per operator and number of constants,
   each when a search first meets the pair. The worker's `setup` runs the constant fit for every operator with every
   number of constants, then one short search, whether or not srbf's warm-up problem follows, and a test in the real
-  environment holds that the fits of a started worker compile nothing. The setup takes about 130 CPU seconds instead of
-  80. No setting of a search changes; TiSR's answer-path fingerprint moves.
+  environment holds that the fits of a started worker compile nothing. The setup takes one and a half to two minutes of
+  CPU time. No setting of a search changes; TiSR's answer-path fingerprint moves.
 - **Operon's times contain no loading of libraries.** The worker imports pyoperon and scikit-learn's random forest in
   `load`, before any fit's clock. Operon's answer-path fingerprint moves.
 - **The T8 prior runs again, and holds out what it held out in training.** The training prior beside the T8 checkpoints
