@@ -153,7 +153,8 @@ srbf table --tree mymethod:1:results/evaluation/scaling/mymethod \
 | `--max-rung` | leave out the rungs above this one |
 | `--allow-infra` | judge result files that hold problems srbf itself failed (`error_class: infra`) and count those as misses; without it such files are refused and named, before anything is judged ([Results](results.md#problems-srbf-itself-failed)) |
 | `--allow-mixed` | judge the files of one catalog although they read different draws or ran under different protocol ids; without it they are refused and named, before anything is judged ([Results](results.md#one-table-for-every-problem)) |
-| `--stall-timeout` | seconds without a finished file before the workers are stopped and the table is written with what was judged; the exit code is then 1 |
+| `--allow-missing` | write a table in which problems are missing to `-o` all the same; without it such a table goes to `<out>.incomplete`. The exit code is 1 either way ([Results](results.md#one-table-for-every-problem)) |
+| `--stall-timeout` | seconds a part of a file (64 problems) may take (default: 1800). The problems of a part still running are then judged one by one, and one that does not finish alone either is left out |
 | `--progress` | a file that records every result file as it starts and finishes, so a stall names the files in flight |
 | `--catalog` | `NAME=PATH`: the catalog file of the result directories named `NAME`; it must have the sha256 their runs recorded. Repeat the flag for more |
 | `--catalog-dir` | a directory to look for a catalog in when the path its runs recorded is gone, as `<catalog>.npz` (or `.yaml`, `.yml`, `.json`), by sha256. Repeat the flag for more |

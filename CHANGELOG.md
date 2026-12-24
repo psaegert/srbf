@@ -407,6 +407,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with the same `--cache` judges what is missing. The table judge's fingerprint moves; no value does.
 - **`srbf table` ends with exit code 1 when anything is missing from the table,** a file that cannot be read included. Its last
   lines say how many problems are missing, for which reason and for which method.
+- **A table that lacks problems does not get the name asked for.** `srbf table -o table.csv` writes it to
+  `table.csv.incomplete`, so nothing that reads `table.csv` averages over fewer problems unnoticed. A `table.csv` from an
+  earlier call stays as it is, and the last line names it with its date. `--allow-missing` writes the table to `table.csv` all
+  the same; the exit code stays 1.
 - **No fit is ended for being slow.** Every limit of time per fit that srbf sets is now 24 hours: PySR's, Operon's
   (which had none), TiSR's, DSR's and uDSR\*'s own limits, where the method returns its best formula so far. srbf's
   `timeout` lies an hour above them and is the default for every worker. A fit ends earlier for one reason only: its

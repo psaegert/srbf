@@ -4,6 +4,7 @@ import os
 import pickle
 import signal
 import time
+from datetime import datetime
 from pathlib import Path
 
 import numpy as np
@@ -309,10 +310,12 @@ def test_a_problem_that_raises_an_error_is_left_out_alone_and_the_command_fails(
             "--cache", str(tmp_path / "cache"), "--lenient-metadata"]
     with pytest.raises(SystemExit) as stop:
         cli.main(argv)
-    assert stop.value.code == 1 and _rows_of(out) == [row for row in range(140) if row != 70]
+    partial = f"{out}.incomplete"
+    assert stop.value.code == 1 and _rows_of(partial) == [row for row in range(140) if row != 70] and not os.path.exists(out)
     said = capsys.readouterr().out.splitlines()
     assert f"ERR {path}: row 70 (p70) raised ValueError: could not convert string to float: 'text'" in said
-    assert said[-2:] == ["MISSING from the table: 1 problem(s): 1 raised an error", "MISSING m: 1 problem(s): 1 raised an error"]
+    assert said[-3:-1] == ["MISSING from the table: 1 problem(s): 1 raised an error", "MISSING m: 1 problem(s): 1 raised an error"]
+    assert said[-1].startswith(f"INCOMPLETE: the table is in {partial}, not in {out}.")
 
     snapshot["y"] = ["text"] * 140
     _write(tmp_path, "none", "choices_000001.pkl", snapshot)
@@ -330,7 +333,45 @@ def test_a_problem_that_raises_an_error_is_left_out_alone_and_the_command_fails(
     _write(tmp_path, "toy", "choices_000001.pkl", snapshot)
     capsys.readouterr()
     cli.main(argv)
-    assert _rows_of(out) == list(range(140)) and "MISSING" not in capsys.readouterr().out
+    said = capsys.readouterr().out
+    assert _rows_of(out) == list(range(140)) and "MISSING" not in said and "INCOMPLETE" not in said
+
+
+def test_a_table_with_missing_problems_takes_its_name_only_when_told_to(tmp_path, capsys):
+    """Without --allow-missing the table goes to OUT.incomplete; a table an earlier call left at OUT stays as it is and is
+    named with its date on the last line. With the switch it goes to OUT, still with exit code 1. A complete table takes
+    the name and leaves no OUT.incomplete behind."""
+    from srbf import __main__ as cli
+
+    snapshot = _snapshot(70)
+    good = list(snapshot["y"])
+    snapshot["y"][5] = "text"
+    _write(tmp_path, "toy", "choices_000001.pkl", snapshot)
+    out = tmp_path / "t.csv"
+    partial = tmp_path / "t.csv.incomplete"
+    out.write_text("an older table")
+    os.utime(out, (1_700_000_000, 1_700_000_000))
+    argv = ["table", "--tree", f"m:1:{tmp_path / 'tree'}", "-o", str(out), "--engine", ENGINE, "--workers", "1", "--lenient-metadata"]
+    without_5 = [row for row in range(70) if row != 5]
+
+    with pytest.raises(SystemExit) as stop:
+        cli.main(argv)
+    date = datetime.fromtimestamp(1_700_000_000).isoformat(" ", "seconds")
+    assert stop.value.code == 1 and out.read_text() == "an older table" and _rows_of(str(partial)) == without_5
+    assert capsys.readouterr().out.splitlines()[-1] == f"OLD TABLE: {out} is from an earlier call ({date}) and was not changed"
+
+    with pytest.raises(SystemExit) as stop:
+        cli.main([*argv, "--allow-missing"])
+    assert stop.value.code == 1 and _rows_of(str(out)) == without_5 and not partial.exists()
+    assert capsys.readouterr().out.splitlines()[-1] == f"INCOMPLETE: {out} lacks the problems above (--allow-missing)"
+
+    with pytest.raises(SystemExit):
+        cli.main(argv)
+    assert partial.exists()
+    snapshot["y"] = good
+    _write(tmp_path, "toy", "choices_000001.pkl", snapshot)
+    cli.main(argv)
+    assert _rows_of(str(out)) == list(range(70)) and not partial.exists()
 
 
 def test_what_is_missing_is_said_for_each_method():

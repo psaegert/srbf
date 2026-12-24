@@ -242,12 +242,15 @@ out of the table, and only that one, when it does not finish alone either, when 
 raises an error. A file that cannot be read, for example because a run is still writing it, is left out whole.
 
 The command names every problem left out with its file, row and eq_id. If anything is missing, its last lines say how much,
-for which reason and for which method, and it ends with exit code 1:
+for which reason and for which method, and it ends with exit code 1. The table is then in `table.csv.incomplete` instead of
+`table.csv`, so nothing that reads `table.csv` averages over fewer problems unnoticed. A `table.csv` from an earlier call stays
+as it is, and the last line names it with its date. `--allow-missing` writes such a table to `table.csv` all the same.
 
 ```text
 MISSING from the table: 3 problem(s): 1 never finished, 2 raised an error; all problems of 1 file(s)
 MISSING operon: 1 problem(s): 1 never finished; all problems of 1 file(s)
 MISSING pysr: 2 problem(s): 2 raised an error
+INCOMPLETE: the table is in table.csv.incomplete, not in table.csv. Run the same command again to judge what is missing, or pass --allow-missing
 ```
 
 The next call with the same `--cache` judges what is missing.
