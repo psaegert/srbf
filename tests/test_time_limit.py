@@ -138,6 +138,44 @@ def test_an_alarm_someone_else_had_set_goes_on(end, clock, timer, number):
         signal.signal(number, before)
 
 
+def _spent(clock):
+    return time.monotonic() if clock == "wall" else time.process_time()
+
+
+@pytest.mark.parametrize("outer, inner", [("cpu", "wall"), ("wall", "cpu"), ("wall", "wall"), ("cpu", "cpu")])
+def test_an_outer_limit_that_comes_first_ends_the_outer_call(monkeypatch, outer, inner):
+    """The inner limit neither takes the outer one's exception for its own nor reports its time as up."""
+    monkeypatch.setattr(tl, "AGAIN_S", 0.01)          # the code under the limit loses some of the alarms
+    seen = []
+
+    def call():
+        # on one clock the outer alarm waits until the inner call is left, so that one ends by itself
+        seen.append(run_within(20, lambda: _failing_ints(20 if outer != inner else 0.3), clock=inner))
+        _failing_ints(20)
+        seen.append("the outer call ran on")
+
+    started = _spent(outer)
+    assert run_within(0.15, call, clock=outer) == (False, None)
+    assert 0.15 <= _spent(outer) - started < 3
+    assert seen == ([] if outer != inner else [(True, "ran on to its own end")])
+
+
+@pytest.mark.parametrize("outer, inner", [("cpu", "wall"), ("wall", "cpu"), ("wall", "wall"), ("cpu", "cpu")])
+def test_an_inner_limit_that_comes_first_leaves_the_outer_one_running(monkeypatch, outer, inner):
+    monkeypatch.setattr(tl, "AGAIN_S", 0.01)          # the code under the limit loses some of the alarms
+    seen = []
+
+    def call(after):
+        seen.append(run_within(0.05, lambda: _failing_ints(20), clock=inner))
+        return _failing_ints(after)
+
+    assert run_within(20, lambda: call(0.01), clock=outer) == (True, "ran on to its own end")
+    started = _spent(outer)
+    assert run_within(0.4, lambda: call(20), clock=outer) == (False, None)
+    assert 0.4 <= _spent(outer) - started < 3
+    assert seen == [(False, None)] * 2
+
+
 def test_the_cpu_limit_holds_when_its_timer_runs_ahead(monkeypatch):
     """The profiling timer counts whole ticks and comes early on a shared core; here it always comes at half the time."""
     real, armed = signal.setitimer, []

@@ -404,13 +404,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **A time limit's signal repeats until the limit has taken effect** (`srbf.time_limit.run_within`). The judge's 300 s for
-  one candidate and the 1,000 CPU seconds of an acceptance attempt end the work with an exception that a signal handler
-  raises. Python can lose such an exception, CPython 3.12 and 3.13 for instance one that arrives while an `int("x")`
-  fails. The signal comes again every second until the call has been left, however many were lost, and the reason stored
-  (`judging it took longer than 300 s`, the kind `time`) does not depend on which one it was. The length of both limits
-  stands. The QLattice worker's `max_time` repeats its signal in the same way. The candidate judge's fingerprint and the
-  answer-path fingerprint of every method move; the table's judge does not.
+- **A time limit's signal repeats until the limit has taken effect** (`srbf.time_limit.run_within`). The judge's 300 s
+  for one candidate and the 1,000 CPU seconds of an acceptance attempt end the work with an exception that a signal
+  handler raises. Python can lose such an exception, CPython 3.12 and 3.13 for instance one that arrives while an
+  `int("x")` fails. The signal comes again every second until the call has been left, however many were lost, and the
+  reason stored (`judging it took longer than 300 s`, the kind `time`) does not depend on which one it was. Limits can
+  lie inside one another: each ends its own call only. The length of both limits stands. The QLattice worker's
+  `max_time` repeats its signal in the same way. The candidate judge's fingerprint and the answer-path fingerprint of
+  every method move; the table's judge does not.
 - **The tree edit distance of long formulas takes seconds.** srbf computes `zss_edit_distance` itself (`srbf.metrics.zss`):
   Zhang and Shasha's recurrence for many subtrees at a time, with the costs of the `zss` package, and every value is that
   package's. Two formulas of 90 tokens take 0.1 s on one processor, and Release 2026-12's longest formula (2,871 tokens)

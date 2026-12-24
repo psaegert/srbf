@@ -28,8 +28,8 @@ _CLOCKS: dict[str, tuple[str, str, Callable[[], float]]] = {
 
 
 class TimeIsUp(BaseException):
-    """Raised into a call whose time is up. A BaseException, so that no ``except Exception`` on the way takes it for a
-    failure of the code it interrupts."""
+    """Raised into a call whose time is up, with the mark of the limit it belongs to. A BaseException, so that no
+    ``except Exception`` on the way takes it for a failure of the code it interrupts."""
 
 
 def available() -> bool:
@@ -45,15 +45,16 @@ def run_within(seconds: float | None, call: Callable[[], T], *, clock: str = "wa
     :func:`time.process_time` reads it) instead of the time that passes. Its timer counts whole scheduler ticks and runs a
     few percent ahead on a core shared with other processes, so a signal that comes early sets the timer for what is left.
 
-    An exception of the call's own is passed on. On every way out the timer and the handler are as they were: an alarm
-    someone else had set goes on, less the time spent here. Where :func:`available` is False this raises RuntimeError."""
+    An exception of the call's own is passed on, and so is the TimeIsUp of a limit around this one: a limit ends its own
+    call only. On every way out the timer and the handler are as they were: an alarm someone else had set goes on, less
+    the time spent here (one on the same clock that came due meanwhile fires as soon as this call is left). Where :func:`available` is False this raises RuntimeError."""
     if seconds is None:
         return True, call()
     if not available():
         raise RuntimeError("run_within needs the main thread, where signals are delivered, and interval timers")
     timer_name, signal_name, now = _CLOCKS[clock]
     timer, number = getattr(signal, timer_name), getattr(signal, signal_name)
-    watching = True
+    watching, mine = True, object()
 
     def expire(signum: int, frame: Any) -> None:
         if not watching:
@@ -62,7 +63,7 @@ def run_within(seconds: float | None, call: Callable[[], T], *, clock: str = "wa
         if left > 0:
             signal.setitimer(timer, max(left, 1e-6), AGAIN_S)
             return
-        raise TimeIsUp
+        raise TimeIsUp(mine)
 
     started, (outer_left, outer_interval) = now(), signal.setitimer(timer, 0.0)
     previous = signal.signal(number, expire)
@@ -75,7 +76,9 @@ def run_within(seconds: float | None, call: Callable[[], T], *, clock: str = "wa
             # The first step once the call is left, on every way out. Python looks for signals where a function starts, a
             # call returns or a loop jumps back, none of which lies in between: no second TimeIsUp can follow the first.
             watching = False
-    except TimeIsUp:
+    except TimeIsUp as raised:
+        if raised.args != (mine,):
+            raise
         return False, None
     finally:
         signal.setitimer(timer, 0.0)
