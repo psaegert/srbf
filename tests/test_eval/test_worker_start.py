@@ -91,6 +91,12 @@ def _gpgomea(worker, monkeypatch, tmp_path):
     return {"max_evaluations": 1000}
 
 
+def _operon(worker, monkeypatch, tmp_path):
+    monkeypatch.setattr(worker, "_require_operon", lambda: object)
+    monkeypatch.setattr(worker, "_require_forest", lambda: object)
+    return {"max_evaluations": 1000}
+
+
 def _pysr(worker, monkeypatch, tmp_path):
     monkeypatch.setattr(worker, "start_julia", lambda threads: threads)
     monkeypatch.setattr(worker, "create_model", lambda **kwargs: kwargs)
@@ -116,6 +122,7 @@ def _tisr(worker, monkeypatch, tmp_path):
     module = types.SimpleNamespace(tisr_tree=lambda: worker.TREE, run=None)
     julia = types.SimpleNamespace(SrbfTiSR=module, seval=lambda code: answers.get(code, lambda source: source))
     monkeypatch.setattr(worker, "_require_julia", lambda threads=1: julia)
+    monkeypatch.setattr(worker, "warmup_fit", lambda state: None)           # setup runs it also before srbf's warm-up problem
     return {"generations": 1}
 
 
@@ -128,7 +135,7 @@ STAND_INS = {
     "flash_ansr_v7_worker": lambda worker, monkeypatch, tmp_path: _flash_ansr(monkeypatch, tmp_path),
     "flash_ansr_worker": _flash_ansr_current,
     "gpgomea_worker": _gpgomea,
-    "operon_worker": lambda worker, monkeypatch, tmp_path: {"max_evaluations": 1000},      # its fit imports the library
+    "operon_worker": _operon,
     "pysr_worker": _pysr,
     "qlattice_worker": _qlattice,
     "rilsrols_worker": _rilsrols,
@@ -142,7 +149,7 @@ def test_a_shipped_worker_starts(name, monkeypatch, tmp_path):
     worker = importlib.import_module("srbf.worker.models." + name)
     options = STAND_INS[name](worker, monkeypatch, tmp_path)
     replies = io.StringIO()
-    # warmup: srbf's warm-up problem follows, so that no worker fits one of its own here
+    # warmup: srbf's warm-up problem follows, so that a worker's own throwaway fit isn't needed here
     code = runner.serve(worker, name, io.StringIO(json.dumps({"type": "init", "options": options, "warmup": True}) + "\n"),
                         replies)
     (ready,) = [json.loads(line) for line in replies.getvalue().splitlines()]
