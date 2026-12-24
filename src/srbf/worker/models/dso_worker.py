@@ -89,6 +89,13 @@ one that dies or exceeds ``max_seconds`` plus 15 minutes fails its problem, with
 chosen its hall of fame and front (as its own programs); writing them out as text follows, untimed (owner ruling
 2026-12-06).
 
+**The end of a run.** The worker calls DSO's iteration itself (``trainer.run_one_step``), until DSO says that the run is
+done. ``DeepSymbolicOptimizer.train_one_step`` wraps the iteration in two steps for DSO's log directory, which a worker
+has none of. One saves a checkpoint every 23 hours, and raises without that directory. The other, ``finish``, follows the
+last iteration and builds the log's summary, for which SymPy reads the answer. SymPy multiplies powers of sums out while
+it reads, which can take hours and many gigabytes for a short expression. srbf's answer is the token sequence and needs
+neither step.
+
 The prediction is DSO's own answer, the expression with the highest reward (inverse normalized RMSE on the
 training data) of the whole run, printed from its token sequence at full precision (DSO prints LINEAR's
 coefficients to six digits) in the variable names srbf handed over. DSO evaluates in float64 without protected
@@ -787,7 +794,7 @@ def fit_here(x, y, *, x_val, variables, meta, options, state):
         trainer = model.trainer
         guard_hit = False
         while not trainer.done:
-            model.train_one_step()
+            trainer.run_one_step()   # without train_one_step's checkpoint and SymPy summary ("The end of a run" above)
             if not trainer.done and time.perf_counter() - started > state["max_seconds"]:
                 guard_hit = True
                 break

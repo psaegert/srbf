@@ -1045,6 +1045,11 @@ method; its docstring gives the details.
   process group of its own, and a fit past its time is killed as a group: its reward pool and anything else it
   started go with it, including a process forked during the kill. The answers are the same
   as in-process fits (80 of 80 in the stress test when this was built, 2026-09-30), and `fit_time` does not include the fork.
+- The worker calls DSO's iteration itself (`trainer.run_one_step`) until DSO says that the run is done. It leaves out the
+  two steps that DSO's `train_one_step` adds for its log directory, which a worker has none of: a checkpoint every 23
+  hours, and the summary at the end of the run, for which SymPy reads the answer. SymPy multiplies powers of sums out
+  while it reads, which can take hours and many gigabytes for a short expression. The answer srbf records is the token
+  sequence, written out at full precision.
 
 The worker returns DSO's two curated sets as the problem's candidates ([Candidates](adapters.md#candidates)), chosen
 within `fit_time` and written out as text after it, with the answer: its hall of fame, the 100 expressions of highest reward over the run, best first, selected as DSO's

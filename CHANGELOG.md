@@ -412,6 +412,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   lie inside one another: each ends its own call only. The length of both limits stands. The QLattice worker's
   `max_time` repeats its signal in the same way. The candidate judge's fingerprint and the answer-path fingerprint of
   every method move; the table's judge does not.
+- **A DSR or uDSR\* fit ends with its search.** The worker calls DSO's iteration itself and leaves out the two steps that DSO's
+  `train_one_step` adds for its log directory, which a worker has none of: a checkpoint every 23 hours, which raises
+  without that directory, and the summary at the end, for which SymPy reads the answer. SymPy can take hours and many
+  gigabytes to read a short expression. The answer srbf records is DSO's token sequence and needs neither step, and
+  `fit_time` covers the search and the choice of the candidates. The answer-path fingerprints of DSR and uDSR\* move.
 - **The tree edit distance of long formulas takes seconds.** srbf computes `zss_edit_distance` itself (`srbf.metrics.zss`):
   Zhang and Shasha's recurrence for many subtrees at a time, with the costs of the `zss` package, and every value is that
   package's. Two formulas of 90 tokens take 0.1 s on one processor, and Release 2026-12's longest formula (2,871 tokens)

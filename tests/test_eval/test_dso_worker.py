@@ -1,7 +1,8 @@
 """The DSO worker (srbf/worker/models/dso_worker.py) without DSO: a stand-in for the parts of DSO v3.0.0 it uses.
 
-The stand-in mirrors the real attributes: ``DeepSymbolicOptimizer(config)`` with ``setup()``, ``train_one_step()``,
-``trainer`` (``done``, ``nevals``, ``iteration``, ``p_r_best``), ``gp_controller.algorithm.logbook`` (records with
+The stand-in mirrors the real attributes: ``DeepSymbolicOptimizer(config)`` with ``setup()``, ``train_one_step()``
+(the iteration, ``checkpoint.update()`` and, once done, ``finish()``), ``trainer`` (``run_one_step()``, ``done``,
+``nevals``, ``iteration``, ``p_r_best``), ``gp_controller.algorithm.logbook`` (records with
 ``nevals`` and ``uncached_size``) and ``sess``; ``Program.cache`` and ``Program.clear_cache()``; programs with
 ``traversal``, ``r``, ``complexity``, ``invalid``, ``evaluate`` and ``execute(X)``; tokens with ``name``, ``arity``,
 ``input_var`` and, for constants, ``value`` (``poly``: ``exponents`` and ``coef``); ``gp.utils.Individual`` and
@@ -103,10 +104,22 @@ class Optimizer:
         self.sess = Session()
         gp = self.config["gp_meld"].get("run_gp_meld")
         self.gp_controller = types.SimpleNamespace(algorithm=types.SimpleNamespace(logbook=[])) if gp else None
-        self.trainer = types.SimpleNamespace(done=False, nevals=0, iteration=0, p_r_best=None, r_best=-np.inf)
+        self.trainer = types.SimpleNamespace(done=False, nevals=0, iteration=0, p_r_best=None, r_best=-np.inf,
+                                             run_one_step=self.iterate)
+        self.checkpoint = types.SimpleNamespace(update=lambda: None)
         self.batch = self.config["training"]["batch_size"]
 
     def train_one_step(self):
+        assert not self.trainer.done, "Training has already completed!"
+        self.trainer.run_one_step()
+        self.checkpoint.update()
+        if self.trainer.done:
+            return self.finish()
+
+    def finish(self):
+        return {"expression": "the answer as SymPy reads it"}
+
+    def iterate(self):
         trainer = self.trainer
         p = Optimizer.programs[trainer.iteration % len(Optimizer.programs)]
         p.evaluate["success"] = trainer.iteration == Optimizer.success_at
@@ -275,6 +288,29 @@ def test_an_exact_fit_stops_early_and_the_guard_returns_the_best_so_far(fake_dso
                 state=w.load({"arm": "dsr", "n_samples": 10**6, "max_seconds": 0}))
     assert out["extra"]["guard_hit"] and out["extra"]["iterations"] == 1       # one iteration always runs
     assert out["expression"] == "(0.12345678900000578 * v1)"
+
+
+def test_a_run_ends_without_dsos_summary_and_checkpoints(fake_dso, monkeypatch):
+    """Both are for DSO's log directory, which a worker has none of. The summary has SymPy read the answer, which can take
+    hours; a checkpoint raises without the directory, 23 hours into a fit."""
+    steps = []
+    setup = Optimizer.setup
+
+    def setup_that_watches_the_checkpoints(self):
+        setup(self)
+        self.checkpoint = types.SimpleNamespace(update=lambda: steps.append("checkpoint"))
+
+    monkeypatch.setattr(Optimizer, "setup", setup_that_watches_the_checkpoints)
+    monkeypatch.setattr(Optimizer, "finish", lambda self: steps.append("summary"))
+    X, y = _data()
+    out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=w.load({"arm": "dsr", "n_samples": 2000}))
+    assert out["extra"]["iterations"] == 2 and out["extra"]["nevals"] == 2000 and out["expression"]
+    assert steps == []
+    model = Optimizer(Optimizer.instances[-1].config)   # what DSO's own step does, so that the check above can fail
+    model.setup()
+    while not model.trainer.done:
+        model.train_one_step()
+    assert steps == ["checkpoint", "checkpoint", "summary"]
 
 
 def test_linear_is_flagged_when_its_basis_outgrows_the_data(fake_dso):
@@ -790,7 +826,7 @@ def test_a_search_that_raises_still_stops_its_pools_and_closes_its_session(fake_
         raise AttributeError("'NoneType' object has no attribute 'evaluate'")
 
     monkeypatch.setattr(Optimizer, "setup", setup_with_a_pool)
-    monkeypatch.setattr(Optimizer, "train_one_step", raises)
+    monkeypatch.setattr(Optimizer, "iterate", raises)
     with pytest.raises(AttributeError):
         w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=state)
     assert calls == ["terminate", "join"]
