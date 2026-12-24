@@ -19,9 +19,11 @@ Who hands what over:
 The run takes the candidates out of the record after the method's call, so judging them is never part of ``fit_time``,
 and appends them, one record per problem, to the log of its result file in the run's store: ``choices_000064.pkl``
 writes ``choices_000064.candidates/choices_000064.log`` (:func:`candidate_store_path`; each shard of the run writes a
-log of its own into the same directory). :func:`iter_candidates` and :func:`load_candidates` read a run's judged
-candidates back as arrays, problem by problem; :func:`rejudge_candidates` judges a stored run again when the judge
-changes (another price, say), from the stored strings and the points the result file keeps.
+log of its own into the same directory). A problem is filed under its row, and in a run over the problems of many
+catalogs (the timing order) under its catalog and row (:data:`ProblemKey`). :func:`iter_candidates` and
+:func:`load_candidates` read a run's judged candidates back as arrays, problem by problem; :func:`rejudge_candidates`
+judges a stored run again when the judge changes (another price, say), from the stored strings and the points the result
+file keeps.
 """
 from __future__ import annotations
 
@@ -477,6 +479,18 @@ def judge_identity(engine_name: str | None = None) -> dict[str, Any]:
 LOG_MAGIC = b"SRBFCND1"
 _HEAD = struct.Struct("<8sIQI")      # magic, header length, body length, CRC-32 of header and body
 LOG_SUFFIX = ".log"
+#: What a store files a problem under: its row (``eval_row_index``), or its catalog and its row where one run holds the
+#: problems of many catalogs (:class:`srbf.data_sources.OrderSource`), whose row numbers repeat from catalog to catalog.
+ProblemKey = int | tuple[str, int]
+
+
+def problem_key(row: Any, catalog: Any = None) -> ProblemKey:
+    """The :data:`ProblemKey` of a problem with this ``eval_row_index``; ``catalog``: its record's, if it names one."""
+    return int(row) if catalog is None else (str(catalog), int(row))
+
+
+def _in_order(key: ProblemKey) -> tuple[str, int]:
+    return key if isinstance(key, tuple) else ("", key)
 
 
 def _pack(strings: Sequence[str]) -> tuple[np.ndarray, np.ndarray]:
@@ -564,11 +578,11 @@ class CandidateLog:
         self.path = self.store / f"{tag}{LOG_SUFFIX}"
         self.judge = dict(judge) if judge else None
         self.run_meta = dict(run_meta) if run_meta else None
-        self.rows: set[int] = set()
+        self.rows: set[ProblemKey] = set()
         end = 0
         if self.path.exists():
             for end, head, _body in _scan(self.path):
-                self.rows.add(int(head["row"]))
+                self.rows.add(problem_key(head["row"], head.get("catalog")))
             size = self.path.stat().st_size
             if size > end:      # the tail a killed writer left half-written
                 warnings.warn(f"{self.path}: cutting off {size - end} bytes of an unfinished record", RuntimeWarning)
@@ -581,8 +595,9 @@ class CandidateLog:
 
     def append(self, row: int, *, expressions: Sequence[str], judgement: Judgement, notation: str,
                variables: Sequence[str], prediction: int | None = None, meta: Mapping[str, Any] | None = None,
-               extras: Mapping[str, Sequence[Any]] | None = None) -> int:
-        """Append one problem's candidates and their judgement; returns the bytes written.
+               extras: Mapping[str, Sequence[Any]] | None = None, catalog: str | None = None) -> int:
+        """Append one problem's candidates and their judgement; returns the bytes written. ``catalog``: the problem's,
+        in a run over many catalogs.
 
         A write that fails (a full disk, a quota, an interrupt) is undone: the log is cut back to where the record began
         and the error raised, so the log never holds part of a record in front of whole ones (a reader stops at the
@@ -591,7 +606,8 @@ class CandidateLog:
             raise OSError(f"{self.path}: a failed write could not be undone ({self.broken}); no record is appended "
                           f"after it")
         record = _record(row, expressions=expressions, judgement=judgement, notation=notation, variables=variables,
-                         prediction=prediction, meta=meta, judge=(self.judge or {}).get("fingerprint"), extras=extras)
+                         prediction=prediction, meta=meta, judge=(self.judge or {}).get("fingerprint"), extras=extras,
+                         catalog=catalog)
         start = os.fstat(self._fh.fileno()).st_size
         try:
             view = memoryview(record)
@@ -603,7 +619,7 @@ class CandidateLog:
             except OSError as undo:
                 self.broken = f"{type(exc).__name__}: {exc}; cutting back: {undo}"
             raise
-        self.rows.add(int(row))
+        self.rows.add(problem_key(row, catalog))
         return len(record)
 
     def update_run_meta(self, run_meta: Mapping[str, Any]) -> None:
@@ -637,7 +653,7 @@ def _json_value(value: Any) -> Any:
 
 def _record(row: int, *, expressions: Sequence[str], judgement: Judgement, notation: str, variables: Sequence[str],
             prediction: int | None, meta: Mapping[str, Any] | None, judge: str | None,
-            extras: Mapping[str, Sequence[Any]] | None = None) -> bytes:
+            extras: Mapping[str, Sequence[Any]] | None = None, catalog: str | None = None) -> bytes:
     n = len(expressions)
     if len(judgement) != n:
         raise ValueError(f"{len(judgement)} judgements for {n} candidates")
@@ -664,6 +680,8 @@ def _record(row: int, *, expressions: Sequence[str], judgement: Judgement, notat
         columns[f"extra/{name}"], columns[f"extra/{name}/offsets"] = _pack(texts)
     header = {"row": int(row), "time": time.time(), "n": n, "prediction": None if prediction is None else int(prediction),
               "notation": notation, "variables": [str(v) for v in variables], "judge": judge, "meta": dict(meta or {})}
+    if catalog is not None:
+        header["catalog"] = str(catalog)
     if extras:
         header["extras"] = [str(name) for name in extras]
     return _encode(columns, header)
@@ -728,7 +746,7 @@ class CandidateRecorder:
                 # the frozen draws the problem's points were read from, when they were (pairs runs on the same data)
                 **{key: record[key] for key in ("draws_sha256", "draws_repeat") if record.get(key) is not None}}
         self.log.append(int(row), expressions=expressions, judgement=judgement, notation=notation, variables=variables,
-                        prediction=prediction, meta=meta, extras=extras)
+                        prediction=prediction, meta=meta, extras=extras, catalog=record.get("catalog"))
         record["n_candidates"] = len(expressions)
         record["candidates_judge_time"] = seconds
         return len(expressions)
@@ -757,6 +775,16 @@ class CandidateSet:
 
     def __len__(self) -> int:
         return int(self.status.shape[0])
+
+    @property
+    def catalog(self) -> str | None:
+        """The problem's catalog in a run over the problems of many catalogs, else None."""
+        return self.header.get("catalog")
+
+    @property
+    def key(self) -> ProblemKey:
+        """What the store files the problem under: its row, or its catalog and its row."""
+        return problem_key(self.row, self.catalog)
 
     @property
     def valid(self) -> np.ndarray:
@@ -825,35 +853,36 @@ def _logs(path: str | os.PathLike[str]) -> list[Path]:
     return sorted(candidate_store_path(path).glob(f"*{LOG_SUFFIX}"))
 
 
-def _newest(path: str | os.PathLike[str]) -> dict[int, tuple[float, Path, int]]:
-    """For every row in the store: (time, log, end offset) of its newest record."""
-    newest: dict[int, tuple[float, Path, int]] = {}
+def _newest(path: str | os.PathLike[str]) -> dict[ProblemKey, tuple[float, Path, int]]:
+    """For every problem in the store: (time, log, end offset) of its newest record."""
+    newest: dict[ProblemKey, tuple[float, Path, int]] = {}
     for log in _logs(path):
         for end, head, _body in _scan(log):
-            row, when = int(head["row"]), float(head.get("time") or 0.0)
-            if row not in newest or when >= newest[row][0]:
-                newest[row] = (when, log, end)
+            key, when = problem_key(head["row"], head.get("catalog")), float(head.get("time") or 0.0)
+            if key not in newest or when >= newest[key][0]:
+                newest[key] = (when, log, end)
     return newest
 
 
-def iter_candidates(path: str | os.PathLike[str], rows: Sequence[int] | None = None) -> Iterator[CandidateSet]:
+def iter_candidates(path: str | os.PathLike[str], rows: Sequence[ProblemKey] | None = None) -> Iterator[CandidateSet]:
     """The judged candidates of a run, one problem at a time in the order they were stored: ``path`` is a result file
-    (whole or a shard: the run's store either way) or its store directory; ``rows`` keeps only those problems. Of a
+    (whole or a shard: the run's store either way) or its store directory; ``rows`` keeps only those problems, each named
+    by its :data:`ProblemKey`: the row, or (catalog, row) in a run over the problems of many catalogs. Of a
     problem stored more than once (a resumed run) the newest record counts. A store that a running job appends to is
     read as it was when this call began: records appended later are left out."""
-    wanted = None if rows is None else {int(r) for r in rows}
+    wanted = None if rows is None else {problem_key(r[1], r[0]) if isinstance(r, tuple) else problem_key(r) for r in rows}
     newest = _newest(path)
     for log in _logs(path):
         for end, head, body in _scan(log):
-            row = int(head["row"])
-            if (wanted is None or row in wanted) and newest.get(row, (None, None, None))[1:] == (log, end):
+            key = problem_key(head["row"], head.get("catalog"))
+            if (wanted is None or key in wanted) and newest.get(key, (None, None, None))[1:] == (log, end):
                 yield _candidate_set(head, body)
 
 
-def load_candidates(path: str | os.PathLike[str], rows: Sequence[int] | None = None) -> dict[int, CandidateSet]:
-    """:func:`iter_candidates` as a mapping from the problem's row (``eval_row_index``) to its candidates, in row
-    order."""
-    return dict(sorted((c.row, c) for c in iter_candidates(path, rows)))
+def load_candidates(path: str | os.PathLike[str], rows: Sequence[ProblemKey] | None = None) -> dict[Any, CandidateSet]:
+    """:func:`iter_candidates` as a mapping from the problem's :data:`ProblemKey` (its row, or its catalog and its row in
+    a run over the problems of many catalogs) to its candidates, in that order."""
+    return {c.key: c for c in sorted(iter_candidates(path, rows), key=lambda c: _in_order(c.key))}
 
 
 def read_manifests(path: str | os.PathLike[str]) -> dict[str, dict[str, Any]]:
@@ -875,41 +904,39 @@ def rejudge_candidates(result_file: str | os.PathLike[str], *, engine: Any, engi
     those of the result file's problems judged again. A shard's file judges that shard's problems."""
     with open(result_file, "rb") as fh:
         snapshot = pickle.load(fh)
-    points: dict[int, int] = {}
-    for i, row in enumerate(snapshot.get("eval_row_index") or []):
-        if row is not None:
-            points[int(row)] = i
 
     def column(key: str, i: int) -> Any:
         values = snapshot.get(key)
         return values[i] if values is not None and i < len(values) else None
 
+    points = {problem_key(row, column("catalog", i)): i for i, row in enumerate(snapshot.get("eval_row_index") or [])
+              if row is not None}
     identity = judge_identity(engine_name)
     newest = _newest(result_file)
     done = 0
     for log in _logs(result_file):
-        keep = {end: row for row, (_when, where, end) in newest.items() if where == log}
-        if not any(row in points for row in keep.values()):
+        keep = {end: key for key, (_when, where, end) in newest.items() if where == log}
+        if not any(key in points for key in keep.values()):
             continue
         tmp = log.with_name(f"{log.name}.{os.getpid()}.tmp")
         with open(tmp, "wb") as out:
             for end, head, body in _scan(log):
-                row = keep.get(end)
-                if row is None:
+                key = keep.get(end)
+                if key is None:
                     continue
-                if row not in points:
+                if key not in points:
                     out.write(_encode(_decode(head, body), {k: v for k, v in head.items() if k != "columns"}))
                     continue
                 stored = _candidate_set(head, body)
-                i = points[row]
+                i = points[key]
                 started = time.perf_counter()
                 judgement = judge_candidates(stored.expressions, engine=engine, variables=stored.variables,
                                              x_fit=np.asarray(column("x", i), dtype=float), y_fit=column("y", i),
                                              x_val=column("x_val", i), y_val=column("y_val", i), notation=stored.notation)
                 meta = dict(stored.meta, judge_time=time.perf_counter() - started)
-                out.write(_record(row, expressions=stored.expressions, judgement=judgement, notation=stored.notation,
+                out.write(_record(stored.row, expressions=stored.expressions, judgement=judgement, notation=stored.notation,
                                   variables=stored.variables, prediction=stored.predicted, meta=meta,
-                                  judge=identity["fingerprint"], extras=stored.extras))
+                                  judge=identity["fingerprint"], extras=stored.extras, catalog=stored.catalog))
                 done += 1
         tmp.replace(log)
         sidecar = log.with_suffix(".json")
@@ -922,6 +949,6 @@ __all__ = [
     "CANDIDATE_FIELDS", "JUDGE_TIMEOUT_S", "NOTATIONS", "STATUS_JUDGED", "STATUS_NAMES",
     "STATUS_UNEVALUABLE", "STATUS_UNPRICED", "STATUS_UNREADABLE", "CandidateLog", "CandidateRecorder", "CandidateSet",
     "Judgement", "candidate_judge_fingerprint", "candidate_store_path", "evaluate_prefix", "iter_candidates",
-    "candidate_texts", "judge_candidates", "judge_identity", "load_candidates", "read_expression", "read_manifests",
-    "read_spelled", "rejudge_candidates", "spell_expression", "unknown_symbols",
+    "ProblemKey", "candidate_texts", "judge_candidates", "judge_identity", "load_candidates", "problem_key",
+    "read_expression", "read_manifests", "read_spelled", "rejudge_candidates", "spell_expression", "unknown_symbols",
 ]

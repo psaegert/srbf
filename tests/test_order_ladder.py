@@ -23,6 +23,7 @@ import yaml
 from srbf import config as run_config
 from srbf import timing_order as to
 from srbf.__main__ import main as srbf_main
+from srbf.candidates import load_candidates
 from srbf.data_sources import CatalogSource, OrderSource, SelectionError, write_plan
 
 ROOT = Path(__file__).parents[1]
@@ -208,6 +209,26 @@ def test_a_budget_grows_along_the_order_in_one_file(tmp_path: Path) -> None:
     again = ladder.call("--rungs", "1")
     assert again.returncode == 0 and "timed:" in again.stdout and "problems rc=" not in again.stdout
     assert ladder.output(1).read_bytes() == before
+
+
+def test_every_problem_of_the_order_keeps_its_own_candidates(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The order holds problem 0 of every catalog. Each comes back from the candidate store with its own answer, also after
+    a later call has gone on with the budget."""
+    monkeypatch.setattr(to, "BAND_FLOORS", (1e-9,) * 4)   # every budget is slow and stops on the first 40
+    ladder = Ladder(tmp_path)
+    ladder.config.write_text(ladder.config.read_text().replace("candidates: false", "candidates: true"))
+    numbers = []
+    for further in ((), ("--at-least", "1=50")):
+        assert ladder.call("--rungs", "1", *further).returncode == 0, ladder.log(1)
+        rows = ladder.results(1)
+        timed = list(zip(rows["catalog"], rows["eval_row_index"]))
+        stored = load_candidates(ladder.output(1))
+        assert len(set(rows["eval_row_index"])) < len(timed) == len(stored) and set(stored) == set(timed)
+        for key, eq_id, answer in zip(timed, rows["benchmark_eq_id"], rows["predicted_expression"]):
+            assert stored[key].meta["benchmark_eq_id"] == eq_id and stored[key].expressions == [answer]
+            assert stored[key].fvu_val[0] < 1e-20, "judged on its own problem's points"
+        numbers.append(len(timed))
+    assert numbers == [40, 50]
 
 
 def test_a_type_that_fails_goes_on_along_its_own_order(tmp_path: Path) -> None:

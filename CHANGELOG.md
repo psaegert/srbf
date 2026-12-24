@@ -74,6 +74,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   merge` says when shards do not record how many problems they have, so that their end could not be checked; `srbf
   table` warns of files that do not hold every problem of their run; `srbf analyze` names the shard that holds a problem
   srbf itself failed; and the report of a result file names processes ended by SIGTERM, SIGINT, SIGHUP and SIGXCPU.
+- **The candidate store tells the problems of different catalogs apart.** A run over the timing order holds problems of
+  many catalogs, whose row numbers repeat. The store files each of its problems under its catalog and its row:
+  `load_candidates` maps `(catalog, eval_row_index)` to the candidates for such a run, `rows=` takes the same pairs,
+  `CandidateSet.catalog` and `CandidateSet.key` name the problem, and `srbf.candidates.rejudge_candidates` judges each one
+  on its own points. A run over one catalog is stored and read by `eval_row_index`.
 - **A problem run again without candidates no longer keeps those of the earlier run.** A result file that is run again
   from scratch keeps its candidate store, in which the newest record of a problem counts. A problem that the method
   failed the second time wrote no record, so the first run's candidates stood beside the new row. The run now writes an
