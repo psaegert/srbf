@@ -127,9 +127,10 @@ running PySR as it ships, and `python scripts/audit_pysr_maxsize.py` measures it
 against the PySR you have installed. The adapter's optional `maxsize` key exists for side
 experiments; published results use the default.
 
-Two things are set by the benchmark and not by a method's defaults, for every method alike: the
-operator vocabulary, which is the one the expressions are written in (the PySR adapter searches over these
-operators, not over PySR's own default set), and the budget, which is swept and never tuned.
+Two things are set by the benchmark and not by a method's defaults, by one rule for every method: the
+operators, which are those of the families that cover the benchmarks, as far as the method lets its user choose them
+([The operators a method searches over](models.md#the-operators-a-method-searches-over); PySR searches over these, not
+over its own default set), and the budget, which is swept and never tuned.
 
 ## Configuration provenance labels
 

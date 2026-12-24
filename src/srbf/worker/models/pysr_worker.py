@@ -1,6 +1,13 @@
-"""The PySR worker: PySRRegressor at its upstream defaults over flash-ansr's 23-operator vocabulary.
+"""The PySR worker: PySRRegressor at its upstream defaults over the operators of the families that cover the benchmarks.
 
-Runs in whichever interpreter has ``pysr`` (and its Julia backend); imports pysr and numpy only.
+Runs in whichever interpreter has ``pysr`` (and its Julia backend); imports pysr, its sympy and numpy only.
+
+The operators: PySR takes any Julia function as an operator, so srbf gives it every operator of the covering
+families (``srbf_worker_operators.py``, the one list, with the rule): ``+ - * / ^ rootn max min besselj bessely
+besseli besselk`` and ``neg inv abs exp log sin cos tan asin acos atan sinh cosh tanh erf erfc harmonic``. ``rootn``
+is defined below, ``harmonic`` and the Bessel functions (order first) in ``srbf_worker_operators.JULIA_MODULE``; the
+others are Julia's or PySR's own. PySR searches in Float32; the Julia definitions compute in Float64 and round once.
+
 ``options`` (from the config's ``model_adapter`` block):
 
 * ``niterations`` (int, 100): the search budget, the compute axis of the scaling sweeps.
@@ -34,6 +41,9 @@ import warnings
 
 import numpy as np
 
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # srbf_worker_operators.py
+import srbf_worker_operators as operators  # noqa: E402
+
 
 def _require_pysr():
     try:
@@ -43,10 +53,6 @@ def _require_pysr():
     return PySRRegressor
 
 
-UNARY_OPERATORS = [
-    "neg", "abs", "inv", "sin", "cos", "tan", "asin", "acos", "atan",
-    "sinh", "cosh", "tanh", "asinh", "acosh", "atanh", "exp", "log",
-]
 # IEEE-754 rootn, matching simplipy.operators.rootn's table: odd integer index = signed root
 # (total on R), even = principal (NaN on negatives), negative index = reciprocal (via the
 # negative exponent), index 0 or non-integer = NaN.
@@ -56,13 +62,36 @@ ROOTN_JULIA = (
     r"rootn(x::T, n::T) where {T} = (isfinite(n) && n == round(n) && n != 0 && abs(n) < 9.007199254740992e15) ? "
     r"((x >= 0) ? abs(x)^(one(T)/n) : (isodd(Int(abs(n))) ? -abs(x)^(one(T)/n) : T(NaN))) : T(NaN)"
 )
-BINARY_OPERATORS = ["+", "-", "*", "/", "^", "rootn"]        # start_julia defines rootn
+# PySR's names of the operators, where they are not the engine's. Each is a Julia function's; start_julia defines rootn.
+PYSR_NAMES = {"pow": "^"}
+UNARY_OPERATORS = [PYSR_NAMES.get(name, name) for name in operators.UNARY_OPERATORS]
+BINARY_OPERATORS = [PYSR_NAMES.get(name, name) for name in operators.BINARY_OPERATORS]
+# The operators whose formula PySR's export hands to SymPy as a plain named function that calls the Julia one.
+EXPORTED_AS_JULIA = ("max", "min", "erf", "erfc") + operators.JULIA_OPERATORS
+
+
+def sympy_mappings():
+    """What PySR's export writes for the operators in :data:`EXPORTED_AS_JULIA`: a function SymPy leaves as it is, which
+    evaluates as the search did.
+
+    PySR turns every equation of its hall of fame into SymPy inside its fit and predicts from that. SymPy's own
+    functions of these names rewrite their arguments, and the formula then is another one than the search's: ``max`` and
+    ``min`` raise when SymPy finds an argument complex (``max(rootn(-8.0, 3.0), x1)``, -2 in the search), which ends the
+    fit; ``besselj(0.5, -x1)`` becomes a product of powers that is NaN at every x1 but 0. ``rootn(x1, 3)`` as SymPy's
+    power has no real value at a negative x1, where the search has the signed root."""
+    from pysr.julia_import import jl
+    from sympy.utilities.lambdify import implemented_function
+
+    functions = {name: operators.julia_function(jl, name) for name in EXPORTED_AS_JULIA + ("rootn",)}
+    root = functions["rootn"]
+    # The search asks in single precision whether a root's index is a whole number. Every index above 2^24 is one there.
+    functions["rootn"] = lambda x, n: root(x, np.asarray(n, dtype=np.float32))
+    return {name: implemented_function(name, function) for name, function in functions.items()}
 
 
 def create_model(*, timeout_in_seconds, niterations, maxsize=None, model_selection="best", parsimony=None,
                  guesses=None):
-    """A PySRRegressor over the 23 operators the benchmark's expressions are written in: 17 unaries +
-    {+, -, *, /, pow, rootn}. maxsize/parsimony are forwarded only when
+    """A PySRRegressor over the operators of the covering families. maxsize/parsimony are forwarded only when
     set; None = PySR's own (version-dependent) defaults, never hardcoded here."""
     PySRRegressor = _require_pysr()
     optional = {}
@@ -82,8 +111,7 @@ def create_model(*, timeout_in_seconds, niterations, maxsize=None, model_selecti
         model_selection=model_selection,
         unary_operators=list(UNARY_OPERATORS),
         binary_operators=list(BINARY_OPERATORS),
-        # principal branch on export, the convention for fractional powers
-        extra_sympy_mappings={"rootn": lambda x, n: x ** (1 / n)},
+        extra_sympy_mappings=sympy_mappings(),
         **optional,
     )
 
@@ -126,7 +154,8 @@ def resolve_threads(value):
 
 
 def start_julia(threads):
-    """Start Julia, through PySR's import of juliacall, with ``threads`` threads; return the count it started with."""
+    """Start Julia, through PySR's import of juliacall, with ``threads`` threads, and define the operators Julia lacks;
+    return the count it started with."""
     if "juliacall" in sys.modules:
         raise RuntimeError("juliacall was imported before the PySR worker set Julia's threads")
     for key in ("PYTHON_JULIACALL_THREADS", "JULIA_NUM_THREADS"):
@@ -147,6 +176,8 @@ def start_julia(threads):
         raise RuntimeError("Julia started with %d threads, not %d" % (started, int(threads)))
     # Once, here, and not in every fit, as PySR does with an operator given as a definition
     jl.seval(ROOTN_JULIA)
+    jl.seval(operators.JULIA_MODULE)
+    jl.seval("using .SrbfOperators")
     return started
 
 

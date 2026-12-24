@@ -99,6 +99,42 @@ whose two runs agree is held by its answers; every other method is on the frozen
 methods (`srbf.frozen_paths.UNREPEATABLE`) and is held by its fingerprint and its request replay.
 `tests/test_eval/test_repeatability.py` fails when that list and this table disagree.
 
+## The operators a method searches over
+
+The formulas of the benchmarks use sines, logarithms, powers and a few rarer functions. srbf groups the operators its
+judge reads into families and gives a method its operators by family, never by what a single formula needs. Every
+operator in a formula of the suite belongs to one of the families marked "yes": together they cover the benchmarks.
+
+| family (info only) | operators (info only) | among the covering families (info only) |
+|---|---|---|
+| arithmetic | `+` `-` `*` `/` `neg` `inv` | yes |
+| powers and roots | `^` `rootn` | yes |
+| absolute value | `abs` | yes |
+| exponential and logarithm | `exp` `log` | yes |
+| trigonometric | `sin` `cos` `tan` | yes |
+| inverse trigonometric | `asin` `acos` `atan` | yes |
+| hyperbolic | `sinh` `cosh` `tanh` | yes |
+| inverse hyperbolic | `asinh` `acosh` `atanh` | no |
+| rounding | `floor` `ceil` | no |
+| maximum and minimum | `max` `min` | yes |
+| modulo | `mod` | no |
+| two-argument arctangent | `atan2` | no |
+| error function | `erf` `erfc` | yes |
+| harmonic number | `harmonic` | yes |
+| Bessel | `besselj` `bessely` `besseli` `besselk` | yes |
+
+Which operators a method gets depends on what it lets its user choose:
+
+1. **The operators are fixed** by the method's code or its trained model (RILS-ROLS, NeSymReS, E2E, the Flash-ANSR
+   models): it uses exactly those.
+2. **The user may add any function as an operator** (PySR, TiSR): it gets every operator of the covering families.
+3. **The user chooses from a built-in list** (Operon, DSO, GP-GOMEA, QLattice, Bingo): it gets the operators of the
+   covering families that are on its list. srbf adds none the method lacks. A protected variant, such as a logarithm of
+   the absolute value, is used only where the list has no plain one.
+
+`src/srbf/worker/srbf_worker_operators.py` holds the families. The PySR and TiSR workers take their operators from it,
+and each method's section below lists what it searches over.
+
 ## Flash-ANSR
 
 A Flash-ANSR checkpoint is tied to a flash-ansr and SimpliPy that share its vocabulary, canonical forms and engine.
@@ -446,9 +482,16 @@ model_adapter:
 | `warmup` | `true` | run a throwaway fit in the worker's `setup`, before the clock, so that Julia's one-time compilation is not part of the first problem's time. Skipped when srbf's warm-up problem follows (`runner.warmup: true`), a fit at the run's own options that compiles the same code |
 | `python`, `env`, `timeout`, `max_restarts`, `worker_log` | | as for every worker ([the config keys](adapters.md#the-config-keys)) |
 
-PySR searches over the operators the expressions are written in: `+ - * / ^`, `rootn`, and the unary
-operators `neg abs inv sin cos tan asin acos atan sinh cosh tanh asinh acosh atanh exp log`. The
-worker returns PySR's own predictions and the whole hall of fame as the problem's candidates
+**Operators.** PySR takes any Julia function as an operator, so it searches over every operator of the
+[covering families](#the-operators-a-method-searches-over):
+- with two arguments `+ - * / ^ rootn max min besselj bessely besseli besselk`;
+- with one argument `neg inv abs exp log sin cos tan asin acos atan sinh cosh tanh erf erfc harmonic`.
+
+Julia has no `rootn`, `harmonic` or Bessel function that returns NaN outside its domain, so the worker defines them as
+the judge evaluates them; a Bessel function takes its order first, `besselj(0, x1)`. PySR searches in single precision
+(Float32). These definitions compute in double precision and round the result once.
+
+**What it returns.** The worker returns PySR's own predictions and the whole hall of fame as the problem's candidates
 ([Candidates](adapters.md#candidates)), and keeps PySR's measures of each equation in the `equations` column.
 `fit_time` is PySR's `fit`. PySR writes its hall of fame inside that call (each equation's string, its SymPy
 form and a compiled function), which the worker cannot separate from the search without changing PySR, so it
@@ -466,11 +509,10 @@ turning the result into SymPy, for more than an hour in the worst case. srbf let
   for targets smaller than about \(10^{-23}\) in size it reads 0, and for targets larger than about \(10^{19}\) it
   overflows. On such a problem PySR cannot tell a good formula from a bad one. Some physics problems in SI units have
   targets this small or this large.
-- The answer's values are PySR's own (its `predict`), while a candidate's FVU is computed from its formula. The two
-  differ where PySR's export writes an operator in another way: `atanh`, which it continues periodically outside
-  \([-1, 1]\), and `rootn`, which it writes as a power, undefined for a negative number under an odd root. PySR
-  then has a value at points where the formula has none, or the other way round. This concerns a few answers in
-  a thousand.
+- The answer's values are PySR's own (its `predict`), and its operators there are the functions the search calls. A
+  candidate's FVU is computed from its formula in double precision. The two can differ where the index of a root is a
+  formula with values above \(2^{24}\): in the search's single precision every such number is whole, and the root exists.
+  In double precision most of them are not whole, and the root is undefined.
 
 ## Operon
 
@@ -509,12 +551,13 @@ model_adapter:
 Operon stops by itself after 24 hours (its `max_time`) and returns its best models so far. A search that ends before is the
 search without the limit. The author's own configurations for SRBench set 24 hours (2021) and 300 s per search (2024).
 
-**Operators.** Operon searches over the operators it has among those the expressions are written in:
-- `+ - * / ^` and `abs sin cos tan asin acos atan sinh cosh tanh exp log`;
+**Operators.** Operon searches over the operators on its built-in list that belong to the
+[covering families](#the-operators-a-method-searches-over):
+- `+ - * / ^` and `abs exp log sin cos tan asin acos atan sinh cosh tanh max min`;
 - `rootn` for square and cube roots.
 
-It has no node for `asinh`, `acosh`, `atanh` or other roots. It expresses `neg` and `inv` through signed weights
-and division.
+Two of its nodes are shortcuts, the square and `log(x + 1)`. It has no node for other roots, `erf`, `erfc`, `harmonic` or
+the Bessel functions. It expresses `neg` and `inv` through signed weights and division.
 
 **What to know when reading the results:**
 - Operon searches in single precision (float32).
@@ -522,6 +565,11 @@ and division.
   computes the front's errors with scikit-learn, which refuses such values. It counts as a failure of the method. In stored
   runs it was 391 of 253,080 fits (0.15 %), 291 of them on data where y or its variance is beyond the range of single
   precision.
+- Operon's maximum and minimum drop a NaN in their second argument: it computes `max(x1, log(x2))` as `x1` where `x2`
+  is negative. srbf's judge gives NaN there, as NumPy does, so such an answer fails. In 40 test searches, 134 of the 345
+  expressions on the fronts held a maximum or a minimum, and the judge had a finite value for every one.
+- Operon computes its `log(x + 1)` exactly for small `x`. srbf reads the text as it stands, where `x + 1` is rounded
+  first: the value is off by up to 1e-16, which matters only where `x` is smaller than about 1e-9.
 - `fit_time` is the noise estimate and Operon's fit. pyoperon writes each member of its front at six digits inside
   its fit, which stays in `fit_time`; the worker writes the answer and the front at full precision after the clock
   ([When the clock stops](fairness.md#when-the-clock-stops)).
@@ -594,7 +642,7 @@ number for being prime). Such a fit goes on after its search, for minutes to hou
 waits as long.
 
 **Operators.** RILS-ROLS's operators are fixed in its code and cannot be chosen: `+ - * /`, `sin cos exp log sqrt`
-and the square, all among the benchmark's operators. It has no `tan`, no inverse or hyperbolic functions, no `abs`
+and the square. It has no `tan`, no inverse or hyperbolic functions, no `abs`
 and no other powers or roots. Its starting constants are -1, 0, 0.5, 1, 2, π and 10; every other constant comes from
 least squares.
 
@@ -694,17 +742,26 @@ model_adapter:
 | `options.generations` | `512` | TiSR's number of generations: the budget |
 | `options.threads` | `1` | the threads Julia starts with, or `all`; with more than one, TiSR breeds and fits its islands in parallel |
 | `options.time_guard` | `86400` | TiSR's wall-clock limit in seconds, 24 hours, where it returns what it has so far; the `hit_time_guard` column marks a run it stopped |
-| `options.warmup` | `true` | compile TiSR in the worker's `setup`, before the clock, so that compiling is part of no problem's time: the constant fit once for every operator and every number of constants a tree can hold, then one short search with TiSR's rare steps brought forward. Julia compiles each of these pairs when a search first meets it, so no single search compiles them all, srbf's warm-up problem included; it runs whether or not that problem follows (`runner.warmup`). The setup takes about 130 CPU seconds; with the search alone it would be 80 |
+| `options.warmup` | `true` | compile TiSR in the worker's `setup`, before the clock, so that compiling is part of no problem's time: the constant fit once for every operator and every number of constants a tree can hold, then one short search with TiSR's rare steps brought forward. Julia compiles each of these pairs when a search first meets it, so no single search compiles them all, srbf's warm-up problem included; it runs whether or not that problem follows (`runner.warmup`). The setup takes one and a half to two minutes of CPU time |
 | `options.config`, `options.config_by_problem` | none | TiSR settings that replace its defaults, for every problem or per problem; for side experiments only, which are then `harness_tuned`; they cannot set a stop |
 | `python`, `env`, `timeout`, `max_restarts`, `worker_log` | | as for every worker ([the config keys](adapters.md#the-config-keys)) |
 
-**Operators.** TiSR takes any Julia function as an operator, so it searches over all the operators the expressions
-are written in: `+ - * / ^ rootn` and `neg abs inv sin cos tan asin acos atan sinh cosh tanh asinh acosh atanh exp
-log`. Its evaluator refuses a logarithm of a number that is not positive, a division by zero and a power of a
+**Operators.** TiSR takes any Julia function as an operator, so it searches over every operator of the
+[covering families](#the-operators-a-method-searches-over):
+- with two arguments `+ - * / ^ rootn max min besselj bessely besseli besselk`;
+- with one argument `neg inv abs exp log sin cos tan asin acos atan sinh cosh tanh erf erfc harmonic`.
+
+Its evaluator refuses a logarithm of a number that is not positive, a division by zero and a power of a
 negative base before computing them, and drops the expression; any other function that fails stops the whole search.
-The worker therefore gives TiSR `asin acos acosh atanh` as functions that return NaN outside their domain, as srbf
-evaluates them, so that TiSR drops such an expression as well. `rootn` needs an integer index, which a fitted
-constant rarely is; TiSR writes roots as powers.
+The worker therefore gives TiSR `asin acos harmonic` and the Bessel functions as functions that return NaN outside
+their domain, as srbf evaluates them, so that TiSR drops such an expression as well. `rootn` needs an integer index,
+which a fitted constant rarely is; TiSR writes roots as powers.
+
+TiSR fits constants with the operators' derivatives. The derivative of a Bessel function in its order has no simple
+closed form, and the library TiSR differentiates with returns NaN for it, which would end the fit of every constant in
+the expression. The worker computes it as a difference of two values at nearby orders, so an order is fitted like any
+other constant. A fitted order is rarely a whole number, and `besselj` and `besseli` of any other order are NaN at
+negative arguments.
 
 **No single answer of its own.** A TiSR search returns its hall of fame, and TiSR defines no rule that picks one
 expression from it: its README and example sort the hall of fame for the user to inspect, and its export functions
@@ -930,12 +987,15 @@ uDSR\*'s 13,000 × 8^k. A budget between two multiples of an iteration would run
 early once an expression fits the data to a normalized mean squared error below 1e-12, which happens only on
 noiseless data.
 
-**Operators.** DSO searches over the operators it has among those the expressions are written in:
+**Operators.** DSO searches over the operators on its built-in list that belong to the
+[covering families](#the-operators-a-method-searches-over):
 
 - `+ - * /` and `neg abs inv sin cos tan tanh exp log`;
 - `^` as squares, cubes and fourth powers, and `rootn` as the square root.
 
-It has no `asin acos atan sinh cosh asinh acosh atanh` and no general power or root.
+It has no `asin acos atan sinh cosh`, no `erf erfc`, no Bessel functions and no general power or root. Three names on
+its list are left out because they do not compute the operator: `max` and `min` are listed with one argument, and
+`harmonic` is an approximation for large arguments wherever the data are not whole numbers.
 
 **Patches.** The worker applies three patches to DSO v3.0.0, each the smallest change that restores the released
 method; its docstring gives the details.
@@ -1139,14 +1199,15 @@ model_adapter:
 **Budget.** An epoch samples about a thousand new models and refits the whole pool, each model on 20,000 rows
 resampled from the data, so its cost hardly depends on the number of data points.
 
-**Operators.** QLattice searches over the functions it has among the benchmark's operators:
+**Operators.** QLattice searches over the functions on its built-in list that belong to the
+[covering families](#the-operators-a-method-searches-over):
 - `+ *` and `exp log tanh`;
 - `^` as the square, `rootn` as the square root and `inv` as `1/u`;
 - the affine node `w*u + b`, through which it places constants inside a model.
 
 It has no `sin`, `cos` or other trigonometric function, no `abs`, and no general power or root; subtraction and
 negation it expresses through signed weights. Its `gaussian` function, `exp(-2u²)`, is a compound of the
-benchmark's operators and is left out.
+operators above and is left out.
 
 **Patches.** The method is unchanged. The authors' loop gets one crash fix: it passes `stypes=None` to feyn's data
 validation, which the version the authors submitted with (3.0.1) accepted and 3.5.0 rejects; the worker passes an
@@ -1218,13 +1279,13 @@ overshoots it by up to 10 generations. The `evaluations` column records what a f
 also stops by itself after 3,500 s, the limit SRBench 2.0 ran it with, where it returns its best equation so far (the
 authors' own configuration stops after 350 s).
 
-**Operators.** Bingo searches over the operators it evaluates among those the expressions are
-written in:
+**Operators.** Bingo searches over the operators it evaluates that belong to the
+[covering families](#the-operators-a-method-searches-over):
 - `+ - * / ^` and `abs sin cos sinh cosh exp log`;
 - `rootn` for square roots.
 
 Its C++ backend, which Bingo uses whenever the extension loads, has no `tan`, no inverse
-trigonometric functions and no `tanh`. Bingo has no node for `asinh`, `acosh`, `atanh` or other
+trigonometric functions and no `tanh`. Bingo has no node for other
 roots. It expresses `neg` and `inv` through `-` and `/`. Two of its operators are protected, and
 each is written as the function it computes, so that srbf evaluates what Bingo evaluated:
 

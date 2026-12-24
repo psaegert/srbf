@@ -85,6 +85,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a catalog whose files differ in either and names them; `--allow-mixed` goes on with a warning. Two renders of one
   catalog that hold the same points, as those of measured data do, count as the same draws.
 
+- **A check that PySR, TiSR and Operon compute what the judge reads (`scripts/check_operator_parity.py`).** It evaluates
+  every operator with the method's own evaluator on ordinary, edge and out-of-domain arguments, writes it as the
+  method's answers are written, and compares the values with the judge's reading of that text and with NumPy or SciPy.
+  It needs the method's environment (`scripts/envs/`).
 - **The timing order (`srbf.timing_order`, `scripts/build_timing_order.py`).** The order of the suite's problems
   whose prefixes a budget is timed on, drawn once per release from a recorded seed of the order (it seeds no
   method). Per problem type, every problem gets the key U / w, U uniform on (0, 1] and w its weight in the srbf
@@ -428,6 +432,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   worker. Set `max_restarts` lower for a method whose start is slow, or `runner.check_failures: true`, which stops the
   run after three failures in a row when the method fails its warm-up problem too. The error of a problem that was not
   tried now says that the worker was given up, after how many crashes, and names the setting.
+- **PySR, TiSR and Operon search over the operators of the families that cover the benchmarks.** srbf groups its
+  judge's operators into families (`src/srbf/worker/srbf_worker_operators.py`; docs/models.md, "The operators a method
+  searches over"). PySR and TiSR, which take any function as an operator, gain `max min erf erfc harmonic besselj
+  bessely besseli besselk` and lose `asinh acosh atanh`, a family no formula of the suite uses. Operon, whose operators
+  are chosen from a built-in list, gains its maximum, minimum, square and `log(x + 1)` and loses none. `harmonic` and
+  the Bessel functions are defined in Julia as the judge evaluates them and return NaN outside their domain, since an
+  error would end a search. They call the library SpecialFunctions.jl loads, which both environments hold already: no
+  lock changes. TiSR's constant fits get their derivatives, a Bessel function's order included. The answer-path
+  fingerprints of `pysr`, `subprocess:pysr`, `subprocess:tisr` and `subprocess:operon` move; the other methods' and the
+  judges' do not.
 - **The headline index is weighted as every srbf average, and its interval counts the budget times' error** (ruled
   2026-12-21). `srbf.headline.average_over_problems` and `difference_over_problems` take each problem's benchmark,
   subset and problem type (`benchmarks=`, `subsets=`, `types=`, required keywords; `q=` and `split=` as in
@@ -685,6 +699,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   worker stopped at its start. `generation_config.holdout_pools` names each held-out benchmark with its version
   (`name@version`), and both configs of the prior name the versions the models were trained with. The worker refuses a list
   that is not exactly the prior's own benchmarks, each with a version.
+- **PySR predicts with the root its search uses.** PySR's predictions come from a SymPy form of the answer. `rootn` in it
+  is now the function the search calls: the signed root of a negative number at an odd index, NaN at an index that is
+  no whole number, and an index above 2^24 counts as whole, as in the search's single precision. The answer-path
+  fingerprints of `pysr` and `subprocess:pysr` move. What the judge makes of a candidate does not change: it evaluates
+  the candidate's text.
 - **PySR gets `rootn` by its name.** Julia has no `rootn`, so the worker defines it. It now does so once, when Julia
   starts, and names it in PySR's list of operators. Before, the list held the definition itself, which PySR evaluates
   in every fit. The search and the predictions are computed as before.

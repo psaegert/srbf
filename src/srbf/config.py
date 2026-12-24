@@ -496,7 +496,7 @@ def _build_pysr_adapter(config: Mapping[str, Any]) -> SubprocessAdapter:
         raise ValueError(
             "model_adapter.use_mult_div_operators: the hyper-operator families were "
             "removed (they existed only for parity with the pre-v24 flash-ansr "
-            "vocabulary); the PySR operator set is now flash-ansr v24.0's, fixed")
+            "vocabulary); PySR's operators are those of srbf/worker/srbf_worker_operators.py")
     # Panel/side-experiment knobs (docs/fairness.md): None/'best' = upstream defaults. Setting
     # maxsize or parsimony makes a config harness_tuned; headline baselines never set them.
     parsimony = config.get("parsimony")

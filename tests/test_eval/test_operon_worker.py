@@ -58,7 +58,8 @@ def test_the_author_configuration_the_vocabulary_and_the_budget_reach_the_regres
     assert params["uncertainty"] == [out["extra"]["sigma"]] and out["extra"]["sigma"] >= 0
     symbols = params["allowed_symbols"].split(",")
     assert {"cbrt", "sqrt", "exp", "log", "asin", "tanh"} <= set(symbols)
-    assert not {"aq", "logabs", "sqrtabs", "square", "fmin", "fmax"} & set(symbols)
+    assert {"fmin", "fmax"} <= set(symbols)          # both or neither: pyoperon 0.6.1 binds the two names crosswise
+    assert not {"aq", "logabs", "sqrtabs", "powabs", "ceil", "floor"} & set(symbols)
 
 
 def test_the_answer_is_spelled_in_the_benchmark_vocabulary_and_carries_the_front(fake_operon):
