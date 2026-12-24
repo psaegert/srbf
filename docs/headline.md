@@ -490,6 +490,11 @@ rule has stopped, every problem counts with its chance of being in the larger sa
 The result file records the parts of the order it was run on, so a later call keeps them.
 Which problems are added has to be decided without looking at their times.
 
+`--save-every 500` writes the result file every 500 problems instead of as often as the config says (`runner.save_every`).
+Each write covers the whole file, so at a fast budget with thousands of problems the writes can take longer than the fits. A
+write lies between two fits and is in no fit time. A run that is killed loses the fits since the last write, and the next
+call fits them again: keep it to budgets whose 500 fits take minutes, for example with `--up-to`.
+
 The script starts the method once per step, so at most a few times per budget, and writes one result file per budget, whose rows
 name their catalog.
 

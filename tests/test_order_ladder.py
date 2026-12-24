@@ -13,8 +13,9 @@ import pickle
 import subprocess
 import sys
 import textwrap
+import time
 from pathlib import Path
-from typing import IO
+from typing import IO, Any
 
 import numpy as np
 import pytest
@@ -23,6 +24,7 @@ import yaml
 from srbf import config as run_config
 from srbf import timing_order as to
 from srbf.__main__ import main as srbf_main
+from srbf.benchmark import Benchmark
 from srbf.candidates import load_candidates
 from srbf.data_sources import CatalogSource, OrderSource, SelectionError, write_plan
 
@@ -245,6 +247,72 @@ def test_a_type_that_fails_goes_on_along_its_own_order(tmp_path: Path) -> None:
     assert mark["label"] == "timed on 3 of 4 types" and "measured" not in mark["counted"] and mark["answered"]["measured"] == 0
     assert mark["segments"] == [40, ["measured", 14], 56]
     assert "timed on 3 of 4 types" in proc.stdout
+
+
+class Killed(BaseException):
+    """Ends a run in the middle of a fit, as a signal would: nothing after it is written."""
+
+
+def _saves(monkeypatch: pytest.MonkeyPatch, seconds: float = 0.0) -> list[int]:
+    """The number of rows of every write of a result file from here on; each write takes ``seconds`` longer."""
+    written, save = [], Benchmark._save
+
+    def slow(self: Benchmark, path: Any, meta: Any, rows: int | None = None) -> None:
+        time.sleep(seconds)
+        save(self, path, meta, rows=rows)
+        with open(path, "rb") as fh:
+            written.append(len(pickle.load(fh)["fit_time"]))
+
+    monkeypatch.setattr(Benchmark, "_save", slow)
+    return written
+
+
+def test_a_write_of_the_result_file_is_in_no_fit_time(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """`--save-every 7` replaces the config's 1, and a write that takes a quarter of a second longer changes no fit time."""
+    ladder = Ladder(tmp_path)
+    written = _saves(monkeypatch, seconds=0.25)
+    proc = ladder.call("--rungs", "1", "--save-every", "7")
+    assert proc.returncode == 0, proc.stdout[-3000:] + ladder.log(1)
+    assert written == [7, 14, 21, 28, 35, 40, 47, 54, 56], "every 7 problems of a step, and at its end"
+    rows = ladder.results(1)
+    assert rows["prediction_success"] == [True] * 56 and max(rows["fit_time"]) < 0.25
+
+
+def test_a_budget_killed_between_two_writes_ends_on_the_same_sample(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The fits since the last write are lost, in the result file as in the candidate store, and the next call fits them
+    again: the same problems in the same order, each once, with the mark of a budget timed in one go."""
+    def ladder_in(name: str) -> Ladder:
+        (tmp_path / name).mkdir()
+        ladder = Ladder(tmp_path / name)
+        ladder.config.write_text(ladder.config.read_text().replace("candidates: false", "candidates: true"))
+        return ladder
+
+    def shown(ladder: Ladder) -> tuple:
+        rows, mark = ladder.results(1), ladder.mark(1)
+        stored = load_candidates(ladder.output(1))
+        keys = list(zip(rows["catalog"], rows["eval_row_index"]))
+        assert {key: stored[key].expressions for key in stored} == dict(zip(keys, ([e] for e in rows["predicted_expression"])))
+        return keys, rows["predicted_expression"], {k: mark[k] for k in ("prefix", "sizes", "answered", "segments", "label")}
+
+    whole = ladder_in("whole")
+    assert whole.call("--rungs", "1", "--save-every", "7").returncode == 0, whole.log(1)
+    evaluate = Benchmark._evaluate
+    for killed_at, kept in {3: 0, 17: 14, 45: 40}.items():      # before the first write, in a step, in the next step
+        cut, fits = ladder_in(f"cut-{killed_at}"), []
+
+        def until(self: Benchmark, problem: Any) -> Any:
+            fits.append(problem)
+            if len(fits) == killed_at:
+                raise Killed
+            return evaluate(self, problem)
+
+        with monkeypatch.context() as patch:
+            patch.setattr(Benchmark, "_evaluate", until)
+            with pytest.raises(Killed):
+                cut.call("--rungs", "1", "--save-every", "7")
+        assert (len(cut.results(1)["fit_time"]) if cut.output(1).exists() else 0) == kept
+        assert cut.call("--rungs", "1", "--save-every", "7").returncode == 0, cut.log(1)
+        assert shown(cut) == shown(whole)
 
 
 def test_an_interrupted_budget_goes_on_where_it_stopped(tmp_path: Path, monkeypatch) -> None:

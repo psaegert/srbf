@@ -3,7 +3,7 @@ speed allows, so that a slow budget is timed on few problems and a fast one on m
 
     SRBF_ROOT=<root> CUDA_VISIBLE_DEVICES=0 python scripts/run_timing_ladder.py \\
         -c configs/evaluation/release-2026-12/pysr.yaml --order <root>/data/timing_order.json --model-name pysr \\
-        [--model-path DIR] [--rungs 1,2,4,...] [--up-to RUNG] [--at-least RUNG=N] [--host NAME] [--dry-run]
+        [--model-path DIR] [--rungs 1,2,4,...] [--up-to RUNG] [--at-least RUNG=N] [--save-every N] [--host NAME] [--dry-run]
 
 A budget starts on the first 40 problems of the order. While its measured time lies below the prefix's band (64 s, 8 s,
 1 s, 1/8 s) it moves on to the first 128, 1,024, 8,192 and then all problems; in each prefix a problem type with fewer
@@ -20,6 +20,11 @@ and the budget run again. The file still holds the answers of the other rows.
 at least the first 64 measured ones; repeat it for more. The rule above decides first, then the further problems are added,
 and all of them make the budget's time. The result file records the parts of the order it was run on, so a later call keeps
 the further problems of an earlier one, whether it names them or not.
+
+``--save-every N`` writes the result file every N problems instead of as often as the config says. A write takes the longer
+the more rows the file holds, so a fast budget with thousands of problems is done sooner with fewer writes. It lies between
+two fits and is in no fit time. A run that is killed loses the fits since the last write: use it for budgets whose N fits
+take minutes (``--up-to`` ends the call after them).
 
 All catalogs of the config run through one adapter, started once per step, so the config's adapters must agree in
 everything but the names of their log files.
@@ -212,9 +217,10 @@ def timed_by(mark: Path, stamp: str) -> bool:
     return mark.exists() and json.loads(mark.read_text()).get("stamp") == stamp
 
 
-def differing_flags(a: argparse.Namespace) -> list[str]:
-    """This call's ``--allow-differing`` entries, as ``srbf run`` takes them."""
-    return [part for key in a.allow_differing for part in ("--allow-differing", key)]
+def run_flags(a: argparse.Namespace) -> list[str]:
+    """This call's ``--save-every`` and ``--allow-differing`` entries, as ``srbf run`` takes them."""
+    saving = [] if a.save_every is None else ["--save-every", str(a.save_every)]
+    return saving + [part for key in a.allow_differing for part in ("--allow-differing", key)]
 
 
 def run_order_ladder(a: argparse.Namespace, cfg: Any, ladder: list[int], env: dict[str, str]) -> int:
@@ -280,7 +286,7 @@ def run_order_ladder(a: argparse.Namespace, cfg: Any, ladder: list[int], env: di
                 break
             cmd = [sys.executable, "-m", "srbf", "run", "-c", str(config_path), "--experiment", ORDER_EXPERIMENT,
                    "--sweep-filter", f"ladder={rung}", "-v",
-                   *differing_flags(a)]
+                   *run_flags(a)]
             if a.dry_run:
                 print("  ", f"ladder={rung}: {len(step.missing)} problems of {list(step.segments)}:", " ".join(cmd[3:]))
                 break
@@ -353,6 +359,9 @@ def main() -> int:
     ap.add_argument("--root", default=os.environ.get("SRBF_ROOT"), help="SRBF_ROOT (default: the environment)")
     ap.add_argument("--host", default=None, help="the measuring machine's hostname; when given, measuring elsewhere is refused")
     ap.add_argument("--budget-hours", type=float, help="wall-time budget of this model row; rungs that do not fit are skipped")
+    ap.add_argument("--save-every", type=int, metavar="N",
+                    help="handed to every `srbf run`: write the result file every N problems (default: the config's "
+                         "runner.save_every). A run that is killed loses the fits since the last write")
     ap.add_argument("--allow-differing", action="append", default=[], metavar="KEY",
                     help="handed to every `srbf run` (repeat for more): keep finished files of a run that differs in this "
                          "entry; without it such a unit fails. The refusal in the unit's log prints what to type")
@@ -434,7 +443,7 @@ def main() -> int:
             # srbf as this interpreter's module: the runner's env need not be activated, and PATH may name another
             # srbf or none (seen in a smoke run on 2026-12-08: FileNotFoundError: 'srbf')
             cmd = [sys.executable, "-m", "srbf", "run", "-c", str(config_path), "--experiment", e, "--sweep-filter",
-                   f"ladder={c}", "-v", *differing_flags(a)]
+                   f"ladder={c}", "-v", *run_flags(a)]
             if a.dry_run:
                 print("  ", " ".join(cmd[3:]))
                 continue
