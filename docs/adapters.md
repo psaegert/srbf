@@ -207,7 +207,8 @@ and the judge goes on with the next one, so one pathological candidate cannot st
 **Storage.** The candidates of `results/.../fastsrb/niter_000064.pkl` go to the directory
 `results/.../fastsrb/niter_000064.candidates/`, into the log `niter_000064.log`: one compressed record per problem,
 appended when the problem is done, so a run of thousands of problems adds two files, not thousands. A record holds
-the problem's `eval_row_index`, each candidate as the method wrote it and as the judge read it, its price, both
+the problem's `eval_row_index` (and its catalog, in a run over the problems of many catalogs, whose row numbers repeat),
+each candidate as the method wrote it and as the judge read it, its price, both
 FVUs, its status, which candidate is the method's answer, the method's `candidate_extras`, and the fingerprint of
 the judge; a checksum ends the log at a record that a killed run left unfinished. Each shard of a run writes a log
 of its own into the same directory. A problem that is fitted again, on resume or in a run from scratch, appends a
@@ -233,7 +234,9 @@ for problem in iter_candidates("results/evaluation/scaling/pysr/fastsrb/niter_00
     log_prob = problem.extras.get("log_prob")              # the method's own values, one per candidate
 ```
 
-`load_candidates` returns the same as a mapping from `eval_row_index` to the problem's candidates.
+`load_candidates` returns the same as a mapping from `eval_row_index` to the problem's candidates. A result file of the
+timing ladder holds the problems of many catalogs; its mapping goes from `(catalog, eval_row_index)`, and `problem.catalog`
+names the catalog.
 
 **Where the judging runs.** In the run, after each problem: the points, the column names the method
 was handed and the engine are at hand there, and a run's store is complete when the run is. Judging

@@ -376,6 +376,38 @@ class TestStore:
         assert list(load_candidates(tmp_path / "s.candidates", rows=[3])) == [3]
         assert [c.row for c in iter_candidates(tmp_path / "s.candidates")] == [1, 3]   # superseded records are skipped
 
+    def test_problems_of_different_catalogs_share_a_row_number_and_keep_their_own_candidates(self, engine, tmp_path):
+        """A run over the problems of many catalogs (the timing order): row 0 of one catalog is not row 0 of the next, for
+        the readers, for a second judging and for a problem that a later run leaves without candidates."""
+        def problem(seed, catalog):
+            sample = _toy(seed)
+            sample.metadata.update(catalog=catalog, eval_row_index=0 if seed < 2 else 1)
+            return sample
+
+        def run(problems, adapter):
+            Benchmark(_ListSource(problems), adapter).run(
+                output_path=str(tmp_path / "r.pkl"), progress=False, verbose=False, summary_interval=None)
+
+        run([problem(0, "a"), problem(1, "b"), problem(2, "b")], _HandingAdapter(engine))
+        stored = load_candidates(tmp_path / "r.pkl")
+        assert list(stored) == [("a", 0), ("b", 0), ("b", 1)]
+        assert [(c.catalog, c.row, c.meta["benchmark_eq_id"]) for c in iter_candidates(tmp_path / "r.pkl")] == \
+            [("a", 0, "toy-0"), ("b", 0, "toy-1"), ("b", 1, "toy-2")]
+        assert list(load_candidates(tmp_path / "r.pkl", rows=[("b", 0)])) == [("b", 0)]
+        assert not load_candidates(tmp_path / "r.pkl", rows=[0])                    # a bare row names none of them
+
+        first = {key: list(c.fvu_val) for key, c in stored.items()}
+        assert rejudge_candidates(tmp_path / "r.pkl", engine=engine) == 3           # each on its own points
+        assert {key: list(c.fvu_val) for key, c in load_candidates(tmp_path / "r.pkl").items()} == first
+
+        class Failing(_HandingAdapter):
+            def evaluate_sample(self, sample):
+                return EvaluationResult({**sample.clone_metadata(), "prediction_success": False, "error": "no answer"})
+
+        run([problem(1, "b")], Failing(engine))                                     # takes back its own, no other's
+        assert {key: len(c) for key, c in load_candidates(tmp_path / "r.pkl").items()} == \
+            {("a", 0): 2, ("b", 0): 0, ("b", 1): 2}
+
     def test_a_store_its_run_appends_to_is_read_as_it_was_when_reading_began(self, engine, tmp_path):
         store = tmp_path / "s.candidates"
         log = CandidateLog(store, "run")
