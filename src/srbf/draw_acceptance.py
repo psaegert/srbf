@@ -78,19 +78,18 @@ lists as ``changes`` or ``rerun`` need their acceptance run again, and their dra
 """
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
 import os
-import signal
-import threading
 import time
-from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Callable, Iterator, Mapping, Sequence
+from typing import Any, Callable, Mapping, Sequence
 
 import numpy as np
 
 from srbf.headline import T_MAX
+from srbf.time_limit import run_within
 
 #: The rule, as the attempts document and the draws' manifest record it.
 RULE = ("the first seeded attempt (1..max_trials) whose targets are finite with a defined FVU on both sides, on which "
@@ -115,51 +114,6 @@ OUTCOMES = ("accepted", "formula_inherent")
 KEPT_RECOVERIES = 16
 #: The ground truth's canonical forms a journal line keeps (``evidence.truth``, :meth:`OracleCheck.truth`).
 TRUTH_FORMS = ("skeleton", "expression", "judged", "candidate")
-
-
-class AttemptTimeout(BaseException):
-    """Raised inside an attempt when it reaches its CPU-time cap. A ``BaseException``, so that no ``except Exception``
-    on the way (the oracle's candidate path has several) can swallow it."""
-
-
-@contextmanager
-def cpu_time_cap(seconds: float | None) -> Iterator[None]:
-    """Raise :class:`AttemptTimeout` in the block once the process has spent ``seconds`` of CPU time in it (user and
-    system time of the whole process, on this machine, as :func:`time.process_time` reads it). None: no cap. The signal
-    comes from the profiling timer, which counts whole scheduler ticks: on a core shared with other processes it runs a
-    few percent ahead of the CPU time spent, so a signal that comes early sets the timer again for what is left. The
-    timer and the previous signal handler are restored on every way out; no thread or process is started. The main
-    thread only (the signal is delivered there).
-
-    The block must call the capped work, not loop itself. Python runs signal handlers where a loop jumps back, and for a
-    loop written directly in a ``with`` or ``try`` that jump lies outside what the block catches (CPython 3.12 and 3.13):
-    the exception then gets past the ``except`` around the block. Raised in a called function it is always caught."""
-    if seconds is None:
-        yield
-        return
-    if threading.current_thread() is not threading.main_thread():
-        raise RuntimeError("cpu_time_cap needs the main thread, where the profiling signal is delivered")
-    armed = [True]
-
-    def expire(signum: int, frame: Any) -> None:
-        if not armed[0]:
-            return
-        left = end - time.process_time()
-        if left > 0:
-            signal.setitimer(signal.ITIMER_PROF, max(left, 1e-6))
-            return
-        armed[0] = False
-        raise AttemptTimeout()
-
-    previous = signal.signal(signal.SIGPROF, expire)
-    end = time.process_time() + float(seconds)
-    signal.setitimer(signal.ITIMER_PROF, max(float(seconds), 1e-6))
-    try:
-        yield
-    finally:
-        armed[0] = False
-        signal.setitimer(signal.ITIMER_PROF, 0)
-        signal.signal(signal.SIGPROF, previous)
 
 
 class _One:
@@ -247,11 +201,8 @@ class OracleCheck:
     def __call__(self, problem: Any) -> str:
         self.spent = 0
         self._judged, self._truth_judged, self._unrecognized = [], None, 0
-        try:
-            with cpu_time_cap(self.time_cap):
-                return self._check(problem)
-        except AttemptTimeout:
-            return TIME
+        done, verdict = run_within(self.time_cap, functools.partial(self._check, problem), clock="cpu")
+        return verdict if done else TIME
 
     def _count(self, restarts: int) -> None:
         self.spent = restarts
@@ -1002,7 +953,7 @@ def recheck_acceptance(refs: Sequence[str], journals: Sequence[str | os.PathLike
 
 
 __all__ = ["ACCEPTED", "JOURNAL", "KEPT_RECOVERIES", "OUTCOMES", "RECHECK_FORMAT", "RECHECK_REASONS", "RECHECK_STATUSES",
-           "REASONS", "RULE", "TIME", "TRUTH_FORMS", "UNDETERMINED", "AttemptTimeout", "OracleCheck",
-           "accept_draws", "choice_outcome", "cpu_time_cap", "engine_fingerprint", "journal_seconds", "judge_attempt",
+           "REASONS", "RULE", "TIME", "TRUTH_FORMS", "UNDETERMINED", "OracleCheck",
+           "accept_draws", "choice_outcome", "engine_fingerprint", "journal_seconds", "judge_attempt",
            "merge_journals",
            "oracle_adapter_config", "oracle_check", "problem_choice", "recheck_acceptance"]

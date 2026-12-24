@@ -27,7 +27,7 @@ file keeps.
 """
 from __future__ import annotations
 
-import contextlib
+import functools
 import hashlib
 import importlib
 import json
@@ -36,9 +36,7 @@ import operator
 import os
 import pickle
 import re
-import signal
 import struct
-import threading
 import time
 import warnings
 import zlib
@@ -51,6 +49,7 @@ import numpy as np
 from srbf.metrics.numeric import fvu
 from srbf.pricing import pricer
 from srbf.table import judge_dependencies
+from srbf.time_limit import available, run_within
 from srbf.variable_renaming import (
     rename_named_variables, rename_named_variables_in_infix, rename_prediction, skeleton_variable_names)
 
@@ -283,45 +282,6 @@ def _first_line(exc: BaseException) -> str:
     return (f"{type(exc).__name__}: {text.splitlines()[0]}" if text else type(exc).__name__)[:300]
 
 
-class _CandidateTimeout(BaseException):
-    """Raised into a candidate's judgement when its time is up. A BaseException, so that the ``except Exception`` of the
-    code it interrupts (the price's, the engine's, the evaluation's) cannot swallow it."""
-
-
-def _alarm(signum: int, frame: Any) -> None:
-    raise _CandidateTimeout
-
-
-@contextlib.contextmanager
-def _time_limit(seconds: float | None) -> Iterator[None]:
-    """Raise :class:`_CandidateTimeout` into the body once ``seconds`` have passed.
-
-    The interval timer of this process (``setitimer(ITIMER_REAL)``) and its ``SIGALRM``: nothing is started, so nothing
-    can be left running. A thread cannot be stopped from outside, so a judgement that hangs would keep its thread (and
-    the GIL) after a thread-based timeout; a process per candidate would cost more than the judgement and would have to
-    be reaped. The handler runs between two bytecodes of the main thread: a call into native code (numpy, a compiled
-    part of the engine) finishes before it takes effect. Off the main thread, or without ``setitimer``, the body runs
-    without a limit. The handler and an alarm someone else had set (a test runner's timeout) are put back, that alarm
-    less the time spent here."""
-    if (seconds is None or not hasattr(signal, "setitimer")
-            or threading.current_thread() is not threading.main_thread()):
-        yield
-        return
-    previous = signal.signal(signal.SIGALRM, _alarm)
-    started = time.monotonic()
-    outer = (0.0, 0.0)
-    try:
-        outer = signal.setitimer(signal.ITIMER_REAL, float(seconds))
-        try:
-            yield
-        finally:
-            signal.setitimer(signal.ITIMER_REAL, 0.0)    # the alarm fires once: if it came first, nothing is left
-    finally:
-        signal.signal(signal.SIGALRM, signal.SIG_DFL if previous is None else previous)
-        if outer[0] > 0.0:
-            signal.setitimer(signal.ITIMER_REAL, max(outer[0] - (time.monotonic() - started), 1e-6), outer[1])
-
-
 def _read_candidate(engine: Any, text: str, notation: str, variables: Sequence[str]) -> list[str]:
     """The prefix the judge prices and evaluates: read as written, in the ground truth's variable names, in the form the
     table stores and judges a prediction in (``normalize_expression``, then the engine's ``convert_expression``)."""
@@ -365,7 +325,7 @@ def judge_candidates(expressions: Sequence[str], *, engine: Any, variables: Sequ
 
     One candidate gets ``timeout`` seconds (None: no limit) for all of it: a candidate the judge has not finished by
     then is unevaluable, with the reason, its FVUs NaN, its price kept if it was priced, and the judge goes on with the
-    next one. The limit is the main thread's alarm (:func:`_time_limit`); a judgement in another thread has none."""
+    next one. The limit is :func:`srbf.time_limit.run_within`'s; a judgement outside the main thread has none."""
     n = len(expressions)
     X_fit = np.asarray(x_fit, dtype=float)
     if X_fit.ndim == 1:
@@ -411,11 +371,10 @@ def judge_candidates(expressions: Sequence[str], *, engine: Any, variables: Sequ
             status[i], reasons[i] = STATUS_UNPRICED, (f"the engine does not price it: {refusals[0]}"[:300] if refusals
                                                       else "the engine gives no finite price")
 
+    limit = timeout if available() else None
     for i, text in enumerate(expressions):
-        try:
-            with _time_limit(timeout):
-                judge(i, str(text))
-        except _CandidateTimeout:
+        done, _ = run_within(limit, functools.partial(judge, i, str(text)))
+        if not done:
             fvu_fit[i] = fvu_val[i] = np.nan
             status[i], reasons[i] = STATUS_UNEVALUABLE, f"judging it took longer than {timeout:g} s"
     return Judgement(prefixes, reasons, bits, fvu_fit, fvu_val, status)

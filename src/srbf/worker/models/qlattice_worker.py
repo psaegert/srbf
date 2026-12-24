@@ -26,7 +26,8 @@ empty dict there, which states the same thing (no semantic types: every column n
   own thread pool). A resource, not a search setting. The authors' "auto" is the machine's cores minus one; ``"all"``
   is every CPU this process may run on (the benchmark's runs, owner 2026-09-30: every method gets the whole
   reference machine).
-* ``max_time`` (int, 3600): the wall-clock stop of the authors' loop, in seconds (SIGALRM).
+* ``max_time`` (int, 3600): the wall-clock stop of the authors' loop, in seconds (SIGALRM, repeated every second until
+  the loop has stopped: Python can lose an exception that a signal handler raises).
   When it fires, the best models so far are returned and ``hit_time_guard`` is set. A guard: the ladder never
   reaches it.
 * ``config`` (dict, none): settings that replace the configuration's, ``function_names`` included. For side
@@ -102,10 +103,6 @@ class TimeGuard(Exception):
     """The authors' wall-clock stop (their ``InternalTimeOutException``)."""
 
 
-def _alarm(signum, frame):
-    raise TimeGuard
-
-
 def _require_feyn():
     try:
         logging.getLogger("feyn").setLevel(logging.WARNING)   # feyn logs every epoch at INFO
@@ -143,12 +140,17 @@ def build_params(n_epochs, config=None, threads=1):
 
 def authors_loop(feyn, ql, data, output_name, *, kind, stypes, n_epochs, threads, max_complexity, query_string,
                  loss_function, criterion, sample_weights, function_names, starting_models, max_time):
-    """SRBench's ``auto_run_time`` for QLattice, statement for statement, with the stypes fix (module docstring).
-    Returns the models it returns and what the run did."""
-    previous = None
+    """SRBench's ``auto_run_time`` for QLattice, statement for statement, with the stypes fix (module docstring) and an
+    alarm that repeats. Returns the models it returns and what the run did."""
+    previous, watching = None, True
+
+    def alarm(signum, frame):
+        if watching:
+            raise TimeGuard
+
     if max_time:
-        previous = signal.signal(signal.SIGALRM, _alarm)
-        signal.alarm(int(max_time))
+        previous = signal.signal(signal.SIGALRM, alarm)
+        signal.setitimer(signal.ITIMER_REAL, int(max_time), 1.0)
     try:
         feyn.validate_data(data, kind, output_name, stypes if stypes is not None else {})   # the fix
 
@@ -185,11 +187,13 @@ def authors_loop(feyn, ql, data, output_name, *, kind, stypes, n_epochs, threads
             best = feyn.get_diverse_models(models)
 
         except TimeGuard:
+            watching = False          # first, so that no second alarm follows
             hit_guard = True
             best = feyn.get_diverse_models(models)
     finally:
+        watching = False
         if max_time:
-            signal.alarm(0)       # srbf's process runs the next fit: the alarm must not outlive this one
+            signal.setitimer(signal.ITIMER_REAL, 0)     # srbf's process runs the next fit: the alarm must not outlive this one
             signal.signal(signal.SIGALRM, previous)
     return best, {"epochs": epochs, "models_tried": m_count, "hit_time_guard": hit_guard}
 

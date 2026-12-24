@@ -6,6 +6,7 @@ and check the stand-in against it."""
 import importlib.util
 import inspect
 import signal
+import time
 from pathlib import Path
 
 import numpy as np
@@ -211,6 +212,33 @@ def test_the_time_guard_returns_the_best_so_far_and_leaves_no_alarm_behind(fake,
     before = signal.getsignal(signal.SIGALRM)
     out = _fit(w.load({"n_epochs": 10, "max_time": 50}))
     assert out["extra"]["hit_time_guard"] is True and out["extra"]["epochs"] == 2 and "expression" in out
+    assert signal.getitimer(signal.ITIMER_REAL) == (0.0, 0.0) and signal.getsignal(signal.SIGALRM) == before
+
+
+@pytest.mark.parametrize("lost", [0, 1, 2])
+def test_the_time_guard_stops_the_loop_when_its_first_alarms_are_lost(fake, monkeypatch, lost):
+    """feyn's code swallows the first alarms; a later one ends the loop, and none follows while the best models are read."""
+    real, swallowed, before = signal.setitimer, [], signal.getsignal(signal.SIGALRM)
+    monkeypatch.setattr(w.signal, "setitimer", lambda which, seconds, interval=0.0: real(which, seconds / 100, interval / 100))
+
+    def fit_models(models, **kwargs):
+        while True:
+            try:
+                time.sleep(60)
+            except w.TimeGuard:
+                if len(swallowed) == lost:
+                    raise
+                swallowed.append(True)
+
+    def get_diverse_models(models, n=10):
+        until = time.perf_counter() + 0.05            # longer than the time between two alarms
+        while time.perf_counter() < until:
+            pass
+        return models[:n]
+    monkeypatch.setattr(fake, "fit_models", fit_models)
+    monkeypatch.setattr(fake, "get_diverse_models", get_diverse_models)
+    out = _fit(w.load({"n_epochs": 10, "max_time": 5}))
+    assert len(swallowed) == lost and out["extra"]["hit_time_guard"] is True and "expression" in out
     assert signal.getitimer(signal.ITIMER_REAL) == (0.0, 0.0) and signal.getsignal(signal.SIGALRM) == before
 
 

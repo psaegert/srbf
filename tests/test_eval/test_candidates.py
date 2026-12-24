@@ -252,6 +252,27 @@ class TestJudgeTimeout:
         assert time.monotonic() - started < 5.0
         assert j.status[0] == STATUS_UNEVALUABLE and np.isnan(j.bits[0]) and "longer than 0.2 s" in j.reasons[0]
 
+    @pytest.mark.parametrize("lost", [0, 1, 2])
+    def test_the_reason_is_the_same_whichever_alarm_takes_effect(self, engine, monkeypatch, lost):
+        """The candidate's code swallows the first alarms, as a failing ``int()`` or a bare ``except`` can."""
+        import srbf.time_limit as tl
+        monkeypatch.setattr(tl, "AGAIN_S", 0.02)
+        swallowed = []
+
+        def price(prefix, refusals=None):
+            while True:
+                try:
+                    time.sleep(60)
+                except tl.TimeIsUp:
+                    if len(swallowed) == lost:
+                        raise
+                    swallowed.append(True)
+        monkeypatch.setattr(cand, "pricer", lambda e: price)
+        j = _judge_with_timeout(engine, ["v1"], 0.2)
+        assert len(swallowed) == lost
+        assert (j.status[0], j.reasons[0]) == (STATUS_UNEVALUABLE, "judging it took longer than 0.2 s")
+        assert np.isnan(j.bits[0]) and np.isnan(j.fvu_fit[0]) and np.isnan(j.fvu_val[0])
+
     def test_an_alarm_set_before_survives_the_judgement(self, engine, monkeypatch):
         self._spinning_evaluation(monkeypatch)
         fired = []
