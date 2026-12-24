@@ -17,8 +17,11 @@ def test_a_square_root_stays_where_the_engine_defines_it(engine_defining_sqrt, e
     assert spell_square_roots(prefix, written_arity(engine_defining_sqrt)) == prefix
     assert spell_square_roots(["*", "sqrt", "x1", "x2"], written_arity(engine_without_definitions)) == [
         "*", "rootn", "x1", "2", "x2"]
-    with pytest.raises(ValueError):                  # cot is no head of this engine: the walk cannot place x2
-        spell_square_roots(prefix, written_arity(engine_without_definitions))
+    # beside a square root, a function the engine lacks is written as its exact identity where symbolic-data has one
+    assert spell_square_roots(prefix, written_arity(engine_without_definitions)) == [
+        "+", "rootn", "x1", "2", "inv", "tan", "x2"]
+    with pytest.raises(ValueError):                  # zeta is no head of any engine: the walk cannot place x2
+        spell_square_roots(["+", "sqrt", "x1", "zeta", "x2"], written_arity(engine_without_definitions))
 
 
 def test_sympys_spellings_are_the_engines_and_an_unwalkable_prediction_stays_as_written(

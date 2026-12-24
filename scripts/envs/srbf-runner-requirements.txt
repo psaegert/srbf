@@ -55,7 +55,7 @@ semver==3.2.1
 setuptools==84.2.1
 simplipy==0.16.3
 six==1.17.0
-symbolic-data==0.20.0
+symbolic-data==0.22.0
 sympy==1.14.0
 threadpoolctl==3.8.0
 tomli==2.5.0

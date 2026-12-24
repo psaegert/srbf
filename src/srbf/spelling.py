@@ -34,8 +34,9 @@ def spell_square_roots(prefix: Sequence[str], operator_arity: Mapping[str, int])
 
     ``operator_arity`` is the engine's :func:`written_arity`. An engine that defines ``sqrt`` reads, prices and
     evaluates the head as written, and the prefix comes back as it is. An engine without the definition has no such
-    head, and the root is written with the operator it has. Raises ``ValueError`` when the walk cannot place an
-    argument (a function outside ``operator_arity``)."""
+    head, and the root is written with the operator it has; a ``cot``, ``acot``, ``logn`` or ``Abs`` beside the root
+    that the engine lacks is written as its exact identity (:func:`symbolic_data.token_ops.desugar_sqrt`). Raises
+    ``ValueError`` when the walk cannot place an argument (any other function outside ``operator_arity``)."""
     tokens = [str(t) for t in prefix]
     if "sqrt" in operator_arity or "sqrt" not in tokens:
         return tokens
