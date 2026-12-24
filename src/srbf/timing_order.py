@@ -9,8 +9,8 @@ drawn once per release before any fit runs:
   probabilities lambda_i(m) = min(1, c_m w_i), capped iteratively so that they sum to m (:func:`inclusion`). The keys
   do not depend on m, so every prefix contains every smaller one.
 * **The types are interleaved** in :data:`INTERLEAVE` order, one problem of each in turn; a type that runs out leaves
-  its turns to the others (:func:`type_counts`). The first 16 positions hold 4 problems of each type, and so on along
-  :data:`PREFIXES` (16 * 8^k), until the small types are exhausted and timed in full.
+  its turns to the others (:func:`type_counts`). The first 40 positions hold 10 problems of each type, and so on along
+  :data:`PREFIXES`, until the small types are exhausted and timed in full.
 * **A problem without an index is not in the order.** Where the targets a front area is measured on have the same value
   on every point (:func:`srbf.headline.front_area_split`), no method has an index at any budget, and a time measured
   there would enter no average. The manifest names these rows per catalog.
@@ -19,11 +19,12 @@ drawn once per release before any fit runs:
 its manifest; :func:`check_order` is the gate that refuses a manifest that is not exactly that order; :func:`prefix`
 and :func:`type_prefix` read problems off it.
 
-:func:`next_step` is the rule that times a budget on the order. A budget starts on the first 16 problems and moves to
+:func:`next_step` is the rule that times a budget on the order. A budget starts on the first 40 problems and moves to
 the next prefix while its measured time lies below the prefix's band (:data:`BAND_FLOORS`). In every prefix, a problem
 type with fewer than :data:`MIN_ANSWERED` answered fits goes on along its own order, one problem at a time, until it has
 them or reaches its part of the next prefix. The rule reads nothing but the fits of the problems run so far, so a
-ladder that was interrupted takes the same decisions again from its result file. It ends in a :class:`BudgetTime`.
+ladder that was interrupted takes the same decisions again from its result file. Where the rule ends, a budget may go on
+to further problems named beforehand (``at_least``). It ends in a :class:`BudgetTime`.
 """
 from __future__ import annotations
 
@@ -42,7 +43,7 @@ FORMAT = "srbf timing order 1"
 # the order the types take turns in (alphabetical, as the design note fixes it; srbf.aggregate.PROBLEM_TYPES is the
 # same four types in another order)
 INTERLEAVE: tuple[str, ...] = tuple(sorted(PROBLEM_TYPES))
-PREFIXES: tuple[int, ...] = (16, 128, 1024, 8192)   # the prefixes before the whole suite: 16 * 8^k
+PREFIXES: tuple[int, ...] = (40, 128, 1024, 8192)   # the prefixes before the whole suite
 # the shortest time, in seconds, that keeps a budget on each prefix: a faster one moves on to the next (64 / 8^k)
 BAND_FLOORS: tuple[float, ...] = (64.0, 8.0, 1.0, 0.125)
 MIN_ANSWERED = 4        # answered fits a problem type needs in a budget's sample to count in the budget's time
@@ -322,8 +323,8 @@ def timed_fits(results: Mapping[str, Sequence[Any]]) -> dict[tuple[str, int], fl
 
 @dataclass(frozen=True)
 class BudgetTime:
-    """How a budget was timed (:func:`next_step`): ``prefix``, the prefix it ended on (the suite's size for the whole
-    suite); ``sizes``, each type's problems in its sample, its extension included; ``answered``, how many of them the
+    """How a budget was timed (:func:`next_step`): ``prefix``, the prefix the rule ended on (the suite's size for the
+    whole suite); ``sizes``, each type's problems in its sample, every further one included; ``answered``, how many of them the
     method answered; ``log10_time``, the budget's mean log10 seconds, or None when no type has
     :data:`MIN_ANSWERED` answered fits."""
     prefix: int
@@ -375,7 +376,8 @@ def type_log10_time(weights: Sequence[float], times: Sequence[float | None]) -> 
     return float(np.sum(c * y) / np.sum(c))
 
 
-def next_step(manifest: Mapping[str, Any], fits: Mapping[tuple[str, int], float | None]) -> Step:
+def next_step(manifest: Mapping[str, Any], fits: Mapping[tuple[str, int], float | None],
+              at_least: Sequence[Segment] = ()) -> Step:
     """What a budget runs next on the order ``manifest``, or its time, from the ``fits`` of the problems it has run
     (:func:`timed_fits`). The rule, from the first prefix on:
 
@@ -384,13 +386,28 @@ def next_step(manifest: Mapping[str, Any], fits: Mapping[tuple[str, int], float 
        answered fits, which stops where one problem at a time would.
     2. The budget's time is the mean of the types' times (:func:`type_log10_time`) at the types' weights, over the types
        with :data:`MIN_ANSWERED` answered fits. When no type has them, the budget has no time and stops.
-    3. A time below the prefix's :data:`BAND_FLOORS` moves the budget to the next prefix; at the whole suite it stops."""
+    3. A time below the prefix's :data:`BAND_FLOORS` moves the budget to the next prefix; at the whole suite it stops.
+    4. Where the rule stops, the budget runs those problems of ``at_least`` it has not run: the order's first n, or a
+       type's first m. All its problems then make its time (point 2), each type's sample counting at its full size, and
+       the budget does not move again. They are to be named before their times are known, never because of a time.
+
+    Refuses fits of problems that neither the rule nor ``at_least`` names: a budget timed on more problems is not timed on
+    fewer afterwards."""
     orders = {t: type_prefix(manifest, t, len(d["row"])) for t, d in manifest["types"].items()}
     counts = {t: len(o) for t, o in orders.items()}
     share = {t: math.fsum(manifest["types"][t]["weight"]) for t in orders}
     suite = sum(counts.values())
     levels = [m for m in PREFIXES if m < suite] + [suite]
     segments: list[Segment] = []
+
+    def times_of(sizes: Mapping[str, int]) -> tuple[dict[str, int], dict[str, float], float | None]:
+        """Each type's answered fits, the types' times and the budget's, on the first ``sizes[t]`` problems per type."""
+        answered = {t: sum(fits[p] is not None for p in orders[t][:m]) for t, m in sizes.items()}
+        by_type = {t: type_log10_time(manifest["types"][t]["weight"], [fits[p] for p in orders[t][:sizes[t]]])
+                   for t, k in answered.items() if k >= MIN_ANSWERED}
+        total = math.fsum(share[t] for t in by_type)
+        return answered, by_type, math.fsum(share[t] * y for t, y in by_type.items()) / total if by_type else None
+
     for level, size in enumerate(levels):
         segments.append(size)
         sizes = type_counts(counts, size)
@@ -406,13 +423,25 @@ def next_step(manifest: Mapping[str, Any], fits: Mapping[tuple[str, int], float 
                 break
             sizes.update(short)
             segments.extend(short.items())
-        by_type = {t: type_log10_time(manifest["types"][t]["weight"], [fits[p] for p in orders[t][:sizes[t]]])
-                   for t, k in answered.items() if k >= MIN_ANSWERED}
-        total = math.fsum(share[t] for t in by_type)
-        time = math.fsum(share[t] * y for t, y in by_type.items()) / total if by_type else None
+        answered, by_type, time = times_of(sizes)
         if time is None or level == len(levels) - 1 or time >= math.log10(BAND_FLOORS[level]):
-            return Step(tuple(segments), (), BudgetTime(size, sizes, answered, time, by_type))
-    raise AssertionError("unreachable: the whole suite ends the loop")
+            break
+    for segment in at_least:
+        wanted = type_counts(counts, segment) if isinstance(segment, int) else {segment[0]: min(segment[1], counts[segment[0]])}
+        further = {t: m for t, m in wanted.items() if m > sizes[t]}
+        if further:
+            sizes.update(further)
+            segments.append(segment)
+    rows = segment_rows(manifest, segments)
+    missing = [p for p in rows if p not in fits]
+    if missing:
+        return Step(tuple(segments), tuple(missing), None)
+    unnamed = set(fits).difference(rows)
+    if unnamed:
+        raise ValueError(f"next_step: {len(unnamed)} fit(s) of problems that neither the rule nor at_least names, one of them "
+                         f"{min(unnamed)}. Name every further problem the budget was timed on")
+    answered, by_type, time = times_of(sizes)
+    return Step(tuple(segments), (), BudgetTime(size, sizes, answered, time, by_type))
 
 
 def check_order(manifest: Mapping[str, Any], *, weights_from: Mapping[str, Any] | None = None) -> list[str]:

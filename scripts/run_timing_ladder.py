@@ -3,9 +3,9 @@ speed allows, so that a slow budget is timed on few problems and a fast one on m
 
     SRBF_ROOT=<root> CUDA_VISIBLE_DEVICES=0 python scripts/run_timing_ladder.py \\
         -c configs/evaluation/release-2026-12/pysr.yaml --order <root>/data/timing_order.json --model-name pysr \\
-        [--model-path DIR] [--rungs 1,2,4,...] [--up-to RUNG] [--host NAME] [--dry-run]
+        [--model-path DIR] [--rungs 1,2,4,...] [--up-to RUNG] [--at-least RUNG=N] [--host NAME] [--dry-run]
 
-A budget starts on the first 16 problems of the order. While its measured time lies below the prefix's band (64 s, 8 s,
+A budget starts on the first 40 problems of the order. While its measured time lies below the prefix's band (64 s, 8 s,
 1 s, 1/8 s) it moves on to the first 128, 1,024, 8,192 and then all problems; in each prefix a problem type with fewer
 than 4 answered fits goes on along its own order until it has them, at most to its part of the next prefix
 (srbf.timing_order.next_step). Every budget is one result file that only grows,
@@ -15,6 +15,11 @@ nothing but that file, so an interrupted ladder goes on where it stopped. A budg
 problems and answered fits, and the types its time counts. A row that failed outside the method (error_class infra)
 stops the budget with a message: its result file has to be moved aside, with the directory <name>.candidates/ beside it,
 and the budget run again. The file still holds the answers of the other rows.
+
+``--at-least 1024=256`` times budget 1024 on at least the order's first 256 problems, ``--at-least 1024=measured:64`` on
+at least the first 64 measured ones; repeat it for more. The rule above decides first, then the further problems are added,
+and all of them make the budget's time. The result file records the parts of the order it was run on, so a later call keeps
+the further problems of an earlier one, whether it names them or not.
 
 All catalogs of the config run through one adapter, started once per step, so the config's adapters must agree in
 everything but the names of their log files.
@@ -55,6 +60,7 @@ import pickle
 import socket
 import subprocess
 import sys
+from collections.abc import Sequence
 from typing import Any
 import time
 from pathlib import Path
@@ -67,7 +73,7 @@ from srbf.finished import is_done, unit_stamp
 from srbf.frozen_draws import sha256_file
 from srbf.paths import substitute_root_path
 from srbf.sweep import Sweep, resolve_sweeps
-from srbf.timing_order import BudgetTime, Step, check_order, next_step, timed_fits
+from srbf.timing_order import BudgetTime, Segment, Step, check_order, next_step, timed_fits
 
 
 THREAD_CAPS = ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMEXPR_NUM_THREADS", "VECLIB_MAXIMUM_THREADS",
@@ -161,17 +167,37 @@ def rung_output(derived: dict, rung: int) -> Path:
     return Path(substitute_root_path(str(output.values[ladder.index(rung)])))
 
 
-def budget_step(manifest: dict[str, Any], order_sha256: str, output: Path) -> Step:
+def further_problems(entries: list[str], ladder: list[int], counts: dict[str, int]) -> dict[int, list[Segment]]:
+    """{budget: its further problems, in the order given} from ``--at-least`` entries RUNG=N and RUNG=TYPE:N. ``counts``:
+    the order's problems per type. Refuses a budget the config does not have and more problems than there are."""
+    out: dict[int, list[Segment]] = {}
+    for entry in entries:
+        rung, _, what = entry.partition("=")
+        kind, _, number = what.rpartition(":")
+        if not (rung.isdigit() and number.isdigit() and int(number) > 0) or (":" in what and kind not in counts):
+            raise ValueError(f"--at-least {entry}: takes RUNG=N or RUNG=TYPE:N, TYPE one of {', '.join(counts)}")
+        if int(rung) not in ladder:
+            raise ValueError(f"--at-least {entry}: the config has no rung {rung}")
+        have = counts[kind] if kind else sum(counts.values())
+        if int(number) > have:
+            raise ValueError(f"--at-least {entry}: the order has {have} {kind + ' ' if kind else ''}problems")
+        out.setdefault(int(rung), []).append((kind, int(number)) if kind else int(number))
+    return out
+
+
+def budget_step(manifest: dict[str, Any], order_sha256: str, output: Path, at_least: Sequence[Segment] = ()) -> Step:
     """What the budget with the result file ``output`` runs next, or its time (srbf.timing_order.next_step). Refuses a
-    file that was measured on another order than the one with this SHA-256."""
+    file that was measured on another order than the one with this SHA-256. The parts of the order the file was run on
+    stay in its sample; ``at_least`` names further ones."""
     if not output.exists():
-        return next_step(manifest, {})
+        return next_step(manifest, {}, at_least)
     with open(output, "rb") as fh:
         results = pickle.load(fh)
-    measured_on = ((results.get("__meta__") or {}).get("timing_order") or {}).get("sha256")
-    if measured_on != order_sha256:
-        raise ValueError(f"the result file was measured on another timing order ({measured_on}, not {order_sha256})")
-    return next_step(manifest, timed_fits(results))
+    recorded = (results.get("__meta__") or {}).get("timing_order") or {}
+    if recorded.get("sha256") != order_sha256:
+        raise ValueError(f"the result file was measured on another timing order ({recorded.get('sha256')}, not {order_sha256})")
+    planned = [s if isinstance(s, int) else (str(s[0]), int(s[1])) for s in recorded.get("segments") or []]
+    return next_step(manifest, timed_fits(results), [*planned, *at_least])
 
 
 def budget_record(timed: BudgetTime, step: Step, stamp: str) -> dict[str, Any]:
@@ -203,6 +229,11 @@ def run_order_ladder(a: argparse.Namespace, cfg: Any, ladder: list[int], env: di
         sys.exit(f"the config has no rungs {unknown}")
     order = {"file": str(order_path), "sha256": sha256_file(order_path)}
     try:
+        at_least = further_problems(a.at_least, ladder_of(cfg, next(iter(cfg["experiments"]))),
+                                    {t: len(d["row"]) for t, d in manifest["types"].items()})
+    except ValueError as refusal:
+        sys.exit(str(refusal))
+    try:
         derived = order_config(cfg, manifest, order, a.model_name, a.model_path, a.refiner_workers)
         outputs = {rung: rung_output(derived, rung) for rung in ladder}
     except ValueError as refusal:
@@ -225,7 +256,7 @@ def run_order_ladder(a: argparse.Namespace, cfg: Any, ladder: list[int], env: di
         compared = a.dry_run    # whether `srbf run` has compared the file with this run in this call
         while True:
             try:
-                step = budget_step(manifest, order["sha256"], output)
+                step = budget_step(manifest, order["sha256"], output, at_least.get(rung, ()))
             except ValueError as refusal:
                 print(time.strftime("%H:%M:%S"), f"ladder={rung} NOT TIMED ({output}): {refusal}", flush=True)
                 failed += 1
@@ -314,6 +345,9 @@ def main() -> int:
     ap.add_argument("--rungs", help="comma-separated rungs (default: the config's ladder)")
     ap.add_argument("--up-to", type=int, help="stop after this rung; the rungs above it stay for a later call (the queue "
                     "raises several model rows together, one rung at a time)")
+    ap.add_argument("--at-least", action="append", default=[], metavar="RUNG=N",
+                    help="with --order: time this rung on at least the order's first N problems, or with RUNG=TYPE:N on at "
+                         "least the first N of a problem type; repeat for more")
     ap.add_argument("--experiments", help="comma-separated experiments (default: all in the config)")
     ap.add_argument("--refiner-workers", type=int, help="pin refiner_workers in every adapter block")
     ap.add_argument("--root", default=os.environ.get("SRBF_ROOT"), help="SRBF_ROOT (default: the environment)")
@@ -352,6 +386,8 @@ def main() -> int:
         if a.experiments or a.budget_hours:
             sys.exit("--order times each budget on the whole suite's order: --experiments and --budget-hours do not apply")
         return run_order_ladder(a, cfg, ladder, env)
+    if a.at_least:
+        sys.exit("--at-least belongs to --order")
     work = Path(a.root) / "suite" / a.model_name
     marks = work / "marks"
     marks.mkdir(parents=True, exist_ok=True)

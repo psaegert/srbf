@@ -30,7 +30,7 @@ carries a label for who chose it, and the labels are shown wherever methods are 
 
 Seconds depend on the machine, its GPU and whatever shares it. Published times therefore come from one reference machine
 that runs one problem at a time with nothing else on it. All methods are timed on the problems of one random order, the
-timing order, drawn once per release. A budget starts with the first 16 problems of the order, four of each problem type.
+timing order, drawn once per release. A budget starts with the first 40 problems of the order, ten of each problem type.
 Only while it is fast does it go on: to 128 problems below 64 seconds per problem, to 1,024 below 8, to 8,192 below 1 and
 to the whole suite below 1/8. A slow budget is therefore timed on few problems, and its time is less certain than a fast
 one's.

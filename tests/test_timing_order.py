@@ -1,5 +1,5 @@
 """The timing order (srbf.timing_order): sequential Poisson keys per problem type, the interleaving that makes the
-prefixes 16 * 8^k nest, the inclusion probabilities, and the gate that refuses an order that is not exactly the one
+prefixes nest, the inclusion probabilities, and the gate that refuses an order that is not exactly the one
 its problems and seed give (each of its checks shown failing on a tampered manifest)."""
 from __future__ import annotations
 
@@ -76,8 +76,8 @@ def test_inclusion_matches_the_frequencies_of_sequential_poisson_sampling():
     assert np.abs(hits / reps - lam).mean() < 0.01
 
 
-def test_interleaving_gives_four_per_type_at_16_and_exhausts_the_small_types_at_8192():
-    want = {16: 4, 128: 32, 1024: 256}
+def test_interleaving_gives_ten_per_type_at_40_and_exhausts_the_small_types_at_8192():
+    want = {40: 10, 128: 32, 1024: 256}
     for m, each in want.items():
         assert to.type_counts(RELEASE_COUNTS, m) == {t: each for t in to.INTERLEAVE}
     at_8192 = {"handcrafted": 696, "measured": 314, "scientific": 3087, "synthetic": 4095}
@@ -115,10 +115,10 @@ def test_every_prefix_contains_every_smaller_one(manifest):
 
 def test_a_short_type_extends_along_its_own_order(manifest):
     t = "scientific"
-    four = to.type_prefix(manifest, t, 4)
-    assert to.type_prefix(manifest, t, 9)[:4] == four
-    in_16 = [x for x in to.prefix(manifest, 16) if x in set(to.type_prefix(manifest, t, 150))]
-    assert in_16 == four
+    ten = to.type_prefix(manifest, t, 10)
+    assert to.type_prefix(manifest, t, 19)[:10] == ten
+    in_40 = [x for x in to.prefix(manifest, 40) if x in set(to.type_prefix(manifest, t, 150))]
+    assert in_40 == ten
 
 
 def test_the_order_is_fixed_for_a_fixed_seed_and_independent_of_the_listing(suite):
@@ -209,7 +209,7 @@ def _tampered(manifest, change):
 
 
 @pytest.mark.parametrize("change, message", [
-    (lambda m: m["per_prefix"]["16"].update({"handcrafted": 8, "measured": 0}), "prefix 16"),
+    (lambda m: m["per_prefix"]["40"].update({"handcrafted": 20, "measured": 0}), "prefix 40"),
     (lambda m: m.update({"interleave": list(reversed(to.INTERLEAVE))}), "interleave"),
     (lambda m: m["types"]["measured"]["key"].reverse(), "U / w"),
     (lambda m: _swap_first_two(m["types"]["measured"]), "ascending order"),
@@ -271,16 +271,18 @@ def _sample_size(manifest, fits, problem_type, m):
     return sum(fits[p] is not None for p in order)
 
 
-def _run(manifest, seconds):
+def _run(manifest, seconds, at_least=(), fits=None):
     """A budget run to its end under the rule: ``seconds(problem)`` is a fit's time, None where it fails. Returns the
-    outcome and the problems in the order they were fitted."""
-    fits, ran = {}, []
+    outcome and the problems in the order they were fitted. ``fits``: those of an earlier call, in their order."""
+    fits = dict(fits or {})
+    ran = list(fits)
     for _ in range(200):
-        step = to.next_step(manifest, fits)
+        step = to.next_step(manifest, fits, at_least)
         if step.outcome is not None:
             assert not step.missing and to.segment_rows(manifest, step.segments) == ran
             return step.outcome, ran
-        assert to.segment_rows(manifest, step.segments) == ran + list(step.missing), "a step only adds problems at the end"
+        assert (to.segment_rows(manifest, step.segments) == ran + list(step.missing)
+                or ran == to.segment_rows(manifest, step.segments)[:len(ran)]), "a step only adds problems at the end"
         ran += step.missing
         fits.update({p: seconds(p) for p in step.missing})
     raise AssertionError("the rule did not end")
@@ -292,7 +294,7 @@ def _by_hand(manifest, seconds):
     orders = {t: to.type_prefix(manifest, t, 10**9) for t in manifest["types"]}
     counts = {t: len(o) for t, o in orders.items()}
     suite = sum(counts.values())
-    levels = [m for m in (16, 128, 1024, 8192) if m < suite] + [suite]
+    levels = [m for m in (40, 128, 1024, 8192) if m < suite] + [suite]
     for level, size in enumerate(levels):
         sizes, caps = to.type_counts(counts, size), to.type_counts(counts, levels[min(level + 1, len(levels) - 1)])
         num = den = 0.0
@@ -323,14 +325,14 @@ def large():
                                                       "synthetic": 6500}, seed=3)), seed=11)
 
 
-@pytest.mark.parametrize("seconds, prefix", [(500.0, 16), (64.0, 16), (63.9, 128), (8.0, 128), (7.9, 1024), (1.0, 1024),
+@pytest.mark.parametrize("seconds, prefix", [(500.0, 40), (64.0, 40), (63.9, 128), (8.0, 128), (7.9, 1024), (1.0, 1024),
                                              (0.99, 8192), (0.125, 8192), (0.124, 8950), (1e-3, 8950)])
 def test_a_budget_ends_on_the_prefix_of_its_time_band(large, seconds, prefix):
     outcome, ran = _run(large, lambda p: seconds)
     assert outcome.prefix == prefix == len(ran)
     assert outcome.seconds == pytest.approx(seconds) and outcome.label is None
     assert outcome.sizes == large["per_prefix"][str(prefix)] == outcome.answered
-    assert ran[:16] == to.prefix(large, 16), "every budget starts on the same 16 problems"
+    assert ran[:40] == to.prefix(large, 40), "every budget starts on the same 40 problems"
 
 
 @pytest.mark.parametrize("seed", range(40))
@@ -355,11 +357,11 @@ def test_the_rule_stops_where_one_problem_at_a_time_would(manifest, seed):
 
 
 def test_a_short_type_goes_on_along_its_own_order_and_no_other_does(manifest):
-    """The first three measured problems fail: measured goes on until it has 4 answered fits, the other types stay."""
-    lost = set(to.type_prefix(manifest, "measured", 3))
+    """The first eight measured problems fail: measured goes on until it has 4 answered fits, the other types stay."""
+    lost = set(to.type_prefix(manifest, "measured", 8))
     outcome, ran = _run(manifest, lambda p: None if p in lost else 100.0)
-    assert outcome.prefix == 16 and outcome.sizes == {"handcrafted": 4, "measured": 7, "scientific": 4, "synthetic": 4}
-    assert ran[16:] == to.type_prefix(manifest, "measured", 7)[4:]
+    assert outcome.prefix == 40 and outcome.sizes == {"handcrafted": 10, "measured": 12, "scientific": 10, "synthetic": 10}
+    assert ran[40:] == to.type_prefix(manifest, "measured", 12)[10:]
     assert outcome.answered["measured"] == 4 and outcome.label is None
 
 
@@ -369,7 +371,7 @@ def test_a_type_still_short_at_the_next_prefix_is_left_out_of_the_time_and_named
     kind = {p: t for t in manifest["types"] for p in to.type_prefix(manifest, t, 10**9)}
     seconds = {"handcrafted": 100.0, "measured": None, "scientific": 1000.0, "synthetic": 10000.0}
     outcome, _ = _run(manifest, lambda p: seconds[kind[p]])
-    assert outcome.prefix == 16 and outcome.sizes["measured"] == manifest["per_prefix"]["128"]["measured"] == 20
+    assert outcome.prefix == 40 and outcome.sizes["measured"] == manifest["per_prefix"]["128"]["measured"] == 20
     assert outcome.counted == ("handcrafted", "scientific", "synthetic")
     assert outcome.log10_time == pytest.approx(3.0)            # the types weigh the same: the mean of 2, 3 and 4
     assert outcome.label == "timed on 3 of 4 types"
@@ -380,8 +382,70 @@ def test_a_budget_without_enough_answered_fits_has_no_time(manifest):
     answered = {p for t in manifest["types"] for p in to.type_prefix(manifest, t, 3)}
     outcome, _ = _run(manifest, lambda p: 1e-3 if p in answered else None)
     assert outcome.seconds is None and outcome.log10_time is None and outcome.counted == ()
-    assert outcome.prefix == 16 and outcome.sizes == manifest["per_prefix"]["128"]
+    assert outcome.prefix == 40 and outcome.sizes == manifest["per_prefix"]["128"]
     assert outcome.label == "could not be timed, too few answered fits"
+
+
+def test_further_problems_are_added_where_the_rule_stops(manifest):
+    """At 100 s the rule stops on the first 40. Further problems, by number and by type, follow in the order given; what
+    the budget has already run is not run again, and a number that asks for nothing new changes nothing."""
+    seconds = dict.fromkeys(to.prefix(manifest, 10**9), 100.0).get
+    plain, ran = _run(manifest, seconds)
+    assert _run(manifest, seconds, [40, 16, ("measured", 10)]) == (plain, ran)
+    outcome, more = _run(manifest, seconds, [("measured", 16), 72, ("scientific", 5)])
+    assert outcome.prefix == 40 and outcome.sizes == {"handcrafted": 18, "measured": 18, "scientific": 18, "synthetic": 18}
+    assert more[:40] == ran and more[40:46] == to.type_prefix(manifest, "measured", 16)[10:] and len(more) == 72
+    outcome, _ = _run(manifest, seconds, [("measured", 10**6)])
+    assert outcome.sizes == {"handcrafted": 10, "measured": 20, "scientific": 10, "synthetic": 10}
+
+
+def test_a_budget_does_not_move_again_for_its_further_problems(manifest):
+    """The further problems are fast enough to pull the time below 64 s: it is their time that counts, on this prefix."""
+    first = set(to.prefix(manifest, 40))
+    outcome, ran = _run(manifest, lambda p: 100.0 if p in first else 0.01, [400])
+    assert outcome.prefix == 40 and len(ran) == 400 and outcome.seconds < 1
+
+
+@pytest.mark.parametrize("at_least", [[200], [("measured", 17)], [("measured", 17), 200, ("synthetic", 90)]])
+def test_a_stopped_budget_ends_on_the_sample_of_one_run_in_one_go(manifest, at_least):
+    """Stopped after any number of problems and called again: the same problems in the same order, the same chances and
+    the same time."""
+    rng = np.random.default_rng(5)
+    times = {p: None if rng.random() < 0.3 else float(10 ** rng.normal(2.2, 0.3)) for p in to.prefix(manifest, 10**9)}
+    whole, ran = _run(manifest, times.get, at_least)
+    assert whole.prefix == 40 and len(ran) > 40
+    for stopped in range(len(ran)):
+        assert _run(manifest, times.get, at_least, {p: times[p] for p in ran[:stopped]}) == (whole, ran)
+
+
+def test_a_budget_is_not_timed_on_fewer_problems_than_it_ran(manifest):
+    fits = dict.fromkeys(to.prefix(manifest, 200), 100.0)
+    assert to.next_step(manifest, fits, [200]).outcome.sizes["synthetic"] == 70
+    with pytest.raises(ValueError, match=r"160 fit\(s\) of problems that neither the rule nor at_least names"):
+        to.next_step(manifest, fits)
+
+
+@pytest.mark.parametrize("at_least", [[800], [("measured", 200)]])
+def test_a_budget_with_further_problems_estimates_the_time_over_the_whole_suite(at_least, monkeypatch):
+    """In every type 4 problems of large weight take about 1,000 s, 40 of medium weight 300 s and 400 of small weight 100 s.
+    Over the orders of many seeds the budget's log10 time averages to the time over all problems. With the chances of the
+    rule's own 40 problems it does not: a heavy problem that is one of a few drawn there is certain in the larger sample."""
+    sizes = {f"{t}-{n}": n for t in to.INTERLEAVE for n in (4, 40, 400)}
+    problems = to.suite_problems(sizes, benchmarks={c: c for c in sizes}, subsets={c: None for c in sizes},
+                                 types={c: c.split("-")[0] for c in sizes})
+    rng, centre = np.random.default_rng(1), {4: 3.0, 40: 2.5, 400: 2.0}
+    seconds = {(c, i): float(10 ** rng.normal(centre[n], 0.2)) for c, n in sizes.items() for i in range(n)}.get
+    orders = [to.build_order(problems, seed) for seed in range(200)]
+    whole = _run(orders[0], seconds, [sum(sizes.values())])[0].log10_time
+
+    def miss():
+        """How many standard errors the mean over the orders lies from the time over all problems."""
+        got = np.array([_run(order, seconds, at_least)[0].log10_time for order in orders])
+        return abs(got.mean() - whole) / (got.std(ddof=1) / len(got) ** 0.5)
+    assert miss() < 3
+    chances = to.inclusion
+    monkeypatch.setattr(to, "inclusion", lambda weights, m: chances(weights, 10))
+    assert miss() > 4
 
 
 def test_a_types_time_weighs_each_fit_by_its_weight_over_its_chance_of_being_drawn():

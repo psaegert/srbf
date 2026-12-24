@@ -32,11 +32,11 @@ TYPES = {"hand": "handcrafted", "meas": "measured", "sci": "scientific", "syn": 
 
 
 class Suite:
-    """A suite of four catalogs with six problems each, one per type, its timing order in a file, and result files on it."""
+    """A suite of four catalogs with ``size`` problems each, one per type, its timing order in a file, and result files on it."""
 
-    def __init__(self, root: Path) -> None:
-        self.root, self.order = root, root / "order.json"
-        self.manifest = to.build_order(to.suite_problems(dict.fromkeys(TYPES, 6), benchmarks={c: c for c in TYPES},
+    def __init__(self, root: Path, size: int = 6) -> None:
+        self.root, self.order, self.size = root, root / "order.json", size
+        self.manifest = to.build_order(to.suite_problems(dict.fromkeys(TYPES, size), benchmarks={c: c for c in TYPES},
                                                          subsets=dict.fromkeys(TYPES), types=TYPES), seed=5)
         self.order.write_text(json.dumps(self.manifest))
 
@@ -45,7 +45,7 @@ class Suite:
         """A budget's result file: the first ``n`` problems of the order in ``seconds`` each, twice that on "syn"; every
         problem of the catalogs ``failed`` without an answer, those extended to their end."""
         rows = to.prefix(self.manifest, n)
-        rows += [(c, r) for c in failed for r in range(6) if (c, r) not in rows]
+        rows += [(c, r) for c in failed for r in range(self.size) if (c, r) not in rows]
         ok = [c not in failed for c, _ in rows]
         path = self.root / "ladder" / name.format(budget)
         path.parent.mkdir(exist_ok=True)
@@ -86,10 +86,11 @@ def test_what_stands_beside_a_time_is_handed_over(suite: Suite) -> None:
     assert timing["__labels__"] == {"m": {"1": "timed on 3 of 4 types", "2": to.TOO_FEW_ANSWERED}}
 
 
-def test_a_budget_the_ladder_has_not_finished_is_left_out_and_named(suite: Suite) -> None:
-    """At 0.01 s per problem 16 problems are not enough: the ladder goes on, so there is no time yet."""
-    suite.budget(1, 0.01, n=16)
-    suite.budget(8, 100.0, n=16)
+def test_a_budget_the_ladder_has_not_finished_is_left_out_and_named(tmp_path: Path) -> None:
+    """At 0.01 s per problem 40 of 48 problems are not enough: the ladder goes on, so there is no time yet. At 100 s they are."""
+    suite = Suite(tmp_path, size=12)
+    suite.budget(1, 0.01, n=40)
+    suite.budget(8, 100.0, n=40)
     timing = suite.build()
     assert list(timing["m"]) == ["8"] and timing["__provenance__"]["unfinished"] == {"m": [1]}
 

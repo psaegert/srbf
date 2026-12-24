@@ -95,7 +95,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   average (`srbf.aggregate.problem_weights`), and the type's order sorts the keys: sequential Poisson sampling
   (Ohlsson 1998), whose first m problems are a sample with inclusion probabilities lambda(m) = min(1, c w), capped
   iteratively to sum to m (`inclusion`). The four types take turns in alphabetical order, a type that runs out
-  leaving its turns to the others, so the prefixes 16, 128, 1,024 and 8,192 hold 4, 32, 256 and 2,048 problems of
+  leaving its turns to the others, so the prefixes 40, 128, 1,024 and 8,192 hold 10, 32, 256 and 2,048 problems of
   each type until the small types are exhausted, and every prefix contains every smaller one. The manifest records
   per type each problem's catalog, row, subset, weight, key and lambda at every prefix, the counts per prefix and
   each catalog's benchmark and size. `check_order` is its gate: it refuses a manifest that is not exactly the
@@ -116,13 +116,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   seed is a new release of the order, with its reason stated here.
 - **The timing ladder times a budget on the timing order (`scripts/run_timing_ladder.py --order FILE`).** A slow budget
   is timed on few problems and a fast one on many. `srbf.timing_order.next_step` is the rule: a budget starts on the
-  first 16 problems of the order and moves on to 128, 1,024, 8,192 and all problems while its time is below 64 s, 8 s,
+  first 40 problems of the order and moves on to 128, 1,024, 8,192 and all problems while its time is below 64 s, 8 s,
   1 s and 1/8 s; in each prefix a type with fewer than 4 answered fits goes on along its own order, one problem at a
   time, until it has 4 or has run its part of the next prefix. The time is the mean of the types' mean log10 times
   (weights w / lambda within a type, the types' weights between them) over the types with 4 answered fits; a type left
   out is named by the label "timed on k of 4 types", and a budget without any such type has no time. The rule is a
   function of the recorded fits alone, so an interrupted ladder takes the same decisions again from its result file and
-  no state is kept beside it. All catalogs of a budget run in one process: starting a method costs seconds each time (a
+  no state is kept beside it. `--at-least RUNG=N` and `--at-least RUNG=TYPE:N` add problems named beforehand, the order's
+  first N or a type's first N, where the rule has stopped; all of them make the budget's time, each with its chance of being
+  in the larger sample, and later calls keep them. All catalogs of a budget run in one process: starting a method costs seconds each time (a
   median of 8 to 13 s in the result files of two models), and one start per catalog would cost a fast budget more time
   than its fits. The new `data_source.timing_order` reads the frozen draws of many catalogs in the order's sequence
   (`srbf.data_sources.OrderSource`); each row is the one its catalog's own run reads, with the same `eval_row_index`,

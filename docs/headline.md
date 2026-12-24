@@ -154,7 +154,7 @@ curve on a logarithmic time axis ([Liu et al. 2021](https://arxiv.org/abs/2201.0
 The time \(t_b\) of budget \(b\) is a geometric mean of calibrated per-problem times in seconds on the reference
 machine. Every method gets the whole machine, so the time is what a user pays. A slow budget is not timed on every
 problem but on the first problems of the **timing order**, one frozen order of the suite that every method shares
-([below](#in-the-package)): 16 problems for a budget that takes a minute or more per problem, all of them for one that
+([below](#in-the-package)): at least 40 problems for a budget that takes a minute or more per problem, all of them for one that
 takes less than 1/8 s. The order takes problems from the four problem types in turn, and within a type it is a random
 order in which a problem comes early in proportion to its weight in the srbf average
 ([How results are averaged](averaging.md#the-weights)).
@@ -349,7 +349,7 @@ range counts only with the part of the curve inside it, and a budget that does n
 **Why two phases.** The problems are one sample of what their benchmarks stand for. The problems a budget is timed on
 are a second, smaller sample within it. The factor \(1 / \lambda_p\) scales this second sample's share of the error up
 to the suite. A type that is timed in full has \(\lambda_p = 1\), and its times still count, as part of the first
-sample. The time error is the larger part of the interval for a method with slow budgets, which are timed on 16 problems.
+sample. The time error is the larger part of the interval for a method with slow budgets, which are timed on few problems.
 
 **Why linearisation, not the bootstrap.** A bootstrap that redraws the problems within each subset and recomputes the
 budget times would see the time error too. Within small strata, though, it is biased low: drawing \(n\) problems with
@@ -393,12 +393,12 @@ only 65.7 % and 88.3 %.
   the best known front's nor the method's.
 - \(L_{\mathrm{hi}}\) is a worst case over all datasets with the targets' variance; see
   [the right edge](#the-right-edge-writing-the-targets-out).
-- The budget times are read off the timing order with a stopping rule: every budget is timed on its first 16
+- The budget times are read off the timing order with a stopping rule: every budget is timed on its first 40
 problems, and moves on to the first 128, 1,024, 8,192 or all of them while the time measured on the current prefix
 falls in a faster band (under 64 s, 8 s, 1 s, 1/8 s). A budget near a band edge whose first problems happen to run
 slowly stops early, and one whose first problems run fast is timed again on more, so the measured time leans toward
-slow times, never toward fast ones. The lean falls on methods whose run times vary a lot near a band edge. Replayed on
-earlier timing records of 30 methods at 320 budgets, it moved 14 budget times by more than 1 % and 5 by more than 5 %,
+slow times, never toward fast ones. The lean falls on methods whose run times vary a lot near a band edge. Replayed with a
+first prefix of 16 problems on earlier timing records of 30 methods at 320 budgets, it moved 14 budget times by more than 1 % and 5 by more than 5 %,
 the largest by +19 %, and no method's index by more than 0.006 points. Deciding each budget's band from the next
 faster budget's time instead leans less (at most +4.5 %), but it times fewer problems wherever a method's time grows
 more slowly than its budget, and its error is the larger one at 46 of the 320 budgets against 14; the stopping rule
@@ -463,7 +463,7 @@ is `srbf.aggregate.problem_weights`, the average's own weights.
 
 The timing order is `srbf.timing_order`, built and checked with `scripts/build_timing_order.py`. It is one frozen
 order of the suite's problems per problem type, by the key U / w (sequential Poisson sampling, Ohlsson 1998),
-with the four types interleaved so that the prefixes 16, 128, 1,024 and 8,192 nest. The script reads every problem's
+with the four types interleaved so that the prefixes 40, 128, 1,024 and 8,192 nest. The script reads every problem's
 targets from the frozen draws and leaves out the problems without an index; the manifest lists them per catalog
 (`without_index`), and they still count in their benchmark's weight, as in the index. `build_order` draws the order from
 the problems and a recorded seed, `check_order` refuses a manifest that is not exactly that order, `prefix` and
@@ -471,7 +471,7 @@ the problems and a recorded seed, `check_order` refuses a manifest that is not e
 budget times above are read off it.
 
 A budget is timed on the order by `srbf.timing_order.next_step`, a rule that reads nothing but the fits of the problems
-run so far. The budget starts on the first 16 problems. While its measured time is below 64 s it moves on to the first
+run so far. The budget starts on the first 40 problems. While its measured time is below 64 s it moves on to the first
 128, below 8 s to 1,024, below 1 s to 8,192 and below 1/8 s to the whole suite, and it never moves back. In each prefix
 a problem type with fewer than 4 answered fits goes on along its own order, one problem at a time, until it has 4 or has
 run its part of the next prefix. The measured time is the mean log10 time of each type, its fits weighted by
@@ -484,7 +484,13 @@ rule:
 SRBF_ROOT=<root> python scripts/run_timing_ladder.py -c <config> --order <order.json> --model-name mymethod
 ```
 
-It starts the method once per step, so at most a few times per budget, and writes one result file per budget, whose rows
+A budget can be timed on more problems than the rule asks for: `--at-least 1024=256` stands for at least the order's first
+256 problems at budget 1024, `--at-least 1024=measured:64` for at least the first 64 measured ones. They are added where the
+rule has stopped, every problem counts with its chance of being in the larger sample, and the budget does not move again.
+The result file records the parts of the order it was run on, so a later call keeps them.
+Which problems are added has to be decided without looking at their times.
+
+The script starts the method once per step, so at most a few times per budget, and writes one result file per budget, whose rows
 name their catalog.
 
 A budget that an earlier call timed is read again unless the same srbf, libraries and config timed it: `srbf run` compares

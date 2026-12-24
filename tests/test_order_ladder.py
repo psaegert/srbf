@@ -29,9 +29,9 @@ ROOT = Path(__file__).parents[1]
 SETTINGS = {"n_support": 6, "n_validation": 4, "layout": "random", "max_trials": 100, "seed_root": "test",
             "simplipy_engine": "acj-4-llm_0.15"}
 SAMPLING = {"n_support": 6, "n_validation": 4, "noise": 0.0}
-#: catalog -> (problem type, problems): 24 problems, so that a fast budget goes from the first 16 to all of them
-SUITE = {"hand": ("handcrafted", 6), "meas": ("measured", 6), "sci-a": ("scientific", 2), "sci-b": ("scientific", 4),
-         "syn": ("synthetic", 6)}
+#: catalog -> (problem type, problems): 56 problems, so that a fast budget goes from the first 40 to all of them
+SUITE = {"hand": ("handcrafted", 14), "meas": ("measured", 14), "sci-a": ("scientific", 4), "sci-b": ("scientific", 10),
+         "syn": ("synthetic", 14)}
 #: answers y = c * x1 and fails where the targets are the constant -1
 WORKER = """
     def fit(x, y, *, x_val, variables, meta, options, state):
@@ -179,27 +179,27 @@ class Ladder:
 
 
 def test_a_budget_grows_along_the_order_in_one_file(tmp_path: Path) -> None:
-    """The worker answers in milliseconds, so the budget goes from the first 16 problems to the whole suite of 24: one
-    file, its rows the order's first 16 and then the rest, each with its catalog and the data its catalog's run reads."""
+    """The worker answers in milliseconds, so the budget goes from the first 40 problems to the whole suite of 56: one
+    file, its rows the order's first 40 and then the rest, each with its catalog and the data its catalog's run reads."""
     ladder = Ladder(tmp_path)
     proc = ladder.run("--rungs", "1")
     assert proc.returncode == 0, proc.stdout[-3000:] + proc.stderr[-3000:] + ladder.log(1)
     rows = ladder.results(1)
-    want = to.prefix(ladder.manifest, 24)
+    want = to.prefix(ladder.manifest, 56)
     assert list(zip(rows["catalog"], rows["eval_row_index"])) == want
-    assert rows["prediction_success"] == [True] * 24, rows["error"]
+    assert rows["prediction_success"] == [True] * 56, rows["error"]
     for i, (catalog, row) in enumerate(want):
         own = list(ladder.source(catalog))[row]
         assert rows["benchmark_eq_id"][i] == f"{catalog}-{row}" and rows["problem_type"][i] == SUITE[catalog][0]
         np.testing.assert_array_equal(rows["x"][i], own.x_support)
         assert rows["draws_sha256"][i] == own.metadata["draws_sha256"]
     meta = rows["__meta__"]["timing_order"]
-    assert meta["segments"] == [16, 24] and meta["seed"] == 5 and meta["sha256"] == _sha(ladder.order)
+    assert meta["segments"] == [40, 56] and meta["seed"] == 5 and meta["sha256"] == _sha(ladder.order)
     assert set(meta["draws"]) == set(SUITE)
-    assert [run["rows"] for run in rows["__meta__"]["runs"]] == [16], "the first 16 were a run of their own"
+    assert [run["rows"] for run in rows["__meta__"]["runs"]] == [40], "the first 40 were a run of their own"
     mark = ladder.mark(1)
-    assert mark["prefix"] == 24 and mark["sizes"] == {t: 6 for t in to.INTERLEAVE} == mark["answered"]
-    assert mark["label"] is None and mark["segments"] == [16, 24]
+    assert mark["prefix"] == 56 and mark["sizes"] == {t: 14 for t in to.INTERLEAVE} == mark["answered"]
+    assert mark["label"] is None and mark["segments"] == [40, 56]
     assert mark["seconds"] == pytest.approx(to.next_step(ladder.manifest, to.timed_fits(rows)).outcome.seconds)
     assert not ladder.output(2).exists(), "--rungs 1 times one budget"
 
@@ -213,24 +213,24 @@ def test_a_budget_grows_along_the_order_in_one_file(tmp_path: Path) -> None:
 def test_a_type_that_fails_goes_on_along_its_own_order(tmp_path: Path) -> None:
     """Every measured problem fails: the budget runs measured to its end before it moves on, and its time leaves the
     type out by name."""
-    ladder = Ladder(tmp_path, lost={("meas", i) for i in range(6)})
+    ladder = Ladder(tmp_path, lost={("meas", i) for i in range(14)})
     proc = ladder.call("--rungs", "2")
     assert proc.returncode == 0, proc.stdout[-3000:] + proc.stderr[-3000:] + ladder.log(2)
     rows, mark = ladder.results(2), ladder.mark(2)
     held = list(zip(rows["catalog"], rows["eval_row_index"]))
-    first = to.prefix(ladder.manifest, 16)
-    assert held[:16] == first and held[16:18] == to.type_prefix(ladder.manifest, "measured", 6)[4:]
-    assert sorted(held) == sorted(to.prefix(ladder.manifest, 24)), "every problem once"
+    first = to.prefix(ladder.manifest, 40)
+    assert held[:40] == first and held[40:44] == to.type_prefix(ladder.manifest, "measured", 14)[10:]
+    assert sorted(held) == sorted(to.prefix(ladder.manifest, 56)), "every problem once"
     assert mark["label"] == "timed on 3 of 4 types" and "measured" not in mark["counted"] and mark["answered"]["measured"] == 0
-    assert mark["segments"] == [16, ["measured", 6], 24]
+    assert mark["segments"] == [40, ["measured", 14], 56]
     assert "timed on 3 of 4 types" in proc.stdout
 
 
 def test_an_interrupted_budget_goes_on_where_it_stopped(tmp_path: Path, monkeypatch) -> None:
-    """A budget killed after 5 of its first 16 problems keeps those 5 and fits the rest."""
+    """A budget killed after 5 of its first 40 problems keeps those 5 and fits the rest."""
     ladder = Ladder(tmp_path)
-    assert "16 problems of [16]" in ladder.call("--rungs", "1", "--dry-run").stdout
-    write_plan(tmp_path / "timing" / "toy" / "plans" / "000001.json", _sha(ladder.order), [16])
+    assert "40 problems of [40]" in ladder.call("--rungs", "1", "--dry-run").stdout
+    write_plan(tmp_path / "timing" / "toy" / "plans" / "000001.json", _sha(ladder.order), [40])
     config = tmp_path / "timing" / "toy" / "toy.order.yaml"
     monkeypatch.setenv("SRBF_ROOT", str(tmp_path))
     srbf_main(["run", "-c", str(config), "--experiment", "order", "--sweep-filter", "ladder=1", "--limit", "5"])
@@ -239,9 +239,53 @@ def test_an_interrupted_budget_goes_on_where_it_stopped(tmp_path: Path, monkeypa
     proc = ladder.call("--rungs", "1")
     assert proc.returncode == 0, proc.stdout[-3000:] + ladder.log(1)
     rows = ladder.results(1)
-    assert "11 problems rc=0" in proc.stdout and "8 problems rc=0" in proc.stdout
+    assert "35 problems rc=0" in proc.stdout and "16 problems rc=0" in proc.stdout
     assert rows["fit_time"][:5] == five["fit_time"]
-    assert list(zip(rows["catalog"], rows["eval_row_index"])) == to.prefix(ladder.manifest, 24)
+    assert list(zip(rows["catalog"], rows["eval_row_index"])) == to.prefix(ladder.manifest, 56)
+
+
+def test_a_budget_goes_on_to_the_problems_named_for_it(tmp_path: Path, monkeypatch) -> None:
+    """The rule stops on the first 40 when no problem is answered fast enough: here its floors are lowered so that it does.
+    --at-least adds problems by number and by type. The file keeps them: a call that names none finds the same sample, and
+    one that was stopped in between ends with the rows and the sample of a call in one go."""
+    monkeypatch.setattr(to, "BAND_FLOORS", (1e-9,) * 4)
+    (tmp_path / "whole").mkdir()
+    ladder = Ladder(tmp_path / "whole")
+    more = ("--rungs", "1", "--at-least", "1=measured:12", "--at-least", "1=48", "--at-least", "2=56")
+    proc = ladder.call(*more)
+    assert proc.returncode == 0, proc.stdout[-3000:] + ladder.log(1)
+    rows, mark = ladder.results(1), ladder.mark(1)
+    held = list(zip(rows["catalog"], rows["eval_row_index"]))
+    assert held[:42] == to.prefix(ladder.manifest, 40) + to.type_prefix(ladder.manifest, "measured", 12)[10:]
+    assert len(held) == 48 and set(held) == set(to.prefix(ladder.manifest, 48))
+    assert mark["prefix"] == 40 and mark["segments"] == [40, ["measured", 12], 48] and set(mark["sizes"].values()) == {12}
+    before = ladder.output(1).read_bytes()
+    (ladder.root / "timing" / "toy" / "marks" / "order_000001.done").unlink()
+    again = ladder.call("--rungs", "1")
+    assert again.returncode == 0 and ladder.output(1).read_bytes() == before and ladder.mark(1) == mark
+    script = _script()
+    assert script.budget_step(ladder.manifest, _sha(ladder.order), ladder.output(1)).outcome.sizes == mark["sizes"]
+
+    (tmp_path / "stopped").mkdir()
+    stopped = Ladder(tmp_path / "stopped")
+    assert "40 problems of [40]" in stopped.call(*more, "--dry-run").stdout
+    write_plan(stopped.root / "timing" / "toy" / "plans" / "000001.json", _sha(stopped.order), [40, ("measured", 12), 48])
+    monkeypatch.setenv("SRBF_ROOT", str(stopped.root))
+    srbf_main(["run", "-c", str(stopped.root / "timing" / "toy" / "toy.order.yaml"), "--experiment", "order", "--sweep-filter",
+               "ladder=1", "--limit", "43"])
+    assert len(stopped.results(1)["fit_time"]) == 43
+    assert stopped.call("--rungs", "1").returncode == 0, "the file says how far the budget was to go"
+    rows = stopped.results(1)
+    assert list(zip(rows["catalog"], rows["eval_row_index"])) == held
+    assert {k: stopped.mark(1)[k] for k in ("prefix", "sizes", "segments")} == {k: mark[k] for k in ("prefix", "sizes", "segments")}
+
+
+@pytest.mark.parametrize("entry, message", [
+    ("1", "takes RUNG=N or RUNG=TYPE:N"), ("1=0", "takes RUNG=N or RUNG=TYPE:N"), ("1=physics:4", "TYPE one of handcrafted, "),
+    ("1=:4", "takes RUNG=N or RUNG=TYPE:N"), ("4=50", "the config has no rung 4"), ("1=57", "the order has 56 problems"),
+    ("1=measured:15", "the order has 14 measured problems")])
+def test_further_problems_that_cannot_be_named_are_refused(ladder: Ladder, entry: str, message: str) -> None:
+    assert message in _refusal(ladder, "--rungs", "1", "--at-least", entry)
 
 
 def test_a_row_that_failed_outside_the_method_stops_the_budget(tmp_path: Path) -> None:
@@ -347,18 +391,18 @@ def _columns(source: OrderSource, n: int) -> dict[str, list]:
 
 
 def test_a_run_continues_only_its_own_first_rows(ladder: Ladder) -> None:
-    source = run_config.build_catalog_source(_order_block(ladder, [16]), target_size=None, skip=0)
-    assert isinstance(source, OrderSource) and source.size_hint() == 16
-    held = _columns(source, 16)
-    longer = run_config.build_catalog_source(_order_block(ladder, [16, ("measured", 6), 24]), target_size=None, skip=16)
+    source = run_config.build_catalog_source(_order_block(ladder, [40]), target_size=None, skip=0)
+    assert isinstance(source, OrderSource) and source.size_hint() == 40
+    held = _columns(source, 40)
+    longer = run_config.build_catalog_source(_order_block(ladder, [40, ("measured", 14), 56]), target_size=None, skip=40)
     longer.check_resume(held)
-    assert longer.size_hint() == 8 and [s.metadata["catalog"] for s in longer][:2] == ["meas", "meas"]
+    assert longer.size_hint() == 16 and [s.metadata["catalog"] for s in longer][:2] == ["meas", "meas"]
     longer.check_resume({})
     for key, value in (("catalog", "hand"), ("eval_row_index", 99), ("draws_sha256", "0" * 64)):
         other = {**held, key: [*held[key][:7], value, *held[key][8:]]}
-        with pytest.raises(SelectionError, match=r"are not the first 16 of this run's 24 on the timing order \(row 7 differs\)"):
+        with pytest.raises(SelectionError, match=r"are not the first 40 of this run's 56 on the timing order \(row 7 differs\)"):
             longer.check_resume(other)
-    with pytest.raises(SelectionError, match=r"\(row 16 differs\)"):       # more rows than the run has
+    with pytest.raises(SelectionError, match=r"\(row 40 differs\)"):       # more rows than the run has
         source.check_resume({k: v + v[:1] for k, v in held.items()})
     with pytest.raises(SelectionError, match=r"\(row 0 differs\)"):         # rows of a catalog's own run name no catalog
         source.check_resume({k: v for k, v in held.items() if k != "catalog"})
@@ -368,7 +412,7 @@ def test_the_order_source_refuses_what_it_cannot_read_as_asked(ladder: Ladder) -
     def build(block: dict, **kwargs: object) -> object:
         return run_config.build_catalog_source(block, target_size=None, skip=0, **kwargs)     # type: ignore[arg-type]
 
-    good = _order_block(ladder, [16])
+    good = _order_block(ladder, [40])
     with pytest.raises(ValueError, match="cannot be sharded"):
         build(good, shard=(0, 2))
     with pytest.raises(SelectionError, match="differs from data_source.timing_order.sha256"):
@@ -379,7 +423,7 @@ def test_the_order_source_refuses_what_it_cannot_read_as_asked(ladder: Ladder) -
         build({**good, "select": {}})
     with pytest.raises(SelectionError, match="name different catalogs: syn"):
         build({**good, "catalogs": {c: b for c, b in good["catalogs"].items() if c != "syn"}})
-    write_plan(ladder.root / "plan.json", "0" * 64, [16])
+    write_plan(ladder.root / "plan.json", "0" * 64, [40])
     with pytest.raises(SelectionError, match="plans a run of another timing order"):
         build(good)
     # an order drawn over another number of problems than the draws hold
@@ -387,8 +431,8 @@ def test_the_order_source_refuses_what_it_cannot_read_as_asked(ladder: Ladder) -
     grown = to.build_order(to.suite_problems(sizes, benchmarks={c: c for c in SUITE}, subsets={c: None for c in SUITE},
                                              types={c: t for c, (t, _) in SUITE.items()}), seed=5)
     ladder.order.write_text(json.dumps(grown))
-    with pytest.raises(SelectionError, match="'syn' holds 6 problems in its draws, 7 in the timing order"):
-        build(_order_block(ladder, [16]))
+    with pytest.raises(SelectionError, match="'syn' holds 14 problems in its draws, 15 in the timing order"):
+        build(_order_block(ladder, [40]))
 
 
 def test_a_run_that_writes_nothing_ends_the_ladder(tmp_path: Path, monkeypatch, capsys) -> None:
@@ -399,4 +443,4 @@ def test_a_run_that_writes_nothing_ends_the_ladder(tmp_path: Path, monkeypatch, 
     monkeypatch.setattr(script.subprocess, "call", lambda cmd, **k: calls.append(cmd) or 0)
     monkeypatch.setattr(sys, "argv", ladder.argv("--rungs", "1"))
     assert script.main() == 1 and len(calls) == 1
-    assert "wrote none of its 16 problems" in capsys.readouterr().out
+    assert "wrote none of its 40 problems" in capsys.readouterr().out

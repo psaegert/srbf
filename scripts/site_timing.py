@@ -38,7 +38,8 @@ from srbf.timing_order import check_order  # noqa: E402
 REFERENCE_MACHINE = "one workstation (16 CPU cores, one RTX 4090 GPU)"
 #: The time axis's note: the machine, and the suite's problems with an index (the order's).
 NOTE = ("Measured on {machine}, one problem at a time. All methods are timed on problems in the same random order: a "
-        "budget that needs more than a minute per problem on the first 16, a faster one on more, up to all {problems:,}. "
+        "budget that needs more than a minute per problem on at least the first 40, a faster one on more, up to all "
+        "{problems:,}. "
         "The time of a slow budget is therefore the less certain one. "
         "Each time is the geometric mean over the problems where the method returned a usable formula, and the four "
         "problem types count equally.")
