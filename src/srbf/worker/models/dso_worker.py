@@ -65,8 +65,8 @@ Three patches to DSO v3.0.0 are applied in :func:`load`, each the smallest chang
   srbf's uDSR* configs set 1. Every row records the setting (``extra["blas_threads"]``), the threads each loaded
   OpenBLAS had when the fit started (``extra["blas_threads_in_use"]``) and the kernels each one picked for the
   processor (``extra["blas_architecture"]``: OpenBLAS chooses them when it loads, and they can round differently).
-* ``max_seconds`` (float, 3600): a wall-clock guard checked after each iteration, set far above any budget of the
-  ladders. When it passes, the best expression so far is returned and ``guard_hit`` is set.
+* ``max_seconds`` (float, 86400): a wall-clock limit of 24 hours, checked after each iteration, so that no fit is ended for
+  being slow. When it passes, the best expression so far is returned and ``guard_hit`` is set.
 * ``warmup`` (bool, true): run a small throwaway fit in :func:`setup`, before the clock, so that the one-time
   compilation of DSO's numba functions is not part of the first problem's time. It is skipped when srbf's own warm-up
   problem follows (``runner.warmup: true``): that is a fit of the run's own configuration, in a child like every fit,
@@ -693,7 +693,7 @@ def load(options):
     patches = apply_patches(modules)
     numba_cache = _cache_numba()
     state = {"arm": arm, "n_samples": int(options.get("n_samples", 2_000_000)),
-             "max_seconds": float(options.get("max_seconds", 3600.0)), "config": dict(options.get("config") or {}),
+             "max_seconds": float(options.get("max_seconds", 86400.0)), "config": dict(options.get("config") or {}),
              "threads": resolve_threads(options.get("threads", 1)), "modules": modules, "patches": patches,
              "numba_cache": numba_cache, "blas_threads": blas_threads, "blas": blas}
     return state

@@ -6,8 +6,8 @@ The configuration is the one Operon's first author committed for running it as a
 SRBench 2024/25 submission) without its Optuna layer: NSGA-II on (R², length), one Levenberg-Marquardt step per
 individual, population 1000, maximum length 50 and depth 10, and the final model chosen from the Pareto front by
 minimum description length, with the noise level taken from a random forest's in-sample error as in his wrapper.
-srbf sets only what it sets for every method: the operator vocabulary (the benchmark's operators as far as
-Operon has them) and the budget, a count of evaluations. See docs/models.md.
+srbf sets only what it sets for every method: the operators (those of the families that cover the benchmarks, as far
+as Operon has them) and the budget, a count of evaluations. See docs/models.md.
 
 ``options`` (from the config's ``model_adapter`` block):
 
@@ -38,11 +38,16 @@ import time
 
 import numpy as np
 
-# The benchmark's operators Operon has: 17 natively, and rootn for n = 2 and 3 as sqrt and cbrt (both with
-# rootn's semantics: principal square root, signed cube root). asinh, acosh, atanh and other roots have no
-# Operon node and cannot be registered from Python.
-ALLOWED_SYMBOLS = ("add,sub,mul,div,pow,abs,sin,cos,tan,asin,acos,atan,sinh,cosh,tanh,exp,log,sqrt,cbrt,"
-                   "constant,variable")
+# Operon's list of built-in operators, cut to the families that cover the benchmarks (srbf_worker_operators.FAMILIES).
+# rootn is there for n = 2 and 3, as sqrt and cbrt (with rootn's semantics: principal square root, signed cube root).
+# Left out: ceil and floor (rounding, a family the benchmarks do not need) and the protected variants (aq, powabs,
+# sqrtabs, logabs), which stand beside the plain operator. Operon has no node for other roots, erf, erfc, harmonic or the
+# Bessel functions, and none can be registered from Python. square is a power and log1p, log(x + 1), a logarithm.
+#
+# fmin and fmax stay together: pyoperon 0.6.1 binds the two names crosswise (NodeType.Fmin is Operon's maximum), so one
+# alone would allow the other. The strings are right: a node is printed as the function it computes.
+ALLOWED_SYMBOLS = ("add,sub,mul,div,pow,abs,sin,cos,tan,asin,acos,atan,sinh,cosh,tanh,exp,log,sqrt,cbrt,fmin,fmax,"
+                   "square,log1p,constant,variable")
 
 # The first author's benchmark configuration (SRBench 2024/25 submission, cavalab/srbench srbench_2025,
 # experiment/methods/operon/regressor.py, minus Optuna; max_length at 50, its library default and the top of
@@ -70,7 +75,9 @@ AUTHOR_CONFIG = {
     "add_model_scale_term": True,
     "add_model_intercept_term": True,
     "n_threads": 1,      # the author's default; the `threads` option (a resource) replaces it
-    "max_time": None,    # no wall-clock stop: the budget is a count; srbf's worker timeout is the guard
+    "max_time": 86400,   # 24 hours, where Operon returns its best models so far. The author's own configurations for
+                         # SRBench set 86,400 s (2021) and 300 s per search (2024). The budget is the count; a search
+                         # that ends before the limit is the search without one
 }
 
 
@@ -100,12 +107,16 @@ def _require_operon():
     return SymbolicRegressor
 
 
+def _require_forest():
+    from sklearn.ensemble import RandomForestRegressor
+
+    return RandomForestRegressor
+
+
 def noise_level(x, y, n_jobs=1):
     """The author's noise estimate for MDL: the in-sample RMSE of a random forest on the training data
     (``compute_sigma`` in his wrapper, unseeded as there). ``n_jobs`` only spreads the trees over threads."""
-    from sklearn.ensemble import RandomForestRegressor
-
-    forest = RandomForestRegressor(n_jobs=int(n_jobs)).fit(x, y)
+    forest = _require_forest()(n_jobs=int(n_jobs)).fit(x, y)
     return float(np.sqrt(np.mean((y - forest.predict(x)) ** 2)))
 
 
@@ -146,6 +157,9 @@ def create_model(*, max_evaluations, uncertainty, config=None, threads=1):
 
 
 def load(options):
+    """The run's settings. pyoperon and scikit-learn's forest are imported here, before any fit's clock."""
+    _require_operon()
+    _require_forest()
     return {"max_evaluations": int(options.get("max_evaluations", 1_000_000)),
             "threads": resolve_threads(options.get("threads", 1)),
             "config": dict(options.get("config") or {})}

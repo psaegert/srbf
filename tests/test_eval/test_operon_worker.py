@@ -53,12 +53,13 @@ def test_the_author_configuration_the_vocabulary_and_the_budget_reach_the_regres
     assert params["objectives"] == ["r2", "length"] and params["optimizer_iterations"] == 1
     assert params["population_size"] == 1000 and params["max_length"] == 50 and params["max_depth"] == 10
     assert params["model_selection_criterion"] == "minimum_description_length"
-    assert params["n_threads"] == 1 and params["max_time"] is None
+    assert params["n_threads"] == 1 and params["max_time"] == 86400
     assert params["max_evaluations"] == 4096
     assert params["uncertainty"] == [out["extra"]["sigma"]] and out["extra"]["sigma"] >= 0
     symbols = params["allowed_symbols"].split(",")
     assert {"cbrt", "sqrt", "exp", "log", "asin", "tanh"} <= set(symbols)
-    assert not {"aq", "logabs", "sqrtabs", "square", "fmin", "fmax"} & set(symbols)
+    assert {"fmin", "fmax"} <= set(symbols)          # both or neither: pyoperon 0.6.1 binds the two names crosswise
+    assert not {"aq", "logabs", "sqrtabs", "powabs", "ceil", "floor"} & set(symbols)
 
 
 def test_the_answer_is_spelled_in_the_benchmark_vocabulary_and_carries_the_front(fake_operon):
@@ -71,6 +72,15 @@ def test_the_answer_is_spelled_in_the_benchmark_vocabulary_and_carries_the_front
     assert extra["front"][0]["expression"].startswith("(0.5") and extra["front"][0]["length"] == 7
     # the whole front goes to srbf as the candidates, written like the answer, which is among them
     assert out["candidates"] == [m["expression"] for m in extra["front"]] and out["expression"] in out["candidates"]
+
+
+def test_the_libraries_are_loaded_with_the_worker_not_in_a_fit(monkeypatch):
+    """Loading pyoperon and scikit-learn takes longer than a small search and says nothing about the data."""
+    loaded = []
+    monkeypatch.setattr(w, "_require_operon", lambda: loaded.append("pyoperon") or _Regressor)
+    monkeypatch.setattr(w, "_require_forest", lambda: loaded.append("scikit-learn"))
+    w.load({})
+    assert sorted(loaded) == ["pyoperon", "scikit-learn"]
 
 
 def test_srbf_passes_no_seed(fake_operon, monkeypatch):

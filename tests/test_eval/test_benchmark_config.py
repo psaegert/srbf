@@ -225,6 +225,28 @@ def test_from_config_selects_named_experiment(monkeypatch):
     assert captured["adapter_cfg"]["alpha"] == 1
 
 
+def test_every_shard_writes_its_own_logs(tmp_path, monkeypatch):
+    """Shards run at the same time, often on different nodes: a worker or hang log they shared would be written by all."""
+    built: list[dict[str, Any]] = []
+    monkeypatch.setattr(run_config, "build_catalog_source", lambda *args, **kwargs: object())
+    monkeypatch.setattr(run_config, "build_model_adapter", lambda config: built.append(dict(config)) or object())
+    block = {"type": "flash_ansr_worker", "worker_log": "logs/choices_8.worker.log", "hang_log": "logs/choices_8.hangs.jsonl"}
+    config = {"run": {"data_source": {"catalog": "v23-val", "target_size": 9}, "model_adapter": block,
+                      "runner": {"output": str(tmp_path / "choices_8.pkl")}}}
+
+    runs = [Benchmark.from_config(config, shard=shard) for shard in ((0, 2), (1, 2), None)]
+    first, second, unsharded = built
+    assert first == {**block, "worker_log": "logs/choices_8.worker.shard-0-of-2.log",
+                     "hang_log": "logs/choices_8.hangs.shard-0-of-2.jsonl"}
+    assert not {first["worker_log"], first["hang_log"]} & {second["worker_log"], second["hang_log"]}
+    assert unsharded == block
+    # what the shards record of their configuration stays the run's own, so that they merge as one run
+    assert all(run.run_section["model_adapter"] == block for run in runs)
+
+    Benchmark.from_config({"run": {**config["run"], "model_adapter": {"type": "flash_ansr_worker", "worker_log": None}}}, shard=(0, 2))
+    assert built[-1] == {"type": "flash_ansr_worker", "worker_log": None}      # a log that is off stays off
+
+
 def test_from_config_requires_experiment_name():
     with pytest.raises(ValueError):
         Benchmark.from_config(

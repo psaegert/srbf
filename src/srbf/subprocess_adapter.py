@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import atexit
 import collections
+import functools
 import json
 import math
 import os
@@ -29,6 +30,7 @@ import queue
 import re
 import signal
 import socket
+import statistics
 import subprocess
 import sys
 import threading
@@ -36,7 +38,7 @@ import time
 import traceback
 import warnings
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, Callable, Mapping
 
 import numpy as np
 from symbolic_data.token_ops import normalize_expression, normalize_skeleton
@@ -46,7 +48,7 @@ from srbf.model_pins import ModelPin, check_model
 from srbf.core import EvaluationModelAdapter, EvaluationResult, EvaluationSample
 from srbf.model_adapters import _compute_fvu_from_predictions
 from srbf.pricing import pricer
-from srbf.process_death import death_note, death_record, oom_kills
+from srbf.process_death import MethodUnavailable, WorkerStopped, death_note, death_record, oom_kills, stopped_by
 from srbf.sample_metadata import METHOD_REPORTED_FIELDS
 from srbf.variable_renaming import skeleton_variable_names
 from srbf.warmup import warmup_outcome
@@ -121,6 +123,24 @@ def _kill_live_groups() -> None:
     _LIVE_GROUPS.clear()
 
 
+#: The limits of one fit. A fit is ended early for one reason only: its processes do no work (under ``hang_idle_cpu_s``
+#: CPU seconds in :data:`IDLE_S`). A slow fit that computes is never ended for being slow, on whatever machine it runs. A
+#: method that can stop itself has its own limit of 24 hours, where it returns the best formula it has so far; srbf's
+#: lies above it (:data:`FIT_LIMIT_S`), so that the method answers first.
+FIT_LIMIT_S = 90_000.0
+IDLE_S = 600.0
+#: A fit that has run ``hang_overdue_factor`` times as long as the run's median fit, and this long, is reported, not ended.
+OVERDUE_FACTOR, OVERDUE_FLOOR_S = 100.0, 14_400.0
+#: A gap between two looks at a worker that no load explains: srbf itself stood still (a suspended job, a sleeping
+#: machine), and so did the worker. The idle window starts over.
+_STOOD_STILL_S = 60.0
+
+
+#: What becomes of the problems a stopped run has not tried, for the text of its error.
+LEFT_OPEN = ("The run stops here. The problems it has not tried get no row; run the same command again and it continues with "
+             "them.")
+
+
 class WorkerError(RuntimeError):
     """The worker process failed outside a single fit (crash, timeout, protocol breach)."""
 
@@ -139,13 +159,7 @@ class WorkerCrashed(WorkerError):
 
 
 class WorkerHang(WorkerTimeout):
-    """A worker judged hung while a problem was in flight, and killed. ``kind`` says by which sign: ``idle`` (its
-    process tree stopped using the CPU) or ``overdue`` (the problem ran many times longer than the problems before
-    it -- a worker that is stuck while busy looks healthy to every CPU measure)."""
-
-    def __init__(self, message: str, kind: str = "idle") -> None:
-        super().__init__(message)
-        self.kind = kind
+    """A worker judged hung while a problem was in flight, and killed: its process tree stopped using the CPU."""
 
 
 def tree_cpu_seconds(pid: int) -> float | None:
@@ -479,12 +493,12 @@ class WorkerProcess:
             code = self._exit_code()
             raise WorkerCrashed(self._describe(f"write to worker failed: {exc} (returncode {code})"), code) from exc
 
-    def _receive(self, timeout: float | None, *, expect: str, watch: bool = False,
-                 overdue_s: float | None = None) -> dict[str, Any]:
+    def _receive(self, timeout: float | None, *, expect: str, watch: bool = False, overdue_s: float | None = None,
+                 on_overdue: Callable[[float], None] | None = None) -> dict[str, Any]:
         """The next ``expect`` message. With ``watch`` and an idle window set, the worker's process tree is
         sampled while it works: under ``hang_idle_cpu_s`` CPU seconds over ``hang_after_idle_s`` seconds of
         wall is a hang, whatever the hard timeout says.
-        ``overdue_s`` is the caller's second sign of a hang: a reply that has not come after that many seconds."""
+        A reply that has not come after ``overdue_s`` seconds is reported once through ``on_overdue``; the wait goes on."""
         began = time.monotonic()
         deadline = None if timeout is None else began + timeout
         window = self.hang_after_idle_s if watch else None
@@ -513,12 +527,14 @@ class WorkerProcess:
                     self.kill()
                     raise WorkerTimeout(self._describe(f"no reply within {timeout:.0f} s")) from None
                 if overdue_s is not None and time.monotonic() - began >= overdue_s:
-                    self.kill()
-                    raise WorkerHang(self._describe(
-                        f"overdue: no reply after {time.monotonic() - began:.0f} s (limit {overdue_s:.0f} s)"), "overdue") from None
+                    if on_overdue is not None:
+                        on_overdue(time.monotonic() - began)
+                    overdue_s = None
                 cpu = tree_cpu_seconds(pid) if (window is not None and pid is not None) else None
                 if cpu is not None and window is not None:
                     now = time.monotonic()
+                    if samples and now - samples[-1][0] > _STOOD_STILL_S:
+                        samples.clear()
                     samples.append((now, cpu))
                     while len(samples) > 1 and now - samples[1][0] >= window:
                         samples.popleft()                   # keep exactly one sample at or beyond the window edge
@@ -556,12 +572,13 @@ class WorkerProcess:
         except subprocess.TimeoutExpired:
             return None
 
-    def request(self, payload: Mapping[str, Any], timeout: float | None, overdue_s: float | None = None) -> dict[str, Any]:
+    def request(self, payload: Mapping[str, Any], timeout: float | None, overdue_s: float | None = None,
+                on_overdue: Callable[[float], None] | None = None) -> dict[str, Any]:
         """Send one ``fit`` request and return its ``result`` (a worker-side error is inside it)."""
         self._next_id += 1
         self._send({**payload, "type": "fit", "id": self._next_id})
         while True:
-            reply = self._receive(timeout, expect="result", watch=True, overdue_s=overdue_s)
+            reply = self._receive(timeout, expect="result", watch=True, overdue_s=overdue_s, on_overdue=on_overdue)
             if reply.get("id") == self._next_id:
                 return reply
             self._output.append(f"[protocol] stale result id {reply.get('id')!r}")
@@ -581,9 +598,19 @@ class SubprocessAdapter(EvaluationModelAdapter):
     options : mapping, optional
         Forwarded verbatim to the worker's ``load``/``fit``.
     timeout : float, optional
-        Seconds per problem; on expiry the worker is killed, the problem recorded as an error and
-        the worker restarted (``max_restarts`` times in a row: the count starts over whenever the worker
-        answers a problem). None = unlimited.
+        Seconds per problem (default :data:`FIT_LIMIT_S`, 25 hours); on expiry the worker is killed, the problem recorded
+        as an error and the worker restarted (``max_restarts`` times in a row: the count starts over whenever the worker
+        answers a problem). After that the run stops (:class:`srbf.process_death.MethodUnavailable`): a problem the
+        worker never got has no record. None = unlimited.
+    hang_after_idle_s, hang_idle_cpu_s : float
+        A fit whose processes use under ``hang_idle_cpu_s`` CPU seconds (1) in ``hang_after_idle_s`` seconds
+        (:data:`IDLE_S`, 10 minutes) is ended and tried once more in a fresh worker. ``hang_after_idle_s=None`` = never.
+    hang_overdue_factor, hang_overdue_floor_s, hang_overdue_min_history : float, float, int
+        A fit that has run ``hang_overdue_factor`` (100) times as long as the run's median fit and at least
+        ``hang_overdue_floor_s`` seconds (4 hours), once ``hang_overdue_min_history`` (10) problems are answered, is
+        reported with a warning. It goes on. ``hang_overdue_factor=None`` = no warning.
+    hang_log : str, optional
+        A JSON-lines file that gets every such event.
     drop_unused_variables : bool
         Accepted so that existing configs keep loading, and ignored: a method sees every column of a
         problem, and choosing the relevant ones is part of what is evaluated.
@@ -609,17 +636,17 @@ class SubprocessAdapter(EvaluationModelAdapter):
         simplipy_engine: Any,
         python: str | None = None,
         options: Mapping[str, Any] | None = None,
-        timeout: float | None = None,
+        timeout: float | None = FIT_LIMIT_S,
         startup_timeout: float = 600.0,
         env: Mapping[str, str] | None = None,
         cwd: str | None = None,
         drop_unused_variables: bool = False,
         max_restarts: int = 100,
         worker_log: str | None = None,
-        hang_after_idle_s: float | None = None,
+        hang_after_idle_s: float | None = IDLE_S,
         hang_idle_cpu_s: float = 1.0,
-        hang_overdue_factor: float | None = None,
-        hang_overdue_floor_s: float = 60.0,
+        hang_overdue_factor: float | None = OVERDUE_FACTOR,
+        hang_overdue_floor_s: float = OVERDUE_FLOOR_S,
         hang_overdue_min_history: int = 10,
         hang_log: str | None = None,
         selection: Mapping[str, Any] | None = None,
@@ -635,19 +662,14 @@ class SubprocessAdapter(EvaluationModelAdapter):
         self.model_location = model_location
         self.checkpoint: dict[str, Any] | None = None
         self.selection = check_selection(selection)
-        # The hang policy (off unless hang_after_idle_s is set): a worker that goes idle for that long while a
-        # problem is in flight, or misses the hard timeout, is killed and the problem retried ONCE in a fresh
-        # worker; a second hang fails the row. Every hang is logged to hang_log (JSON lines) and counted in the
-        # row's `worker_hangs`; hang restarts do not spend max_restarts, which stays the budget for crashes.
+        # A worker that goes idle for hang_after_idle_s while a problem is in flight is killed and the problem retried
+        # ONCE in a fresh worker; a second hang fails the row. Every hang is logged to hang_log (JSON lines) and counted
+        # in the row's `worker_hangs`; hang restarts do not spend max_restarts, the budget for crashes and timeouts.
         self.hang_after_idle_s = None if hang_after_idle_s is None else float(hang_after_idle_s)
         self.hang_idle_cpu_s = float(hang_idle_cpu_s)
-        # The second sign of a hang: OVERDUE. A stall need not be idle -- a search can have ended while one thread
-        # is busy for minutes to hours exporting a pathological result, which is exactly what a healthy short
-        # fit looks like to a CPU counter. What gives it away is time: the
-        # problems before it took 2 s and this one has taken 60. So a problem is overdue after
-        # max(hang_overdue_floor_s, hang_overdue_factor x the median successful request of THIS run), once
-        # hang_overdue_min_history requests have answered; before that only the idle window and the hard timeout
-        # apply. The limit scales with the rung by construction. Off unless hang_overdue_factor is set.
+        # A stall need not be idle, and a CPU counter cannot tell it from a long search. A fit that has run
+        # max(hang_overdue_floor_s, hang_overdue_factor x the median successful request of THIS run) is therefore
+        # reported, once hang_overdue_min_history requests have answered, for a person to look at: it is not ended.
         self.hang_overdue_factor = None if hang_overdue_factor is None else float(hang_overdue_factor)
         self.hang_overdue_floor_s = float(hang_overdue_floor_s)
         self.hang_overdue_min_history = int(hang_overdue_min_history)
@@ -778,8 +800,8 @@ class SubprocessAdapter(EvaluationModelAdapter):
             raise WorkerCrashed(f"the warm-up problem took the worker down: {crashed}") from crashed
 
     def _recover(self, reason: str) -> None:
-        """After a crash or timeout: restart within the budget (failures in a row), else mark the worker dead
-        so the remaining problems fail fast instead of hanging."""
+        """After a crash or timeout: restart within the budget (failures in a row), else mark the worker dead: the next
+        problem stops the run."""
         if self._process is not None:
             self._process.kill()
             self._process = None
@@ -805,13 +827,21 @@ class SubprocessAdapter(EvaluationModelAdapter):
             self._dead_reason = str(exc)
 
     def _overdue_limit(self) -> float | None:
-        """Seconds after which the problem in flight is overdue, or None while the rule is off or has too little
+        """Seconds after which the problem in flight is reported as overdue, or None while the rule is off or has too little
         to go on. The median, not the mean or the maximum: one slow fit must not move the bar."""
         if self.hang_overdue_factor is None or len(self._answered_s) < self.hang_overdue_min_history:
             return None
-        ordered = sorted(self._answered_s)
-        median = ordered[len(ordered) // 2] if len(ordered) % 2 else 0.5 * (ordered[len(ordered) // 2 - 1] + ordered[len(ordered) // 2])
-        return max(self.hang_overdue_floor_s, self.hang_overdue_factor * median)
+        return max(self.hang_overdue_floor_s, self.hang_overdue_factor * statistics.median(self._answered_s))
+
+    def _report_overdue(self, record: Mapping[str, Any], attempt: int, limit: float | None, seconds: float) -> None:
+        """Say that a fit takes far longer than the ones before it. It goes on."""
+        median = statistics.median(self._answered_s)
+        warnings.warn(f"{self.worker.stem}: the fit of problem {record.get('benchmark_eq_id') or record.get('eq_id')} has "
+                      f"run for {seconds:.0f} s, the median of this run's {len(self._answered_s)} fits is {median:.3g} s; "
+                      f"it goes on", RuntimeWarning, stacklevel=2)
+        self._log_hang(record, attempt=attempt, kind="overdue", seconds=seconds,
+                       window_cpu_s=self._process.last_window_cpu_s if self._process is not None else None,
+                       outcome="goes on", limit_s=limit)
 
     def _log_hang(self, record: Mapping[str, Any], **event: Any) -> None:
         """One JSON line per hang event (and per recovery), for the statistics reported later."""
@@ -833,23 +863,20 @@ class SubprocessAdapter(EvaluationModelAdapter):
         a caller's per-sample overrides such as initial guesses or an iteration budget); the worker decides what to do with them."""
         record = sample.clone_metadata()
         if self._process is None:
-            if self._dead_reason is not None:
-                record["error"] = "worker unavailable: " + self._dead_reason.splitlines()[0]
-                record["error_detail"] = self._dead_reason
-                record["error_class"] = "infra"          # the method never saw this problem
-                record["prediction_success"] = False
-                return EvaluationResult(record)
+            if self._dead_reason is not None:            # the method never sees this problem: no record of it
+                raise MethodUnavailable(f"worker unavailable: {self._dead_reason}\n{LEFT_OPEN}")
             raise RuntimeError("SubprocessAdapter.prepare must be called before evaluation")
 
         payload, X_support, X_val, y_support, variables = self._payload(sample, extra_meta)
         hangs = 0
-        policy = self.hang_after_idle_s is not None or self.hang_overdue_factor is not None
+        policy = self.hang_after_idle_s is not None
         while True:
             started = time.monotonic()
             limit = self._overdue_limit()
+            report = functools.partial(self._report_overdue, record, hangs + 1, limit)
             kills = oom_kills()                          # read again if the process dies on this problem
             try:
-                reply = self._process.request(payload, self.timeout, overdue_s=limit)
+                reply = self._process.request(payload, self.timeout, overdue_s=limit, on_overdue=report)
                 self._answered_s.append(time.monotonic() - started)
                 # A worker that answers works: the crash budget guards against one that cannot run at all, so it
                 # counts failures in a row. Over the whole run, two slow problems anywhere in a catalog would
@@ -857,7 +884,11 @@ class SubprocessAdapter(EvaluationModelAdapter):
                 self._restarts = 0
                 break
             except WorkerTimeout as exc:
-                if not policy:                           # no hang policy: the historical timeout handling
+                if not isinstance(exc, WorkerHang):      # the limit: it computed all the time, so it is not tried again
+                    self._log_hang(record, attempt=hangs + 1, kind="timeout", seconds=time.monotonic() - started,
+                                   window_cpu_s=self._process.last_window_cpu_s, outcome="failed", limit_s=self.timeout)
+                    if policy:
+                        record["worker_hangs"] = hangs
                     record["error"] = f"{type(exc).__name__}: {str(exc).splitlines()[0]}"
                     record["error_detail"] = str(exc)
                     record["error_class"] = "timeout"
@@ -866,9 +897,9 @@ class SubprocessAdapter(EvaluationModelAdapter):
                     return EvaluationResult(record)
                 hangs += 1
                 window_cpu = self._process.last_window_cpu_s if self._process is not None else None
-                self._log_hang(record, attempt=hangs, kind=exc.kind if isinstance(exc, WorkerHang) else "timeout",
-                               seconds=time.monotonic() - started, window_cpu_s=window_cpu,
-                               outcome="retry" if hangs == 1 else "failed", limit_s=limit)
+                self._log_hang(record, attempt=hangs, kind="idle", seconds=time.monotonic() - started,
+                               window_cpu_s=window_cpu, outcome="retry" if hangs == 1 else "failed",
+                               limit_s=self.hang_after_idle_s)
                 self._restart_after_hang(str(exc))
                 if hangs >= 2 or self._process is None:
                     record["error"] = f"hung twice ({type(exc).__name__}: {str(exc).splitlines()[0]})"
@@ -878,6 +909,7 @@ class SubprocessAdapter(EvaluationModelAdapter):
                     record["worker_hangs"] = hangs
                     return EvaluationResult(record)
             except WorkerError as exc:
+                self._stop_if_asked(getattr(exc, "exit_code", None))
                 record["error"] = f"{type(exc).__name__}: {str(exc).splitlines()[0]}"
                 record["error_detail"] = str(exc)
                 record["error_class"] = "method"     # the worker died on this problem: the method's crash or OOM
@@ -908,6 +940,7 @@ class SubprocessAdapter(EvaluationModelAdapter):
             else:
                 record.setdefault("worker_extra", {})[key] = value
         if reply.get("error"):
+            self._stop_if_asked(reply.get("exit_code"))
             detail = str(reply["error"]).rstrip()
             record["error"] = error_line(detail) or "worker error"
             record["error_detail"] = detail
@@ -996,6 +1029,18 @@ class SubprocessAdapter(EvaluationModelAdapter):
             record["validation_fvu"] = _compute_fvu_from_predictions(validation_targets, y_pred_val)
         record["prediction_success"] = True
         return EvaluationResult(record)
+
+    def _stop_if_asked(self, exit_code: int | None) -> None:
+        """Raise :class:`srbf.process_death.WorkerStopped` where the process that died on this problem, the worker or one
+        it ran the fit in, was asked to stop from outside. The worker goes with it."""
+        name = stopped_by(exit_code)
+        if name is None:
+            return
+        if self._process is not None:
+            self._process.kill()
+            self._process = None
+        self._dead_reason = f"the method's process was stopped from outside ({name})"
+        raise WorkerStopped(f"{self._dead_reason}\n{LEFT_OPEN}")
 
     @staticmethod
     def _record_death(record: dict[str, Any], exit_code: int | None, kills_before: int | None) -> None:

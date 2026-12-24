@@ -44,6 +44,11 @@ evaluates without protected operators, so the string computes what the method co
 largest deviation of the string from the method's own predictions on the support points (``string_deviation``),
 the fitness evaluations used, the method's own model string, and whether the time guard stopped the run.
 
+RILS-ROLS gives sympy two seconds to simplify its model and then takes the unsimplified form. The limit cannot interrupt a
+computation inside sympy that never returns to Python in between, such as testing a very large number for being prime. A few formulas lead there, and the fit then goes on for minutes to hours after the search has
+ended, or to srbf's limit, without an answer. A user of the method waits as long, so srbf leaves it as it is, and a fit
+without an answer is the method's failure.
+
 Every fit runs in a child process forked for it: the method's two-second timeout for sympy leaves the thread that
 simplifies running when it passes, the C++ core exits the process on some errors, and its caches grow with the
 search, all of which stay in the child. The child dies with its parent. The returned ``fit_time`` is the method's
@@ -77,8 +82,9 @@ MAX_INPUTS = 200
 AUTHOR_CONFIG = {"max_complexity": 50, "sample_size": 0, "complexity_penalty": 0.001, "verbose": False}
 SET_PER_FIT = ("max_fit_calls", "max_time")
 
-# Seconds the worker waits beyond the guard for a fit's child before it stops it.
-GRACE_SECONDS = 600
+# Seconds after which the worker stops a fit's child, whatever it does: srbf's own limit, so that no fit is ended for being
+# slow. The method's guard ends the search; writing the model down comes after it (see the docstring).
+PROCESS_LIMIT = 88200
 
 # The functions a sympy expression may hold for the benchmark to read it (docs/adapters.md): RILS-ROLS's own are
 # exp, log, sin and cos (sqrt and the square are powers); simplification can rewrite them into the others.
@@ -289,7 +295,7 @@ def fit(x, y, *, x_val, variables, meta, options, state):
     extra = {"max_fit_calls": state["max_fit_calls"], "threads": 1}
     if X.ndim == 2 and X.shape[1] > MAX_INPUTS:
         extra["n_inputs_used"] = MAX_INPUTS          # its own choice of columns, not named
-    report = run_method(X, Y, names, params, wait=params["max_time"] + GRACE_SECONDS)
+    report = run_method(X, Y, names, params, wait=max(PROCESS_LIMIT, params["max_time"]))
     for key in ("model", "fit_calls", "total_time", "best_time", "answer_form"):
         if key in report:
             extra["model_string" if key == "model" else key] = report[key]

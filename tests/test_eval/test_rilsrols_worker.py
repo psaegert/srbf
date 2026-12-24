@@ -93,7 +93,7 @@ def test_the_author_configuration_and_the_budget_reach_the_regressor(fake_rilsro
     out = _fit(X, y, w.load({"max_fit_calls": 65536}))
     params = _params()
     assert params["max_complexity"] == 50 and params["sample_size"] == 0 and params["complexity_penalty"] == 0.001
-    assert params["verbose"] is False and params["max_time"] == w.TIME_GUARD == 3600
+    assert params["verbose"] is False and params["max_time"] == w.TIME_GUARD == 3600 < w.PROCESS_LIMIT == 24.5 * 3600
     assert params["max_fit_calls"] == 65536 and params["random_state"] == 0 and "seed" not in out["extra"]
     extra = out["extra"]
     assert extra["fit_calls"] == 65537 and extra["max_fit_calls"] == 65536 and extra["hit_time_guard"] is False

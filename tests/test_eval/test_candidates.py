@@ -277,7 +277,7 @@ class TestJudgeTimeout:
 
     def test_the_run_judges_with_the_default_limit(self):
         import inspect
-        assert inspect.signature(judge_candidates).parameters["timeout"].default == cand.JUDGE_TIMEOUT_S == 10.0
+        assert inspect.signature(judge_candidates).parameters["timeout"].default == cand.JUDGE_TIMEOUT_S == 300.0
 
 
 def _judge_with_timeout(engine, expressions, timeout):

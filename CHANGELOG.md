@@ -85,6 +85,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a catalog whose files differ in either and names them; `--allow-mixed` goes on with a warning. Two renders of one
   catalog that hold the same points, as those of measured data do, count as the same draws.
 
+- **A check that PySR, TiSR and Operon compute what the judge reads (`scripts/check_operator_parity.py`).** It evaluates
+  every operator with the method's own evaluator on ordinary, edge and out-of-domain arguments, writes it as the
+  method's answers are written, and compares the values with the judge's reading of that text and with NumPy or SciPy.
+  It needs the method's environment (`scripts/envs/`).
 - **The timing order (`srbf.timing_order`, `scripts/build_timing_order.py`).** The order of the suite's problems
   whose prefixes a budget is timed on, drawn once per release from a recorded seed of the order (it seeds no
   method). Per problem type, every problem gets the key U / w, U uniform on (0, 1] and w its weight in the srbf
@@ -334,19 +338,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   another length) fail the problem with the reason, as `infra` (the worker's code, not the method), in the runner and
   in the subprocess adapter alike. This replaces 0.22's opt-in ledger of the in-process Flash-ANSR
   adapter (`candidate_store_dir`) for every method.
-- **`srbf.fit`: srbf's own constant fitter**, a port of flash-ansr 0.20.1's candidate path (tag `v0.20.1`): which
-  literals a fit may move, the restart search (seven optimizers, four kinds of starting-value noise), the canonical form
-  and the refit of a merged one, the MDL price, the score and the two-part code's order, the constant ladder and the
-  typed-span duplicate. It reproduces flash-ansr 0.20.1 fit by fit: `tests/test_fit_fixtures.py` checks it against
-  golden fixtures recorded from flash-ansr 0.20.1 itself (`scripts/make_fitter_fixtures.py`, Release 2026-12 formula
-  problems): the same draws bit for bit, the same results to 1e-12. Each seeded stage draws from its own
-  `numpy.random.RandomState`, seeded as flash-ansr seeds numpy's global stream, so a seeded fit no longer touches the
-  global stream. One check is added: a starting-value noise that is neither a known name nor None raises
-  `ValueError` (flash-ansr 0.20.1 fitted from an unperturbed start instead); it changes no valid fit. The fitter ranks
-  the spellings of a fit by SimpliPy's certified price of their canonical form, through
-  `srbf.pricing.fitter_ranking_price`; the judge's price stays `srbf.pricing.price_bits`. Below the fitter's own
-  floor the fixtures compare values as equal (an FVU at most float64's epsilon; a loss at most epsilon times the
-  target's variance, with its covariance): the fitter reads none of them, and they differ between CPUs.
+- **`srbf.fit`: srbf's own constant fitter**, after flash-ansr 0.20.1's candidate path (tag `v0.20.1`): which literals a
+  fit may move, the restart search (seven optimizers, four kinds of starting-value noise), the canonical form and the
+  refit of a merged one, the MDL price, the score and the two-part code's order, the constant ladder and the typed-span
+  duplicate. Where the two differ is listed in docs/models.md (section on the oracle) and under "Changed" below.
+  `tests/test_fit_fixtures.py` checks the fitter against recorded fits of Release 2026-12's formula problems
+  (`scripts/make_fitter_fixtures.py`): the same draws bit for bit, the same results to 1e-12. A change that moves an
+  answer fails there and is recorded anew on purpose. Each seeded stage draws from its own `numpy.random.RandomState`,
+  seeded as flash-ansr seeds numpy's global stream, so a seeded fit no longer touches the global stream. A
+  starting-value noise that is neither a known name nor None raises `ValueError`. The fitter ranks the spellings of a
+  fit by SimpliPy's certified price of their canonical form, through `srbf.pricing.fitter_ranking_price`; the judge's
+  price stays `srbf.pricing.price_bits`. Below the fitter's own floor the fixtures compare values as equal (an FVU at
+  most float64's epsilon; a loss at most epsilon times the target's variance, with its covariance): the fitter reads
+  none of them, and they differ between CPUs.
 - **The Flash-ANSR worker environment, pinned and checked.** `scripts/envs/flash-ansr-0.19.1-requirements.txt` pins
   the environment the T8 checkpoints were trained with (flash-ansr 0.19.1, torch 2.14.1, Python 3.13; SimpliPy 0.14.8,
   the security release of the 0.14.7 they were trained with), every package at its exact version; `scripts/envs/build_flash_ansr_env.sh PREFIX [VERSION]` installs a recipe
@@ -393,6 +397,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The tree edit distance of long formulas takes seconds.** srbf computes `zss_edit_distance` itself (`srbf.metrics.zss`):
+  Zhang and Shasha's recurrence for many subtrees at a time, with the costs of the `zss` package, and every value is that
+  package's. Two formulas of 90 tokens take 0.1 s on one processor, and Release 2026-12's longest formula (2,871 tokens)
+  against another of its length about 8 s. Both judges' fingerprints move; no value does.
+- **`srbf table` judges a result file in parts of 64 problems.** `--stall-timeout` counts from the start of a part, so a file
+  may take as long as it needs while its problems get done. A part that does not finish in time, or whose worker dies, is
+  judged again problem by problem. A problem that does not finish alone either, or that raises an error, is left out alone,
+  and the command names its file, row and eq_id. Each finished part is stored, for its file and judge, and the next call
+  with the same `--cache` judges what is missing. The table judge's fingerprint moves; no value does.
+- **`srbf table` ends with exit code 1 when anything is missing from the table,** a file that cannot be read included. Its last
+  lines say how many problems are missing, for which reason and for which method.
+- **A table that lacks problems does not get the name asked for.** `srbf table -o table.csv` writes it to
+  `table.csv.incomplete`, so nothing that reads `table.csv` averages over fewer problems unnoticed. A `table.csv` from an
+  earlier call stays as it is, and the last line names it with its date. `--allow-missing` writes the table to `table.csv` all
+  the same; the exit code stays 1.
+- **No fit is ended for being slow.** Every limit of time per fit that srbf sets is now 24 hours: PySR's, Operon's
+  (which had none), TiSR's, DSR's and uDSR\*'s own limits, where the method returns its best formula so far. srbf's
+  `timeout` lies an hour above them and is the default for every worker. A fit ends earlier for one reason only: its
+  processes do less than 1 CPU second of work in 10 minutes. It is then tried once more. This rule holds for every
+  worker. A fit that takes far longer than the run's other fits is reported with a warning and goes on. The configs
+  don't set `timeout`, `hang_after_idle_s`, `hang_overdue_factor` and `hang_overdue_floor_s`, and `null` takes a limit
+  away. Four methods have a shorter limit of their own: GP-GOMEA (7,200 s), QLattice and RILS-ROLS (3,600 s) and Bingo
+  (3,500 s). PySR's `timeout_in_seconds` defaults to 24 hours instead of 60 seconds. A fit that a limit would have ended
+  can now have an answer; every other fit's answer is the same. The answer-path fingerprint of every method that runs in
+  a worker moves.
+- **The judge spends up to 5 minutes on one candidate, instead of 10 seconds.** A candidate usually takes half a millisecond;
+  the limit is there for one that would never finish, and a slow machine must not decide it. The fingerprint of the judge
+  of candidates moves, and with it the answer-path fingerprint of every method; the table judge's does not.
+- **A problem the method has not worked on gets no row.** When a worker cannot be started again, or has crashed or timed out
+  more than `max_restarts` times in a row, the run stops with an error, saves its rows and leaves the other problems open;
+  the same command continues with them. The run also stops when someone outside asks the method's process to stop
+  (SIGTERM, SIGINT, SIGHUP) while srbf goes on, and that problem stays open too. In Python these are
+  `srbf.process_death.MethodUnavailable` and `WorkerStopped`. No answer and no label changes; the answer-path fingerprint
+  of every method moves, no judge fingerprint does.
+- **Each shard writes its own worker log and hang log.** With `--shard K/N` the paths of `worker_log` and `hang_log` carry
+  the shard in their names, as the result file does (`choices_8.worker.shard-0-of-4.log`), so that no two shards write into
+  one file. What a run records of its configuration, and with it the merge, does not change.
 - **A change of the averages or the index judges no result again.** The table judge took one short function from
   `srbf.headline` (`front_area_split`, the points a front area is measured on), and with it the whole module, the averages
   and the timing order became part of both judges. A change to an interval therefore moved both judges' fingerprints, and
@@ -407,6 +448,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   worker. Set `max_restarts` lower for a method whose start is slow, or `runner.check_failures: true`, which stops the
   run after three failures in a row when the method fails its warm-up problem too. The error of a problem that was not
   tried now says that the worker was given up, after how many crashes, and names the setting.
+- **PySR, TiSR and Operon search over the operators of the families that cover the benchmarks.** srbf groups its
+  judge's operators into families (`src/srbf/worker/srbf_worker_operators.py`; docs/models.md, "The operators a method
+  searches over"). PySR and TiSR, which take any function as an operator, gain `max min erf erfc harmonic besselj
+  bessely besseli besselk` and lose `asinh acosh atanh`, a family no formula of the suite uses. Operon, whose operators
+  are chosen from a built-in list, gains its maximum, minimum, square and `log(x + 1)` and loses none. `harmonic` and
+  the Bessel functions are defined in Julia as the judge evaluates them and return NaN outside their domain, since an
+  error would end a search. They call the library SpecialFunctions.jl loads, which both environments hold already: no
+  lock changes. TiSR's constant fits get their derivatives, a Bessel function's order included. The answer-path
+  fingerprints of `pysr`, `subprocess:pysr`, `subprocess:tisr` and `subprocess:operon` move; the other methods' and the
+  judges' do not.
 - **The headline index is weighted as every srbf average, and its interval counts the budget times' error** (ruled
   2026-12-21). `srbf.headline.average_over_problems` and `difference_over_problems` take each problem's benchmark,
   subset and problem type (`benchmarks=`, `subsets=`, `types=`, required keywords; `q=` and `split=` as in
@@ -473,10 +524,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and is read as fitted (on SimpliPy 0.15 a fraction is two literals, so a fraction the ladder wrote can fold into such
   a literal; on SimpliPy 0.16 it is one token). The realized expression, the FVU, the price, the constant count, the
   score and the order of the candidates do not change; a candidate's `expression` holds the slots and its `constants`
-  their values. This is the one place where srbf's fitter differs from flash-ansr 0.20.1's candidate path. Four of the
-  300 oracle cases of the golden fixtures move: `tests/test_fit_fixtures.py` lists them (`SLOTS_KEPT`) with the values
-  each keeps, compares them to the reference under 0.20.1's rule, and checks that under srbf's they differ in those
-  slots only. The judges' fingerprints do not move; of the 19 answer-path fingerprints, the `oracle` one moves and the
+  their values. The judges' fingerprints do not move; of the 19 answer-path fingerprints, the `oracle` one moves and the
   other 18 do not.
 
 - **A Flash-ANSR worker is handed an `emission` only when its block names one.** The `flash_ansr_worker` adapter
@@ -509,39 +557,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   number with SimpliPy's own grammar (`simplipy.utils.is_numeric_string`), which reads `3/2`; `float()` refused it.
   The constant ladder offers a fraction as one token too (`3/2`, `* 3/2 np.pi`, `/ 3/2 np.pi`), and still prices
   each variant in its canonical form, so what it emits is what it priced.
-  - **Behaviour change: a respelled candidate keeps the constants the ladder did not spell as fitted constants.** On
-    0.15 the ladder's fractions (`/ 883 1000`) let SimpliPy fold them into decimals (`0.883`), which made the form
-    shorter; the shorter form froze every remaining constant at its fitted value (constant count 11, no fit). On 0.16
-    a fraction is one token, nothing folds, and the other constants stay fitted, with the same values (constant count
-    4, one fit). Seen in one of the 300 recorded oracle cases of srbf's fit fixtures (cvgp
-    `sincosinv_nv5_nt55_prog_36_totalvars_20_rand_6`, every constant refined).
-  - **Answers on 0.16 against 0.15, measured on the 300 recorded oracle cases** (267 with a fit on both; the ladder
-    answers in 200 on both): the final score is lower (better) in 2, higher in 2 and the same in 263 (exact sign
-    test p = 1.0); the FVU is higher in 1 and the same in 266; the ladder spells 501 constants on each.
-    - The FVU change is `feynman-bonus` B13 with every constant refined (`scope_all`): 0.16 writes another tree, and
-      this refit is ill-conditioned, so on the other tree it lands at another optimum (FVU 0.0072 on 0.15, 0.0110 on
-      0.16).
-    - cvgp `sincos_nv5_nt55_prog_20_totalvars_40_rand_6` (`scope_all`) spells 3 constants on 0.16 and 7 on 0.15.
-      This is a property of the ladder on both versions: a constant that is still fitted is priced by the text of its
-      value, and a refit that moves it off the nearest double by an ulp writes it with 16 digits instead of 4 (about
-      58,000 instead of 16,000 millibits). Spelling one constant refits the others, so the real price of a spelling
-      can exceed its parent's where the predicted price is lower. 0.16's term order changes the refits' last bits,
-      so the two versions take different paths and stop at different rounds.
-    - gsr-symset SymSet-9 (4 restarts): on 0.15 the exponent `-2/3` was two fitted integers, priced as `-2.0` and
-      `3.0`, and its respelling tied with it and replaced it. On 0.16 it is one fitted constant, `0.6666666666666666`,
-      which prices above `2/3`; the respelling wins outright and stands beside its parent. The pool has 2 candidates
-      instead of 1; the answer's score is the same.
-  - The fit fixtures (`tests/fixtures/fit`) record flash-ansr 0.20.1 on SimpliPy 0.15. 51 of their 300 oracle cases
-    differ on 0.16 only in how a fraction is written; they are rewritten in that one respect (the document's
-    `respelled` key). 43 more differ in their tree, counts, fit or pool for the reasons above and are recorded from
-    srbf on 0.16 (`rerecorded`, with each case's reason). The other 206 oracle cases and all 48 refiner cases are
-    compared to the reference as recorded.
-  - **SimpliPy 0.16.3 against 0.16.2 on the same fixtures:** 299 of the 300 oracle cases give the same output bit for bit,
-    and all 48 refiner cases pass unchanged. One answer is worse: cvgp `inv_nv8_nt812_prog_19_totalvars_50_rand_7` with 4
-    restarts, a law of 107 tokens. SimpliPy's own form of it is shorter (1,229.8 instead of 1,236.8 bits), but the constant
-    ladder's refits round differently on that form and leave four constants at full precision, so the answer is written in
-    744.4 instead of 572.4 bits. It is the ladder's sensitivity described above. The case is recorded again; against 0.15
-    the final score is then higher in 3 cases and the same in 262.
+  - **A respelled candidate keeps the constants the ladder did not spell as fitted constants.** A fraction is one token,
+    so SimpliPy does not fold it into a decimal, which would shorten the form and leave no constant to fit.
+  - **Answers on 0.16 against 0.15, on the 295 recorded oracle fits** (`tests/fixtures/fit`; 272 with an answer on both, 23
+    without one on both): 45 answers are spelled differently, 38 of them with a one-token fraction and 7 in another order
+    of terms or another form. The score is equal within 1e-6 in 270, higher (worse) in 1 and lower in 1. The worse one
+    costs 3.4 bits more, since a combined constant differs in its 16th digit. The better one is `feynman-bonus` B13 with
+    every constant refined: 0.16 finds a shorter form with five constants and fits it too. The 48 refiner fits and the 42
+    results of the baselines are equal.
 - **The board's ladders step by 8.** Every method's ladder multiplies its budget by 8 from one rung to the next and
   ends at the first rung whose time on the reference machine passes 100 s per problem (its place on the results site's
   time axis: the mean fit time over the problems answered, the problem sets weighted); where a step of 8
@@ -622,11 +645,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
   A time from an earlier version includes these parts: compare times across this change with these sizes in mind.
 - **The oracle and the refining baselines (`lample_charton`, `brute_force`) fit with `srbf.fit`** and no longer need
-  flash-ansr. `tests/test_fit_fixtures.py` runs `srbf.oracle.refit_formula` on the 300 recorded oracle fits and gets
-  every candidate flash-ansr 0.20.1 gave (expression, constants, FVU, price, score, order, spelling). The oracle orders
-  its candidates by the two-part code only: its `ranking` block says `{mode: mdl}`; any other mode, or a fixed
-  `mdl_strength`, now raises where flash-ansr would have ranked by it (every shipped oracle config says `mode: mdl`).
-  The run records the same ranking as before, `{mode: mdl, mdl_strength: null}`.
+  flash-ansr. The oracle orders its candidates by the two-part code only: its `ranking` block says `{mode: mdl}`; any
+  other mode, or a fixed `mdl_strength`, now raises where flash-ansr would have ranked by it (every shipped oracle
+  config says `mode: mdl`). The run records the same ranking as before, `{mode: mdl, mdl_strength: null}`.
+- **The oracle and the refining baselines fit with exact derivatives.** The Levenberg-Marquardt search of `srbf.fit`
+  gets the derivatives with respect to all constants from the formula, in one pass (`srbf.fit.derivatives`). A
+  derivative counts as zero where a small step of its constant (a relative 1.5e-8) changes no prediction. A formula with
+  an operator that has no derivative there, such as a Bessel function, is fitted with numerical differences.
+- **That search ends when the constants stop moving** (by a relative 1.5e-8): its `ftol` is float64's epsilon, so a
+  step that brings little does not end it. With k constants it may spend 200 (k + 1) evaluations, a set of derivatives
+  counting as k, and when they are used up it returns the best constants it has seen.
+- **The constant ladder leaves a short constant as it is.** Where it spells one constant shorter it fits the others
+  again, except those that have at most eight digits already.
+- **The fitter squares errors in a unit of the targets' size**, the power of two above the largest |y|, so the oracle
+  and the refining baselines can fit targets beyond 1e154, whose squares overflow. `srbf.fit.scoring.target_variance` is
+  the variance in that unit.
+- **The oracle and the refining baselines can fit a formula with more constants than points.** The search is then scipy's
+  trust-region one (`least_squares`, `trf`), with the same derivatives, tolerances and limit; the constants are not
+  determined, and the covariance is empty. In Release 2026-12 this concerns seven formulas of
+  `friedman-random-function-generator-instances`, with 586 to 938 constants and 512 points.
+- **The recorded fits of the fitter's tests are srbf's own** and recorded anew for the four changes above. The oracle's
+  first answer moves in 47 of 295 recorded cases, `brute_force`'s in 2 of 38 results and `lample_charton`'s in none of
+  4. The answer-path fingerprints of these three methods move; the judges' do not.
 - **Flash-ANSR runs only as a worker**, in an environment of its own with the flash-ansr and SimpliPy its checkpoint
   was trained with. The four T8 configs (`flash-ansr-v25.0-T8-{3M,20M,120M,prior}_srbf.yaml`) are
   `type: flash_ansr_worker` with `python: {{ROOT}}/envs/flash-ansr-0.19.1/bin/python`;
@@ -679,6 +719,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **TiSR's times contain no compiling.** Julia compiles TiSR's constant fit once per operator and number of constants,
+  each when a search first meets the pair. The worker's `setup` runs the constant fit for every operator with every
+  number of constants, then one short search, whether or not srbf's warm-up problem follows, and a test in the real
+  environment holds that the fits of a started worker compile nothing. The setup takes one and a half to two minutes of
+  CPU time. No setting of a search changes; TiSR's answer-path fingerprint moves.
+- **Operon's times contain no loading of libraries.** The worker imports pyoperon and scikit-learn's random forest in
+  `load`, before any fit's clock. Operon's answer-path fingerprint moves.
 - **The T8 prior runs again, and holds out what it held out in training.** The training prior beside the T8 checkpoints
   names the benchmarks it holds out without a version, which reads the newest one. In December 2026 the benchmarks got new
   versions with laws that the T8 models' environment (flash-ansr 0.19.1, symbolic-data 0.18.0) cannot read, and the prior's
@@ -749,8 +796,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   3 s cap stopped at 2.87 to 2.92 s on a machine with three times more work than cores. The signal now reads the exact
   CPU time and sets the timer again for what is left (3.001 to 3.002 s there). The release's attempts are not affected
   in any way that matters: of its 30,689 attempts stopped at the 1,000 s cap, on cores of their own, the earliest
-  stopped at 998.8 s. Verdicts already recorded stay as they are. The docs now say that CPU seconds and times measured
-  on a virtual machine may not compare with those of another machine.
+  stopped at 998.8 s. Verdicts already recorded stay as they are.
 
 - **The timing ladder finds the budgets of a config whose log files sweep with them.** `scripts/run_timing_ladder.py`
   took the first sweep named `ladder` under `model_adapter` as the budgets. In five release configs (DSR and the four

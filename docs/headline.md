@@ -119,6 +119,9 @@ candidates, the share of the box its front dominates (the two-dimensional hyperv
   the area;
 - a candidate at least \(L_{\mathrm{hi}}\) long (\(u = 1\)), or no better than the mean (\(v = 1\)), dominates nothing,
   and a candidate whose FVU is not finite is left out;
+- so a formula that needs more bits than the box is long has \(A = 0\), the exact one too. In Release 2026-12 this
+  concerns the twelve formulas of Friedman's random function generator: as the benchmark writes them they cost 14,192
+  to 60,798 bits, and the box of 512 points ends at 13,312. Only a shorter approximation gains area there;
 - a run without candidates, a failed run, has \(A = 0\).
 
 \(A\) runs from 0, nothing shorter than \(L_{\mathrm{hi}}\) fits better than the mean, to 1, a formula at most as long

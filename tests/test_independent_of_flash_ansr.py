@@ -160,7 +160,6 @@ def test_a_the_refusal_can_fail_a_module(tmp_path):
 ALLOWED = {
     "src/srbf/worker/models/": "the worker models: run by the method's own interpreter, in the worker environment",
     "scripts/smoke/": "the manual worker smoke's tests: run inside the worker environment (scripts/smoke_worker_env.sh)",
-    "scripts/make_fitter_fixtures.py": "records the golden fixtures in a reference environment (srbf 0.22.0 + flash-ansr)",
 }
 
 

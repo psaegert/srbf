@@ -26,7 +26,7 @@ empty dict there, which states the same thing (no semantic types: every column n
   own thread pool). A resource, not a search setting. The authors' "auto" is the machine's cores minus one; ``"all"``
   is every CPU this process may run on (the benchmark's runs, owner 2026-09-30: every method gets the whole
   reference machine).
-* ``max_time`` (int, 3600): the authors' wall-clock stop in seconds (SIGALRM, as in their loop; SRBench's limit).
+* ``max_time`` (int, 3600): the wall-clock stop of the authors' loop, in seconds (SIGALRM).
   When it fires, the best models so far are returned and ``hit_time_guard`` is set. A guard: the ladder never
   reaches it.
 * ``config`` (dict, none): settings that replace the configuration's, ``function_names`` included. For side
@@ -71,7 +71,8 @@ import numpy as np
 # out: a compound of the benchmark's operators, not one of them.
 FUNCTIONS = ["add", "multiply", "squared", "sqrt", "inverse", "exp", "log", "tanh", "linear"]
 
-# SRBench's wall-clock limit for this method, in seconds. The authors' loop stops at it (SIGALRM).
+# The wall-clock limit, in seconds, at which the authors' loop stops (SIGALRM). Their submission to SRBench sets 3,595 s
+# for up to 1,000 rows and 35,995 s for more.
 TIME_GUARD = 3600
 
 # The authors' benchmark configuration (their SRBench submission: QLatticeRegressor's defaults and the settings of

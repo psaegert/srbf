@@ -23,9 +23,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -55,9 +53,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -88,9 +84,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -120,9 +114,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -153,9 +145,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -186,9 +176,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -218,9 +206,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -251,9 +237,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -284,9 +268,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -317,9 +299,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -349,9 +329,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -381,9 +359,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -413,9 +389,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -445,9 +419,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -478,9 +450,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -510,9 +480,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -543,9 +511,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -575,9 +541,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -608,9 +572,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -640,9 +602,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -672,9 +632,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -704,9 +662,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -736,9 +692,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -768,9 +722,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -800,9 +752,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -832,9 +782,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -864,9 +812,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -897,9 +843,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -929,9 +873,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -961,9 +903,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -993,9 +933,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -1025,9 +963,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -1058,9 +994,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -1090,9 +1024,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -1122,9 +1054,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -1154,9 +1084,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -1186,9 +1114,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -1219,9 +1145,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -1251,9 +1175,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -1284,9 +1206,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -1316,9 +1236,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -1349,9 +1267,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -1382,9 +1298,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -1414,9 +1328,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -1446,9 +1358,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -1478,9 +1388,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -1510,9 +1418,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -1543,9 +1449,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -1576,9 +1480,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -1608,9 +1510,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -1640,9 +1540,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -1673,9 +1571,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -1705,9 +1601,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -1737,9 +1631,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -1769,9 +1661,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -1802,9 +1692,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -1834,9 +1722,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -1866,9 +1752,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -1898,9 +1782,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -1930,9 +1812,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -1962,9 +1842,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -1994,9 +1872,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -2026,9 +1902,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -2059,9 +1933,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -2091,9 +1963,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -2123,9 +1993,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -2155,9 +2023,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -2188,9 +2054,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -2220,9 +2084,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -2253,9 +2115,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -2285,9 +2145,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -2318,9 +2176,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -2351,9 +2207,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -2383,9 +2237,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -2415,9 +2267,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -2447,9 +2297,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -2479,9 +2327,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -2511,9 +2357,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -2543,9 +2387,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -2575,9 +2417,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -2608,9 +2448,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -2640,9 +2478,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -2672,9 +2508,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -2704,9 +2538,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -2737,9 +2569,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -2770,9 +2600,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -2802,9 +2630,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -2834,9 +2660,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -2866,9 +2690,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -2898,9 +2720,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -2930,9 +2750,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -2962,9 +2780,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -2994,9 +2810,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -3026,9 +2840,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -3059,9 +2871,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -3092,9 +2902,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -3124,9 +2932,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -3157,9 +2963,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -3189,9 +2993,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -3221,9 +3023,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -3253,9 +3053,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -3285,9 +3083,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -3317,9 +3113,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -3349,9 +3143,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -3381,9 +3173,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -3413,9 +3203,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -3445,9 +3233,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -3477,9 +3263,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -3509,9 +3293,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -3541,9 +3323,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -3573,9 +3353,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -3605,9 +3383,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -3637,9 +3413,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -3669,9 +3443,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -3701,9 +3473,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -3733,9 +3503,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -3765,9 +3533,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -3797,9 +3563,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -3829,9 +3593,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -3861,9 +3623,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -3893,9 +3653,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -3925,9 +3683,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -3957,9 +3713,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -3989,9 +3743,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -4021,9 +3773,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -4053,9 +3803,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -4085,9 +3833,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -4118,9 +3864,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -4150,9 +3894,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -4182,9 +3924,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -4214,9 +3954,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -4246,9 +3984,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -4278,9 +4014,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -4310,9 +4044,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -4343,9 +4075,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -4375,9 +4105,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -4407,9 +4135,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -4439,9 +4165,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -4471,9 +4195,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -4503,9 +4225,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -4535,9 +4255,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -4567,9 +4285,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -4600,9 +4316,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -4632,9 +4346,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -4664,9 +4376,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -4696,9 +4406,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -4728,9 +4436,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -4760,9 +4466,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -4792,9 +4496,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -4824,9 +4526,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -4856,9 +4556,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -4888,9 +4586,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -4920,9 +4616,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -4952,9 +4646,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -4984,9 +4676,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -5017,9 +4707,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -5049,9 +4737,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -5081,9 +4767,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -5113,9 +4797,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -5145,9 +4827,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -5177,9 +4857,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -5210,9 +4888,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -5242,9 +4918,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -5274,9 +4948,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -5306,9 +4978,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -5338,9 +5008,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -5370,9 +5038,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -5402,9 +5068,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -5434,9 +5098,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -5467,9 +5129,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -5499,9 +5159,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -5531,9 +5189,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -5563,9 +5219,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -5595,9 +5249,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -5627,9 +5279,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -5659,9 +5309,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -5691,9 +5339,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -5723,9 +5369,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1
@@ -5755,9 +5399,7 @@ experiments:
       python: '{{ROOT}}/envs/dso/bin/python'
       config_provenance: author_blessed
       simplipy_engine: acj-4-llm_0.16
-      timeout: 7200
       max_restarts: 100
-      hang_after_idle_s: 120
       options:
         arm: udsr
         blas_threads: 1

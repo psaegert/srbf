@@ -1,6 +1,7 @@
 """``runner.check_failures``: problems in a row without an answer are the method's failures when it still answers srbf's
 warm-up problem, and a fault of the machine when it does not. A fault stops the run, and none of its rows is kept."""
 import pickle
+import signal
 import textwrap
 
 import numpy as np
@@ -9,6 +10,7 @@ from simplipy import SimpliPyEngine
 
 from srbf.benchmark import Benchmark, MethodUnavailable, _FailureCheck, check_failures_setting
 from srbf.core import EvaluationResult, EvaluationSample
+from srbf.process_death import WorkerStopped
 from srbf.store import ResultStore
 from srbf.subprocess_adapter import SubprocessAdapter
 
@@ -181,3 +183,74 @@ def test_a_worker_on_a_broken_machine_and_one_that_fails_hard_problems(tmp_path,
         snapshot = run()
         assert snapshot["prediction_success"] == [False] * 4 + [True]
         assert snapshot["error_class"][:4] == ["method"] * 4
+
+
+# --------------------------------------------------------------- a run that stops leaves the rest open
+SIGNALLED = '''
+import os
+import pathlib
+import time
+
+
+def fit(x, y, *, x_val, variables, meta, options, state):
+    name, once = meta.get("eq_id"), pathlib.Path(options["once"])
+    if name == "slow":
+        time.sleep(60)
+    if name == "signalled" and not once.exists():      # what `kill <the worker's number>` does, in the middle of the fit
+        once.touch()
+        if options["fit_process"]:                     # a worker that runs its fits in processes of its own reports it
+            return {"error": "the fit's process ended without a result", "exit_code": -options["signal"]}
+        os.kill(os.getpid(), options["signal"])
+        time.sleep(60)
+    return {"expression": "%s + %s" % (variables[0], variables[1])}
+'''
+
+
+def _names(path):
+    return pickle.loads(path.read_bytes())["eq_id"]
+
+
+def _signalled(tmp_path, engine, **kwargs):
+    worker = tmp_path / "signalled.py"
+    worker.write_text(textwrap.dedent(SIGNALLED))
+    options = {"signal": int(signal.SIGTERM), "fit_process": False, "once": str(tmp_path / "once"), **kwargs.pop("options", {})}
+    return SubprocessAdapter(worker=str(worker), simplipy_engine=engine, options=options, **kwargs)
+
+
+@pytest.mark.parametrize("check", [False, True], ids=["no check", "check_failures"])
+@pytest.mark.parametrize("fit_process", [False, True], ids=["the worker", "its fit process"])
+def test_a_worker_asked_to_stop_stops_the_run_and_its_problem_stays_open(tmp_path, engine, fit_process, check):
+    """Somebody outside ends the worker while srbf goes on. That says nothing about the method: the problem gets no row,
+    and the same command later continues with it."""
+    out, names = tmp_path / "run.pkl", ["a", "b", "signalled", "c"]
+    bench, run = _run(names, _signalled(tmp_path, engine, options={"fit_process": fit_process}), out, check_failures=check,
+                      save_every=1)
+    with pytest.raises(WorkerStopped, match="SIGTERM"):
+        run()
+    assert _names(out) == ["a", "b"]
+
+    store = ResultStore(pickle.loads(out.read_bytes()))
+    again = Benchmark(_Source(names[store.size:]), _signalled(tmp_path, engine, options={"fit_process": fit_process}),
+                      result_store=store, candidates=False, check_failures=check)
+    snapshot = again.run(progress=False, verbose=False, output_path=str(out), meta=dict(META))
+    assert snapshot["eq_id"] == names and all(snapshot["prediction_success"])
+
+
+@pytest.mark.parametrize("number", [signal.SIGKILL, signal.SIGSEGV], ids=["killed", "crashed"])
+def test_any_other_signal_stays_the_methods_failure(tmp_path, engine, number):
+    """The system ends a method for memory with signal 9 and for a bad access with signal 11."""
+    _, run = _run(["a", "signalled", "b"], _signalled(tmp_path, engine, options={"signal": int(number)}), tmp_path / "run.pkl")
+    snapshot = run()
+    assert snapshot["prediction_success"] == [True, False, True] and snapshot["error_class"][1] == "method"
+
+
+@pytest.mark.parametrize("check", [False, True], ids=["no check", "check_failures"])
+def test_a_problem_no_worker_tried_gets_no_row(tmp_path, engine, check):
+    """Two timeouts in a row use up ``max_restarts: 1``. Both problems were tried and keep their rows, unless the check
+    asks about them first; the ones after them were not."""
+    out = tmp_path / "run.pkl"
+    adapter = _signalled(tmp_path, engine, timeout=1.0, max_restarts=1)
+    _, run = _run(["a", "slow", "slow", "b", "c"], adapter, out, check_failures=check, save_every=1)
+    with pytest.raises(MethodUnavailable, match="worker unavailable: given up after 2 crashes or timeouts in a row"):
+        run()
+    assert _names(out) == (["a"] if check else ["a", "slow", "slow"])

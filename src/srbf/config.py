@@ -35,7 +35,8 @@ from srbf.model_adapters import (
     OracleAdapter,
 )
 from srbf.model_pins import DEFAULT_PINS, check_model, resolve_pin
-from srbf.subprocess_adapter import BUILTIN_WORKERS, SubprocessAdapter
+from srbf.subprocess_adapter import (BUILTIN_WORKERS, FIT_LIMIT_S, IDLE_S, OVERDUE_FACTOR, OVERDUE_FLOOR_S,
+                                     SubprocessAdapter)
 from srbf.paths import load_config, substitute_root_path
 
 
@@ -430,7 +431,11 @@ def _subprocess_common_kwargs(config: Mapping[str, Any]) -> dict[str, Any]:
     options = config.get("options") or {}
     if not isinstance(options, Mapping):
         raise ValueError("model_adapter.options must be a mapping of worker options")
-    timeout = config.get("timeout")
+
+    def number(key: str, default: float) -> float | None:      # absent: srbf's own; null: no such limit
+        value = config.get(key, default)
+        return None if value is None else coerce_float(value, f"model_adapter.{key}")
+
     env = config.get("env") or {}
     if not isinstance(env, Mapping):
         raise ValueError("model_adapter.env must be a mapping of environment variables")
@@ -439,19 +444,17 @@ def _subprocess_common_kwargs(config: Mapping[str, Any]) -> dict[str, Any]:
     return dict(
         python=substitute_root_path(str(python)) if python else None,
         options=_substitute_root(dict(options)),
-        timeout=None if timeout is None else coerce_float(timeout, "model_adapter.timeout"),
+        timeout=number("timeout", FIT_LIMIT_S),
         startup_timeout=coerce_float(config.get("startup_timeout", 600), "model_adapter.startup_timeout"),
         env={str(k): substitute_root_path(str(v)) for k, v in env.items()},
         cwd=substitute_root_path(str(cwd)) if cwd else None,
         drop_unused_variables=False,   # accepted in configs, ignored (see SubprocessAdapter)
         max_restarts=coerce_int(config.get("max_restarts", 100), "model_adapter.max_restarts"),
         worker_log=substitute_root_path(str(worker_log)) if worker_log else None,
-        hang_after_idle_s=None if config.get("hang_after_idle_s") is None
-        else coerce_float(config["hang_after_idle_s"], "model_adapter.hang_after_idle_s"),
+        hang_after_idle_s=number("hang_after_idle_s", IDLE_S),
         hang_idle_cpu_s=coerce_float(config.get("hang_idle_cpu_s", 1.0), "model_adapter.hang_idle_cpu_s"),
-        hang_overdue_factor=None if config.get("hang_overdue_factor") is None
-        else coerce_float(config["hang_overdue_factor"], "model_adapter.hang_overdue_factor"),
-        hang_overdue_floor_s=coerce_float(config.get("hang_overdue_floor_s", 60.0), "model_adapter.hang_overdue_floor_s"),
+        hang_overdue_factor=number("hang_overdue_factor", OVERDUE_FACTOR),
+        hang_overdue_floor_s=coerce_float(config.get("hang_overdue_floor_s", OVERDUE_FLOOR_S), "model_adapter.hang_overdue_floor_s"),
         hang_overdue_min_history=int(config.get("hang_overdue_min_history", 10)),
         hang_log=substitute_root_path(str(config["hang_log"])) if config.get("hang_log") else None,
         selection=config.get("selection"),
@@ -493,12 +496,12 @@ def _build_pysr_adapter(config: Mapping[str, Any]) -> SubprocessAdapter:
         raise ValueError(
             "model_adapter.use_mult_div_operators: the hyper-operator families were "
             "removed (they existed only for parity with the pre-v24 flash-ansr "
-            "vocabulary); the PySR operator set is now flash-ansr v24.0's, fixed")
+            "vocabulary); PySR's operators are those of srbf/worker/srbf_worker_operators.py")
     # Panel/side-experiment knobs (docs/fairness.md): None/'best' = upstream defaults. Setting
     # maxsize or parsimony makes a config harness_tuned; headline baselines never set them.
     parsimony = config.get("parsimony")
     options = {
-        "timeout_in_seconds": coerce_int(config.get("timeout_in_seconds", 60), "model_adapter.timeout_in_seconds"),
+        "timeout_in_seconds": coerce_int(config.get("timeout_in_seconds", 86_400), "model_adapter.timeout_in_seconds"),
         "niterations": coerce_int(config.get("niterations", 100), "model_adapter.niterations"),
         "maxsize": coerce_optional_int(config.get("maxsize"), "model_adapter.maxsize"),
         "parsimony": None if parsimony is None else coerce_float(parsimony, "model_adapter.parsimony"),

@@ -93,7 +93,7 @@ def test_the_author_configuration_the_operators_and_the_budget_reach_the_regress
     assert params["gomea"] is True and params["gomfos"] == "LT" and params["ims"] is False
     assert params["popsize"] == 500 and params["initmaxtreeheight"] == 4 and params["elitism"] == 1
     assert params["linearscaling"] is True and params["erc"] is True and params["parallel"] is False
-    assert params["generations"] == -1 and params["time"] == w.TIME_GUARD
+    assert params["generations"] == -1 and params["time"] == w.TIME_GUARD == 7200 < w.PROCESS_LIMIT == 24.5 * 3600
     assert params["evaluations"] == 65536 and params["seed"] == -1 and "seed" not in out["extra"]
     assert params["functions"].split("_") == ["+", "-", "*", "p/", "plog", "sqrt", "exp", "sin", "cos", "^2"]
     assert out["extra"]["evaluations"] == 65536 + 1500 and out["extra"]["max_evaluations"] == 65536

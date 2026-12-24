@@ -140,23 +140,28 @@ def test_every_run_checks_whether_the_method_still_works(configs):
             assert experiment["runner"].get("check_failures") is True, f"{name}: {catalog}"
 
 
-def test_pysr_has_a_guard_against_stalled_fits_at_every_budget(configs):
-    """PySR's own limit ends its search, not a stall after it. The hang policy catches that one, and `timeout`, above
-    PySR's limit at every budget, the rest."""
+def test_no_method_is_ended_for_being_slow(configs):
+    """Every method that runs in a worker gets srbf's own limits, which no config changes: 25 hours, and 10 minutes without
+    work. A method that can stop itself does so before, where it returns its best formula so far."""
     from srbf.config import build_model_adapter
+    from srbf.subprocess_adapter import SubprocessAdapter
     from srbf.sweep import resolve_sweeps
 
-    config = configs["pysr.yaml"]
-    catalog = next(iter(config["experiments"]))
-    for experiment in config["experiments"].values():
-        adapter = experiment["model_adapter"]
-        assert (adapter["hang_after_idle_s"], adapter["hang_overdue_factor"], adapter["hang_overdue_floor_s"]) == (60, 30, 60)
-        own, hard = adapter["timeout_in_seconds"].values, adapter["timeout"].values
-        assert len(own) == len(hard) == len(adapter["hang_log"].values) and all(h > o for o, h in zip(own, hard))
-    runs = [run for run, *_ in resolve_sweeps({"experiments": {catalog: config["experiments"][catalog]}})]
-    built = [build_model_adapter(run["experiments"][catalog]["model_adapter"]) for run in runs]
-    assert [(a.timeout, a.max_restarts, a.hang_after_idle_s, a.hang_overdue_factor) for a in built] == [
-        (hard_s, 100, 60.0, 30.0) for hard_s in (4200.0, 4200.0, 4200.0, 4200.0, 10600.0)]
+    own = {"timeout", "hang_after_idle_s", "hang_idle_cpu_s", "hang_overdue_factor", "hang_overdue_floor_s"}
+    workers = 0
+    for name, config in configs.items():
+        for catalog, experiment in config["experiments"].items():
+            assert not own & set(experiment["model_adapter"]), f"{name}: {catalog}"
+        if config["experiments"][catalog]["model_adapter"]["type"] not in ("pysr", "subprocess"):
+            continue
+        run, *_ = next(iter(resolve_sweeps({"experiments": {catalog: config["experiments"][catalog]}})))
+        built = build_model_adapter(run["experiments"][catalog]["model_adapter"])
+        assert isinstance(built, SubprocessAdapter)
+        assert (built.timeout, built.hang_after_idle_s, built.max_restarts) == (25 * 3600, 600, 100), name
+        workers += 1
+        if name == "pysr.yaml":
+            assert built.options["timeout_in_seconds"] == 24 * 3600
+    assert workers >= 10
 
 
 def _ladder_sweeps(node: Any):

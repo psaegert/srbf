@@ -10,6 +10,7 @@ training catalog's holdout covers the benchmark set (fail-closed; see ``srbf.dec
 import argparse
 import os
 import sys
+from datetime import datetime
 from typing import Any
 
 
@@ -81,7 +82,7 @@ def build_parser() -> argparse.ArgumentParser:
     table_parser = subparsers.add_parser("table", help="Judge result trees into one table: a row per problem and rung, every metric")
     table_parser.add_argument('--tree', action='append', required=True, metavar='METHOD:DRAW:PATH',
                               help='A result tree (PATH/<catalog>/choices_<rung>.pkl) of one method and draw; repeat for more')
-    table_parser.add_argument('-o', '--out', type=str, required=True, help='The CSV to write')
+    table_parser.add_argument('-o', '--out', type=str, required=True, help='The CSV to write. A table in which problems are missing is written to OUT.incomplete instead')
     table_parser.add_argument('--engine', type=str, default='acj-4-llm_0.16', help='SimpliPy engine the predictions are judged with')
     table_parser.add_argument('--workers', type=int, default=4, help='Processes that judge files in parallel (default: 4)')
     table_parser.add_argument('--cache', type=str, default=None, metavar='DIR',
@@ -91,14 +92,17 @@ def build_parser() -> argparse.ArgumentParser:
                                    "only files written by srbf versions that did not rename them at the source need it")
     table_parser.add_argument('--max-rung', type=int, default=None, help='Leave out the rungs above this one')
     table_parser.add_argument('--stall-timeout', type=float, default=1800.0,
-                              help='Seconds a file may run; a file still running is judged once more in a fresh worker, and left out '
-                                   '(STALLED) if it does not finish again')
+                              help='Seconds a part of a file (64 problems) may take; the problems of a part still running are judged one by '
+                                   'one in a fresh worker, and one that does not finish alone either is left out (STALLED, exit code 1)')
     table_parser.add_argument('--progress', type=str, default=None, metavar='FILE',
-                              help='Record every file as it starts and finishes (default: a temporary file), so a file that runs too long is found')
+                              help='Record every part of a file as it starts (default: a temporary file), so a problem that runs too long is found')
     table_parser.add_argument('--allow-infra', action='store_true',
                               help='Judge result files that hold problems srbf itself failed (error_class infra) and '
                                    'count those as misses; without it they are refused, since such a run is to be run '
                                    'again')
+    table_parser.add_argument('--allow-missing', action='store_true',
+                              help='Write a table in which problems are missing to OUT all the same (exit code 1 stays): every '
+                                   'average over it rests on fewer problems')
     table_parser.add_argument('--allow-mixed', action='store_true',
                               help='Judge files of one catalog that read other draws or ran under another protocol; '
                                    'without it they are refused, since their rows do not answer the same problems '
@@ -411,11 +415,23 @@ def main(argv: list[str] | None = None) -> None:
                 benchmarks[c], subsets[c], types[c] = "", None, None
             n_subsets = len({(benchmarks[c] or c, u) for c, labels in subsets.items() for u in (labels or [c])})
             print(f"{len(benchmarks)} catalogs in {len({b or c for c, b in benchmarks.items()})} benchmarks, {n_subsets} subsets")
-            report = build_table(trees, args.out, engine=args.engine, workers=args.workers, cache_dir=args.cache,
+            # a table lacking problems does not get the name its readers look for, so none of them has to notice the gap
+            partial = f"{args.out}.incomplete"
+            report = build_table(trees, partial, engine=args.engine, workers=args.workers, cache_dir=args.cache,
                                  max_rung=args.max_rung, stall_timeout=args.stall_timeout, progress_path=args.progress,
                                  benchmarks=benchmarks, subsets=subsets, types=types, problem_ids=problem_ids)
-            if report.stalled:
+            if report.missing and not args.allow_missing:      # what is missing was said at the end
+                print(f"INCOMPLETE: the table is in {partial}, not in {args.out}. Run the same command again to judge what is "
+                      "missing, or pass --allow-missing")
+                if os.path.exists(args.out):
+                    written = datetime.fromtimestamp(os.path.getmtime(args.out)).isoformat(" ", "seconds")
+                    print(f"OLD TABLE: {args.out} is from an earlier call ({written}) and was not changed")
                 sys.exit(1)
+            os.replace(partial, args.out)
+            if report.missing:
+                print(f"INCOMPLETE: {args.out} lacks the problems above (--allow-missing)")
+                sys.exit(1)
+            print(f"COMPLETE: the table is in {args.out}")
         case 'rejudge':
             from simplipy import SimpliPyEngine
 

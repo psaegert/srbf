@@ -17,6 +17,7 @@ from simplipy import SimpliPyEngine
 
 from srbf.benchmark import Benchmark, check_warmup_setting
 from srbf.core import EvaluationResult, EvaluationSample
+from srbf.process_death import MethodUnavailable
 from srbf.store import ResultStore
 from srbf.subprocess_adapter import SubprocessAdapter, error_line
 from srbf.warmup import WARMUP_EXPRESSION, WARMUP_ID, run_warmup, warmup_sample
@@ -481,8 +482,8 @@ def test_a_restart_after_a_timeout_and_after_a_hang_rewarms(engine, tmp_path):
         assert "warmup_time" in adapter.setup_events[-1]
     finally:
         adapter.close()
-    hung = SubprocessAdapter(worker=worker, simplipy_engine=engine, options={"cold_s": 0.3}, timeout=2.0,
-                             hang_overdue_factor=30.0)
+    hung = SubprocessAdapter(worker=worker, simplipy_engine=engine, options={"cold_s": 0.3},
+                             hang_after_idle_s=2.0, hang_idle_cpu_s=2.0 / 60.0)
     hung.prepare()
     try:
         hung.warm_up(warmup_sample())
@@ -515,9 +516,8 @@ def test_a_warmup_that_crashes_the_worker_spends_the_crash_budget_and_is_reporte
             adapter.warm_up(warmup_sample())
         assert [e["reason"] for e in adapter.setup_events] == ["start", "restart"]
         assert all(e["warmup_error"].startswith("WorkerCrashed") and e["warmup_error_detail"] for e in adapter.setup_events)
-        record = adapter.evaluate_sample(_sample()).to_mapping()      # the worker is gone: every problem says why
-        assert record["prediction_success"] is False
-        assert record["error"].startswith("worker unavailable: the warm-up problem took the worker down")
+        with pytest.raises(MethodUnavailable, match="worker unavailable: the warm-up problem took the worker down"):
+            adapter.evaluate_sample(_sample())                        # the worker is gone: no problem gets a record
     finally:
         adapter.close()
 

@@ -15,7 +15,7 @@ run:
     config_provenance: harness_tuned
     type: pysr
     parsimony: 0.032
-    timeout_in_seconds: 3600
+    timeout_in_seconds: 86400
     niterations: 128
     padding: false
     simplipy_engine: acj-4-llm_0.16

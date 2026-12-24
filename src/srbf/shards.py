@@ -47,10 +47,21 @@ def shard_share(total: int, index: int, count: int) -> int:
     return len(range(index, int(total), count))
 
 
+#: The files a ``model_adapter`` block names that a run appends to while it runs.
+LOG_KEYS = ("worker_log", "hang_log")
+
+
 def shard_output_path(path: str, index: int, count: int) -> str:
     """``results/x/choices_016384.pkl`` -> ``results/x/choices_016384.shard-0-of-4.pkl``."""
     p = Path(path)
     return str(p.with_name(f"{p.stem}.shard-{index}-of-{count}{p.suffix}"))
+
+
+def shard_logs(block: Mapping[str, Any], index: int, count: int) -> dict[str, Any]:
+    """A ``model_adapter`` block for one shard: each log it names (:data:`LOG_KEYS`) carries the shard in its name, as
+    the shard's result file does. Shards run at the same time, often on different nodes: each writes its own logs."""
+    own = {key: shard_output_path(str(block[key]), index, count) for key in LOG_KEYS if block.get(key)}
+    return {**block, **own}
 
 
 def _load(path: str) -> tuple[dict[str, list[Any]], dict[str, Any]]:
@@ -297,4 +308,4 @@ def _join_columns(shards: Sequence[Mapping[str, list[Any]]], *, order: Sequence[
 
 
 __all__ = ["RUN_IDENTITY", "ShardsNotDone", "identity_keys", "merge_shards", "parse_shard", "read_shards",
-           "refuse_partial_merge", "shard_files", "shard_output_path", "shard_share", "unfinished_shards"]
+           "refuse_partial_merge", "shard_files", "shard_logs", "shard_output_path", "shard_share", "unfinished_shards"]
