@@ -1,10 +1,11 @@
 """The Operon worker (srbf/worker/models/operon_worker.py) without pyoperon: a stand-in regressor with the
 attributes pyoperon 0.6.1's SymbolicRegressor has after fit (model_, pareto_front_ entries, stats_,
-get_model_string(model, precision, names))."""
+get_model_string(model, precision, names), predict(X))."""
 import time
 
 import numpy as np
 import pytest
+from own_values_checks import check_the_score_does_not_depend_on_predict, own_values
 
 from srbf.worker.models import operon_worker as w
 
@@ -30,6 +31,10 @@ class _Regressor:
     def get_model_string(self, model, precision=3, names=None):
         assert precision == 40 and names is not None
         return f"(0.5 + (2.0 * cbrt(({names[0]} * {names[1]}))))"
+
+    def predict(self, X):                   # float32 in and out, one value per row
+        points = np.asarray(X, dtype=np.float32)
+        return np.float32(0.5) + np.float32(2.0) * np.cbrt(points[:, 0] * points[:, 1])
 
 
 @pytest.fixture
@@ -66,12 +71,29 @@ def test_the_answer_is_spelled_in_the_benchmark_vocabulary_and_carries_the_front
     X, y = _data()
     out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=w.load({}))
     assert out["expression"] == "(0.5 + (2.0 * rootn((v1 * v2), 3)))"
-    assert "y_pred" not in out          # Operon predicts in float32: srbf evaluates the string
+    assert "y_pred" not in out          # srbf scores the string
     extra = out["extra"]
     assert extra["generations"] == 3 and extra["evaluation_count"] == 4096 and not extra["hit_generation_cap"]
     assert extra["front"][0]["expression"].startswith("(0.5") and extra["front"][0]["length"] == 7
     # the whole front goes to srbf as the candidates, written like the answer, which is among them
     assert out["candidates"] == [m["expression"] for m in extra["front"]] and out["expression"] in out["candidates"]
+
+
+def test_operons_own_values_are_those_of_predict_in_single_precision(fake_operon):
+    X, y = _data()
+    new = X[:5] + 0.25
+    out = w.fit(X, y, x_val=new.tolist(), variables=["v1", "v2"], meta={}, options={}, state=w.load({}))
+    for values, points in zip(own_values(out), (X, new)):
+        exact = 0.5 + 2.0 * np.cbrt(points[:, 0] * points[:, 1])
+        assert values.dtype == np.float32 and np.allclose(values, exact, rtol=1e-6) and values.tolist() != exact.tolist()
+
+
+def test_the_score_does_not_depend_on_operons_own_values(fake_operon, monkeypatch):
+    X, y = _data()
+    monkeypatch.setattr(w, "noise_level", lambda x, y, n_jobs=1: 0.05)   # the forest's estimate differs from fit to fit
+    check_the_score_does_not_depend_on_predict(
+        lambda x, y, **rest: w.fit(x, y, **{**rest, "state": w.load({})}),
+        lambda call: monkeypatch.setattr(_Regressor, "predict", lambda self, X: call(X)), X, y)
 
 
 def test_the_libraries_are_loaded_with_the_worker_not_in_a_fit(monkeypatch):

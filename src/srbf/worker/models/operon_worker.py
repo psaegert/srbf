@@ -23,8 +23,8 @@ as Operon has them) and the budget, a count of evaluations. See docs/models.md.
 
 Operon searches in float32 and always wraps its model in a fitted scale and offset (``a * f(x) + b``) with a weight
 on every variable; the returned string writes those float32 constants with 40 decimals, which is every digit of the
-ones of about 1e-31 and larger. Operon's own predictions
-are float32, so they are not returned: srbf evaluates the string.
+ones of about 1e-31 and larger, and srbf evaluates and scores it. ``own_values`` and ``own_values_val`` call the fitted
+regressor's ``predict``, which gives float32 numbers: srbf records their error.
 
 The answer is the model Operon picks from its Pareto front (``model_``); the whole front (``pareto_front_``) is
 returned as ``candidates``, each member written like the answer, which srbf judges and stores. ``extra["front"]``
@@ -178,6 +178,7 @@ def info(state):
 
 def fit(x, y, *, x_val, variables, meta, options, state):
     X = np.asarray(x, dtype=float)
+    X_val = np.asarray(x_val, dtype=float).reshape(-1, X.shape[1])
     Y = np.asarray(y, dtype=float).ravel()
     threads = state.get("threads", 1)
     started = time.perf_counter()
@@ -208,4 +209,5 @@ def fit(x, y, *, x_val, variables, meta, options, state):
         candidates = [member["expression"] for member in extra["front"]]
     except Exception:  # noqa: BLE001 - persistence is best-effort
         pass
-    return {"expression": expression, "candidates": candidates, "fit_time": fit_time, "extra": extra}
+    return {"expression": expression, "candidates": candidates, "fit_time": fit_time, "extra": extra,
+            "own_values": lambda: model.predict(X), "own_values_val": lambda: model.predict(X_val)}

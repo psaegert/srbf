@@ -575,7 +575,9 @@ Two of its nodes are shortcuts, the square and `log(x + 1)`. It has no node for 
 the Bessel functions. It expresses `neg` and `inv` through signed weights and division.
 
 **What to know when reading the results:**
-- Operon searches in single precision (float32).
+- Operon searches in single precision (float32), and its `predict` gives single precision numbers. srbf scores the formula in
+  double precision and stores the error of these numbers beside it
+  ([The method's own numbers](results.md#the-methods-own-numbers)).
 - A fit can end without an answer when one model on Operon's Pareto front has no finite value at some data point: pyoperon
   computes the front's errors with scikit-learn, which refuses such values. It counts as a failure of the method. In stored
   runs it was 391 of 253,080 fits (0.15 %), 291 of them on data where y or its variance is beyond the range of single
