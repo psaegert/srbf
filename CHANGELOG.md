@@ -43,6 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Bingo: `predict`, which gives 0 where the equation is undefined and 1e100 or -1e100 where it is infinite. The columns
     `predict_replaced` and `predict_replaced_val` count these points.
   - Flash-ANSR: `predict`, which takes a variable the problem does not have as 0, as the fit does.
+  - Flash-ANSR v23: `predict`, likewise.
   - The other workers hand none over.
 - **A row of uDSR\* says why DSO fits no polynomial (`linear_refused`).** DSO's check refuses inputs with too few points, a
   column of two values, two equal columns, or columns of very different sizes, and the polynomial token is then the

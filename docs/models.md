@@ -325,7 +325,9 @@ model_adapter:
 Inference is fp32, the only mode of flash-ansr 0.4.5. The model reads the first columns its encoder was trained on
 (`extra.n_inputs_used`) and sees a narrower problem zero-padded. It writes v23's operators (`pow2`, `pow1_3`, `mult4`,
 `div2`, ...), which the worker writes in the current vocabulary (`x**2`, `rootn(x, 3)`, `4*x`, `x/2`) with the same
-values. srbf passes no seed ([Repeatability](#repeatability)): the draws come from torch's
+values. What the model's `predict` gives is stored as its error
+([The method's own numbers](results.md#the-methods-own-numbers)). srbf passes no seed ([Repeatability](#repeatability)):
+the draws come from torch's
 generator, seeded from fresh entropy, and flash-ansr 0.4.5 seeds each refiner process from fresh entropy and collects
 the constant fits in the order they finish, as the paper ran it.
 

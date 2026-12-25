@@ -2,6 +2,7 @@
 paper's and the thesis's environments; here a stand-in for their flash-ansr checks what the workers add around the
 model: srbf passes no seed, so a fit draws from the generators as the process has them; the processes and threads
 come from the CPUs the worker may run on, and every row records them."""
+import functools
 import os
 import random
 import sys
@@ -11,6 +12,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 import torch
+from own_values_checks import check_the_score_does_not_depend_on_predict
 
 from srbf.worker.models import flash_ansr_v7_worker as v7
 from srbf.worker.models import flash_ansr_v23_worker as v23
@@ -161,3 +163,24 @@ def test_v7_counts_what_it_cannot_write_and_never_drops_its_answer(flash_ansr, c
                        ) as got:
         _fit(v7, state)
     assert got.value.fit_time >= 0.0 and got.value.extra["n_candidates_unwritable"] == 1
+
+
+# -- the model's own values -------------------------------------------------------------------------------------------
+
+def _v23_answer(model):
+    refiner = SimpleNamespace(_all_constants_values=[[[2.0]]], constants_symbols=None)
+    model._results = [{"refiner": refiner, "expression": expression, "score": 0.1, "fvu": 0.01, "log_prob": -1.0}
+                      for expression in (["*", "<constant>", "x1"], ["sin", "x2"])]
+
+
+@pytest.mark.parametrize("worker, answer", [(v23, _v23_answer)], ids=["v23"])
+def test_the_score_does_not_depend_on_the_models_own_values(worker, answer, flash_ansr, checkpoint, monkeypatch):
+    """The fitted model's ``predict`` gives them, on both sets of points."""
+    from srbf.worker import RUNNER_PATH
+
+    monkeypatch.syspath_prepend(str(RUNNER_PATH.parent))       # where the runner puts srbf_worker_helpers
+    state = worker.load({"model_path": checkpoint, "choices": 8})
+    answer(flash_ansr[-1])
+    check_the_score_does_not_depend_on_predict(
+        lambda x, y, **rest: worker.fit(x, y, **{**rest, "state": state}), functools.partial(setattr, flash_ansr[-1], "predict"),
+        X, Y, ["a", "b", "c"])
