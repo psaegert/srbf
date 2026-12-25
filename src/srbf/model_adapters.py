@@ -392,17 +392,25 @@ class E2EAdapter(EvaluationModelAdapter):
             record["candidate_variables"] = names
             record["candidate_prediction"] = 0
             record["candidate_extras"] = {"refinement_type": [tree["refinement_type"] for tree in trees]}
-
-            y_pred = self._estimator.predict(X_support)
-            y_pred_val = self._estimator.predict(X_val) if X_val.size else np.empty_like(sample.y_validation)
         except Exception as exc:  # pragma: no cover - defensive guard
             record["error"] = str(exc)
             record["error_detail"] = traceback.format_exc()
             record["prediction_success"] = False
             return EvaluationResult(record)
 
+        # E2E's own values, by which the row is scored: without them the problem has failed.
+        try:
+            y_pred = self._estimator.predict(X_support)
+            y_pred_val = self._estimator.predict(X_val) if X_val.size else np.empty_like(sample.y_validation)
+        except Exception as exc:  # noqa: BLE001 - upstream exceptions vary
+            record["error"] = str(exc)
+            record["error_detail"] = traceback.format_exc()
+            record["own_values_error"] = f"{type(exc).__name__}: {exc}"
+            record["prediction_success"] = False
+            return EvaluationResult(record)
+
         if y_pred is None:
-            record["error"] = "E2E returned no predictions"
+            record["error"] = record["own_values_error"] = "E2E returned no predictions"
             record["prediction_success"] = False
             return EvaluationResult(record)
 
@@ -411,6 +419,7 @@ class E2EAdapter(EvaluationModelAdapter):
 
         record["y_pred"] = np.asarray(y_pred).reshape(-1, 1)
         record["y_pred_val"] = np.asarray(y_pred_val).reshape(-1, 1)
+        _record_own_values(record, sample, y_pred, y_pred_val)
 
         try:
             predicted_expression = record["candidate_expressions"][0]

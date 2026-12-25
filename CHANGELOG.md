@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   answer-path fingerprints of E2E and of every method that runs in a worker move; those of the other methods and the judges'
   do not.
   - PySR: `predict`, whose values are scored. Where it raises, the problem has failed, as every problem without scored values.
+  - E2E: `predict`, whose values are scored, likewise.
   - The other workers hand none over.
 - **A row of uDSR\* says why DSO fits no polynomial (`linear_refused`).** DSO's check refuses inputs with too few points, a
   column of two values, two equal columns, or columns of very different sizes, and the polynomial token is then the

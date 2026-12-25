@@ -954,6 +954,11 @@ stored beside each candidate, says which it is: `NoRef` (as decoded) or `BFGS` (
 problem has at most 12, 37, 205 and 1,549 candidates. Decoding, refining and ranking them is part of `fit_time`;
 writing them as text is not ([When the clock stops](fairness.md#when-the-clock-stops)).
 
+**What is scored.** The values of E2E's own `predict`, which evaluates the tree of its answer with numexpr. `own_fvu_fit` and
+`own_fvu_val` are their FVU, so they equal the scored `fvu_fit` and `fvu_val`; the FVU of the formula is that of the answer
+among the stored candidates ([The method's own numbers](results.md#the-methods-own-numbers)). Where `predict` raises, the
+problem has failed, and `own_values_error` says why.
+
 **GPU memory.** At 512 candidates per bag E2E used at most 11 GiB of the card (measured on two one-column problems with
 512 points). With PyTorch's default allocator 31 GiB were reserved for it, more than many cards have, because the blocks
 of every sequence length are kept. The adapter therefore turns on PyTorch's `expandable_segments`, with which 12 GiB were

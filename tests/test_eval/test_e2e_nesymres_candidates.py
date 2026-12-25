@@ -109,6 +109,29 @@ def test_more_candidates_than_e2e_decodes_at_once_are_refused_before_the_checkpo
         model_adapters.E2EAdapter(model_path="unused", simplipy_engine=engine, candidates_per_bag=512)
 
 
+def test_the_error_of_e2es_own_values_is_the_one_it_is_scored_by(engine, monkeypatch):
+    """E2E's ``predict`` gives the scored values, after the clock. Its error stands where every method's own error stands."""
+    sample, delay = _sample(_law), 0.3
+    monkeypatch.setattr(E2ERegressor, "predict", lambda self, X: time.sleep(delay) or 5.0 * X[:, 0])
+    record = _e2e(engine, sample, E2E_CANDIDATES)
+    assert record["prediction_success"] and record["fit_time"] < delay, record.get("error")
+    np.testing.assert_array_equal(record["y_pred"], 5.0 * sample.x_support[:, :1])
+    np.testing.assert_array_equal(record["y_pred_val"], 5.0 * sample.x_validation[:, :1])
+    assert record["own_fvu_fit"] == fvu(sample.y_support, record["y_pred"]) > 0.1
+    assert record["own_fvu_val"] == fvu(sample.y_validation, record["y_pred_val"]) > 0.1 and "own_values_error" not in record
+
+
+def test_a_predict_of_e2e_that_raises_fails_the_problem_and_the_row_says_why(engine, monkeypatch):
+    def predict(self, X):
+        raise MemoryError("numexpr")
+
+    monkeypatch.setattr(E2ERegressor, "predict", predict)
+    record = _e2e(engine, _sample(_law), E2E_CANDIDATES)
+    assert record["prediction_success"] is False and record["error"] == "numexpr" and record.get("y_pred") is None
+    assert record["own_values_error"] == "MemoryError: numexpr" and not {"own_fvu_fit", "own_fvu_val"} & set(record)
+    assert len(record["candidate_expressions"]) == len(E2E_CANDIDATES)             # what E2E found stays on record
+
+
 def test_writing_e2es_trees_as_text_is_not_timed(engine, monkeypatch):
     """The clock stops once E2E holds its trees; the text of every one of them is written after it."""
     delay, write = 0.05, standins.NodeList.infix
