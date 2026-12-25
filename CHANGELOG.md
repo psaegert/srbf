@@ -1039,6 +1039,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   interrupt) left the start of a record in the store, and a reader stops at the first broken record, so the
   problems appended after it were lost. `CandidateLog.append` now cuts the file back to where the record began
   and raises; a store it cannot cut back refuses every later record with an `OSError` naming the first failure.
+- **The re-check of an acceptance run reads journals written longest first** (`accept_frozen_draws.py --longest-first`), as
+  the merge of its journals does.
 
 ### Removed
 
