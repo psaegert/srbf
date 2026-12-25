@@ -87,6 +87,7 @@ QLattice on the fitting and the new points. Where this part fails, the problem h
 - **PySR**: its `predict`, which evaluates the equation through SymPy.
 - **E2E**: its `predict`, which evaluates the tree with numexpr.
 - **Operon**: its `predict`, which calculates in single precision like its search.
+- **GP-GOMEA**: its `predict`, with its protected division, logarithm and square root.
 - **The other workers** hand none over.
 - **NeSymReS** and **TiSR** have no prediction call, so their rows have none of these columns.
 - **The oracle and the two sampling baselines** predict with srbf's own fitter, which evaluates the formula it writes.

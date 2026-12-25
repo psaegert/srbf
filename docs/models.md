@@ -1178,8 +1178,11 @@ computes, so that srbf evaluates what GP-GOMEA evaluated:
 | `sqrt(u)` | `sqrt(abs(u))` | `sqrt(abs(u))` |
 | `(u)^2` | `u**2` | `(u)**2` |
 
-On every support point each spelling is GP-GOMEA's function. GP-GOMEA has no node for other
-powers and roots, `abs`, `tan`, or the inverse and hyperbolic functions. It expresses `neg` and
+On every support point each spelling is GP-GOMEA's function. At a new point the spellings of the division and the
+logarithm need not be, for example where a divisor that was positive on the support points is negative. srbf scores the
+formula there too, and stores the error of what GP-GOMEA's `predict` gives with the protected operators themselves
+([The method's own numbers](results.md#the-methods-own-numbers)). GP-GOMEA has no node for other powers and roots,
+`abs`, `tan`, or the inverse and hyperbolic functions. It expresses `neg` and
 `inv` through `-` and `p/`.
 
 **What to know when reading the results:**

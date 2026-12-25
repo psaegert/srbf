@@ -61,8 +61,13 @@ What the returned expression states, and why it is not GP-GOMEA's own string:
 
 Every fit runs in a child process forked for it, as it would in a fresh interpreter: the pinned commit's memory leak
 across repeated fits stays in the child; and a crash of the C++ code costs one problem, not the worker. The child dies with its parent.
-The returned ``fit_time`` is GP-GOMEA's own fit, measured in the child; forking and rewriting its string are not
-part of it. GP-GOMEA's own predictions are not returned (they come from the same tree): srbf evaluates the string.
+The returned ``fit_time`` is GP-GOMEA's own fit, measured in the child; forking, rewriting its string and predicting are
+not part of it.
+
+srbf evaluates the string and scores it. ``own_values`` and ``own_values_val`` are what the fitted regressor's ``predict``
+gives, which evaluates its tree with the protected operators, in double precision: srbf records their error. Those on the
+support points come with the model, and the worker compares them with the string's. The child predicts on the validation
+points after it has sent the model, and the worker reads that once srbf has the answer.
 
 GP-GOMEA ends with one model and returns it alone, without ``candidates``: in srbf's candidate store the answer is
 the problem's only candidate.
@@ -328,7 +333,7 @@ def _die_with_parent(parent):
         os._exit(1)
 
 
-def _fit_in_child(connection, parent, X, Y, params):
+def _fit_in_child(connection, parent, X, X_val, Y, params):
     try:
         _die_with_parent(parent)
         GPGOMEARegressor = _require_gpgomea()
@@ -339,33 +344,50 @@ def _fit_in_child(connection, parent, X, Y, params):
         text = model.get_model()
         connection.send({"model": text, "seconds": seconds, "evaluations": int(model.get_evaluations()),
                          "nodes": int(model.get_n_nodes()), "predict": np.asarray(model.predict(X), dtype=float).ravel()})
+        if len(X_val):
+            try:
+                after = {"predict": np.asarray(model.predict(X_val), dtype=float).ravel()}
+            except Exception as exc:  # noqa: BLE001 - it costs these values only
+                after = {"error": "%s: %s" % (type(exc).__name__, exc)}
+            connection.send(after)
     except BaseException:  # noqa: BLE001 - the parent reports it as this problem's error
         connection.send({"error": traceback.format_exc(limit=12)})
     finally:
         connection.close()
 
 
-def run_method(X, Y, params, wait):
-    """GP-GOMEA's fit in a child process forked for it; the child's report, or an ``error`` entry."""
+def run_method(X, X_val, Y, params, wait):
+    """GP-GOMEA's fit in a child process forked for it. First the child's report, or an ``error`` entry; then what ``predict``
+    gives on ``X_val``, or RuntimeError where it gives nothing. The child ends with this generator."""
     context = multiprocessing.get_context("fork")
     receiver, sender = context.Pipe(duplex=False)
-    child = context.Process(target=_fit_in_child, args=(sender, os.getpid(), X, Y, params), daemon=True)
+    child = context.Process(target=_fit_in_child, args=(sender, os.getpid(), X, X_val, Y, params), daemon=True)
     child.start()
     sender.close()
     try:
         if not receiver.poll(wait):
-            return {"error": "GP-GOMEA did not return within %d s" % wait}
+            report = {"error": "GP-GOMEA did not return within %d s" % wait}
+        else:
+            try:
+                report = receiver.recv()
+            except EOFError:
+                child.join(5)
+                report = {"error": "GP-GOMEA's process ended without a result (exit code %s)" % child.exitcode,
+                          "exit_code": child.exitcode}
+        yield report
         try:
-            return receiver.recv()
+            after = receiver.recv()
         except EOFError:
             child.join(5)
-            return {"error": "GP-GOMEA's process ended without a result (exit code %s)" % child.exitcode,
-                    "exit_code": child.exitcode}
+            raise RuntimeError("GP-GOMEA's process ended in predict (exit code %s)" % child.exitcode) from None
+        if "error" in after:
+            raise RuntimeError("GP-GOMEA's predict raised " + after["error"])
+        yield after["predict"]
     finally:
-        receiver.close()
         if child.is_alive():
             child.kill()
         child.join(5)
+        receiver.close()
 
 
 def resolve_threads(value):
@@ -415,12 +437,14 @@ def info(state):
 
 def fit(x, y, *, x_val, variables, meta, options, state):
     X = np.ascontiguousarray(np.asarray(x, dtype=np.float64))
+    X_val = np.ascontiguousarray(np.asarray(x_val, dtype=np.float64).reshape(-1, X.shape[1]))
     Y = np.ascontiguousarray(np.asarray(y, dtype=np.float64).ravel())
     threads = state.get("threads", 1)
     params = build_params(state["max_evaluations"], state.get("config"), threads)
     extra = {"max_evaluations": state["max_evaluations"], "threads": threads}
     limit = int(params["time"])                  # seconds; not positive = no limit
-    report = run_method(X, Y, params, wait=max(PROCESS_LIMIT, limit) if limit > 0 else None)
+    run = run_method(X, X_val, Y, params, wait=max(PROCESS_LIMIT, limit) if limit > 0 else None)
+    report = next(run)
     if "error" in report:
         return {"error": report["error"], "exit_code": report.get("exit_code"), "extra": extra}
     # the wall-clock limit stopped the run when the budget was not reached
@@ -431,4 +455,5 @@ def fit(x, y, *, x_val, variables, meta, options, state):
     # the recomputed model against GP-GOMEA's own predictions on the support points: an audit of the restoration
     scale = float(np.max(np.abs(report["predict"]))) or 1.0
     extra["predict_max_relative_deviation"] = float(np.max(np.abs(values - report["predict"]))) / scale
-    return {"expression": expression, "fit_time": report["seconds"], "extra": extra}
+    return {"expression": expression, "fit_time": report["seconds"], "extra": extra,
+            "own_values": report["predict"], "own_values_val": lambda: next(run)}
