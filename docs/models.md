@@ -246,7 +246,11 @@ record keeps the refiner and generation settings as the worker's flash-ansr appl
 **What the worker returns.** The model's answer and every candidate it fitted, best first, each an infix string in
 the problem's column names with its fitted constants at full precision. Each goes to the run as one of the problem's
 candidates, read and judged by srbf like every method's ([How an expression is read](adapters.md#how-an-expression-is-read),
-[Candidates](adapters.md#candidates)); `runner.candidates` stores them. `fit_time` is measured around the model's
+[Candidates](adapters.md#candidates)); `runner.candidates` stores them. What the model's `predict` gives for the answer is
+stored as its error ([The method's own numbers](results.md#the-methods-own-numbers)); the worker calls it after the clock.
+The model reads a narrower problem padded with zero columns, in its fit and in `predict`, so a variable it writes beyond
+the problem's columns counts as 0 in these numbers. srbf cannot evaluate a formula with such a variable: it fails the
+problem as an answer and has no value as a candidate. `fit_time` is measured around the model's
 fit; loading the checkpoint is the worker's `load`, before the clock
 ([Setup before the clock](fairness.md#setup-before-the-clock)). The result file records the worker's flash-ansr,
 SimpliPy and torch versions, the checkpoint's SHA-256 and engine, and the resolved ranking.

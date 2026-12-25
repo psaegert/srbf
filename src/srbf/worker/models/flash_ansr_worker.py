@@ -29,6 +29,11 @@ The answer is the model's best candidate. ``candidates`` are every candidate it 
 string in the problem's column names with its fitted constants at full precision, in the spelling SimpliPy 0.14 and
 0.15 both read (``srbf_worker_helpers.prefix_to_infix``). ``fit_time`` is measured around the model's fit;
 loading the model is ``load``'s work, before the clock.
+
+srbf evaluates the string and scores it. ``own_values`` and ``own_values_val`` call ``predict`` of the fit's result: srbf
+records the error of what it gives. It evaluates the best candidate in double precision on the columns the model reads,
+padded with zeros to the model's width as in the fit, so a variable the model writes beyond the problem's columns counts as
+0; the string keeps it as written, and srbf cannot evaluate it.
 """
 import hashlib
 import os
@@ -309,4 +314,6 @@ def fit(x, y, *, x_val, variables, meta, options, state):
             "predicted_typed_thaw": getattr(best, "typed_thaw", None),
             "predicted_spelling": getattr(best, "spelling", None),
         },
+        "own_values": lambda: result.predict(X),
+        "own_values_val": lambda: result.predict(np.asarray(x_val, dtype=float)),
     }
