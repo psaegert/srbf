@@ -921,6 +921,7 @@ model_adapter:
 | `model_path` | required | the weights |
 | `model` | `e2e/model1`, the published `model1.pt` | the checkpoint's pin, checked before the weights load |
 | `candidates_per_bag` | `1` | formulas sampled per bag of points: the budget. E2E decodes one more per bag, the greedy one |
+| `max_generated_output_len` | `200` | the longest formula E2E writes, in tokens. Times `candidates_per_bag` it may be at most 100,000, the tokens E2E decodes at once: above 500 candidates it has to be smaller, 195 for 512. srbf refuses a config above that |
 | `max_input_points` | `200` | points per bag |
 | `max_number_bags` | `10` | bags per problem; the scaling config sets 100, and 512 points fill three |
 | `n_trees_to_refine` | `10` | candidates whose constants are refined |

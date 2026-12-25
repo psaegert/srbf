@@ -99,6 +99,16 @@ def test_above_ten_columns_every_e2e_expression_names_the_columns_it_was_fitted_
     assert problem.fvu_val[0] < 1e-12
 
 
+def test_more_candidates_than_e2e_decodes_at_once_are_refused_before_the_checkpoint_loads(engine):
+    """E2E's own rule for how many bags it decodes together gives 0 above 100,000 tokens, and every fit fails with
+    "range() arg 3 must not be zero", which names neither setting."""
+    for candidates, length in ((500, 200), (512, 195)):
+        model_adapters.E2EAdapter(model_path="unused", simplipy_engine=engine, candidates_per_bag=candidates,
+                                  max_generated_output_len=length)
+    with pytest.raises(ValueError, match="candidates_per_bag 512 times max_generated_output_len 200 .* 195 or less"):
+        model_adapters.E2EAdapter(model_path="unused", simplipy_engine=engine, candidates_per_bag=512)
+
+
 def test_writing_e2es_trees_as_text_is_not_timed(engine, monkeypatch):
     """The clock stops once E2E holds its trees; the text of every one of them is written after it."""
     delay, write = 0.05, standins.NodeList.infix
