@@ -755,6 +755,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   explorer's rule, and the code is one (`srbf.aggregate`: `UNBOUNDED_WORST`, `takes_worst`, `comparison_value`, `superiority`).
   `n_ranked` says how many expressions the rank statistics read, and `srbf.reporting.failures_worst` returns a scored
   result with a column read this way ([Metrics](docs/metrics.md#failures-in-medians-and-comparisons)).
+- **The re-check of an acceptance run reads journals written longest first** (`accept_frozen_draws.py --longest-first`), as
+  the merge of its journals does.
 - **TiSR's times contain no compiling.** Julia compiles TiSR's constant fit once per operator and number of constants,
   each when a search first meets the pair. The worker's `setup` runs the constant fit for every operator with every
   number of constants, then one short search, whether or not srbf's warm-up problem follows, and a test in the real
