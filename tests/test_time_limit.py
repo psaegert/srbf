@@ -36,6 +36,10 @@ def _failing_ints(seconds):
     return "ran on to its own end"
 
 
+def _spent(clock):
+    return time.monotonic() if clock == "wall" else time.process_time()
+
+
 def _one_alarm(seconds, call):
     """A limit of one alarm."""
     def expire(signum, frame):
@@ -109,14 +113,17 @@ def test_a_call_that_returns_in_time_gives_its_value_and_its_own_errors():
 
 @pytest.mark.parametrize("end", ["returns", "fails", "is stopped"])
 @pytest.mark.parametrize("clock, timer, number", [("wall", "ITIMER_REAL", "SIGALRM"), ("cpu", "ITIMER_PROF", "SIGPROF")])
-def test_an_alarm_someone_else_had_set_goes_on(end, clock, timer, number):
+def test_an_alarm_someone_else_had_set_goes_on(monkeypatch, end, clock, timer, number):
+    monkeypatch.setattr(tl, "AGAIN_S", 0.01)          # the code under the limit loses some of the alarms
     timer, number, fired = getattr(signal, timer), getattr(signal, number), []
 
     def theirs(signum, frame):
         fired.append(True)
 
     def call():
-        _failing_ints(0.1)
+        until = _spent(clock) + 0.1                    # on a busy machine CPU time passes more slowly than the wall clock
+        while _spent(clock) < until:
+            _failing_ints(0.001)
         if end == "fails":
             raise KeyError("its own")
         if end == "is stopped":
@@ -138,26 +145,28 @@ def test_an_alarm_someone_else_had_set_goes_on(end, clock, timer, number):
         signal.signal(number, before)
 
 
-def _spent(clock):
-    return time.monotonic() if clock == "wall" else time.process_time()
-
-
 @pytest.mark.parametrize("outer, inner", [("cpu", "wall"), ("wall", "cpu"), ("wall", "wall"), ("cpu", "cpu")])
 def test_an_outer_limit_that_comes_first_ends_the_outer_call(monkeypatch, outer, inner):
     """The inner limit neither takes the outer one's exception for its own nor reports its time as up."""
     monkeypatch.setattr(tl, "AGAIN_S", 0.01)          # the code under the limit loses some of the alarms
-    seen = []
+    ended_by_itself, reported = [], []
 
-    def call():
-        # on one clock the outer alarm waits until the inner call is left, so that one ends by itself
-        seen.append(run_within(20, lambda: _failing_ints(20 if outer != inner else 0.3), clock=inner))
+    def inner_call():
+        _failing_ints(20 if outer != inner else 0.3)
+        ended_by_itself.append("inner")
+
+    def outer_call():
+        reported.append(run_within(20, inner_call, clock=inner))
         _failing_ints(20)
-        seen.append("the outer call ran on")
+        ended_by_itself.append("outer")
 
     started = _spent(outer)
-    assert run_within(0.15, call, clock=outer) == (False, None)
+    assert run_within(0.15, outer_call, clock=outer) == (False, None)
     assert 0.15 <= _spent(outer) - started < 3
-    assert seen == ([] if outer != inner else [(True, "ran on to its own end")])
+    # On one clock the outer alarm waits until the inner call is left, so that one ends by itself. An alarm that is due by
+    # then strikes at once, before or after the inner result has been noted.
+    assert ended_by_itself == ([] if outer != inner else ["inner"])
+    assert reported == [] or (outer == inner and reported == [(True, None)])
 
 
 @pytest.mark.parametrize("outer, inner", [("cpu", "wall"), ("wall", "cpu"), ("wall", "wall"), ("cpu", "cpu")])
@@ -166,7 +175,7 @@ def test_an_inner_limit_that_comes_first_leaves_the_outer_one_running(monkeypatc
     seen = []
 
     def call(after):
-        seen.append(run_within(0.05, lambda: _failing_ints(20), clock=inner))
+        seen.append(run_within(0.01, lambda: _failing_ints(20), clock=inner))
         return _failing_ints(after)
 
     assert run_within(20, lambda: call(0.01), clock=outer) == (True, "ran on to its own end")
@@ -184,12 +193,14 @@ def test_the_cpu_limit_holds_when_its_timer_runs_ahead(monkeypatch):
         armed.append(seconds)
         return real(which, seconds / 2, *interval)
 
+    monkeypatch.setattr(tl, "AGAIN_S", 0.01)          # the code under the limit loses some of the alarms
     monkeypatch.setattr(signal, "setitimer", early)
     started = time.process_time()
     assert run_within(0.3, lambda: _failing_ints(30), clock="cpu") == (False, None)
     spent = time.process_time() - started
     assert 0.3 <= spent < 1, spent
-    assert armed[:2] == [0, 0.3] and armed[-1] == 0 and len(armed) >= 4        # set again for what was left, off at the end
+    assert armed[:2] == [0, 0.3] and armed[-1] == 0                            # set for the limit, off at the end
+    assert len(armed) >= 4 and all(0 < left < 0.3 for left in armed[2:-1])     # and in between for what was left
 
 
 def test_a_limit_needs_the_main_thread():
