@@ -266,7 +266,9 @@ logit interval, the alternative `svyciprop` offers, fell below the floor in 21.
 ## Medians, distributions and correlations
 
 Medians, distributions, correlations and the explorer's time axis weigh every problem as the mean does: unit \((b, t)\)
-weighs \(w_{bt}\), shared equally by its problems with a value, and a problem's runs share its weight. The interval of a
+weighs \(w_{bt}\), shared equally by its problems with a value, and a problem's runs share its weight. In those of
+log10 FVU and R², which have no bound on the bad side, a failed run has a value: the worst one, \(+\infty\) or
+\(-\infty\). Their means leave failed runs out. The interval of a
 median follows Woodruff's method ([Woodruff 1952](https://doi.org/10.1080/01621459.1952.10483443)): the share of each
 stratum's problems at or below the median is averaged like any value, its interval comes from the same stratified
 variance, and the two ends are read back through the weighted distribution.
@@ -276,7 +278,9 @@ variance, and the two ends are read back through the weighted distribution.
 A comparison between two methods averages each problem's difference (over every combination of their runs) with the
 same weights and the same stratified variance, so its interval is that of the difference on these benchmarks. For a
 rate the test is on the difference itself; for other metrics it is on each problem's superiority (the share of run
-pairs one method wins minus the share it loses), so a few very large differences cannot decide it. Rankings test every
+pairs one method wins minus the share it loses), so a few very large differences cannot decide it. On log10 FVU and R² a
+failed run loses against every answer and ties with another failure, and two recovered predictions (FVU at most
+\(2^{-23}\)) tie. Rankings test every
 pair this way and correct for the number of pairs with Holm's method.
 
 ## Weighting sensitivity (separate analysis)

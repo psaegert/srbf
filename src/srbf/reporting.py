@@ -17,8 +17,10 @@ from typing import Any, Callable, Mapping, Sequence
 
 import numpy as np
 
+from srbf.aggregate import UNBOUNDED_WORST, comparison_value, rank_score, superiority, takes_worst
 from srbf.metrics.bootstrap import bootstrapped_metric_ci
 from srbf.provenance import META_KEY
+from srbf.result_processing import _failed
 
 
 def _row_count(snapshot: Mapping[str, Sequence[Any]]) -> int:
@@ -32,6 +34,22 @@ def _valid_rows(snapshot: Mapping[str, Sequence[Any]]) -> list[int]:
         i for i in range(_row_count(snapshot))
         if not (i < len(placeholders) and bool(placeholders[i]))
     ]
+
+
+def failures_worst(snapshot: Mapping[str, Sequence[Any]], metric_key: str) -> Mapping[str, Sequence[Any]]:
+    """``snapshot`` with the column ``metric_key`` as medians, distributions, ranks and paired comparisons read it.
+
+    A failed problem has no log10 FVU and no R² (``_fit`` and ``_val``), and these have no bound on the bad side. There it
+    counts as the worst value (:data:`srbf.aggregate.UNBOUNDED_WORST`), unless the metric is not defined for the problem
+    (``fit_quality_undefined_*``). Every other column comes back as it is. A mean leaves failed problems out, so it reads
+    the snapshot itself."""
+    if metric_key not in UNBOUNDED_WORST or metric_key not in snapshot:
+        return snapshot
+    values = snapshot[metric_key]
+    undefined = snapshot.get(f"fit_quality_undefined_{metric_key.rsplit('_', 1)[1]}")
+    filled = [UNBOUNDED_WORST[metric_key] if takes_worst(metric_key, v, miss, undefined is None or not undefined[i]) else v
+              for i, (v, miss) in enumerate(zip(values, _failed(snapshot, len(values))))]
+    return {**snapshot, metric_key: filled}
 
 
 def draw_distribution(
@@ -92,8 +110,9 @@ def draw_values(
     :func:`draw_distribution`).
 
     Groups non-placeholder rows by ``group_key`` and returns each group's raw draw values as a
-    float array (``None`` values skipped; empty groups omitted). This is the primitive under the
-    paired layer and the noise-margin derivation, both of which need draws, not collapsed means.
+    float array (a draw without a value, ``None`` or NaN, is skipped; empty groups are omitted).
+    This is the primitive under the paired layer and the noise-margin derivation, both of which
+    need draws, not collapsed means.
 
     Unlike :func:`draw_distribution`, a MISSING ``group_key`` column raises ``KeyError`` instead
     of falling back to row identity: pairing joins on these keys, and a row-order join between
@@ -113,7 +132,7 @@ def draw_values(
     for i in _valid_rows(snapshot):
         value = values[i] if i < len(values) else None
         key = groups[i] if i < len(groups) else None
-        if value is None or key is None:
+        if value is None or key is None or np.isnan(float(value)):
             continue
         by_group.setdefault(key, []).append(float(value))
     return {key: np.asarray(vals, dtype=float) for key, vals in by_group.items() if vals}
@@ -221,6 +240,111 @@ def _verify_pairing(
     return {"verified": True, "shared_data_inputs": sorted(shared)}
 
 
+#: A method on one expression: (weight, the values of its draws), one entry at a rung and two between two rungs.
+_Terms = Sequence[tuple[float, np.ndarray]]
+
+
+def _compare(
+    terms_a: _Terms,
+    terms_b: _Terms,
+    metric_key: str,
+    higher_is_better: bool,
+    aggregate: Callable[[np.ndarray], float],
+) -> tuple[float, float]:
+    """One expression of two methods on log10 FVU or R², read as the results page reads it: the difference of their
+    values, and the superiority of the first over every pair of their draws (:func:`srbf.aggregate.superiority`).
+
+    The draws hold a failed problem at the worst value (:func:`failures_worst`), and two recovered predictions are
+    equal (:func:`srbf.aggregate.comparison_value`). A method's value is the aggregate of its finite draws and the
+    worst value where it has none; two methods at the same value, the worst included, differ by 0."""
+    def side(terms: _Terms) -> tuple[float, list[tuple[float, list[float]]]]:
+        value, scores = 0.0, []
+        for weight, draws in terms:
+            read = [comparison_value(metric_key, float(x)) for x in draws]
+            finite = np.asarray([v for v in read if v is not None and np.isfinite(v)], dtype=float)
+            value += weight * (float(aggregate(finite)) if finite.size else UNBOUNDED_WORST[metric_key])
+            scores.append((weight, [rank_score(v, higher_is_better) for v in read]))
+        return value, scores
+
+    (value_a, scores_a), (value_b, scores_b) = side(terms_a), side(terms_b)
+    return (0.0 if value_a == value_b else value_a - value_b,
+            float(sum(wa * wb * (superiority(sa, sb) or 0.0) for wa, sa in scores_a for wb, sb in scores_b)))
+
+
+def _compare_all(
+    expressions: Sequence[tuple[_Terms, _Terms]],
+    metric_key: str,
+    higher_is_better: bool,
+    aggregate: Callable[[np.ndarray], float],
+) -> tuple[np.ndarray, np.ndarray]:
+    """:func:`_compare` for every expression: (deltas, superiorities)."""
+    compared = [_compare(a, b, metric_key, higher_is_better, aggregate) for a, b in expressions]
+    return np.asarray([d for d, _ in compared], dtype=float), np.asarray([s for _, s in compared], dtype=float)
+
+
+def _percentiles(boot: np.ndarray, interval: float) -> tuple[float, float]:
+    """The percentile interval of bootstrap values. Where some are infinite (a median among the failures), its ends are
+    values of the bootstrap and never the mean of two neighbours, which infinity does not have."""
+    q = [(1 - interval) / 2 * 100, (1 + interval) / 2 * 100]
+    lo, hi = np.nanpercentile(boot, q, method="inverted_cdf" if np.isinf(boot).any() else "linear")
+    return float(lo), float(hi)
+
+
+def _wilcoxon(deltas: np.ndarray, zero_method: str) -> dict[str, Any]:
+    """The signed-rank test, zeros COUNTED (pratt): scipy's default drops them, which on rate metrics silently conditions
+    the test on the discordant minority. An infinite delta (one side failed) takes the largest rank, a tie among them
+    the mean of their ranks."""
+    from scipy.stats import wilcoxon  # scipy is a declared dependency
+    counts = {"n_zero": int(np.sum(deltas == 0)), "n_nonzero": int(np.sum(deltas != 0)), "zero_method": zero_method}
+    if not counts["n_nonzero"]:
+        return {"statistic": float("nan"), "p": 1.0, **counts}
+    if np.isinf(deltas).any():
+        finite = np.abs(deltas[np.isfinite(deltas)])
+        top = float(finite.max()) * 1.000001 + 1.0 if finite.size else 1.0
+        deltas = np.clip(deltas, -top, top)
+    w = wilcoxon(deltas, zero_method=zero_method, method="approx")
+    return {"statistic": float(w.statistic), "p": float(w.pvalue), **counts}
+
+
+def _rank_statistics(
+    deltas: np.ndarray,
+    sup: np.ndarray,
+    *,
+    n: int,
+    interval: float,
+    zero_method: str,
+    rng: np.random.Generator,
+    indices: np.ndarray | None = None,
+    pools: tuple[np.ndarray, np.ndarray] | None = None,
+) -> dict[str, Any]:
+    """The statistics of a paired report that read an order: win/tie/loss, the probability of superiority (ties half),
+    the median delta and Wilcoxon's test. ``deltas`` and ``sup`` hold one value per expression, ``sup`` in [-1, 1] and
+    positive where A is better. ``indices`` are the expressions another statistic resampled, to share the pass.
+    ``pools`` (each expression's deltas and superiorities over resampled draws) resamples the draws too."""
+    size = int(deltas.shape[0])
+    if size == 0:
+        return {"win_rate": None, "prob_superiority": float("nan"), "prob_superiority_ci": None, "wilcoxon": None,
+                **{k: float("nan") for k in ("delta_median", "median_ci_lower", "median_ci_upper")}}
+    if indices is None:
+        indices = rng.integers(0, size, size=(int(n), size))
+    if pools is None:
+        resampled, sup_resampled = deltas[indices], sup[indices]
+    else:
+        pick = rng.integers(0, pools[0].shape[1], size=indices.shape)
+        resampled, sup_resampled = pools[0][indices, pick], pools[1][indices, pick]   # two-stage
+    medians = np.nanmedian(resampled, axis=1)
+    median_lo, median_hi = _percentiles(medians, interval)
+    return {
+        "win_rate": {"a_better": int(np.sum(sup > 0)), "b_better": int(np.sum(sup < 0)), "tied": int(np.sum(sup == 0))},
+        "prob_superiority": float(np.sum((1.0 + sup) / 2.0) / size),
+        "prob_superiority_ci": _percentiles(np.sum((1.0 + sup_resampled) / 2.0, axis=1) / size, interval),
+        "delta_median": float(np.nanmedian(medians)),
+        "median_ci_lower": median_lo,
+        "median_ci_upper": median_hi,
+        "wilcoxon": _wilcoxon(deltas, zero_method),
+    }
+
+
 def paired_report(
     snapshot_a: Mapping[str, Sequence[Any]],
     snapshot_b: Mapping[str, Sequence[Any]],
@@ -254,6 +378,12 @@ def paired_report(
     both-have-values intersection — a conditional-on-both-succeed estimand, disclosed via
     ``n_only_a`` / ``n_only_b`` in the output (never silently).
 
+    On log10 FVU and R² (:data:`srbf.aggregate.UNBOUNDED_WORST`) the statistics that read an order (``win_rate``,
+    ``prob_superiority``, ``delta_median``, ``wilcoxon``) compare two methods as the results page does
+    (:func:`_compare`): a failed problem is worse than every answer, two failures tie, and so do two recovered
+    predictions. They read the ``n_ranked`` expressions both snapshots hold and the metric is defined for. The
+    statistics of the mean stay on the ``n_pairs`` expressions both methods have a value for.
+
     ``margin`` is the pair-specific measurement-noise margin m_AB (:func:`pair_margin`; pass the
     dict or the float). Verdicts: ``better`` = CI entirely beyond +margin (in A's favor),
     ``worse`` = mirrored, ``equivalent`` = CI entirely inside [-margin, +margin] (a difference
@@ -261,10 +391,10 @@ def paired_report(
     ``equivalence_attainable`` reports whether the CI is even narrow enough for ``equivalent``
     to be reachable — when False, an 'undecided' is resolution-limited, not evidence of parity.
 
-    ``worst_rank=True`` additionally reports the RANK statistics (median delta, win/tie/loss,
-    prob_superiority, Wilcoxon) over the UNION of expression ids, imputing one-sided failures as
-    sign-only sentinels ("worse than every observed value" — worst-rank composite scoring, cf.
-    Lachin 1999). Sound for ranks only, never applied to the mean. Reported medians/CI bounds
+    ``worst_rank=True`` is for the other DIAGNOSTIC metrics. It additionally reports the RANK
+    statistics (median delta, win/tie/loss, prob_superiority, Wilcoxon) over the UNION of
+    expression ids, imputing one-sided failures as sign-only sentinels ("worse than every
+    observed value" — worst-rank composite scoring, cf. Lachin 1999). Sound for ranks only, never applied to the mean. Reported medians/CI bounds
     may be ±inf when they land on a sentinel; with >= 50% imputed pairs the block is flagged
     ``degenerate`` and its estimates suppressed (read the success rate instead).
 
@@ -291,10 +421,21 @@ def paired_report(
 
     deltas = np.asarray(pairs["deltas"], dtype=float)
     n_pairs = int(deltas.shape[0])
+    ranked = metric_key in UNBOUNDED_WORST
+    if ranked:
+        draws_a = draw_values(failures_worst(snapshot_a, metric_key), metric_key, group_key=key_a)
+        draws_b = draw_values(failures_worst(snapshot_b, metric_key), metric_key, group_key=key_b)
+        rank_keys = sorted(set(draws_a) & set(draws_b), key=str)
+        rank_deltas, sup = _compare_all([([(1.0, draws_a[k])], [(1.0, draws_b[k])]) for k in rank_keys],
+                                        metric_key, higher_is_better, aggregate)
+    else:
+        draws_a, draws_b, rank_keys = values_a, values_b, pairs["keys"]
+        rank_deltas, sup = deltas, np.sign(deltas if higher_is_better else -deltas)
     report: dict[str, Any] = {
         "metric": metric_key,
         "group_key": key_a,
         "n_pairs": n_pairs,
+        "n_ranked": len(rank_keys),
         "n_only_a": pairs["n_only_a"],
         "n_only_b": pairs["n_only_b"],
         "only_a": pairs["only_a"],
@@ -305,14 +446,12 @@ def paired_report(
         "pairing": contract,
     }
     if n_pairs == 0:
-        report.update({k: float("nan") for k in
-                       ("delta_mean", "ci_lower", "ci_upper", "delta_median",
-                        "median_ci_lower", "median_ci_upper", "mde_80", "p_value")})
-        report.update({"win_rate": None, "prob_superiority": float("nan"),
-                       "prob_superiority_ci": None, "wilcoxon": None, "verdict": None,
-                       "margin": None, "equivalence_attainable": None,
+        report.update({k: float("nan") for k in ("delta_mean", "ci_lower", "ci_upper", "mde_80", "p_value")})
+        report.update({"verdict": None, "margin": None, "equivalence_attainable": None,
                        "variance_decomposition": None,
                        "rank_ci_method": "hierarchical" if hierarchical else "expression-bootstrap"})
+        report.update(_rank_statistics(rank_deltas, sup, n=n, interval=interval, zero_method=zero_method,
+                                       rng=np.random.default_rng(rng)))
         if worst_rank:
             report["worst_rank"] = {"n_imputed_a": pairs["n_only_a"],
                                     "n_imputed_b": pairs["n_only_b"],
@@ -335,53 +474,29 @@ def paired_report(
     report["ci_lower"] = float(np.nanpercentile(boot_means, lo_q))
     report["ci_upper"] = float(np.nanpercentile(boot_means, hi_q))
 
-    # Effect sizes: per-expression win/tie/loss and the probability of superiority (ties half).
-    n_a_better = int(np.sum(deltas > 0)) if higher_is_better else int(np.sum(deltas < 0))
-    n_b_better = int(np.sum(deltas < 0)) if higher_is_better else int(np.sum(deltas > 0))
-    n_tied = int(np.sum(deltas == 0))
-    report["win_rate"] = {"a_better": n_a_better, "b_better": n_b_better, "tied": n_tied}
-    signed = deltas if higher_is_better else -deltas
-    report["prob_superiority"] = float((np.sum(signed > 0) + 0.5 * n_tied) / n_pairs)
-
-    # P(superiority) CI + median CI: plain expression resampling by default; hierarchical=True
-    # propagates draw-level noise via a two-stage scheme (expressions, then draws within — the
+    # hierarchical=True propagates draw-level noise via a two-stage scheme (expressions, then draws within — the
     # draw stage sampled from a pregenerated per-expression pool, the standard bootstrap-pool
     # construction) for the rank statistics ONLY (the mean keeps collapse-first: exact).
+    pools = None
     if hierarchical:
         pool_m = 256
-        pools = np.empty((n_pairs, pool_m))
-        for i, k in enumerate(pairs["keys"]):
-            a_draws, b_draws = values_a[k], values_b[k]
+        pool_deltas, pool_sup = np.empty((len(rank_keys), pool_m)), np.empty((len(rank_keys), pool_m))
+        for i, k in enumerate(rank_keys):
+            a_draws, b_draws = draws_a[k], draws_b[k]
             a_idx = rng.integers(0, len(a_draws), size=(pool_m, len(a_draws)))
             b_idx = rng.integers(0, len(b_draws), size=(pool_m, len(b_draws)))
-            pools[i] = (np.asarray([aggregate(a_draws[j]) for j in a_idx])
-                        - np.asarray([aggregate(b_draws[j]) for j in b_idx]))
-        pool_pick = rng.integers(0, pool_m, size=(int(n), n_pairs))
-        rank_resampled = pools[indices, pool_pick]           # (n, n_pairs), two-stage
-    else:
-        rank_resampled = resampled
-    signed_resampled = rank_resampled if higher_is_better else -rank_resampled
-    psup_boot = (np.sum(signed_resampled > 0, axis=1)
-                 + 0.5 * np.sum(signed_resampled == 0, axis=1)) / n_pairs
-    report["prob_superiority_ci"] = (float(np.nanpercentile(psup_boot, lo_q)),
-                                     float(np.nanpercentile(psup_boot, hi_q)))
-    rank_medians = np.nanmedian(rank_resampled, axis=1)
-    report["delta_median"] = float(np.nanmedian(rank_medians))
-    report["median_ci_lower"] = float(np.nanpercentile(rank_medians, lo_q))
-    report["median_ci_upper"] = float(np.nanpercentile(rank_medians, hi_q))
+            if ranked:
+                pool_deltas[i], pool_sup[i] = _compare_all(
+                    [([(1.0, a_draws[x])], [(1.0, b_draws[y])]) for x, y in zip(a_idx, b_idx)],
+                    metric_key, higher_is_better, aggregate)
+            else:
+                pool_deltas[i] = (np.asarray([aggregate(a_draws[j]) for j in a_idx])
+                                  - np.asarray([aggregate(b_draws[j]) for j in b_idx]))
+                pool_sup[i] = np.sign(pool_deltas[i] if higher_is_better else -pool_deltas[i])
+        pools = (pool_deltas, pool_sup)
+    report.update(_rank_statistics(rank_deltas, sup, n=n, interval=interval, zero_method=zero_method, rng=rng,
+                                   indices=indices if len(rank_keys) == n_pairs else None, pools=pools))
     report["rank_ci_method"] = "hierarchical" if hierarchical else "expression-bootstrap"
-
-    # Wilcoxon signed-rank companion, zeros COUNTED (pratt) — scipy's default drops them, which
-    # on rate metrics silently conditions the test on the discordant minority.
-    from scipy.stats import wilcoxon  # scipy is a declared dependency
-    nonzero = int(np.sum(deltas != 0))
-    if nonzero == 0:
-        report["wilcoxon"] = {"statistic": float("nan"), "p": 1.0, "n_zero": n_tied,
-                              "n_nonzero": 0, "zero_method": zero_method}
-    else:
-        w = wilcoxon(deltas, zero_method=zero_method, method="approx")
-        report["wilcoxon"] = {"statistic": float(w.statistic), "p": float(w.pvalue),
-                              "n_zero": n_tied, "n_nonzero": nonzero, "zero_method": zero_method}
 
     # Worst-rank composite scoring over the UNION of ids: one-sided failures become sign-only
     # sentinels ("worse than every observed value"). Rank statistics only — never the mean.
@@ -390,7 +505,7 @@ def paired_report(
         n_union = n_pairs + n_imputed
         # signed space: positive favors A; a side that produced values beats a side that failed
         signed_union = np.concatenate([
-            signed,
+            deltas if higher_is_better else -deltas,
             np.full(pairs["n_only_a"], np.inf),
             np.full(pairs["n_only_b"], -np.inf),
         ])
@@ -418,19 +533,7 @@ def paired_report(
             }
             block["prob_superiority"] = float(
                 (np.sum(signed_union > 0) + 0.5 * np.sum(signed_union == 0)) / n_union)
-            finite = np.abs(signed_union[np.isfinite(signed_union)])
-            top = float(finite.max()) * 1.000001 + 1.0 if finite.size else 1.0
-            ranked = np.clip(signed_union, -top, top)  # sentinels tie at the top |delta| rank
-            if np.any(ranked != 0):
-                w = wilcoxon(ranked, zero_method=zero_method, method="approx")
-                block["wilcoxon"] = {"statistic": float(w.statistic), "p": float(w.pvalue),
-                                     "n_zero": int(np.sum(ranked == 0)),
-                                     "n_nonzero": int(np.sum(ranked != 0)),
-                                     "zero_method": zero_method}
-            else:
-                block["wilcoxon"] = {"statistic": float("nan"), "p": 1.0,
-                                     "n_zero": n_union, "n_nonzero": 0,
-                                     "zero_method": zero_method}
+            block["wilcoxon"] = _wilcoxon(signed_union, zero_method)   # sentinels tie at the top |delta| rank
         report["worst_rank"] = block
 
     # The primary test is on the MEAN delta, the quantity the report is about; Wilcoxon above is its companion on ranks.
@@ -786,6 +889,23 @@ def _side_at_time(
                     "x_lo": xs[j_lo], "x_hi": xs[j_hi], "x_effective": t}
 
 
+def _terms_at_time(
+    series: Mapping[int, Mapping[str, Sequence[Any]]],
+    metric_key: str,
+    key: str,
+    t: float,
+    side: Mapping[str, Any],
+) -> dict[Any, list[tuple[float, np.ndarray]]]:
+    """One series at time ``t`` as :func:`_compare` reads it, for the expressions both bracketing rungs of ``side``
+    (the status of :func:`_side_at_time`) hold: each rung's draws, failures at the worst value, with its weight."""
+    lo, hi = side["rung_lo"], side["rung_hi"]
+    if lo == hi:
+        return {k: [(1.0, v)] for k, v in draw_values(failures_worst(series[lo], metric_key), metric_key, group_key=key).items()}
+    w = (np.log10(t) - np.log10(side["x_lo"])) / (np.log10(side["x_hi"]) - np.log10(side["x_lo"]))
+    at_lo, at_hi = (draw_values(failures_worst(series[rung], metric_key), metric_key, group_key=key) for rung in (lo, hi))
+    return {k: [(1.0 - w, at_lo[k]), (w, at_hi[k])] for k in at_lo if k in at_hi}
+
+
 def _sorted_time_columns(
     series: Mapping[int, Mapping[str, Sequence[Any]]],
     metric_key: str,
@@ -982,7 +1102,8 @@ def paired_report_at_time(
     contributes only if valid at both bracketing rungs of BOTH sides. Statistics follow
     :func:`paired_report`'s conventions (expression bootstrap of the mean delta, median of the
     bootstrap distribution, two-sided p of the sign-flip test, win/tie/loss, probability of superiority,
-    Wilcoxon-pratt companion, MDE₈₀, four-state verdict vs ``margin``).
+    Wilcoxon-pratt companion, MDE₈₀, four-state verdict vs ``margin``). On log10 FVU and R² the rank
+    statistics count a failed problem as the worst value at the rung it failed at (``n_ranked``).
 
     Ladder boundaries (``ladder_policy='plateau'``): a side whose ladder ends below ``t``
     carries its last measured values forward (``status='plateau'`` — a LOWER bound under the
@@ -1019,21 +1140,27 @@ def paired_report_at_time(
     only_a = [common[i] for i in np.nonzero(finite_a & ~finite_b)[0]]
     only_b = [common[i] for i in np.nonzero(finite_b & ~finite_a)[0]]
 
+    if metric_key in UNBOUNDED_WORST:
+        terms_a = _terms_at_time(series_a, metric_key, key, t, status_a)
+        terms_b = _terms_at_time(series_b, metric_key, key, t, status_b)
+        rank_deltas, sup = _compare_all([(terms_a[k], terms_b[k]) for k in sorted(set(terms_a) & set(terms_b), key=str)],
+                                        metric_key, higher_is_better, aggregate)
+    else:
+        rank_deltas, sup = deltas, np.sign(deltas if higher_is_better else -deltas)
+
     report: dict[str, Any] = {
         "metric": metric_key, "group_key": key, "t": float(t),
-        "n_pairs": n_pairs, "n_only_a": len(only_a), "n_only_b": len(only_b),
+        "n_pairs": n_pairs, "n_ranked": int(rank_deltas.size), "n_only_a": len(only_a), "n_only_b": len(only_b),
         "only_a": only_a, "only_b": only_b,
         "interval": interval, "n_bootstrap": int(n),
         "higher_is_better": higher_is_better, "pairing": contract,
         "side_a": status_a, "side_b": status_b,
     }
     if n_pairs == 0:
-        report.update({k: float("nan") for k in
-                       ("delta_mean", "ci_lower", "ci_upper", "delta_median",
-                        "median_ci_lower", "median_ci_upper", "mde_80", "p_value")})
-        report.update({"win_rate": None, "prob_superiority": float("nan"),
-                       "prob_superiority_ci": None, "wilcoxon": None, "verdict": None,
-                       "verdict_note": None, "margin": None, "equivalence_attainable": None})
+        report.update({k: float("nan") for k in ("delta_mean", "ci_lower", "ci_upper", "mde_80", "p_value")})
+        report.update({"verdict": None, "verdict_note": None, "margin": None, "equivalence_attainable": None})
+        report.update(_rank_statistics(rank_deltas, sup, n=n, interval=interval, zero_method=zero_method,
+                                       rng=np.random.default_rng(rng)))
         return report
 
     if not hasattr(rng, "integers"):
@@ -1046,33 +1173,8 @@ def paired_report_at_time(
     report["ci_lower"] = float(np.nanpercentile(boot_means, lo_q))
     report["ci_upper"] = float(np.nanpercentile(boot_means, hi_q))
 
-    n_tied = int(np.sum(deltas == 0))
-    report["win_rate"] = {
-        "a_better": int(np.sum(deltas > 0)) if higher_is_better else int(np.sum(deltas < 0)),
-        "b_better": int(np.sum(deltas < 0)) if higher_is_better else int(np.sum(deltas > 0)),
-        "tied": n_tied,
-    }
-    signed = deltas if higher_is_better else -deltas
-    report["prob_superiority"] = float((np.sum(signed > 0) + 0.5 * n_tied) / n_pairs)
-    signed_resampled = resampled if higher_is_better else -resampled
-    psup_boot = (np.sum(signed_resampled > 0, axis=1)
-                 + 0.5 * np.sum(signed_resampled == 0, axis=1)) / n_pairs
-    report["prob_superiority_ci"] = (float(np.nanpercentile(psup_boot, lo_q)),
-                                     float(np.nanpercentile(psup_boot, hi_q)))
-    rank_medians = np.nanmedian(resampled, axis=1)
-    report["delta_median"] = float(np.nanmedian(rank_medians))
-    report["median_ci_lower"] = float(np.nanpercentile(rank_medians, lo_q))
-    report["median_ci_upper"] = float(np.nanpercentile(rank_medians, hi_q))
-
-    from scipy.stats import wilcoxon
-    nonzero = int(np.sum(deltas != 0))
-    if nonzero == 0:
-        report["wilcoxon"] = {"statistic": float("nan"), "p": 1.0, "n_zero": n_tied,
-                              "n_nonzero": 0, "zero_method": zero_method}
-    else:
-        w = wilcoxon(deltas, zero_method=zero_method, method="approx")
-        report["wilcoxon"] = {"statistic": float(w.statistic), "p": float(w.pvalue),
-                              "n_zero": n_tied, "n_nonzero": nonzero, "zero_method": zero_method}
+    report.update(_rank_statistics(rank_deltas, sup, n=n, interval=interval, zero_method=zero_method, rng=rng,
+                                   indices=indices if rank_deltas.size == n_pairs else None))
 
     report["p_value"] = _sign_flip_p(deltas, n=n, rng=rng)
 

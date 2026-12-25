@@ -748,6 +748,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   seconds ends a fit. No setting changes. The comments of five scaling configs change, and with them these files' hash
   (`config_sha`). The docstrings and comments in `src/srbf` agree with the docs. With them the answer-path fingerprints
   of the oracle and of every method that runs as a worker move, and both judges'; what they compute stays.
+- **`srbf analyze` and the paired reports count a failed problem as the worst value where an order is read.** log10 FVU and
+  R² have no bound on the bad side. In the median R² of `srbf analyze`, and in the rank statistics of `paired_report` and
+  `paired_report_at_time` (`win_rate`, `prob_superiority`, `delta_median`, `wilcoxon`), a failure is worse than every
+  prediction, two failures tie, and so do two recovered predictions. The means leave failures out. This is the results
+  explorer's rule, and the code is one (`srbf.aggregate`: `UNBOUNDED_WORST`, `takes_worst`, `comparison_value`, `superiority`).
+  `n_ranked` says how many expressions the rank statistics read, and `srbf.reporting.failures_worst` returns a scored
+  result with a column read this way ([Metrics](docs/metrics.md#failures-in-medians-and-comparisons)).
 - **TiSR's times contain no compiling.** Julia compiles TiSR's constant fit once per operator and number of constants,
   each when a search first meets the pair. The worker's `setup` runs the constant fit for every operator with every
   number of constants, then one short search, whether or not srbf's warm-up problem follows, and a test in the real

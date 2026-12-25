@@ -47,7 +47,7 @@ arbitrarily bad: \(R^2\) has no lower bound, a predicted expression no largest l
 lengths lies in \([0, \infty)\) with its ideal at 1. A failed problem has no value there (`None`, or NaN in the
 numeric columns), and none is filled in. One case is different: an answer that could be read and then failed to
 evaluate still has a length, so `derive_metrics` fills `predicted_mdl` and `mdl_ratio` for it (`srbf table` leaves
-them empty). Summaries of these columns describe the predictions a method
+them empty). Means of these columns describe the predictions a method
 gave, so read them next to the share of problems it has a prediction for: the
 [results explorer](https://psaegert.github.io/srbf/) draws a point hollow when that share is below
 90 %.
@@ -58,6 +58,16 @@ evaluate, because it divides by zero on the data, say, is a failed problem like 
 
 Placeholder rows, written when a problem could not be produced at all, carry no metric and are
 left out of every summary ([Results](results.md#failures-and-placeholders)).
+
+### Failures in medians and comparisons
+
+`log10_fvu_*` and `r2_*` have no bound on the bad side. No number can stand for a failure there, so their means leave
+failed problems out. A median, a distribution, a rank and a comparison of two methods only ask which of two results is
+worse, and there a failed problem counts as infinitely bad: \(+\infty\) for \(\log_{10}\) FVU, \(-\infty\) for \(R^2\). This is how
+the results explorer, the median \(R^2\) of `srbf analyze` and the rank statistics of a
+[paired report](paired.md#what-is-paired) read the two metrics. A median is infinite when it falls among the failures.
+The columns stay as they are; `srbf.reporting.failures_worst(scored, "r2_val")` returns the results with a column read
+this way.
 
 ## Numeric fit
 
@@ -91,8 +101,9 @@ usable predictions.
 \(R^2 = 1 - \operatorname{FVU}\): 1 is a perfect fit, 0 is as good as predicting the mean, and a
 prediction worse than that is negative, without a lower bound. A prediction with a non-finite value has
 \(R^2 = -\infty\). One diverging prediction would decide the mean of a whole catalog, so summarize
-this column by its median: `srbf analyze` does, and with `bootstrap_report` pass
-`aggregate=np.nanmedian, reduce=np.nanmedian`.
+this column by its median: `srbf analyze` does, and counts a failed problem as \(-\infty\) in it
+([below](#failures-in-medians-and-comparisons)). `bootstrap_report` with
+`aggregate=np.nanmedian, reduce=np.nanmedian` gives the median over the problems with a finite value.
 
 ### `numeric_recovery_fit`, `numeric_recovery_val`
 
@@ -317,7 +328,9 @@ These are raw columns, written by the adapter and not recomputed:
 ## Names on the results explorer
 
 The [results explorer](https://psaegert.github.io/srbf/) calls the success metrics *rates* and
-follows the same rules: a failure counts 0 in a rate and the worst value where a metric has one,
+follows the same rules: a failure counts 0 in a rate and the worst value where a metric has one, the medians,
+distributions, ranks and comparisons of log10 FVU and R² count it as
+[infinitely bad](#failures-in-medians-and-comparisons),
 and every other metric describes the predictions that were made. It shows the same quantities
 under reader names, which say *Prediction* and *Ground Truth* for the two expressions:
 

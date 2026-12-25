@@ -33,6 +33,7 @@ bootstraps the expressions. It contains:
 | `delta_mean`, `ci_lower`, `ci_upper` | the mean of \(\Delta\), A minus B (the median of its bootstrap values), with its percentile interval over expressions |
 | `p_value` | two-sided, from the [sign-flip test](#the-p-value) on the mean of \(\Delta\) |
 | `delta_median`, `median_ci_lower`, `median_ci_upper` | the same for the median |
+| `n_ranked` | the expressions behind `delta_median`, `win_rate`, `prob_superiority` and `wilcoxon` ([What is paired](#what-is-paired)) |
 | `win_rate` | the numbers of expressions where A is better, where B is better, and where they tie: `a_better`, `b_better`, `tied` |
 | `prob_superiority` | the probability that A beats B on a random expression, a tie counting half |
 | `wilcoxon` | a signed-rank test that keeps the zeros (`zero_method="pratt"`): on a rate most expressions tie, and dropping the ties would change the test |
@@ -73,9 +74,20 @@ p-value, and read a `verdict` with care, because it uses the interval.
 A success metric is defined for every expression, so it is paired over all of them and a method that
 fails on an expression has missed it. An analysis metric exists only where there is a prediction, so it is
 paired over the expressions where both methods have one, and `n_only_a` and `n_only_b` say how many were
-left out. `worst_rank=True` adds rank statistics over all expressions in which a missing value is placed
-last; it is off by default, because a rank over all expressions mixes how often a method returns a
-prediction into how good its predictions are.
+left out.
+
+On log10 FVU and R² only the statistics of the mean leave failures out. `delta_median`, `win_rate`,
+`prob_superiority` and `wilcoxon` compare the methods as the results page does, on every expression both have run
+(`n_ranked`):
+
+- a failure is worse than every prediction, and two failures tie;
+- two recovered predictions (FVU at most \(2^{-23}\)) tie, whatever digits lie below;
+- with several problems per expression, each of A's is compared with each of B's, and `win_rate` counts the expression for
+  the method that wins more of these pairs.
+
+If a method fails on most expressions, `delta_median` is infinite. For the other analysis metrics `worst_rank=True`
+adds rank statistics over all expressions in which a missing value is placed last; it is off by default, because a
+rank over all expressions mixes how often a method returns a prediction into how good its predictions are.
 
 ### Pairing is checked
 
