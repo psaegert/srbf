@@ -557,7 +557,67 @@ def test_the_front_keeps_the_non_dominated_valid_expressions():
              Program([op("add"), var(0), var(1)], r=0.9, complexity=3)]
     front = w.pareto_front(progs, ["v1", "v2"])
     assert [(e["expression"], e["reward"]) for e in front] == [("v1", 0.2), ("(v1 + v2)", 0.9)]
-    assert list(w.pareto_mask(np.array([[1, 0], [0, 1], [1, 1], [0, 1]]))) == [True, True, False, True]
+    assert list(w.pareto_mask(np.array([[1, 0], [0, 1], [1, 1], [0, 1]]))) == [True, True, False, False]   # the first of a tie
+
+
+def is_pareto_efficient(costs):
+    """dso/utils.py in v3.0.0, line for line."""
+    is_efficient = np.arange(costs.shape[0])
+    n_points = costs.shape[0]
+    next_point_index = 0
+    while next_point_index < len(costs):
+        nondominated_point_mask = np.any(costs < costs[next_point_index], axis=1)
+        nondominated_point_mask[next_point_index] = True
+        is_efficient = is_efficient[nondominated_point_mask]
+        costs = costs[nondominated_point_mask]
+        next_point_index = np.sum(nondominated_point_mask[:next_point_index]) + 1
+    is_efficient_mask = np.zeros(n_points, dtype=bool)
+    is_efficient_mask[is_efficient] = True
+    return is_efficient_mask
+
+
+def test_the_front_is_the_one_dso_draws_ties_included():
+    rng = np.random.default_rng(0)
+    for n in (1, 5, 40, 300):
+        # few different complexities and rewards, so that many expressions tie
+        progs = [Program([op("sin")] * k + [var(0)], r=float(rng.integers(8)) / 8, complexity=int(rng.integers(1, 9)))
+                 for k in range(n)]
+        dsos = [p for keep, p in zip(is_pareto_efficient(np.array([(p.complexity, -p.r) for p in progs])), progs) if keep]
+        dsos.sort(key=lambda p: p.complexity)
+        assert w.front_programs(progs) == dsos
+
+
+def test_the_expressions_a_tie_drops_from_the_front_are_kept_beside_it_and_not_scored(fake_dso, monkeypatch):
+    # four expressions of complexity 3 and reward 0.5, one of them invalid, one of reward 0.4 and the answer; a hall of
+    # fame of two holds the answer and the last of the four
+    first, second, third = (Program([op(name), var(0)], r=0.5, complexity=3) for name in ("sin", "cos", "exp"))
+    broken = Program([op("log"), var(0)], r=0.5, complexity=3)
+    broken.invalid = True
+    worse = Program([var(1)], r=0.4, complexity=3)
+    Optimizer.programs = [first, second, broken, worse, third, P2]
+    whole = w.hall_of_fame_programs
+    monkeypatch.setattr(w, "hall_of_fame_programs", lambda programs: whole(programs, 2))
+    X, y = _data()
+    out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=w.load({"arm": "udsr", "n_samples": 6 * 13000}))
+    extra = out["extra"]
+    assert [e["expression"] for e in extra["front"]] == ["sin(v1)", out["expression"]]
+    assert [(e["expression"], e["complexity"], e["reward"]) for e in extra["front_ties"]] == [
+        ("cos(v1)", 3.0, 0.5), ("exp(v1)", 3.0, 0.5)]
+    assert out["candidates"] == [out["expression"], "exp(v1)", "sin(v1)"] and extra["candidate_sets"] == ["both", "hof", "front"]
+    assert "front_ties_error" not in extra
+
+
+def test_ties_that_cannot_be_listed_leave_the_front_and_the_answer(fake_dso, monkeypatch):
+    Optimizer.programs = [P1, P2]
+    X, y = _data()
+
+    def broken(*args):
+        raise RuntimeError("no list today")
+
+    monkeypatch.setattr(w, "front_ties", broken)
+    out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=w.load({"arm": "dsr", "n_samples": 26000}))
+    assert out["extra"]["front_ties_error"] == "RuntimeError: no list today" and "front_ties" not in out["extra"]
+    assert len(out["extra"]["front"]) == 2 and out["expression"] and out["candidates"]
 
 
 def test_threads_are_a_resource_default_one_and_all_means_every_cpu(fake_dso):

@@ -106,7 +106,8 @@ computes a subexpression made of it alone, such as ``tanh(1.0)``, in float32 (ab
 value). srbf evaluates the string. ``extra`` records the samples and iterations used, the reward, the token
 sequence, DSO's complexity and length of the answer, how many GP offspring were new expressions, the largest
 deviation of the string from DSO's own values on the data (``string_deviation``), and the Pareto front of
-complexity and reward over every expression evaluated (``front``).
+complexity and reward over every expression evaluated (``front``). Of several expressions with one complexity and one
+reward DSO's front holds the first its run found; the others are kept beside it, unscored (``front_ties``).
 
 The candidates srbf judges are DSO's two curated sets, each printed as the answer is: its hall of fame, the 100
 expressions of highest reward over the run, best first, selected as DSO's logger selects them (``hof`` in
@@ -530,25 +531,37 @@ def candidate_union(hof, front):
 
 
 def pareto_mask(costs):
-    """Rows of ``costs`` (lower is better in every column) that no other row dominates."""
+    """The rows of ``costs`` (lower is better in every column) on the Pareto front as DSO draws it (``is_pareto_efficient`` in
+    dso/utils.py): a row stays when every other row is worse in at least one column, and of equal rows the first stays."""
     costs = np.asarray(costs, dtype=np.float64)
     keep = np.ones(costs.shape[0], dtype=bool)
     for i in range(costs.shape[0]):
         if keep[i]:
-            dominated = np.all(costs[i] <= costs, axis=1) & np.any(costs[i] < costs, axis=1)
-            keep[dominated] = False
+            beaten = np.all(costs[i] <= costs, axis=1)
+            beaten[i] = False
+            keep[beaten] = False
     return keep
 
 
 def front_programs(programs):
-    """DSO's own front (complexity against reward) over every valid expression it evaluated, by complexity."""
+    """DSO's own front (complexity against reward) over every valid expression it evaluated, by complexity. ``programs`` come
+    in the order the run evaluated them: of several with one complexity and one reward, DSO keeps the first."""
     programs = [p for p in programs if not getattr(p, "invalid", False) and np.isfinite(p.r)]
     if not programs:
         return []
     costs = np.array([(float(p.complexity), -float(p.r)) for p in programs])
-    order = np.lexsort((costs[:, 1], costs[:, 0]))
+    order = np.lexsort((costs[:, 1], costs[:, 0]))   # stable: ties stay in the run's order
     costs, programs = costs[order], [programs[i] for i in order]
     return [p for keep, p in zip(pareto_mask(costs), programs) if keep]
+
+
+def front_ties(programs, front):
+    """The valid expressions that tie with a member of ``front`` (:func:`front_programs` of ``programs``) in complexity and
+    reward and that DSO's front therefore leaves out, by complexity, ties in the run's order."""
+    members, places = {id(p) for p in front}, {(float(p.complexity), float(p.r)) for p in front}
+    ties = [p for p in programs if not getattr(p, "invalid", False) and np.isfinite(p.r) and id(p) not in members
+            and (float(p.complexity), float(p.r)) in places]
+    return sorted(ties, key=lambda p: float(p.complexity))
 
 
 def pareto_front(programs, names):
@@ -845,6 +858,10 @@ def fit_here(x, y, *, x_val, variables, meta, options, state):
             extra["hall_of_fame"] = hof
         if front is not None:
             extra["front"] = front
+            try:
+                extra["front_ties"] = written_members(front_ties(programs, chosen["front"]), names)
+            except Exception as exc:  # noqa: BLE001 - a record beside the front, which stands without it
+                extra["front_ties_error"] = f"{type(exc).__name__}: {exc}"
         if candidates is not None:
             extra["candidate_sets"] = candidate_sets
         extra.update(unwritten)

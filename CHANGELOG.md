@@ -755,6 +755,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   CPU time. No setting of a search changes; TiSR's answer-path fingerprint moves.
 - **The site's export publishes every budget of E2E's release ladder**, up to 512 candidates per bag (`E2E_MAX_RUNG`),
   and gives the reason why the ladder ends there.
+- **The front of DSR and uDSR\* is the one DSO draws, ties included.** Of several formulas with the same complexity and the
+  same reward DSO keeps the first one its run found, and so do the stored front and the front's part of the candidates.
+  The others are stored in the `front_ties` column with their rewards and are not scored; one of them is a candidate only
+  where DSO's hall of fame holds it. The answer is the formula of the highest reward. The answer-path
+  fingerprints of DSR and uDSR\* move.
 - **Operon's times contain no loading of libraries.** The worker imports pyoperon and scikit-learn's random forest in
   `load`, before any fit's clock. Operon's answer-path fingerprint moves.
 - **The T8 prior runs again, and holds out what it held out in training.** The training prior beside the T8 checkpoints

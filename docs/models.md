@@ -1085,8 +1085,10 @@ The worker returns DSO's two curated sets as the problem's candidates ([Candidat
 within `fit_time` and written out as text after it, with the answer: its hall of fame, the 100 expressions of highest reward over the run, best first, selected as DSO's
 logger selects them, then the members of its Pareto front of complexity against reward that the hall of fame lacks, by
 complexity. Each expression is a candidate once, and the `candidate_sets` column says which set each came from (`hof`,
-`front` or `both`). It keeps the hall of fame and the front with DSO's rewards in the `hall_of_fame` and `front`
-columns, and the expressions and iterations used in `nevals` and `iterations`.
+`front` or `both`). Of several expressions with the same complexity and the same reward DSO's front holds the first one
+the run found. The others are kept in the `front_ties` column and are not scored; one of them is a candidate only where
+the hall of fame holds it. The worker keeps the hall of fame, the front and the ties with DSO's rewards in the
+`hall_of_fame`, `front` and `front_ties` columns, and the expressions and iterations used in `nevals` and `iterations`.
 `configs/evaluation/scaling/dso_dsr_fastsrb.yaml` sweeps DSR's budget in steps of 8 iterations, 1,000, 8,000 and
 64,000 expressions, the last the first budget past 100 s per problem on the reference machine
 ([The board's ladders](running.md#the-boards-ladders)).
