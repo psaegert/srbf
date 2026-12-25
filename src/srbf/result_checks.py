@@ -226,9 +226,10 @@ def mixed_judges(files: Iterable[str], engine_name: str) -> MixedJudges:
     engine ``engine_name``. **Another judge** has other source or libraries (its fingerprint), another SimpliPy, engine or
     rules (:data:`srbf.judge_environment.JUDGE_FACTS`): labels can differ. **Another environment** has another math
     library, another Python or a processor with other kernels: last digits can. A store that records no environment
-    counts as the second. Files without a store are not asked."""
+    counts as the second. An engine is known by the checksum of its rules where both sides have one, and by its name
+    otherwise. Files without a store are not asked."""
     from srbf.candidates import candidate_store_path, judge_identity, judged_with
-    from srbf.judge_environment import JUDGE_FACTS
+    from srbf.judge_environment import JUDGE_FACTS, UNKNOWN
 
     identity = judge_identity(engine_name)
     here, judge = identity["environment"], identity["fingerprint"]
@@ -237,6 +238,8 @@ def mixed_judges(files: Iterable[str], engine_name: str) -> MixedJudges:
         for (fingerprint, text), problems in judged_with(store).items() if os.path.isdir(store) else ():
             environment = json.loads(text) if text else None
             other = [] if environment is None else [n for n in {**here, **environment} if environment.get(n) != here.get(n)]
+            if "rules" not in other and here["rules"] != UNKNOWN:   # one engine, by its name here and by its path there
+                other = [n for n in other if n != "engine"]
             differs = [f"candidate judge {fingerprint}"] * (fingerprint != judge)
             differs += ["no environment recorded"] * (environment is None)
             differs += [f"{name} {(environment or {}).get(name, 'not recorded')}" for name in other]

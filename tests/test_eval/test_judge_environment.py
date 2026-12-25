@@ -133,6 +133,26 @@ def test_stores_judged_otherwise_are_named_with_what_differs(tmp_path, facts, ki
         assert str(candidate_store_path(ours)) not in message and "bare" not in message
 
 
+@pytest.mark.parametrize("theirs, ours, refused", [("known", "known", False), ("known", "unknown", True),
+                                                   ("unknown", "known", True), ("unknown", "unknown", True)])
+def test_an_engine_is_known_by_its_rules_and_not_by_its_name(tmp_path, monkeypatch, theirs, ours, refused):
+    from simplipy.asset_manager import get_path
+
+    path, rules = str(get_path(ENGINE)), env._rules(ENGINE)
+    assert path != ENGINE and env._rules(path) == rules != env.UNKNOWN
+    if ours == "unknown":
+        monkeypatch.setattr("srbf.judge_environment.judge_environment",
+                            lambda name, real=env.judge_environment: dict(real(name), rules=env.UNKNOWN))
+    out = str(tmp_path / "toy" / "choices_000001.pkl")
+    identity = judge_identity(path)
+    identity["environment"] = dict(identity["environment"], rules=rules if theirs == "known" else env.UNKNOWN)
+    assert identity["environment"]["engine"] == path
+    _store(out, [identity])
+    found = mixed_judges([out], ENGINE)
+    assert (found.judges is not None) == refused and found.environments is None
+    assert not refused or f"engine {path}" in found.judges
+
+
 def test_a_store_of_another_judge_and_one_without_an_environment(tmp_path):
     other, old, older = (str(tmp_path / f"m{k}" / "toy" / "choices_000001.pkl") for k in range(3))
     _store(other, [dict(judge_identity(ENGINE), fingerprint="f" * 16)])
