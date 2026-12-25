@@ -327,6 +327,19 @@ def _inline_eval_cfg(**extra):
     return cfg
 
 
+def test_a_settings_file_that_would_seed_its_method_is_refused(monkeypatch, tmp_path):
+    """``evaluation_config`` may be a file, whose keys are read as the block's own are."""
+    settings = {"n_restarts": 2, "refiner_method": "curve_fit_lm", "refiner_p0_noise": "normal", "ranking": {"mode": "mdl"},
+                "generation_config": {"method": "softmax_sampling", "kwargs": {"draws": 4}}}
+    path = tmp_path / "settings.yaml"
+    path.write_text(yaml.safe_dump(settings))
+    assert _worker(monkeypatch, model_path="./m", evaluation_config=str(path)).options["generation"]["kwargs"]["draws"] == 4
+    settings["generation_config"]["kwargs"]["seed"] = 7
+    path.write_text(yaml.safe_dump(settings))
+    with pytest.raises(ValueError, match="settings.yaml: srbf seeds no method.*generation_config.kwargs.seed$"):
+        _worker(monkeypatch, model_path="./m", evaluation_config=str(path))
+
+
 def test_flash_ansr_ranking_block_is_required(monkeypatch):
     with pytest.raises(ValueError, match="model_adapter.ranking is required"):
         _worker(monkeypatch, model_path="./m", evaluation_config=_inline_eval_cfg())
