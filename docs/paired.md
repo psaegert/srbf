@@ -168,8 +168,16 @@ Nothing is extrapolated. Below a method's cheapest rung there is no value. Beyon
 expensive rung the last value is carried forward and marked `plateau`, a lower bound under the
 assumption that more compute does not hurt, and a verdict that such a side could overturn by
 improving is downgraded to `undecided` with `verdict_note="ladder-limited"`. The position of a rung
-on the time axis is the median `fit_time` of its problems. `series_report_at_time` gives one
+on the time axis is the geometric mean of `fit_time` over the problems the method answered; a failure does not count
+towards the time ([Fairness](fairness.md#how-time-is-measured)), and neither does a time that is not a positive number. These are the
+seconds the runs recorded, so both methods have to have run on the same machine. `series_report_at_time` gives one
 series' value at \(t\) under the same rules.
+
+A rung where every problem failed has no time, so it has no place on the axis, and none of the numbers contains it. Every
+report names it in `without_time`, for each side, with its number of problems and how many of them failed. The same list
+holds a rung whose answers have no recorded time. When such a failed rung lies above the plateau a side stands on, more
+compute did hurt there, and the carried value is no lower bound. The verdict does not take this into account, so look at
+`without_time` before you rely on a verdict beyond a plateau.
 
 ## Ranking many methods
 

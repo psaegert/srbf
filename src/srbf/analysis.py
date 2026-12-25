@@ -32,8 +32,9 @@ from typing import Any, Iterable, Mapping, Sequence
 import numpy as np
 import pandas as pd
 
-from srbf.aggregate import (PROBLEM_TYPES, Q_DESIGN, SPLIT_DEFAULT, UNBOUNDED_WORST, UNTYPED, Average, average, check_types,
-                            comparison_value, problem_value, rank_score, superiority, type_counts)
+from srbf.aggregate import (HIGHER_IS_BETTER, MEDIAN_ONLY, PROBLEM_TYPES, Q_DESIGN, SPLIT_DEFAULT, UNBOUNDED_WORST, UNTYPED,
+                            Average, average, check_types, comparison_value, problem_value, rank_score, superiority,
+                            type_counts)
 from srbf.aggregate import IncompleteTypes  # noqa: F401  (srbf analyze's refusal, importable from here as before)
 from srbf.reporting import failures_worst
 from srbf.result_processing import derive_metrics
@@ -60,11 +61,12 @@ def _plt() -> Any:
 
 @dataclass(frozen=True)
 class Metric:
-    """A reported metric: its snapshot column ``key``, a display ``label``, and its polarity."""
+    """A reported metric: its snapshot column ``key``, a display ``label``, and its polarity (None: neither direction is
+    better, so a leaderboard that starts with it lists the models by name)."""
 
     key: str
     label: str
-    higher_is_better: bool
+    higher_is_better: bool | None
     #: The statistic a report takes over the expressions: ``"mean"``, or ``"median"`` for a column without a lower or
     #: upper bound, where one diverging prediction would decide the mean.
     statistic: str = "mean"
@@ -92,14 +94,19 @@ def metric_kind(metric: "Metric") -> str:
 
 
 def as_metric(metric: "Metric | str") -> "Metric":
-    """A `Metric`, or the name of a derived column: a known column takes its label and polarity from
-    `DEFAULT_METRICS`, any other is labelled by its name and read as higher-is-better."""
+    """A `Metric`, or the name of a column: one of `DEFAULT_METRICS` as it stands there, any other labelled by its name,
+    with its direction from :data:`srbf.aggregate.HIGHER_IS_BETTER` and as a median where only that says anything
+    (:data:`srbf.aggregate.MEDIAN_ONLY`). A column of your own needs a `Metric`: its name doesn't say which value is better."""
     if isinstance(metric, Metric):
         return metric
     for known in DEFAULT_METRICS:
         if known.key == metric:
             return known
-    return Metric(str(metric), str(metric), True)
+    key = str(metric)
+    if key not in HIGHER_IS_BETTER:
+        raise ValueError(f"srbf does not know which value of the column {key!r} is better. Pass Metric({key!r}, label, "
+                         "higher_is_better, statistic='mean' or 'median') from srbf.analysis instead of its name")
+    return Metric(key, key, HIGHER_IS_BETTER[key], statistic="median" if key in MEDIAN_ONLY else "mean")
 
 
 #: What the head of results.md says a cell is: the average of docs/averaging.md (srbf.aggregate.average with the problem
@@ -396,7 +403,7 @@ def leaderboard(
         rows.append(row)
     df = pd.DataFrame(rows)
     # rank by the first metric (respecting its polarity)
-    if resolved and not df.empty:
+    if resolved and not df.empty and resolved[0].higher_is_better is not None:
         first = resolved[0]
         df = df.sort_values(first.label, ascending=not first.higher_is_better).reset_index(drop=True)
     return df
@@ -922,7 +929,7 @@ def export_data(
     and the run's ``version`` tag. JSON has no infinity: a median that falls among the failed problems is null, with
     ``n`` above 0. Returns the written path. The payload is::
 
-        {"metrics": [{"key", "label", "higher_is_better"}, ...],
+        {"metrics": [{"key", "label", "higher_is_better" (null: neither)}, ...],
          "axes":    [<axis names present>],
          "records": [{"series", "version", "benchmark", "catalog", "axis", "x",
                       "<metric.key>": {"value", "lo", "hi", "n"}, ...}, ...]}

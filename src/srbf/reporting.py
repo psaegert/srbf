@@ -18,6 +18,7 @@ from typing import Any, Callable, Mapping, Sequence
 import numpy as np
 
 from srbf.aggregate import UNBOUNDED_WORST, comparison_value, rank_score, superiority, takes_worst
+from srbf.headline import budget_time
 from srbf.metrics.bootstrap import bootstrapped_metric_ci
 from srbf.provenance import META_KEY
 from srbf.result_processing import _failed
@@ -703,24 +704,42 @@ def pair_margin(
     return {"margin": float(np.percentile(np.abs(diff), level * 100)), "sd": float(np.std(diff))}
 
 
+def _answered_seconds(snapshot: Mapping[str, Sequence[Any]], time_key: str) -> tuple[list[float], int, int]:
+    """The seconds of a rung's answered problems, its number of problems and how many of them failed. A time that is not
+    a positive number is none. A snapshot with neither ``prediction_success`` nor ``predicted_skeleton_prefix`` records
+    no failure, so every problem of it counts as answered."""
+    column, rows = snapshot.get(time_key, []), _valid_rows(snapshot)
+    records = any(key in snapshot for key in ("prediction_success", "predicted_skeleton_prefix"))
+    failed = _failed(snapshot, _row_count(snapshot)) if records else [False] * _row_count(snapshot)
+    seconds = [float(column[i]) for i in rows if i < len(column) and column[i] is not None and not failed[i]]
+    return [s for s in seconds if np.isfinite(s) and s > 0], len(rows), sum(failed[i] for i in rows)
+
+
 def series_x_positions(
     snapshots: Mapping[int, Mapping[str, Sequence[Any]]],
     *,
     time_key: str = "fit_time",
 ) -> dict[int, float]:
-    """Compute-axis position of every rung of a series: the median wall-clock ``fit_time`` over
-    the rung's valid rows (the site's convention — the axis is a per-rung summary, so a Δ(t)
-    curve compares configurations whose MEDIAN cost is t, not per-expression equal budgets)."""
-    positions: dict[int, float] = {}
-    for rung, snapshot in snapshots.items():
-        times = [
-            float(snapshot[time_key][i])
-            for i in _valid_rows(snapshot)
-            if i < len(snapshot.get(time_key, [])) and snapshot[time_key][i] is not None
-        ]
-        if times:
-            positions[rung] = float(np.median(times))
-    return positions
+    """Compute-axis position of every rung of a series: the geometric mean of ``fit_time`` over the problems
+    the method answered there, every one the same (:func:`srbf.headline.budget_time`, how a budget is timed
+    everywhere in srbf). A failed problem does not count towards the time, and neither does a time that is not a
+    positive number. A rung where no answered problem has a time has no position: :func:`rungs_without_time` names it.
+    The axis is a per-rung summary: a Δ(t) curve compares configurations whose
+    mean cost is t, not per-expression equal budgets."""
+    seconds = {rung: _answered_seconds(snapshot, time_key)[0] for rung, snapshot in snapshots.items()}
+    return {rung: budget_time(times, np.ones(len(times))) for rung, times in seconds.items() if times}
+
+
+def rungs_without_time(
+    snapshots: Mapping[int, Mapping[str, Sequence[Any]]],
+    *,
+    time_key: str = "fit_time",
+) -> list[dict[str, int]]:
+    """The rungs of a series that have no place on the time axis (:func:`series_x_positions`), ascending, each as
+    ``{"rung", "n_problems", "n_failed"}``. Every report at equal time carries this list, since what happened at such a
+    rung is in none of its numbers."""
+    counts = {rung: _answered_seconds(snapshots[rung], time_key) for rung in sorted(snapshots)}
+    return [{"rung": rung, "n_problems": n, "n_failed": failed} for rung, (times, n, failed) in counts.items() if not times]
 
 
 def _expression_matrix(
@@ -794,6 +813,8 @@ def paired_delta_curve(
       makes composition drift visible. Bands are POINTWISE ``interval`` bootstrap bands over
       expressions (label them as such).
 
+    ``without_time`` names, per side, the rungs that have no place on the time axis (:func:`rungs_without_time`).
+
     Each point carries ``(rung_a, rung_b, x_a, x_b, measured_a, measured_b)`` — the display marks
     measured points (dots) vs interpolated segments (line). Statistics are conditional on the
     measured rung placements (x treated as fixed design points).
@@ -847,11 +868,12 @@ def paired_delta_curve(
         cols_a = matrix_a[:, [rungs_a.index(r) for _, r in order_a]]
         cols_b = matrix_b[:, [rungs_b.index(r) for _, r in order_b]]
 
-        lo_t, hi_t = max(xs_a[0], xs_b[0]), min(xs_a[-1], xs_b[-1])
+        def measured_around(xs: list[float], t: float) -> bool:
+            return bool(xs) and xs[0] <= t <= xs[-1]
+
         for t in sorted(set(xs_a) | set(xs_b)):
-            if not (lo_t <= t <= hi_t):
-                side = "a" if (t < xs_a[0] or t > xs_a[-1]) else "b"
-                out_of_range[side].append(t)
+            if not (measured_around(xs_a, t) and measured_around(xs_b, t)):
+                out_of_range["b" if measured_around(xs_a, t) else "a"].append(t)
                 continue
             values_a, (a_lo, a_hi), measured_a = _interpolate_series(cols_a, xs_a, t)
             values_b, (b_lo, b_hi), measured_b = _interpolate_series(cols_b, xs_b, t)
@@ -878,6 +900,7 @@ def paired_delta_curve(
         "interval": interval,
         "points": points,
         "out_of_range": out_of_range,
+        "without_time": {"a": rungs_without_time(series_a), "b": rungs_without_time(series_b)},
         "n_pairs_range": (min(n_values), max(n_values)) if n_values else (0, 0),
         "pairing": contract,
     }
@@ -936,7 +959,7 @@ def _sorted_time_columns(
     key: str,
     aggregate: Callable[[np.ndarray], float],
 ) -> tuple[np.ndarray, list[float], list[int], list[Any]]:
-    """(matrix, xs, rungs, keys) for one series, columns sorted ascending by median time."""
+    """(matrix, xs, rungs, keys) for one series, columns sorted ascending by time (:func:`series_x_positions`)."""
     keys, rungs, matrix = _expression_matrix(series, metric_key, key, aggregate)
     pos = series_x_positions(series)
     order = sorted((x, rung) for rung, x in pos.items() if rung in rungs)
@@ -959,9 +982,9 @@ def series_values_at_time(
 
     Same interpolation model and boundary policy as the other at-time reports (linear in
     log10-time between bracketing configurations; ``'plateau'`` carries the last measured
-    values forward, flagged). Returns ``{'values': {problem_id: value}, status fields...}``
-    or ``None`` when the series cannot run within ``t``. Only finite per-problem values are
-    returned (a problem missing at either bracketing configuration is absent)."""
+    values forward, flagged). Returns ``{'values': {problem_id: value}, status fields...}``, with the rungs that have
+    no place on the time axis in ``without_time``, or ``None`` when the series cannot run within ``t``. Only finite
+    per-problem values are returned (a problem missing at either bracketing configuration is absent)."""
     key = group_key or resolve_group_key(next(iter(series.values())))
     matrix, xs, rungs, keys = _sorted_time_columns(series, metric_key, key, aggregate)
     if not xs:
@@ -970,8 +993,8 @@ def series_values_at_time(
     if side is None:
         return None
     values, status = side
-    out = {"values": {k: float(v) for k, v in zip(keys, values) if np.isfinite(v)}}
-    out.update(status)
+    out: dict[str, Any] = {"values": {k: float(v) for k, v in zip(keys, values) if np.isfinite(v)}}
+    out.update(status, without_time=rungs_without_time(series))
     return out
 
 
@@ -1079,8 +1102,9 @@ def series_report_at_time(
 
     Returns ``None`` when the series cannot run within ``t``. ``status`` is ``'measured'`` /
     ``'interpolated'`` / ``'plateau'`` (see ``ladder_policy``); a plateau value is a lower bound
-    under the monotone quality-in-compute assumption and must be displayed flagged. Marginal
-    numbers: never difference two of these — that comparison belongs to
+    under the monotone quality-in-compute assumption and must be displayed flagged. ``without_time`` names the rungs
+    that have no place on the time axis (:func:`rungs_without_time`): one above the plateau where every problem failed
+    says that the assumption does not hold there. Marginal numbers: never difference two of these — that comparison belongs to
     :func:`paired_report_at_time`."""
     key = group_key or resolve_group_key(next(iter(series.values())))
     matrix, xs, rungs, _ = _sorted_time_columns(series, metric_key, key, aggregate)
@@ -1098,7 +1122,7 @@ def series_report_at_time(
     est, lo, hi = _bootstrap_triple(valid, n=n, interval=interval, rng=rng)
     report = {"metric": metric_key, "t": float(t), "value": est, "ci_lower": lo, "ci_upper": hi,
               "n_groups": int(valid.size), "interval": interval, "group_key": key}
-    report.update(status)
+    report.update(status, without_time=rungs_without_time(series))
     return report
 
 
@@ -1134,9 +1158,11 @@ def paired_report_at_time(
     monotone quality-in-compute assumption, never a trend extrapolation). A verdict stands only
     if no plateau side could overturn it by improving: 'better'/'worse' in favor of a
     non-plateau side over a plateau side, and 'equivalent' involving any plateau side, are
-    downgraded to 'undecided' with ``verdict_note='ladder-limited'``. Returns ``None`` when
-    either side cannot run within ``t`` at all. Draw-level extras (variance decomposition,
-    hierarchical rank CIs, worst-rank) are undefined for interpolated values and not reported."""
+    downgraded to 'undecided' with ``verdict_note='ladder-limited'``. ``without_time`` names each side's
+    rungs that have no place on the time axis (:func:`rungs_without_time`). Where every problem failed at a rung above
+    a side's plateau, more compute did hurt there, so the carried values are no lower bound. The verdict does not take
+    this into account. Returns ``None`` when either side cannot run within ``t`` at all. Draw-level extras (variance
+    decomposition, hierarchical rank CIs, worst-rank) are undefined for interpolated values and not reported."""
     first_a = next(iter(series_a.values()))
     first_b = next(iter(series_b.values()))
     contract = _verify_pairing(first_a, first_b, allow_unverified=allow_unverified)
@@ -1179,6 +1205,7 @@ def paired_report_at_time(
         "interval": interval, "n_bootstrap": int(n),
         "higher_is_better": higher_is_better, "pairing": contract,
         "side_a": status_a, "side_b": status_b,
+        "without_time": {"a": rungs_without_time(series_a), "b": rungs_without_time(series_b)},
     }
     if n_pairs == 0:
         report.update({k: float("nan") for k in ("delta_mean", "ci_lower", "ci_upper", "mde_80", "p_value")})
@@ -1342,6 +1369,6 @@ def bootstrap_report(
 __all__ = ["draw_distribution", "draw_values", "paired_expression_deltas", "paired_report",
            "paired_report_at_time", "series_report_at_time", "series_values_at_time",
            "rank_league",
-           "paired_delta_curve", "series_x_positions", "self_noise", "pair_margin",
+           "paired_delta_curve", "series_x_positions", "rungs_without_time", "self_noise", "pair_margin",
            "resolve_group_key", "pairing_fingerprint", "PairingContractError",
            "significant_round", "rounded_triple", "bootstrap_report"]
