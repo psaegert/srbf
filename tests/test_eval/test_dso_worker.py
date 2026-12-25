@@ -19,6 +19,7 @@ import types
 
 import numpy as np
 import pytest
+from own_values_checks import check_the_score_does_not_depend_on_predict, own_values
 
 from srbf.worker.models import dso_worker as w
 
@@ -288,6 +289,84 @@ def test_a_fit_runs_to_the_budget_and_returns_the_best_expression_with_its_recor
     assert extra["candidate_sets"] == ["both", "both"]
     assert "hall_of_fame_error" not in extra and "front_error" not in extra
     assert Program.cache == {} and Optimizer.instances[-1].sess.closed   # nothing left behind for the next fit
+
+
+@pytest.mark.parametrize("in_a_child", [False, True])
+def test_the_programs_own_values_are_those_of_execute_on_both_sets_of_points(fake_dso, monkeypatch, in_a_child):
+    """The values on the new points come after the answer, from the fit's own process, which then ends."""
+    if in_a_child:
+        monkeypatch.setattr(w, "run_in_child", REAL_RUN_IN_CHILD)
+    Optimizer.programs = [P1, P2]
+    X, y = _data()
+    out = w.fit(X, y, x_val=(X[:5] + 1).tolist(), variables=["v1", "v2"], meta={}, options={},
+                state=w.load({"arm": "udsr", "n_samples": 26000, "warmup": False}))
+    values, values_val = own_values(out)
+    assert np.array_equal(values, execute(P2.traversal, X)) and np.array_equal(values_val, execute(P2.traversal, X[:5] + 1))
+    if in_a_child:
+        del out
+        with pytest.raises(ChildProcessError):
+            os.waitpid(-1, os.WNOHANG)
+
+
+@pytest.mark.parametrize("arm", ["dsr", "udsr"])
+def test_the_score_does_not_depend_on_the_programs_own_values(fake_dso, monkeypatch, arm):
+    """The call on the new points comes after the answer; the one on the fitting points is part of it."""
+    X, y = _data()
+    monkeypatch.setattr(w, "run_in_child", REAL_RUN_IN_CHILD)
+    state = w.load({"arm": arm, "n_samples": 26000, "warmup": False})
+    check_the_score_does_not_depend_on_predict(
+        lambda x, y, **rest: w.fit(x, y, **{**rest, "state": state}),
+        lambda call: monkeypatch.setattr(Program, "execute", lambda self, X: call(X)), X, y, about=("string_deviation",),
+        in_the_fit=True)
+
+
+def test_a_program_without_inputs_has_its_value_at_every_point(fake_dso, monkeypatch):
+    """DSO computes ``tanh(1.0)`` in single precision and returns it once, whatever the number of points."""
+    value = np.tanh(np.array([1.0], dtype=np.float32))
+    monkeypatch.setattr(Program, "execute", lambda self, X: value)
+    Optimizer.programs = [Program([op("tanh"), Token("1.0", value=1.0)], r=0.5, complexity=2)]
+    X, y = _data()
+    out = w.fit(X, y, x_val=X[:5], variables=["v1", "v2"], meta={}, options={},
+                state=w.load({"arm": "udsr", "n_samples": 13000}))
+    assert [values.tolist() for values in own_values(out)] == [[float(value[0])] * 64, [float(value[0])] * 5]
+    assert float(value[0]) != np.tanh(1.0)
+
+
+@pytest.mark.parametrize("shape", ["a column", "a table"])
+def test_the_values_of_a_program_with_a_polynomial_without_terms_are_one_per_point(fake_dso, monkeypatch, shape):
+    """library.py: such a polynomial is ``np.zeros((n, 1))``, and a program's values with it ``(n, 1)`` or ``(n, n)``."""
+    monkeypatch.setattr(Program, "execute", lambda self, X: execute(self.traversal, X).reshape(-1, 1) if shape == "a column"
+                        else np.zeros((len(X), 1)) + execute(self.traversal, X))
+    Optimizer.programs = [P1, P2]
+    X, y = _data()
+    out = w.fit(X, y, x_val=X[:5], variables=["v1", "v2"], meta={}, options={},
+                state=w.load({"arm": "udsr", "n_samples": 26000}))
+    assert [values.shape for values in own_values(out)] == [(64,), (5,)] and "error" not in out
+    assert np.array_equal(out["own_values"], execute(P2.traversal, X))
+
+
+@pytest.mark.parametrize("asked", [True, False])
+def test_an_execute_that_ends_or_holds_the_fits_process_costs_only_the_new_points(fake_dso, monkeypatch, asked):
+    """A process that dies in the call is reported. One that is still in it goes with an answer nobody asks for more."""
+    def call(self, X):
+        if len(X) == 5:
+            time.sleep(60) if not asked else os.kill(os.getpid(), signal.SIGKILL)
+        return execute(self.traversal, X)
+
+    monkeypatch.setattr(w, "run_in_child", REAL_RUN_IN_CHILD)
+    monkeypatch.setattr(Program, "execute", call)
+    X, y = _data()
+    out = w.fit(X, y, x_val=X[:5], variables=["v1", "v2"], meta={}, options={},
+                state=w.load({"arm": "dsr", "n_samples": 2000, "warmup": False}))
+    assert "error" not in out and len(out["own_values"]) == 64
+    if asked:
+        with pytest.raises(w.FitProcessDied, match=r"the fit process died in execute \(killed by signal 9\)"):
+            out["own_values_val"]()
+    else:
+        assert os.waitpid(-1, os.WNOHANG) == (0, 0)          # it runs
+    del out
+    with pytest.raises(ChildProcessError):
+        os.waitpid(-1, os.WNOHANG)
 
 
 def test_an_exact_fit_stops_early_and_the_guard_returns_the_best_so_far(fake_dso):

@@ -103,7 +103,11 @@ training data) of the whole run, printed from its token sequence at full precisi
 coefficients to six digits) in the variable names srbf handed over. DSO evaluates in float64 without protected
 operators, so the string computes what DSO scored, up to one detail: DSO stores the literal ``1.0`` in float32 and
 computes a subexpression made of it alone, such as ``tanh(1.0)``, in float32 (about 1e-8 apart from the string's
-value). srbf evaluates the string. ``extra`` records the samples and iterations used, the reward, the token
+value). srbf evaluates the string and scores it. ``own_values`` and ``own_values_val`` are the program's own values
+(``Program.execute``), whose error srbf records: those on the fitting points come with the answer, for
+``string_deviation``, and the child computes those on the validation points after it has sent it. ``predict`` of DSO's
+scikit-learn class returns the same values, but that class switches GP-meld off, so a user of uDSR* calls ``execute``.
+``extra`` records the samples and iterations used, the reward, the token
 sequence, DSO's complexity and length of the answer, how many GP offspring were new expressions, the largest
 deviation of the string from DSO's own values on the data (``string_deviation``), and the Pareto front of
 complexity and reward over every expression evaluated (``front``). Of several expressions with one complexity and one
@@ -131,6 +135,7 @@ import pickle  # noqa: E402
 import select  # noqa: E402
 import shutil  # noqa: E402
 import signal  # noqa: E402
+import struct  # noqa: E402
 import sys  # noqa: E402
 import tempfile  # noqa: E402
 import time  # noqa: E402
@@ -604,10 +609,38 @@ class FitProcessDied(RuntimeError):
         super().__init__("%s (%s)" % (what, how % abs(self.exit_code)))
 
 
+_SIZE = struct.Struct("<Q?")   # before each payload in the pipe: its length, and whether another one follows it
+
+
+def _write_payload(fd, payload, more=False):
+    data = pickle.dumps(payload, protocol=pickle.HIGHEST_PROTOCOL)
+    view = memoryview(_SIZE.pack(len(data), more) + data)
+    while view:
+        view = view[os.write(fd, view):]
+
+
+def _read(fd, size, deadline):
+    """``size`` bytes from the pipe, fewer where it closes first. TimeoutError once ``deadline`` has passed."""
+    chunks = []
+    while size:
+        ready, _, _ = select.select([fd], [], [], None if deadline is None else max(0.0, deadline - time.monotonic()))
+        if not ready:
+            raise TimeoutError
+        chunk = os.read(fd, min(size, 1 << 20))
+        if not chunk:
+            break
+        chunks.append(chunk)
+        size -= len(chunk)
+    return b"".join(chunks)
+
+
 def run_in_child(func, *args, timeout=None, **kwargs):
     """``func(*args, **kwargs)`` in a forked child process; its return value comes back pickled through a pipe. An
     exception in the child, a child that dies without an answer (:class:`FitProcessDied`), or one that runs past
-    ``timeout`` seconds (killed, with its process group) raises RuntimeError here, with the reason."""
+    ``timeout`` seconds (killed, with its process group) raises RuntimeError here, with the reason.
+
+    A function under ``own_values_val`` in the value is called in the child once the value is on its way. The value here has
+    a function in its place that waits for what the call gave, or raises RuntimeError. The child ends with that function."""
     for stream in (sys.stdout, sys.stderr):   # nothing buffered here may be written twice, once by the child
         try:
             stream.flush()
@@ -621,14 +654,21 @@ def run_in_child(func, *args, timeout=None, **kwargs):
             os.setpgid(0, 0)   # a process group of its own, which everything it forks joins: see _kill_group
             os.close(read_fd)
             _die_with_parent()
+            after = None
             try:
-                payload = ("ok", func(*args, **kwargs))
+                value = func(*args, **kwargs)
+                if isinstance(value, dict) and callable(value.get("own_values_val")):
+                    after = value.pop("own_values_val")
+                payload = ("ok", value)
             except BaseException:  # noqa: BLE001 - the parent reports it
                 payload = ("error", traceback.format_exc(limit=12))
-            data = pickle.dumps(payload, protocol=pickle.HIGHEST_PROTOCOL)
-            view = memoryview(data)
-            while view:
-                view = view[os.write(write_fd, view):]
+            _write_payload(write_fd, payload, more=after is not None)
+            if after is not None:
+                try:
+                    payload = ("ok", after())
+                except Exception as exc:  # noqa: BLE001 - the parent reports it
+                    payload = ("error", "%s: %s" % (type(exc).__name__, exc))
+                _write_payload(write_fd, payload)
             status = 0
         finally:
             for stream in (sys.stdout, sys.stderr):
@@ -642,39 +682,41 @@ def run_in_child(func, *args, timeout=None, **kwargs):
     except OSError:   # the child has already exited
         pass
     os.close(write_fd)
-    chunks, timed_out = [], False
+    answers = _answers(pid, read_fd, timeout)
+    value, more = next(answers)
+    # a new dict: the generator keeps the first one, and it must not hold a function that holds the generator
+    return {**value, "own_values_val": lambda: next(answers)[0]} if more else value
+
+
+def _answers(pid, read_fd, timeout):
+    """What the fit's child ``pid`` sends, each with whether more follows: the value within ``timeout`` seconds, then what
+    the call after it gave. The child ends with this generator, and what it forked goes with a child that is killed."""
     deadline = None if timeout is None else time.monotonic() + float(timeout)
+    exited, more, died, failed = None, True, "without an answer", "the fit process failed:\n"
     try:
-        while True:
-            wait = None if deadline is None else max(0.0, deadline - time.monotonic())
-            ready, _, _ = select.select([read_fd], [], [], wait)
-            if not ready:
-                timed_out = True
-                break
-            chunk = os.read(read_fd, 1 << 20)
-            if not chunk:
-                break
-            chunks.append(chunk)
-    except BaseException:   # interrupted while waiting: the child and its pool go too
-        _kill_group(pid)
-        os.waitpid(pid, 0)
-        raise
+        while more:
+            try:
+                head = _read(read_fd, _SIZE.size, deadline)
+                size, more = _SIZE.unpack(head) if len(head) == _SIZE.size else (0, False)
+                data = _read(read_fd, size, deadline)
+            except TimeoutError:
+                raise RuntimeError("the fit process did not finish within %.0f s and was killed" % float(timeout)) from None
+            if not more or len(data) < size:
+                _, exited = os.waitpid(pid, 0)
+            if not head:
+                raise FitProcessDied("the fit process died " + died, exited)
+            if len(head) < _SIZE.size or len(data) < size:       # a child killed while it wrote its answer
+                raise FitProcessDied("the fit process died while it wrote its answer", exited)
+            kind, value = pickle.loads(data)
+            if kind == "error":
+                raise RuntimeError(failed + value)
+            yield value, more
+            deadline, died, failed = None, "in execute", "execute raised "   # the call after it: srbf's own limit holds
     finally:
         os.close(read_fd)
-    if timed_out:
-        _kill_group(pid)
-        os.waitpid(pid, 0)
-        raise RuntimeError("the fit process did not finish within %.0f s and was killed" % float(timeout))
-    _, status = os.waitpid(pid, 0)
-    if not chunks:
-        raise FitProcessDied("the fit process died without an answer", status)
-    try:
-        kind, value = pickle.loads(b"".join(chunks))
-    except Exception:  # noqa: BLE001 - a child killed while it wrote its answer
-        raise FitProcessDied("the fit process died while it wrote its answer", status)
-    if kind == "error":
-        raise RuntimeError("the fit process failed:\n" + value)
-    return value
+        if exited is None:
+            _kill_group(pid)
+            os.waitpid(pid, 0)
 
 
 def _cache_numba(cache_dir=None):
@@ -795,6 +837,7 @@ def fit_here(x, y, *, x_val, variables, meta, options, state):
     blas = blas_threads_in_use()   # what this fit's BLAS runs on, before it starts
     blas_kernels = blas_architecture()
     X = np.asarray(x, dtype=np.float64)
+    X_val = np.asarray(x_val, dtype=np.float64).reshape(-1, X.shape[1])
     Y = np.asarray(y, dtype=np.float64).ravel()
     names = list(variables)
     threads = state.get("threads", 1)
@@ -842,7 +885,8 @@ def fit_here(x, y, *, x_val, variables, meta, options, state):
                  "unique_expressions": len(Program.cache)}
         nmse = (best.evaluate or {}).get("nmse_test")
         extra["nmse_train"] = None if nmse is None else float(nmse)
-        extra["string_deviation"] = string_deviation(expression, names, X, best.execute(X))
+        values = best.execute(X)
+        extra["string_deviation"] = string_deviation(expression, names, X, values)
         gp = getattr(model, "gp_controller", None)
         if gp is not None:
             log = list(gp.algorithm.logbook)
@@ -867,7 +911,11 @@ def fit_here(x, y, *, x_val, variables, meta, options, state):
         extra.update(unwritten)
         extra.update(failures)
 
-        return {"expression": expression, "candidates": candidates, "fit_time": fit_time, "extra": extra}
+        answer = {"expression": expression, "candidates": candidates, "fit_time": fit_time, "extra": extra,
+                  "own_values": at_every_point(values, X)}
+        if len(X_val):
+            answer["own_values_val"] = lambda: at_every_point(best.execute(X_val), X_val)
+        return answer
     finally:
         # Whatever the search raises, its processes and session go with it: a pool left behind outlives the fit, one per
         # failed problem, and its children keep the worker's socket open if the worker dies.
@@ -878,6 +926,16 @@ def fit_here(x, y, *, x_val, variables, meta, options, state):
             sess.close()
         del model
         gc.collect()
+
+
+def at_every_point(values, X):
+    """``Program.execute``'s values, one for each row of ``X``. A program without inputs gives a single value. To DSO a
+    polynomial that has lost all its terms is a column of zeros (``Polynomial.eval_poly``): the program's values are then a
+    column as well, or, with other inputs, a table in which every row holds them all, as DSO's own reward reads it."""
+    values = np.asarray(values, dtype=np.float64)
+    if values.ndim == 2:
+        values = values[0] if values.shape[1] == len(X) else values[:, 0]
+    return np.full(len(X), values.ravel()[0]) if values.size == 1 else values
 
 
 def linear_refused(polyfit, X, options):

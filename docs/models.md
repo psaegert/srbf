@@ -1048,6 +1048,10 @@ method; its docstring gives the details.
 
 - The prediction is the expression with the highest reward on the data, the inverse of the normalized root mean
   squared error; DSO adds no complexity penalty, so predictions can be long.
+- srbf scores the formula, and stores the error of the values DSO's own program gives (`program.execute`, which `predict`
+  calls; [The method's own numbers](results.md#the-methods-own-numbers)). Both are in double precision, except that DSO
+  computes a part of a formula made of the literal 1 alone, such as `exp(exp(1))`, in single precision. DSO fits the other
+  constants of the formula to that value, so the formula can miss by about 1e-8 a law that DSO's own values recover.
 - An expression that raises a floating-point error on any data point, underflow included, gets the lowest reward.
 - The polynomial token needs a data point per monomial: `C(d + 3, 3)` for `d` variables. With fewer points it is
   the constant 1, which the result records as `linear_underdetermined`; at 512 points this happens from 13
