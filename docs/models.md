@@ -524,6 +524,10 @@ turning the result into SymPy, for more than an hour in the worst case. srbf let
   other way round. And the worker hands `rootn` to PySR's export as a power: a power has no value for a negative number
   under an odd root, where the formula has one, and it has a value at an index that is no whole number, where the
   formula has none.
+- `own_fvu_fit` and `own_fvu_val` are the FVU of the same values, so they equal the scored `fvu_fit` and `fvu_val`; the FVU of
+  the formula is that of the answer among the stored candidates
+  ([The method's own numbers](results.md#the-methods-own-numbers)). Where `predict` raises, the problem has failed, and
+  `own_values_error` says why.
 
 ## Operon
 
