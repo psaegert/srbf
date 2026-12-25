@@ -192,12 +192,13 @@ in `srbf.releases` and a rerun of the script.
 
 ### The board's ladders
 
-Each method's ladder multiplies its budget by 8 from one rung to the next and ends at the first rung whose time on the
-reference machine passes 100 s per problem. A rung's time is its place on the results site's time axis
-(`scripts/site_timing.py`): the geometric mean of the fit times over the problems the method answered, weighted as
-[Fairness](fairness.md#how-time-is-measured) describes, not the median. Where a step of 8 would land short of 100 s and a step of 16
-reaches it, the last step is 16: one larger step instead of an 8 followed by a 2 or a 4. The top rung costs the most and
-the end of a recovery curve is flat, so the time axis, which interpolates between rungs in log time, loses little.
+Each method's ladder multiplies its budget by 8 from one rung to the next and ends at the first rung whose median fit
+time on the reference machine passes 100 s, over the problems the method answered, weighted as
+[Fairness](fairness.md#how-time-is-measured) describes. A rung's place on the results site's time axis
+(`scripts/site_timing.py`) is another number, the geometric mean of the same times, so a ladder can end a little before
+or after 100 s on that axis. Where a step of 8 would land short of 100 s and a step of 16 reaches it, the last step is
+16: one larger step instead of an 8 followed by a 2 or a 4. The top rung costs the most and the end of a recovery curve
+is flat, so the time axis, which interpolates between rungs in log time, loses little.
 Each step is decided on the time at the budget it would add: measured on the reference machine, or, where it has not
 run that budget, extrapolated in proportion to the budget from the nearest budget below it that it has run.
 
@@ -223,9 +224,18 @@ run that budget, extrapolated in proportion to the budget from the nearest budge
 Two ladders end below 100 s. Above 512 candidates per bag, E2E's budget buys no more computation: its config holds the
 candidates times the longest formula it may write near 100,000 tokens, so a larger budget only shortens the formulas
 (200 tokens, E2E's default, up to 256 candidates; 195 at 512, 97 at 1,024, 3 at 32,768). The oracle is no method's
-answer but the ceiling of the fitting stage, and its recovery levels off near 64 restarts. Bingo's last two rungs are
-placed by its times on a cluster core, which the reference machine has not measured yet. `tests/test_release_configs.py`
+answer but the ceiling of the fitting stage, and its recovery levels off near 64 restarts. `tests/test_release_configs.py`
 fails when a board ladder takes another step.
+
+The median is taken over formula problems, which is what the reference machine has timed. RILS-ROLS's last rung has a
+median of 103 s and GP-GOMEA's one of 105 s, so with the release's measured data, which may take another time, either can
+lie a little below 100 s. Three last rungs rest on something else:
+
+- **uDSR\*** stops early once an expression fits the data almost exactly, which it does on most formula problems, and at
+  832,000 expressions its median over them is below 100 s. The rung holds for the release's mix of formula problems and
+  measured data, by calculation: none of ten fits on measured data stopped early, at 52,000 expressions.
+- **T8's training prior** is timed up to 2,048 draws; 4,096 is extrapolated.
+- **Bingo**'s last two rungs are placed by its times on a cluster core, which the reference machine has not measured yet.
 
 ## Checking a config first
 
