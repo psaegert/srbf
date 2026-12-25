@@ -38,6 +38,7 @@ from symbolic_data.token_ops import normalize_skeleton
 from srbf.core import EvaluationDataSource, EvaluationSample
 from srbf.shards import shard_share
 from srbf.sample_metadata import build_base_metadata
+from srbf.variable_renaming import X_NAME, skeleton_variable_names
 
 #: The keys of ``data_source.select``, both required: the selection file and its SHA-256.
 SELECT_KEYS = ("file", "sha256")
@@ -47,6 +48,36 @@ SELECT_COLUMNS = ("catalog", "catalog_version", "eq_id")
 
 class SelectionError(ValueError):
     """A ``data_source.select`` that cannot be read as asked: the run stops before its first problem."""
+
+
+def _law_tokens(skeleton: Sequence[Any] | None, expression: Sequence[Any] | None) -> list[Any]:
+    """The tokens of a problem's law as its skeleton and its expression write them. The expression keeps the names it was
+    given; in a skeleton that symbolic-data derives from it, ``v2`` is ``x2`` already, whichever column has that name."""
+    return [*(skeleton or ()), *(expression or ())]
+
+
+def refuse_misread_columns(catalog: Any, problems: Iterable[tuple[Any, Sequence[str] | None, Sequence[Any]]]) -> None:
+    """Refuse a frozen ``catalog`` in which a right answer would be judged as another formula. ``problems`` gives each
+    problem's id, column names and law (:func:`_law_tokens`; empty without one).
+
+    An answer comes in the catalog's column names and is judged in ``x1, x2, ...`` by position
+    (:func:`srbf.variable_renaming.skeleton_variable_names`). So the law has to name its variables in that way too, and
+    no column may carry the name that another one is given."""
+    for eq_id, columns, law in problems:
+        columns = [str(column) for column in columns or []]
+        names = dict(zip(columns, skeleton_variable_names(columns)))
+        given = set(names.values())
+        taken = [column for column in columns if column in given and names[column] != column]
+        foreign = sorted({str(token) for token in law
+                          for name in normalize_skeleton([token]) or []
+                          if names.get(str(token), name) != name or (X_NAME.fullmatch(name) and name not in given)})
+        if taken or foreign:
+            raise ValueError(
+                f"{catalog}: problem {eq_id!r} has the columns {', '.join(columns)}, which srbf calls "
+                f"{', '.join(names.values())} by position; "
+                + (f"another column is already called {', '.join(taken)}" if taken else
+                   f"its law names {', '.join(foreign)} instead")
+                + ". Call the columns v1, v2, ... or by names of your own, and write the law in x1, x2, ... by position")
 
 
 def _some(items: Sequence[str], k: int = 5) -> str:
@@ -230,6 +261,8 @@ class CatalogSource(EvaluationDataSource):
             spec = parse_draws_config(draws)
             frozen = FrozenDrawsSource(spec["root"], catalog=catalog, repeat=spec["repeat"], sampling=sampling,
                                        holdouts=holdouts, manifest_sha256=spec["manifest_sha256"])
+            refuse_misread_columns(catalog, ((r["eq_id"], r["variables"], _law_tokens(r["skeleton"], r["expression"]))
+                                             for r in frozen.records))
             if select is not None:
                 selected, identity = read_selection(select, frozen)
                 return cls(frozen, tokenizer=tokenizer, selected_rows=selected, select_identity=identity, **kwargs)
@@ -242,6 +275,9 @@ class CatalogSource(EvaluationDataSource):
         if holdouts is not None:
             config["holdouts"] = list(holdouts)
         source = ProblemSource(config, simplipy_engine=simplipy_engine)
+        if str(catalog).endswith(".npz"):      # a file of frozen problems, which may hold a user's own data
+            refuse_misread_columns(catalog, ((p.eq_id, p.variables, _law_tokens(p.skeleton, p.expression))
+                                             for p in source.catalog.problems))
         return cls(source, tokenizer=tokenizer, **kwargs)
 
     # ----------------------------------------------------------------- driver hooks

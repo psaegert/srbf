@@ -6,8 +6,10 @@ source of hand-built sd.Problems for the bridge contract, plus a real ProblemSou
 integration (no HF / no model).
 """
 import numpy as np
+import pytest
 
 from symbolic_data import Problem, ProblemSource
+from symbolic_data.token_ops import normalize_skeleton
 from srbf.core import EvaluationSample
 from srbf.data_sources import CatalogSource
 
@@ -134,3 +136,31 @@ def test_integration_real_problemsource_fixed_mode():
     assert len(out) == 1
     assert out[0].metadata["expression"] == ["sin", "x1"]
     assert out[0].metadata["eval_row_index"] == 0
+
+
+@pytest.mark.parametrize("columns, law, refused", [
+    (["v1", "v2"], ["x1", "x2"], None), (["v1", "v2"], ["v1", "v2"], None), (["temp", "pressure"], ["x1", "x2"], None),
+    (["x1", "temp"], ["x1", "x2"], None), (["x2", "x5"], ["x2", "x5"], None), (["temp"], None, None),
+    (["a", "x1"], ["x1", "x2"], "another column is already called x1"), (["x2", "b"], None, "already called x2"),
+    (["temp", "pressure"], ["temp", "pressure"], "its law names pressure, temp instead"),
+    (["v2", "v1"], ["v2", "v1"], "its law names v1, v2 instead"), (["x2", "x5"], ["x1", "x2"], "its law names x1 instead")])
+def test_a_file_whose_right_answers_would_be_misjudged_is_refused_when_it_is_read(tmp_path, columns, law, refused):
+    """The method answers in the columns' names, and the judge reads the answer by position. The files that are read are
+    those whose exact answer has the law's own tokens; the others say what to write instead."""
+    from srbf.candidates import read_expression
+    from symbolic_data import ProblemCatalog
+
+    x = np.linspace(1.0, 2.0, 8 * len(columns)).reshape(8, -1)
+    truth = None if law is None else ["+", "*", "2.5", law[0], "sin", law[1]]
+    problem = Problem.from_data(x, 2.5 * x[:, 0] + np.sin(x[:, -1]), expression=truth, variables=columns, eq_id="mine-1")
+    path = str(ProblemCatalog.from_problems([problem], name="mine").save(tmp_path / "mine.npz"))
+    if refused is not None:
+        with pytest.raises(ValueError, match=f"mine.npz: problem 'mine-1' has the columns {columns[0]}.*{refused}"):
+            CatalogSource.from_catalog(path)
+        return
+    (sample,) = CatalogSource.from_catalog(path)
+    if truth is not None:
+        from simplipy import SimpliPyEngine
+        engine = SimpliPyEngine.load("acj-4-llm_0.15", install=True)
+        answer = read_expression(engine, f"2.5*{columns[0]} + sin({columns[1]})", sample.metadata["variables"])
+        assert normalize_skeleton(answer) == sample.metadata["skeleton"]

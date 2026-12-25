@@ -768,6 +768,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   complete, and belongs to one release. The quartiles of the description lengths leave out problems without one.
 - **The guide's adapter for srbf's own process reads its method's answer as a worker's answer is read**: `E` is the
   constant e, and a function or a variable the judge doesn't know is an error ([Adapters](docs/adapters.md)).
+- **A frozen catalog whose right answers would be judged as other formulas is refused.** A method answers in the catalog's
+  column names, and the judge reads the answer by column position. A `.npz` file whose law uses other names than
+  `x1, x2, ...`, or whose column is called like another one's position, is refused when it is read, with the names to use
+  ([Benchmarks](docs/benchmarks.md#bringing-your-own-catalog)). No problem of the release's catalogs is refused. The
+  answer-path fingerprint of every method moves; the judges' do not.
 - **TiSR's times contain no compiling.** Julia compiles TiSR's constant fit once per operator and number of constants,
   each when a search first meets the pair. The worker's `setup` runs the constant fit for every operator with every
   number of constants, then one short search, whether or not srbf's warm-up problem follows, and a test in the real

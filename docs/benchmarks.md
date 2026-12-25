@@ -513,3 +513,8 @@ Write a `symbolic-data` catalog file, with one entry per expression and the rang
 point `data_source.catalog` at its path. To share it, publish it to a Hugging Face dataset
 repository with a manifest and refer to it as `user/repo:name@version`. The catalog format is
 documented in the [`symbolic-data` documentation](https://symbolic-data.readthedocs.io/).
+
+A `.npz` file that you made from your own arrays writes its laws in `x1, x2, ...` by column position, whatever the
+columns are called: your method gets the columns' names, and srbf reads its answer back by position. srbf refuses a file
+whose law uses other names, or in which a column is called like another one's position (`x1` as the second column),
+since a right answer would be judged as another formula. In a `.yaml` file the `name:` of a variable is free.
