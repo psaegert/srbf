@@ -73,6 +73,7 @@ A dict with at least `expression`, `candidates` or `error`:
 |---|---|
 | `expression` | the prediction, an infix string with numeric constants |
 | `y_pred`, `y_pred_val` | your method's own values on `x` and `x_val`. Without them srbf evaluates the expression itself. With them the numeric metrics are computed from these values, so return them only if they are what the expression computes |
+| `own_values`, `own_values_val` | what your method's own prediction call gives on `x` and `x_val`, when the expression is what is scored. The row keeps its error in `own_fvu_fit` and `own_fvu_val` ([The method's own numbers](results.md#the-methods-own-numbers)). Each is a list of numbers or, better, a function without arguments that returns one: `"own_values": lambda: model.predict(X)` ([below](#values-that-follow-the-answer)) |
 | `constants` | the fitted constants, stored as `predicted_constants` |
 | `fit_time` | seconds, from the data's arrival until the method holds its answer and its candidates; writing them as text, and anything srbf computes from them, come after ([When the clock stops](fairness.md#when-the-clock-stops)). Without it, the time around the call to `fit` is taken; the protocol and srbf's own work are never part of it |
 | `extra` | a dict of anything JSON can hold, merged into the result row: a Pareto front, diagnostics. A worker that returns its `expression` may fill the fields that report on that answer (`ranking`, `predicted_score`, `predicted_mdl`, `predicted_n_nodes`, `predicted_pareto_rank`, `predicted_log_prob`); any other key that a row already has, and these when srbf's selection picks the answer, is kept under `worker_extra` instead |
@@ -83,6 +84,23 @@ A dict with at least `expression`, `candidates` or `error`:
 An exception in `fit` is recorded as that problem's error, with its traceback, and the worker stays
 up. Whatever the worker prints goes to its log file and never into the protocol. What `info`
 returns is stored with every result file.
+
+### Values that follow the answer
+
+A function under `own_values` or `own_values_val` is called once your whole answer has reached srbf, and what it gives
+follows in a message of its own. Nothing the call does can then cost the answer. It may raise, end the worker's process or
+never return: the row says so in `own_values_error`, and srbf starts a worker that ended or was given up again, with its
+`load`, `setup` and warm-up problem before the next clock, outside `max_restarts`. srbf gives the calls of one problem
+60 seconds together. They count neither towards `fit_time` nor towards the limits of a fit
+([Time limits](#the-config-keys)).
+
+A function can also return `{"values": [...], "extra": {...}}`, with columns that describe the values, named `own_...` or
+`predict_...`. They join the row where it has no such column. Any other name is kept under `worker_extra`: what follows the
+answer never replaces a field of the row.
+
+The worker's answer says whether such values follow it. A worker that hands over no function sends one message per problem,
+and srbf waits for no other. srbf's warm-up problem calls no such function, nor does a problem without validation points
+call `own_values_val`.
 
 ### Before the clock
 
@@ -359,7 +377,8 @@ the problem. Two rules stay, the same for every method:
 A fit can also be stuck while it computes, and no measure tells that from a long search. A fit that takes
 `hang_overdue_factor` times as long as the run's median fit and at least `hang_overdue_floor_s` seconds, once
 `hang_overdue_min_history` (10) fits have returned, is therefore reported with a warning, for a person to look at. It goes
-on. `hang_log` names a file that records every fit these rules end or report. An oracle or another adapter that runs inside
+on. `hang_log` names a file that records every fit these rules end or report, and every worker given up in a call for the
+method's own values ([above](#values-that-follow-the-answer)). An oracle or another adapter that runs inside
 srbf's own process has no limit.
 
 **Crashes in a row.** With `max_restarts: 100`, the default and the value in the shipped release and scaling configs, a

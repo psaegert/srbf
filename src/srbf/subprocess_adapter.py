@@ -6,10 +6,11 @@ the protocol: a runtime that seizes them, as Julia does under PySR, cannot break
 the protocol and the worker contract are documented in that file. This module is the srbf side:
 it hands each problem to the worker, reads the expression back, parses it with the run's
 SimpliPy engine, evaluates it where the worker did not, and fills the result record with the
-same fields the in-process adapters produce. A worker that ends with several candidates and no
-rule of its own for picking one (a hall of fame) gets one picked here when the config sets
-``selection`` (see :func:`check_selection`). Every candidate a worker returns, and its expression,
-goes on to the run, which judges and stores them (:mod:`srbf.candidates`).
+same fields the in-process adapters produce. What the method's own prediction call returned is
+recorded by its error as well, whether or not it is what is scored. A worker that ends with
+several candidates and no rule of its own for picking one (a hall of fame) gets one picked here
+when the config sets ``selection`` (see :func:`check_selection`). Every candidate a worker returns,
+and its expression, goes on to the run, which judges and stores them (:mod:`srbf.candidates`).
 
 Setup before the clock (docs/fairness.md): a worker's ``load`` and ``setup`` run when it starts, and
 when the run asks for it (``runner.warmup``) srbf's warm-up problem (:mod:`srbf.warmup`) goes through
@@ -46,7 +47,7 @@ from symbolic_data.token_ops import normalize_expression, normalize_skeleton
 from srbf.candidates import aligned_extras, candidate_texts, evaluate_prefix, read_spelled, spell_expression
 from srbf.model_pins import ModelPin, check_model
 from srbf.core import EvaluationModelAdapter, EvaluationResult, EvaluationSample
-from srbf.model_adapters import _compute_fvu_from_predictions
+from srbf.model_adapters import _compute_fvu_from_predictions, _record_own_values
 from srbf.pricing import pricer
 from srbf.process_death import MethodUnavailable, WorkerStopped, death_note, death_record, oom_kills, stopped_by
 from srbf.sample_metadata import METHOD_REPORTED_FIELDS
@@ -135,6 +136,16 @@ OVERDUE_FACTOR, OVERDUE_FLOOR_S = 100.0, 14_400.0
 #: A gap between two looks at a worker that no load explains: srbf itself stood still (a suspended job, a sleeping
 #: machine), and so did the worker. The idle window starts over.
 _STOOD_STILL_S = 60.0
+
+
+#: The seconds a worker has for the method's own values once its answer has arrived, for all its functions together. The
+#: longest calls that were measured took under 0.1 s for 10,000 points, so a call that is still running after a minute does
+#: not return, and it costs its problem no more than that minute.
+OWN_VALUES_LIMIT_S = 60.0
+#: The names of the values a worker may send after its answer, and the names the columns that come with them start with.
+OWN_VALUES, OWN_COLUMNS = ("own_values", "own_values_val"), ("own_", "predict_")
+#: What srbf itself writes about them.
+OWN_ERROR_COLUMNS = ("own_fvu_fit", "own_fvu_val", "own_values_error")
 
 
 #: What becomes of the problems a stopped run has not tried, for the text of its error.
@@ -584,6 +595,11 @@ class WorkerProcess:
                 return reply
             self._output.append(f"[protocol] stale result id {reply.get('id')!r}")
 
+    def own_values(self, timeout: float) -> dict[str, Any]:
+        """The next message with own values, for each name in the ``to_follow`` of the ``result`` before it. The rule for a
+        worker that does no work is that of a fit and does not hold here."""
+        return self._receive(timeout, expect="own_values")
+
 
 class SubprocessAdapter(EvaluationModelAdapter):
     """Evaluate through a worker running in its own interpreter (see ``srbf/worker/runner.py``).
@@ -623,11 +639,16 @@ class SubprocessAdapter(EvaluationModelAdapter):
     them), with the expression the record judges among them (``candidate_prediction``), for the run to
     judge and store (:class:`srbf.candidates.CandidateRecorder`).
 
+    A worker can hand over functions for its method's own values (``srbf/worker/runner.py``), and says so in its answer.
+    The adapter then has the whole answer before it waits for them, up to :data:`OWN_VALUES_LIMIT_S` seconds. A worker that
+    ends in such a call, or does not come back from it, is started again outside ``max_restarts``.
+
     :meth:`warm_up` arms srbf's warm-up problem: it runs at once and then in every worker the adapter starts, before
     that worker's first timed problem. :attr:`setup_events` records every worker start: why it started (``start``,
-    ``restart``, ``restart after a hang``), the seconds of its ``load`` and ``setup``, why a throwaway fit of the
-    worker's own failed (``throwaway_fit_error``, and the whole text in ``throwaway_fit_error_detail``), and its
-    warm-up's seconds and error, if any (``warmup_error``, the whole text in ``warmup_error_detail``).
+    ``restart``, ``restart after a hang``, ``restart after the own values``), the seconds of its ``load`` and ``setup``,
+    why a throwaway fit of the worker's own failed (``throwaway_fit_error``, and the whole text in
+    ``throwaway_fit_error_detail``), and its warm-up's seconds and error, if any (``warmup_error``, the whole text in
+    ``warmup_error_detail``).
     """
 
     def __init__(
@@ -817,15 +838,51 @@ class SubprocessAdapter(EvaluationModelAdapter):
         except WorkerError as exc:
             self._dead_reason = str(exc)
 
-    def _restart_after_hang(self, reason: str) -> None:
-        """A hang kills the worker; its restart does not spend the crash budget (max_restarts)."""
+    def _restart_after(self, what: str) -> None:
+        """A new worker after a hang, or after a call for the method's own values that cost the last one. It does not spend
+        the crash budget (max_restarts)."""
         if self._process is not None:
             self._process.kill()
             self._process = None
         try:
-            self._spawn("restart after a hang")
+            self._spawn(f"restart after {what}")
         except WorkerError as exc:
             self._dead_reason = str(exc)
+
+    def _own_values(self, record: dict[str, Any], names: list[str]) -> dict[str, Any]:
+        """The method's own values that follow an answer, by name, and under ``extra`` the columns that came with them. The
+        answer has arrived in full and stands, whatever becomes of the calls. ``own_values_error`` says that one raised,
+        that the worker ended in it, or that it did not return within :data:`OWN_VALUES_LIMIT_S` seconds."""
+        found: dict[str, Any] = {"extra": {}}
+        if not names:
+            return found
+        assert self._process is not None
+        reasons: list[str] = []
+        kills, started = oom_kills(), time.monotonic()
+        try:
+            for name in names:
+                message = self._process.own_values(max(0.0, started + OWN_VALUES_LIMIT_S - time.monotonic()))
+                found[name] = message.get("values")
+                found["extra"].update(message.get("extra") or {})
+                if message.get("error"):
+                    reasons.append(str(message["error"]))
+        except WorkerTimeout:
+            reasons.append(f"the call did not return within {OWN_VALUES_LIMIT_S:g} s")
+            self._log_hang(record, attempt=1, kind="own values", seconds=time.monotonic() - started, window_cpu_s=None,
+                           outcome="answer kept", limit_s=OWN_VALUES_LIMIT_S)
+            self._restart_after("the own values")
+        except WorkerError as exc:
+            code = getattr(exc, "exit_code", None)
+            reasons.append("the worker's process ended in the call. "
+                           + ("It left no exit code." if code is None else death_note(death_record(code, kills))))
+            signal_name = stopped_by(code)
+            if signal_name is None:
+                self._restart_after("the own values")
+            else:                                        # stopped from outside: this answer is the run's last
+                self._stopped(signal_name)
+        if reasons:
+            record["own_values_error"] = "; ".join(dict.fromkeys(reasons))
+        return found
 
     def _overdue_limit(self) -> float | None:
         """Seconds after which the problem in flight is reported as overdue, or None while the rule is off or has too little
@@ -901,7 +958,7 @@ class SubprocessAdapter(EvaluationModelAdapter):
                 self._log_hang(record, attempt=hangs, kind="idle", seconds=time.monotonic() - started,
                                window_cpu_s=window_cpu, outcome="retry" if hangs == 1 else "failed",
                                limit_s=self.hang_after_idle_s)
-                self._restart_after_hang(str(exc))
+                self._restart_after("a hang")
                 if hangs >= 2 or self._process is None:
                     record["error"] = f"hung twice ({type(exc).__name__}: {str(exc).splitlines()[0]})"
                     record["error_detail"] = str(exc)
@@ -924,6 +981,9 @@ class SubprocessAdapter(EvaluationModelAdapter):
             if hangs:
                 self._log_hang(record, attempt=hangs + 1, kind="answer", seconds=None, window_cpu_s=None,
                                outcome="recovered")
+
+        # What the worker still owes comes after its answer, which is in hand and which nothing that follows can change.
+        follows = self._own_values(record, [name for name in OWN_VALUES if name in (reply.get("to_follow") or ())])
 
         record["fit_time"] = reply.get("fit_time")
         # A worker's extra joins the row. A worker that names its answer (`expression`) may fill the fields that report
@@ -986,12 +1046,23 @@ class SubprocessAdapter(EvaluationModelAdapter):
                 record["prediction_success"] = False
                 return EvaluationResult(record)
             expression = candidates[chosen]
-            reply = {**reply, "y_pred": None, "y_pred_val": None, "constants": None}   # the worker's, if any, are no member's
+            # the worker's values, if any, are no member's
+            reply, follows = {**reply, "y_pred": None, "y_pred_val": None, "own_values": None, "own_values_val": None,
+                              "constants": None}, {"extra": {}}
         if not expression:
             record["error"] = "worker returned no expression"
             record["prediction_success"] = False
             return EvaluationResult(record)
         self._hand_over(record, candidates, str(expression), variables, dropped, extras)
+        own = [follows.get(name, reply.get(name)) for name in OWN_VALUES]
+        if own == [None, None] and not reply.get("to_follow"):
+            own = [reply.get("y_pred"), reply.get("y_pred_val")]     # the method's own values too: the row is scored by them
+        _record_own_values(record, sample, *own)
+        for key, value in follows["extra"].items():      # columns that describe these values, and never one the row has
+            if key.startswith(OWN_COLUMNS) and key not in record and key not in OWN_ERROR_COLUMNS:
+                record[key] = value
+            else:
+                record.setdefault("worker_extra", {}).setdefault(key, value)
         expression = self._spelling(str(expression), variables)
         record["predicted_expression"] = expression
         try:
@@ -1036,11 +1107,15 @@ class SubprocessAdapter(EvaluationModelAdapter):
         name = stopped_by(exit_code)
         if name is None:
             return
+        self._stopped(name)
+        raise WorkerStopped(f"{self._dead_reason}\n{LEFT_OPEN}")
+
+    def _stopped(self, name: str) -> None:
+        """No worker is started again after the signal ``name`` from outside: the next problem stops the run."""
         if self._process is not None:
             self._process.kill()
             self._process = None
         self._dead_reason = f"the method's process was stopped from outside ({name})"
-        raise WorkerStopped(f"{self._dead_reason}\n{LEFT_OPEN}")
 
     @staticmethod
     def _record_death(record: dict[str, Any], exit_code: int | None, kills_before: int | None) -> None:

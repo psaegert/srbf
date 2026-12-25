@@ -19,7 +19,7 @@ from srbf.core import EvaluationModelAdapter, EvaluationResult, EvaluationSample
 from srbf.spelling import engine_spelling, written_arity
 from srbf.variable_renaming import (
     E2E_FIRST_INDEX, NESYMRES_FIRST_INDEX, rename_variable_tokens, rename_variables_in_infix, skeleton_variable_names)
-from srbf.metrics.numeric import fvu as _fvu
+from srbf.metrics.numeric import fvu as _fvu, target_has_no_variance
 from srbf.model_pins import DEFAULT_PINS, check_model, resolve_pin
 
 PySRRegressor: type[Any] | None  # pragma: no cover - assigned lazily
@@ -735,6 +735,25 @@ def _compute_fvu_from_predictions(y_true: np.ndarray, y_pred: np.ndarray) -> flo
     if y_true_arr.size == 0 or y_pred_arr.size == 0:
         return float("nan")
     return float(_fvu(y_true_arr, y_pred_arr))
+
+
+def _record_own_values(record: dict[str, Any], sample: EvaluationSample, values: Any, values_val: Any) -> None:
+    """The error of what a method's own prediction call returned on the support points (``values``) and the validation
+    points (``values_val``): ``own_fvu_fit`` and ``own_fvu_val``, against the targets the row is scored on. No metric reads
+    them. A split without values gets none, nor does one whose FVU is undefined, its targets having no variance; values
+    that do not match the points are named in ``own_values_error``."""
+    for split, targets, own in (("fit", sample.y_support, values), ("val", sample.y_validation, values_val)):
+        if own is None or target_has_no_variance(targets):
+            continue
+        try:
+            own = np.asarray(own, dtype=float).reshape(-1)
+            if own.size != np.size(targets):
+                raise ValueError(f"{own.size} values for {np.size(targets)} points")
+        except (TypeError, ValueError) as exc:
+            said = record.get("own_values_error")
+            record["own_values_error"] = f"{f'{said}; ' if said else ''}{type(exc).__name__}: {exc}"
+            continue
+        record[f"own_fvu_{split}"] = _compute_fvu_from_predictions(targets, own)
 
 
 def _print_fvu_summary(support_fvu: float, validation_fvu: float | None) -> None:

@@ -40,7 +40,9 @@ frame = pd.DataFrame({key: snapshot[key] for key in ("benchmark_eq_id", "predict
 | `complexity` | the number of tokens of the ground truth as its catalog writes it, constants included (the length of `expression`) |
 | `predicted_expression` | the prediction as an infix string, in the names `x1, x2, ...` (the Oracle writes the catalog's names, such as `v1`; `predicted_expression_prefix` always has `x1, x2, ...`) |
 | `predicted_expression_prefix`, `predicted_skeleton_prefix` | the prediction in prefix notation, with its constants and with constants masked |
-| `y_pred`, `y_pred_val` | the prediction's values on the support and validation points |
+| `y_pred`, `y_pred_val` | the prediction's values on the support and validation points, from which the numeric metrics are computed: the values of the predicted formula, or the method's own numbers for the methods named [below](#the-methods-own-numbers) |
+| `own_fvu_fit`, `own_fvu_val` | the FVU of what the method's own prediction call returned on the same points, against the same targets as `fvu_fit` and `fvu_val`, for [every method that has such a call](#the-methods-own-numbers). No metric reads them; empty where the call failed and where the FVU is undefined, the targets having no variance |
+| `own_values_error` | why values of the method's own prediction call are missing |
 | `prediction_success`, `error` | whether a prediction could be parsed and evaluated, and why not |
 | `error_detail` | the whole message of a failure: the traceback of an exception, the method's or srbf's, or the worker's message in full; `error` is its last line |
 | `worker_death` | for a problem on which the method's process died (the worker, or a process its worker ran the fit in): `exit_code`; `signal`, the number of the signal that killed it, None for one that ended by itself; `oom_kills`, how many processes the system killed for memory in the run's control group during the fit, None where the system does not say; `memory_limit`, the smallest memory limit over that group in bytes, None where there is none ([Killed from outside](#killed-from-outside)). The same in words ends the row's `error_detail` |
@@ -60,6 +62,33 @@ Every expression a method ends with, its answer among them, is stored next to th
 FVU on the support and validation points. `srbf.candidates.iter_candidates(path)` reads them back
 ([Candidates](adapters.md#candidates)). The directory belongs to the result file: whoever moves, copies or deletes
 one does the same to the other.
+
+### The method's own numbers
+
+Most methods also give numbers: a prediction call of their own (`predict`) returns one for each point. Their FVU stands in
+`own_fvu_fit` and `own_fvu_val`, which have the same meaning for every method, whatever it is scored by. The FVU of the
+answer's formula, as srbf evaluates it, stands in the candidate store, in `fvu_fit` and `fvu_val` of the answer's entry
+(`predicted`), again for every method. So the two can be compared, and every numeric metric ([Metrics](metrics.md)) and the
+strictest level of symbolic recovery (`symbolic_recovery_mask_none`), which follow from the FVU, can be calculated for
+either. `fit_time` does not contain the call.
+
+**What is scored** is in `y_pred` and `y_pred_val`:
+- the method's own numbers for PySR and E2E, and for a worker of your own that returns `y_pred`. `own_fvu_fit` and
+  `own_fvu_val` are then `fvu_fit` and `fvu_val`, and a problem on which the call fails has failed;
+- the values of the formula for every other method.
+
+**A call that fails.** Where the formula is scored, the call comes after the whole answer has reached srbf
+([Values that follow the answer](adapters.md#values-that-follow-the-answer)), so it costs no answer when it raises, ends the
+process or does not return, and `own_values_error` says which it was. Five methods make a part of the call in the fit, to
+compare the formula as written with the method's numbers: GP-GOMEA, RILS-ROLS, DSR and uDSR\* on the fitting points,
+QLattice on the fitting and the new points. Where this part fails, the problem has failed.
+
+**Where the numbers come from:**
+- **PySR**: its `predict`.
+- **The other workers** hand none over.
+- **NeSymReS** and **TiSR** have no prediction call, so their rows have none of these columns.
+- **The oracle and the two sampling baselines** predict with srbf's own fitter, which evaluates the formula it writes.
+  Their rows have none of these columns either.
 
 ### Failures and placeholders
 
@@ -141,7 +170,7 @@ no other metric, so leave it out there before you average `success`. The release
 | `system` | hostname, platform, CPU count and GPU |
 | `worker` | what a worker's `info()` returned (its versions, engine and weights), its interpreter (`python`, `python_version`), the SHA-256 of its source file (`worker_sha256`) and the version of every package installed in its interpreter (`packages`; `packages_error` names a listing that failed) |
 | `ranking`, `inference_precision` | the resolved ranking of a Flash-ANSR run and the arithmetic its transformer ran in (the worker's own record of it, with `inference_fused_qk_norm`, is under `worker`) |
-| `setup` | the setup before the clock ([Fairness](fairness.md#setup-before-the-clock)): `warmup` (whether the warm-up problem ran), `build_time` and `prepare_time` (seconds spent building and preparing the adapter), and `events`, one record per start of the method: `reason` (`start`, `restart`, `restart after a hang`), a worker's `load_time` and `setup_time`, `throwaway_fit_error` for a worker that made a [throwaway fit of its own](adapters.md) (`null`, or the line that names its error) with the whole text in `throwaway_fit_error_detail`, and the warm-up's `warmup_time`, `warmup_fit_time` and `warmup_error` (for a method in a worker, the whole text of a failure in `warmup_error_detail`). With `runner.check_failures`, `checks` has one record per [check after failures in a row](running.md#when-a-run-stops-itself): how many problems in a row had no answer (`after_unanswered`), the rows so far (`rows`), the rows a stopped run dropped (`rows_dropped`), and the same three warm-up entries; `rows_held_back` counts the rows the last save left out because nothing had confirmed them yet (0 at the end of a run) |
+| `setup` | the setup before the clock ([Fairness](fairness.md#setup-before-the-clock)): `warmup` (whether the warm-up problem ran), `build_time` and `prepare_time` (seconds spent building and preparing the adapter), and `events`, one record per start of the method: `reason` (`start`, `restart`, `restart after a hang`, `restart after the own values`), a worker's `load_time` and `setup_time`, `throwaway_fit_error` for a worker that made a [throwaway fit of its own](adapters.md) (`null`, or the line that names its error) with the whole text in `throwaway_fit_error_detail`, and the warm-up's `warmup_time`, `warmup_fit_time` and `warmup_error` (for a method in a worker, the whole text of a failure in `warmup_error_detail`). With `runner.check_failures`, `checks` has one record per [check after failures in a row](running.md#when-a-run-stops-itself): how many problems in a row had no answer (`after_unanswered`), the rows so far (`rows`), the rows a stopped run dropped (`rows_dropped`), and the same three warm-up entries; `rows_held_back` counts the rows the last save left out because nothing had confirmed them yet (0 at the end of a run) |
 | `shard`, `shards` | for a shard file, its index, its count and the number of problems it has (`problems`; its file holds fewer rows until it is finished); for a merged file, what was merged: `partial` says whether a shard was missing or not finished, and `unfinished` the rows and problems of those that were not |
 | `shard_identities` | for a file merged from shards that differ (`srbf merge --allow-differing`) or that were continued, each shard's identity and its `runs` |
 | `runs` | for a file that was continued, the identity of every earlier run, oldest first, with the number of rows the file held when that run ended ([Resuming](running.md#resuming)) |

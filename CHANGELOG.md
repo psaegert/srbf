@@ -20,6 +20,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   of `srbf table` keeps the rows of different environments apart, and `OUT.judge.json` beside a table names its judge
   and environment. No answer and no score changes; the fingerprints of both judges move, and the answer-path
   fingerprint of every method, because its run writes the store.
+- **The error of a method's own numbers is stored.** Most methods have a prediction call of their own. The row holds the FVU
+  of what it returned on the fitting and the new points (`own_fvu_fit`, `own_fvu_val`), with the same meaning for every
+  method, and `own_values_error` says why values are missing. The scored values are the method's own for PySR and E2E, where
+  the two errors are one number, and those of the formula for the others. A worker hands the call over as a function
+  (`own_values`, `own_values_val`), which runs once srbf has the whole answer. A call that raises, ends the process or does
+  not return within 60 seconds costs these values and never the answer. A worker that has gone is started again with
+  its setup and warm-up before the next clock, outside `max_restarts`. No fit time contains the call, and it counts towards
+  no limit of a fit. GP-GOMEA, RILS-ROLS, DSR and uDSR\* predict on the fitting points within the fit, and QLattice on both
+  sets, because they compare the written formula with these values: a problem on which that fails has failed. A worker that
+  hands over no function sends one message per problem, and srbf waits for no other. No answer and no score changes. The
+  answer-path fingerprints of E2E and of every method that runs in a worker move; those of the other methods and the judges'
+  do not.
+  - The other workers hand none over.
 - **A row of uDSR\* says why DSO fits no polynomial (`linear_refused`).** DSO's check refuses inputs with too few points, a
   column of two values, two equal columns, or columns of very different sizes, and the polynomial token is then the
   constant 1 in the whole run. The reason is in DSO's words. No answer changes; the answer-path fingerprints of DSR and

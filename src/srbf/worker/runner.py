@@ -17,8 +17,12 @@ Protocol, one JSON object per line (``NaN``/``Infinity`` allowed: both ends are 
         "variables": ["x1", ...], "meta": {...}}
     <- {"type": "result", "id": 7, "expression": "...", "fit_time": 1.23,
         "y_pred": [...] | null, "y_pred_val": [...] | null, "constants": [...] | null,
+        "own_values": [...] | null, "own_values_val": [...] | null,
         "candidates": ["...", ...] | null, "candidates_dropped": 0, "extra": {...}, "error": null | "...",
-        "exit_code": -9 (only when a process the fit ran in died)}
+        "exit_code": -9 (only when a process the fit ran in died),
+        "to_follow": ["own_values", ...] (only when the worker handed over functions for them)}
+    <- {"type": "own_values", "id": 7, "name": "own_values", "values": [...] | null, "extra": {...},
+        "error": null | "..."}                              (one for each name in "to_follow", in this order)
     -> {"type": "close"}
     <- {"type": "closed"}
 
@@ -32,7 +36,7 @@ Worker contract -- a Python file (or module) defining:
     calls for unary operators) with numeric constants, in the operator vocabulary of the SimpliPy
     engine the run is judged with (``srbf_worker_helpers.respell_legacy_prefix`` converts the
     pre-0.12 vocabulary). Optional keys: ``y_pred`` and ``y_pred_val`` (the model's own
-    predictions; srbf evaluates the expression itself when they are absent), ``constants``,
+    predictions, which are scored; srbf evaluates the expression itself when they are absent), ``constants``,
     ``fit_time`` (seconds, until the method holds its answer and candidates; writing them as text is not part
     of it; measured around the call when absent), ``extra`` (a JSON-serializable
     dict merged into the result record), ``error`` (a message; the sample counts as failed; the failure is the
@@ -56,6 +60,14 @@ Worker contract -- a Python file (or module) defining:
     "multiplicity": [...]}``); srbf stores them with the candidates, as they are. What the method
     knows about the problem as a whole (counts of invalid or unconverged candidates) goes in
     ``extra``.
+    ``own_values`` and ``own_values_val``: what the method's own prediction call gives on ``x`` and on
+    ``x_val``, for a worker whose expression is scored; srbf records their error and scores none of it. Each is
+    a list of numbers, or a function without arguments that returns one. The runner calls a function once the
+    whole answer has been sent, and sends what it gives in a message of its own, so that a call that raises,
+    ends the process or does not return costs these values and never the answer, and is part of no time. A
+    function may also return ``{"values": [...], "extra": {...}}``, with columns that describe the values
+    (names that start with ``own_`` or ``predict_``). It is not called for srbf's warm-up problem, nor
+    ``own_values_val`` without validation points.
 ``load(options) -> state``
     Optional. Called once after ``init`` with the config's ``options``; the returned object is
     passed to every ``fit`` as ``state``.
@@ -166,10 +178,24 @@ def _unwritable(exc):
                for cls in type(exc).__mro__)
 
 
+#: What a worker may hand over as a function, which is called once the answer has been sent.
+OWN_VALUES = ("own_values", "own_values_val")
+
+
 def _result(msg_id):
     return {"type": "result", "id": msg_id, "expression": None, "fit_time": None, "y_pred": None,
-            "y_pred_val": None, "constants": None, "candidates": None, "candidates_dropped": 0, "extra": {},
-            "error": None}
+            "y_pred_val": None, "own_values": None, "own_values_val": None, "constants": None, "candidates": None,
+            "candidates_dropped": 0, "extra": {}, "error": None}
+
+
+def _own_values(call):
+    """What a worker's function gives: its values and the columns that describe them, or why it raised."""
+    try:
+        given = call()
+        values, extra = (given["values"], given.get("extra")) if isinstance(given, dict) else (given, None)
+        return {"values": _jsonable(values), "extra": _jsonable(extra or {}), "error": None}
+    except Exception as exc:  # noqa: BLE001 - the answer has been sent: this costs the values only
+        return {"values": None, "extra": {}, "error": "%s: %s" % (type(exc).__name__, exc)}
 
 
 def _texts(candidates):
@@ -263,7 +289,7 @@ def serve(worker, target, rfile, wfile):
             ready.update(_environment(worker))
             send(ready)
         elif kind == "fit":
-            reply = _result(msg.get("id"))
+            reply, calls = _result(msg.get("id")), []
             started = time.perf_counter()
             try:
                 out = fit(msg["x"], msg["y"], x_val=msg.get("x_val") or [], variables=msg.get("variables") or [],
@@ -274,6 +300,11 @@ def serve(worker, target, rfile, wfile):
                                     "key to fail the problem), got %r" % type(out).__name__)
                 for key in ("expression", "y_pred", "y_pred_val", "constants"):
                     reply[key] = _jsonable(out.get(key))
+                for key in OWN_VALUES:
+                    if callable(out.get(key)):
+                        calls.append((key, out[key]))
+                    else:
+                        reply[key] = _jsonable(out.get(key))
                 if reply["expression"] is not None:
                     reply["expression"] = str(reply["expression"])
                 if out.get("candidates") is not None:
@@ -301,7 +332,17 @@ def serve(worker, target, rfile, wfile):
                     if exc.fit_time is not None:
                         reply["fit_time"] = float(exc.fit_time)
                     reply["extra"] = _jsonable(exc.extra)
+            if reply["error"] is not None or (msg.get("meta") or {}).get("warmup"):
+                calls = []
+            calls = [(key, call) for key, call in calls if key != "own_values_val" or msg.get("x_val")]
+            if calls:
+                reply["to_follow"] = [key for key, _ in calls]
             send(reply)
+            for key, call in calls:
+                follows = {"type": "own_values", "id": reply["id"], "name": key}
+                follows.update(_own_values(call))
+                send(follows)
+            out = calls = call = None   # a function can hold a process or a model, which goes before the next problem
         elif kind == "close":
             send({"type": "closed"})
             return 0
@@ -341,6 +382,9 @@ def main(argv):
     sys.path.append(os.path.dirname(os.path.abspath(__file__)))
     sock = socket.create_connection((host, port), timeout=60)
     sock.settimeout(None)
+    # The values that follow an answer are small messages right after another one. TCP would hold each back until the one
+    # before it is confirmed, which the other side puts off for 40 ms.
+    sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
     rfile = sock.makefile("r", encoding="utf-8")
     wfile = sock.makefile("w", encoding="utf-8")
     try:
