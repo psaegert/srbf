@@ -11,6 +11,10 @@ read are the same (:func:`mixed_catalogs`), whichever repeat each one read. Two 
 still hold the same points: a catalog of measured data has only its own rows to draw from. Neither the manifest nor the
 SHA-256 of the draws file tells: both cover the name of the engine a render was made with. So each file's points decide,
 problem by problem, by a hash of the arrays the file itself holds.
+
+**Numbers judged in two places.** A run judges its candidates where it runs, a table is judged where ``srbf table`` runs,
+so the candidates stored beside its files can come from another judge, or from a computer that gives a value other last
+digits (:mod:`srbf.judge_environment`). :func:`mixed_judges` tells the two apart.
 """
 from __future__ import annotations
 
@@ -20,7 +24,7 @@ import os
 import pickle
 from collections import Counter
 from pathlib import Path
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any, Iterable, Mapping, NamedTuple, Sequence
 
 import numpy as np
 
@@ -209,5 +213,52 @@ def mixed_catalogs(facts: Mapping[str, Mapping[str, Any]]) -> str | None:
             "same problems under the same rules:\n" + "\n".join(lines))
 
 
-__all__ = ["OtherRun", "RUN_AGAIN", "file_facts", "infra_by_file", "infra_message", "infra_rows", "listed",
-           "missing_message", "mixed_catalogs"]
+class MixedJudges(NamedTuple):
+    """What :func:`mixed_judges` found, each as a message or None: candidates of another judge, and candidates of this one
+    that were judged on another computer or do not say where."""
+
+    judges: str | None
+    environments: str | None
+
+
+def mixed_judges(files: Iterable[str], engine_name: str) -> MixedJudges:
+    """How the candidates stored beside the result files ``files`` were judged otherwise than a table made here with the
+    engine ``engine_name``. **Another judge** has other source or libraries (its fingerprint), another SimpliPy, engine or
+    rules (:data:`srbf.judge_environment.JUDGE_FACTS`): labels can differ. **Another environment** has another math
+    library, another Python or a processor with other kernels: last digits can. A store that records no environment
+    counts as the second. Files without a store are not asked."""
+    from srbf.candidates import candidate_store_path, judge_identity, judged_with
+    from srbf.judge_environment import JUDGE_FACTS
+
+    identity = judge_identity(engine_name)
+    here, judge = identity["environment"], identity["fingerprint"]
+    groups: tuple[dict[str, dict[str, int]], dict[str, dict[str, int]]] = ({}, {})
+    for store in sorted({str(candidate_store_path(name)) for name in files}):
+        for (fingerprint, text), problems in judged_with(store).items() if os.path.isdir(store) else ():
+            environment = json.loads(text) if text else None
+            other = [] if environment is None else [n for n in {**here, **environment} if environment.get(n) != here.get(n)]
+            differs = [f"candidate judge {fingerprint}"] * (fingerprint != judge)
+            differs += ["no environment recorded"] * (environment is None)
+            differs += [f"{name} {(environment or {}).get(name, 'not recorded')}" for name in other]
+            if differs:
+                kind = 0 if fingerprint != judge or set(other) & set(JUDGE_FACTS) else 1
+                groups[kind].setdefault(", ".join(differs), {})[store] = problems
+
+    def message(found: Mapping[str, Mapping[str, int]], what: str) -> str | None:
+        if not found:
+            return None
+        lines = [f"  here: candidate judge {judge}, " + ", ".join(f"{name} {value}" for name, value in here.items())]
+        for group, stores in sorted(found.items(), key=lambda item: -len(item[1])):
+            lines += [f"  {group}: {sum(stores.values())} problem(s) in {len(stores)} store(s)",
+                      listed([f"  {name}" for name in stores], most=5)]
+        return what + "\n" + "\n".join(lines)
+
+    return MixedJudges(
+        message(groups[0], "stored candidates were judged by another judge than this table's (srbf's judging code, the "
+                           "libraries it imports, SimpliPy or its rules), and its labels can differ:"),
+        message(groups[1], "stored candidates were judged with another math library, Python or processor kernels than this "
+                           "table, or do not say with which, and the last digits of a value can differ:"))
+
+
+__all__ = ["MixedJudges", "OtherRun", "RUN_AGAIN", "file_facts", "infra_by_file", "infra_message", "infra_rows", "listed",
+           "missing_message", "mixed_catalogs", "mixed_judges"]

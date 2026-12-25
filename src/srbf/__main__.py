@@ -8,6 +8,7 @@ candidates a run stored again with this srbf's candidate judge; ``decontaminatio
 training catalog's holdout covers the benchmark set (fail-closed; see ``srbf.decontamination``).
 """
 import argparse
+import json
 import os
 import sys
 from datetime import datetime
@@ -107,6 +108,14 @@ def build_parser() -> argparse.ArgumentParser:
                               help='Judge files of one catalog that read other draws or ran under another protocol; '
                                    'without it they are refused, since their rows do not answer the same problems '
                                    'under the same rules')
+    judged = table_parser.add_mutually_exclusive_group()
+    judged.add_argument('--allow-mixed-judges', action='store_true',
+                        help='Write the table although candidates stored beside its files were judged by another judge '
+                             "than this command's (srbf's judging code, its libraries, SimpliPy or its rules); without it "
+                             'they are refused: judge them here with srbf rejudge')
+    judged.add_argument('--one-environment', action='store_true',
+                        help='Refuse also candidates that were judged with another math library, Python or processor '
+                             'kernels than this command, or that do not record it; without it the command warns of them')
     table_parser.add_argument('--catalog', action='append', default=None, metavar='NAME=PATH',
                               help="The catalog file of the result directories named NAME; it must be the catalog their runs "
                                    "recorded (same sha256). Repeat for more")
@@ -361,7 +370,7 @@ def main(argv: list[str] | None = None) -> None:
         case 'table':
             from srbf.suites import (UnreadableCatalogs, UntypedCatalogs, catalog_problem_ids, catalog_problem_types,
                                      catalog_structure)
-            from srbf.result_checks import file_facts, missing_message, mixed_catalogs
+            from srbf.result_checks import file_facts, missing_message, mixed_catalogs, mixed_judges
             from srbf.table import (CatalogNotRecorded, ResultTree, build_table, parse_index_bases, result_files,
                                     run_catalogs, tree_catalogs)
 
@@ -382,6 +391,16 @@ def main(argv: list[str] | None = None) -> None:
                 if not args.allow_mixed:
                     sys.exit(f"table: {mixed}\nLeave the files of one side out, or pass --allow-mixed")
                 print(f"WARN {mixed}")
+            mixed_judging = mixed_judges(facts, args.engine)
+            remedy = "Judge these candidates here with `srbf rejudge RESULT_FILE ...`"
+            refused = [found for found, stop in ((mixed_judging.judges, not args.allow_mixed_judges),
+                                                 (mixed_judging.environments, args.one_environment)) if found and stop]
+            if refused:
+                sys.exit("table: " + "\n".join(refused) + f"\n{remedy}" + (
+                    ", or pass --allow-mixed-judges" if not args.one_environment else ""))
+            for found in mixed_judging:
+                if found:
+                    print(f"WARN {found}\n{remedy} to have all from one computer")
             # every catalog's benchmark, from its metadata, and every problem's subset within it: the units the site
             # and srbf analyze average over. The catalog is the one the runs read, by the sha256 they recorded, never
             # one of the same name from elsewhere
@@ -420,6 +439,10 @@ def main(argv: list[str] | None = None) -> None:
             report = build_table(trees, partial, engine=args.engine, workers=args.workers, cache_dir=args.cache,
                                  max_rung=args.max_rung, stall_timeout=args.stall_timeout, progress_path=args.progress,
                                  benchmarks=benchmarks, subsets=subsets, types=types, problem_ids=problem_ids)
+            how = {"table": os.path.basename(args.out), "rows": report.rows, "table_judge": report.table_judge,
+                   "environment": report.environment, "one_environment": args.one_environment, **mixed_judging._asdict()}
+            with open(f"{partial}.judge.json", "w", encoding="utf-8") as fh:
+                json.dump(how, fh, indent=1)
             if report.missing and not args.allow_missing:      # what is missing was said at the end
                 print(f"INCOMPLETE: the table is in {partial}, not in {args.out}. Run the same command again to judge what is "
                       "missing, or pass --allow-missing")
@@ -428,6 +451,7 @@ def main(argv: list[str] | None = None) -> None:
                     print(f"OLD TABLE: {args.out} is from an earlier call ({written}) and was not changed")
                 sys.exit(1)
             os.replace(partial, args.out)
+            os.replace(f"{partial}.judge.json", f"{args.out}.judge.json")
             if report.missing:
                 print(f"INCOMPLETE: {args.out} lacks the problems above (--allow-missing)")
                 sys.exit(1)
@@ -492,7 +516,6 @@ def main(argv: list[str] | None = None) -> None:
             if not report.ok:
                 sys.exit(1)
         case 'decontamination':
-            import json
 
             from srbf.decontamination import verify_decontamination
             from symbolic_data.paths import substitute_root_path as substitute_sd_root_path

@@ -39,7 +39,7 @@ A release is built from the result files with srbf alone, in three steps:
 ```bash
 # 1. judge every result file: one row per problem and rung, every metric (a --tree per method and draw)
 srbf table --tree T8-20M:1:<draw 1>/flash-ansr-v25.0-T8-20M --tree T8-20M:2:<draw 2>/flash-ansr-v25.0-T8-20M ... \
-           --index-variables e2e=0 --index-variables nesymres-100M=1 -o <root>/rows_full_all.csv
+           --index-variables e2e=0 --index-variables nesymres-100M=1 --one-environment -o <root>/rows_full_all.csv
 # 2. the time axis, from the reference machine's timing result files
 python scripts/site_timing.py --order <root>/data/timing_order.json --out <root>/timing.json \
     --timed T8-20M=<root>/results/evaluation/timing/t8-20m/order --timed PySR=<root>/results/evaluation/timing/pysr/order ...
@@ -49,6 +49,8 @@ python scripts/site_export_v2.py <root> <id> results-site/data/<id>/results.js \
 ```
 
 The method names in `--tree` and `--timed` are the site's method keys (`METHODS` in the exporter).
+`--one-environment`: every number of a release is judged on one computer. Runs that judged their candidates elsewhere go
+through `srbf rejudge` there first.
 Steps 1 and 3 are strict by default: `srbf table` stops on a catalog whose benchmark and subsets it cannot read, and the
 exporter refuses rows that name no benchmark or subset (a table written before the `subset` column, or with
 `srbf table --lenient-metadata`). `--lenient-metadata` on either takes each catalog's own name instead, for local builds.

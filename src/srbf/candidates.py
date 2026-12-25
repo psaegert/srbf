@@ -417,9 +417,13 @@ def _fingerprint() -> str:
 def judge_identity(engine_name: str | None = None) -> dict[str, Any]:
     """What a store records about the judge that judged it: the candidate judge (``"judge": "candidates"``), whose
     fingerprint differs from the table judge's (:func:`srbf.table.judge_fingerprint`) by design: it covers the code
-    that evaluates and prices candidates, not the code that compares a prediction with its ground truth."""
+    that evaluates and prices candidates, not the code that compares a prediction with its ground truth. ``environment``
+    is what the numbers depend on besides that code (:mod:`srbf.judge_environment`)."""
+    from srbf.judge_environment import judge_environment
+
     identity: dict[str, Any] = {"judge": "candidates", "fingerprint": _fingerprint(), "engine": engine_name,
-                                "price": "srbf.pricing.price_bits", "fvu": "srbf.metrics.numeric.fvu"}
+                                "price": "srbf.pricing.price_bits", "fvu": "srbf.metrics.numeric.fvu",
+                                "environment": judge_environment(engine_name)}
     for package in ("srbf", "simplipy"):
         try:
             identity[package] = importlib.import_module(package).__version__
@@ -565,8 +569,7 @@ class CandidateLog:
             raise OSError(f"{self.path}: a failed write could not be undone ({self.broken}); no record is appended "
                           f"after it")
         record = _record(row, expressions=expressions, judgement=judgement, notation=notation, variables=variables,
-                         prediction=prediction, meta=meta, judge=(self.judge or {}).get("fingerprint"), extras=extras,
-                         catalog=catalog)
+                         prediction=prediction, meta=meta, judge=self.judge, extras=extras, catalog=catalog)
         start = os.fstat(self._fh.fileno()).st_size
         try:
             view = memoryview(record)
@@ -611,7 +614,7 @@ def _json_value(value: Any) -> Any:
 
 
 def _record(row: int, *, expressions: Sequence[str], judgement: Judgement, notation: str, variables: Sequence[str],
-            prediction: int | None, meta: Mapping[str, Any] | None, judge: str | None,
+            prediction: int | None, meta: Mapping[str, Any] | None, judge: Mapping[str, Any] | None,
             extras: Mapping[str, Sequence[Any]] | None = None, catalog: str | None = None) -> bytes:
     n = len(expressions)
     if len(judgement) != n:
@@ -638,7 +641,8 @@ def _record(row: int, *, expressions: Sequence[str], judgement: Judgement, notat
         texts = [json.dumps(_json_value(v), allow_nan=True) for v in values]
         columns[f"extra/{name}"], columns[f"extra/{name}/offsets"] = _pack(texts)
     header = {"row": int(row), "time": time.time(), "n": n, "prediction": None if prediction is None else int(prediction),
-              "notation": notation, "variables": [str(v) for v in variables], "judge": judge, "meta": dict(meta or {})}
+              "notation": notation, "variables": [str(v) for v in variables], "judge": (judge or {}).get("fingerprint"),
+              "environment": (judge or {}).get("environment"), "meta": dict(meta or {})}
     if catalog is not None:
         header["catalog"] = str(catalog)
     if extras:
@@ -823,6 +827,35 @@ def _newest(path: str | os.PathLike[str]) -> dict[ProblemKey, tuple[float, Path,
     return newest
 
 
+def _heads(path: Path) -> Iterator[dict[str, Any]]:
+    """The header of every whole record of a log, without reading the candidates (:func:`_scan` reads and checks them)."""
+    size = path.stat().st_size
+    with open(path, "rb") as fh:
+        while len(head := fh.read(_HEAD.size)) == _HEAD.size:
+            magic, head_len, body_len, _crc = _HEAD.unpack(head)
+            if magic != LOG_MAGIC or fh.tell() + head_len + body_len > size:
+                return
+            yield json.loads(fh.read(head_len))
+            fh.seek(body_len, os.SEEK_CUR)
+
+
+def judged_with(path: str | os.PathLike[str]) -> dict[tuple[str | None, str | None], int]:
+    """How the problems in a result file's candidate store were judged: {(the judge's fingerprint, its environment as
+    JSON text): number of problems}, None for what a record does not name. Of a problem stored more than once the newest
+    record counts."""
+    newest: dict[ProblemKey, tuple[float, tuple[str | None, str | None]]] = {}
+    for log in _logs(path):
+        for head in _heads(log):
+            key, when = problem_key(head["row"], head.get("catalog")), float(head.get("time") or 0.0)
+            if key not in newest or when >= newest[key][0]:
+                environment = head.get("environment")
+                newest[key] = when, (head.get("judge"), json.dumps(environment, sort_keys=True) if environment else None)
+    out: dict[tuple[str | None, str | None], int] = {}
+    for _when, how in newest.values():
+        out[how] = out.get(how, 0) + 1
+    return out
+
+
 def iter_candidates(path: str | os.PathLike[str], rows: Sequence[ProblemKey] | None = None) -> Iterator[CandidateSet]:
     """The judged candidates of a run, one problem at a time in the order they were stored: ``path`` is a result file
     (whole or a shard: the run's store either way) or its store directory; ``rows`` keeps only those problems, each named
@@ -895,7 +928,7 @@ def rejudge_candidates(result_file: str | os.PathLike[str], *, engine: Any, engi
                 meta = dict(stored.meta, judge_time=time.perf_counter() - started)
                 out.write(_record(stored.row, expressions=stored.expressions, judgement=judgement, notation=stored.notation,
                                   variables=stored.variables, prediction=stored.predicted, meta=meta,
-                                  judge=identity["fingerprint"], extras=stored.extras, catalog=stored.catalog))
+                                  judge=identity, extras=stored.extras, catalog=stored.catalog))
                 done += 1
         tmp.replace(log)
         sidecar = log.with_suffix(".json")
@@ -908,6 +941,6 @@ __all__ = [
     "CANDIDATE_FIELDS", "JUDGE_TIMEOUT_S", "NOTATIONS", "STATUS_JUDGED", "STATUS_NAMES",
     "STATUS_UNEVALUABLE", "STATUS_UNPRICED", "STATUS_UNREADABLE", "CandidateLog", "CandidateRecorder", "CandidateSet",
     "Judgement", "candidate_judge_fingerprint", "candidate_store_path", "evaluate_prefix", "iter_candidates",
-    "ProblemKey", "candidate_texts", "judge_candidates", "judge_identity", "load_candidates", "problem_key",
+    "ProblemKey", "candidate_texts", "judge_candidates", "judge_identity", "judged_with", "load_candidates", "problem_key",
     "read_expression", "read_manifests", "read_spelled", "rejudge_candidates", "spell_expression", "unknown_symbols",
 ]

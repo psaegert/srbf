@@ -148,17 +148,21 @@ srbf table --tree mymethod:1:results/evaluation/scaling/mymethod \
 | `-o`, `--out` | the CSV to write (required) |
 | `--engine` | the SimpliPy engine the predictions are judged with; by default `acj-4-llm_0.15` |
 | `--workers` | processes that judge files in parallel; by default 4 |
-| `--cache` | a directory that keeps the rows of every judged file; a file is judged again only when it or the judge changed (the judge is the installed srbf source, the simplipy, sympy and numpy versions and the engine) |
+| `--cache` | a directory that keeps the rows of every judged file; a file is judged again only when it or the judge changed (the judge is the installed srbf source, the simplipy, sympy and numpy versions and the engine) or the environment did |
 | `--index-variables` | `METHOD=FIRST`: the method's result files spell the variables `x_<i>` by column index, counted from `FIRST` (E2E counts from 0, NeSymReS from 1). srbf renames them when it records a prediction, so only files written by older versions need it |
 | `--max-rung` | leave out the rungs above this one |
 | `--allow-infra` | judge result files that hold problems srbf itself failed (`error_class: infra`) and count those as misses; without it such files are refused and named, before anything is judged ([Results](results.md#problems-srbf-itself-failed)) |
 | `--allow-mixed` | judge the files of one catalog although they read different draws or ran under different protocol ids; without it they are refused and named, before anything is judged ([Results](results.md#one-table-for-every-problem)) |
+| `--allow-mixed-judges` | write the table although [candidates](adapters.md#candidates) stored beside its files were judged by another judge than this command's: other judging code or libraries of srbf, another SimpliPy, engine or rule set. Without it they are refused and named with what differs, before anything is judged; [`srbf rejudge`](#srbf-rejudge) judges them here |
+| `--one-environment` | refuse also candidates that this judge judged with another math library, Python or processor kernels, or that record no environment. Without it the command warns of them. Not together with `--allow-mixed-judges` |
 | `--allow-missing` | write a table in which problems are missing to `-o` all the same; without it such a table goes to `<out>.incomplete`. The exit code is 1 either way ([Results](results.md#one-table-for-every-problem)) |
 | `--stall-timeout` | seconds a part of a file (64 problems) may take (default: 1800). The problems of a part still running are then judged one by one, and one that does not finish alone either is left out |
 | `--progress` | a file that records every result file as it starts and finishes, so a stall names the files in flight |
 | `--catalog` | `NAME=PATH`: the catalog file of the result directories named `NAME`; it must have the sha256 their runs recorded. Repeat the flag for more |
 | `--catalog-dir` | a directory to look for a catalog in when the path its runs recorded is gone, as `<catalog>.npz` (or `.yaml`, `.yml`, `.json`), by sha256. Repeat the flag for more |
 | `--lenient-metadata` | write a catalog whose runs did not record it, whose benchmark and subsets cannot be read, or a problem without a type, with those cells empty instead of stopping (for local use) |
+
+`OUT.judge.json` beside the table names the table judge and the environment it judged in.
 
 A file that cannot be read, such as one that is still being written, is reported and left out. See
 [Results](results.md#one-table-for-every-problem) for the columns.
@@ -178,7 +182,8 @@ srbf rejudge results/evaluation/scaling/mymethod/fastsrb/niter_*.pkl
 
 Each result file judges the candidates of its own problems, from the strings in the store and the
 points the result file keeps; a shard's file judges its shard. The store's logs are rewritten in
-place, and every record then carries the fingerprint of this judge. The exit code is 1 when a file
+place, and every record then carries the fingerprint of this judge and the
+[environment](adapters.md#candidates) it judged in. The exit code is 1 when a file
 has no stored candidates.
 
 ## `srbf decontamination`

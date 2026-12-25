@@ -36,11 +36,11 @@ def rekey(trees: list[ResultTree], cache_dir: str, old: str, engine: str = "acj-
     for tree in trees:
         for path in result_files(tree, max_rung=max_rung):
             out["files"] += 1
-            dst = _cache_path(cache_dir, _cache_key(tree, path, new))
+            dst = _cache_path(cache_dir, _cache_key(tree, path, new, engine))
             if os.path.exists(dst):
                 out["present"] += 1
                 continue
-            src = _cache_path(cache_dir, _cache_key(tree, path, old))
+            src = _cache_path(cache_dir, _cache_key(tree, path, old, engine))
             if not os.path.exists(src):
                 out["missing"] += 1
                 continue
@@ -73,7 +73,7 @@ def check(carried: list[tuple[ResultTree, str]], cache_dir: str, engine: str, n:
     picked = [picked[round(k * (len(picked) - 1) / max(1, n - 1))] for k in range(min(n, len(picked)))]
     differ = []
     for tree, path in dict.fromkeys(picked):
-        stored = _cache_load(cache_dir, _cache_key(tree, path, fingerprint))
+        stored = _cache_load(cache_dir, _cache_key(tree, path, fingerprint, engine))
         fresh = judge_result_file(path, method=tree.method, draw=tree.draw, engine=_worker_engine(engine),
                                   first_index=tree.first_index)
         if not same_rows(stored, fresh):

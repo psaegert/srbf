@@ -40,7 +40,8 @@ Row semantics:
 Description lengths are in bits, of the expressions as written (:func:`srbf.pricing.price_bits`). A per-file cache
 (``cache_dir``) keeps the rows of every file judged before; its key names the file (path, size, modification time) and
 the judge (:func:`judge_fingerprint`: the source of the srbf modules the judge runs, the versions of the libraries they
-import, the engine), so a file is judged again exactly when it or the judge changed.
+import, the engine) and the environment it judged in (:mod:`srbf.judge_environment`), so a file is judged again exactly
+when it, the judge or the computer changed.
 """
 from __future__ import annotations
 
@@ -62,6 +63,7 @@ from multiprocessing import TimeoutError as PoolTimeout
 from pathlib import Path
 from typing import Any, Mapping, NamedTuple
 
+from srbf.judge_environment import environment_id, judge_environment
 from srbf.rungs import RESULT_FILE, RUNG_PREFIXES  # a result file's name: the rung and, for a shard, its index and count
 
 
@@ -516,9 +518,12 @@ def judge_fingerprint(engine_name: str) -> str:
     return h.hexdigest()[:16]
 
 
-def _cache_key(tree: ResultTree, path: str, fingerprint: str) -> str:
+def _cache_key(tree: ResultTree, path: str, fingerprint: str, engine_name: str) -> str:
+    """Names the rows of a file as this judge judges them here: rows from another environment
+    (:mod:`srbf.judge_environment`) have another key, so a cache that computers share never mixes them."""
     st = os.stat(path)
-    ident = f"{tree.method}|{tree.draw}|{tree.first_index}|{os.path.abspath(path)}|{st.st_size}|{st.st_mtime_ns}|{fingerprint}"
+    ident = (f"{tree.method}|{tree.draw}|{tree.first_index}|{os.path.abspath(path)}|{st.st_size}|{st.st_mtime_ns}|{fingerprint}"
+             f"|{environment_id(judge_environment(engine_name))}")
     return hashlib.sha1(ident.encode()).hexdigest()
 
 
@@ -616,7 +621,7 @@ def _judge_in_parts(job: JudgeJob, engine: Any) -> tuple[list[list[Any]], dict[i
     """The rows of ``job``'s file, judged ``PART_ROWS`` problems at a time, and the problems that raised an error (as in
     :class:`Judged`). Every part is marked (``P``) as it starts and stored as it ends. A part of which some rows are
     stored, slow or left out is judged problem by problem, and so is one that raises an error."""
-    folder = os.path.join(job.parts, _cache_key(job.tree, job.path, job.fingerprint)) if job.parts else None
+    folder = os.path.join(job.parts, _cache_key(job.tree, job.path, job.fingerprint, job.engine)) if job.parts else None
     try:
         with open(job.path, "rb") as fh:
             snap = pickle.load(fh)
@@ -735,7 +740,8 @@ WHOLE_FILE = "whole file"
 @dataclass
 class TableReport:
     """What :func:`build_table` did. ``table_judge`` is the table judge's fingerprint (:func:`judge_fingerprint`), which
-    is not the candidate judge's that the candidate stores carry (:func:`srbf.candidates.judge_identity`). ``missing``
+    is not the candidate judge's that the candidate stores carry (:func:`srbf.candidates.judge_identity`), and
+    ``environment`` what its numbers depend on besides that code (:mod:`srbf.judge_environment`). ``missing``
     counts what the table lacks: {method: {reason: number}}, in problems for ``NEVER_FINISHED``, ``RAISED`` and
     ``WORKER_DIED``, and in files for ``WHOLE_FILE``."""
 
@@ -749,6 +755,7 @@ class TableReport:
     table_judge: str = ""
     unmatched: dict[str, int] = field(default_factory=dict)   # catalog -> rows whose eq_id finds none of its problems
     missing: dict[str, dict[str, int]] = field(default_factory=dict)
+    environment: dict[str, str] = field(default_factory=dict)
 
 
 def missing_lines(missing: Mapping[str, Mapping[str, int]]) -> list[str]:
@@ -835,7 +842,7 @@ def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-4-l
     say(f"table judge {fingerprint} (srbf.table with engine {engine}; not the candidate judge of the candidate stores)")
     if cache_dir:
         for i, (tree, path) in enumerate(jobs):
-            keys[i] = _cache_key(tree, path, fingerprint)
+            keys[i] = _cache_key(tree, path, fingerprint, engine)
             if os.path.exists(_cache_path(cache_dir, keys[i])):
                 cached.add(i)
     pending = [i for i in range(len(jobs)) if i not in cached]
@@ -1001,8 +1008,8 @@ def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-4-l
     for i in failed:
         miss(i, WHOLE_FILE)
     report = TableReport(files=len(jobs), judged=judged, from_cache=from_cache, rows=n_rows, errors=errors,
-                         stalled=stalled, seconds=time.time() - t0, table_judge=fingerprint, unmatched=dict(sorted(missed.items())),
-                         missing=missing)
+                         stalled=stalled, seconds=time.time() - t0, table_judge=fingerprint,
+                         unmatched=dict(sorted(missed.items())), missing=missing, environment=judge_environment(engine))
     for e in errors:
         say(f"ERR {e}")
     for catalog, n in report.unmatched.items():

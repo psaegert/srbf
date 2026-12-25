@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **One table, one judging environment.** Every judged problem of a candidate store records what its values depend on
+  besides srbf's code: the math library, the versions of Python, NumPy and SimpliPy, NumPy's processor kernels, a
+  checksum of what the math functions return at fixed points, the engine and the SHA-256 of its rules
+  (`srbf.judge_environment`). `srbf table` compares the candidates stored beside its files with its own judge and
+  environment and names what differs. It refuses those of another judge (srbf's judging code, its libraries, SimpliPy,
+  the engine or its rules) unless `--allow-mixed-judges` is given, and warns of those from another math library, Python
+  or processor kernels, and of those that record no environment; `--one-environment` refuses these too. `srbf rejudge`
+  judges them again. The cache of `srbf table` keeps the rows of different environments apart, and `OUT.judge.json`
+  beside a table names its judge and environment. No answer and no score changes; the fingerprints of both judges move,
+  and the answer-path fingerprint of every method, because its run writes the store.
 - **A row of uDSR\* says why DSO fits no polynomial (`linear_refused`).** DSO's check refuses inputs with too few points, a
   column of two values, two equal columns, or columns of very different sizes, and the polynomial token is then the
   constant 1 in the whole run. The reason is in DSO's words. No answer changes; the answer-path fingerprints of DSR and

@@ -209,9 +209,9 @@ and the judge goes on with the next one, so one pathological candidate cannot st
 appended when the problem is done, so a run of thousands of problems adds two files, not thousands. A record holds
 the problem's `eval_row_index` (and its catalog, in a run over the problems of many catalogs, whose row numbers repeat),
 each candidate as the method wrote it and as the judge read it, its price, both
-FVUs, its status, which candidate is the method's answer, the method's `candidate_extras`, and the fingerprint of
-the judge; a checksum ends the log at a record that a killed run left unfinished. Each shard of a run writes a log
-of its own into the same directory. A problem that is fitted again, on resume or in a run from scratch, appends a
+FVUs, its status, which candidate is the method's answer, the method's `candidate_extras`, the fingerprint of
+the judge and the environment it judged in; a checksum ends the log at a record that a killed run left unfinished.
+Each shard of a run writes a log of its own into the same directory. A problem that is fitted again, on resume or in a run from scratch, appends a
 newer record, and readers take the newest one. When the new run has no candidates for a problem that the store
 holds, for example because the method failed it this time, the newer record is an empty one: `iter_candidates` then
 gives that problem with no candidates, never with those of the earlier run. `niter_000064.json` beside the log
@@ -249,6 +249,16 @@ again. Each record keeps the fingerprint of the candidate judge that judged it
 [`srbf rejudge`](cli.md#srbf-rejudge) (in Python `srbf.candidates.rejudge_candidates(result_file,
 engine=engine)`) judges a stored run again from the stored strings and the points the result file
 keeps.
+
+**The environment of a judgement.** The last digits of a value can depend on the computer: on the version of its math
+library, and on the processor, for which that library and NumPy pick their functions. Every judged problem therefore
+records the math library (`glibc 2.39`), the versions of Python, NumPy and SimpliPy, NumPy's kernels, `math values` (a
+checksum of what the math functions return at fixed points), and the engine with the SHA-256 of its rules
+(`CandidateSet.header["environment"]`, `srbf.judge_environment`). [`srbf table`](cli.md#srbf-table) compares it with its
+own environment: it refuses candidates of another judge and warns of those from another computer. Where every value of a
+table has to come from one environment, pass `--one-environment`. Several computers share one if they run the same
+container and show the same `math values`; `NPY_DISABLE_CPU_FEATURES` and glibc's `GLIBC_TUNABLES` switch off functions
+that only some of their processors have.
 
 **The shipped methods.**
 
