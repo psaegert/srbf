@@ -1023,9 +1023,8 @@ class SubprocessAdapter(EvaluationModelAdapter):
 
         record["y_pred"] = y_pred
         record["y_pred_val"] = y_pred_val
-        record["support_fvu"] = _compute_fvu_from_predictions(y_support.reshape(-1, 1), y_pred)
-        validation_targets = sample.y_validation_noisy if sample.y_validation_noisy is not None else sample.y_validation
-        validation_targets = np.asarray(validation_targets, dtype=float).reshape(-1, 1)
+        record["support_fvu"] = _compute_fvu_from_predictions(sample.y_support, y_pred)     # against the clean targets,
+        validation_targets = np.asarray(sample.y_validation, dtype=float).reshape(-1, 1)    # as every metric is
         if validation_targets.size and y_pred_val.size:
             record["validation_fvu"] = _compute_fvu_from_predictions(validation_targets, y_pred_val)
         record["prediction_success"] = True

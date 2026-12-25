@@ -165,3 +165,12 @@ def test_nesymres_without_a_finite_fit_picks_no_answer_and_its_hypotheses_stay(e
 def test_nesymres_whose_whole_beam_is_no_expression_hands_over_no_candidate(engine, monkeypatch):
     record = _nesymres(engine, _sample(_law), nesymres_output([], []), monkeypatch)
     assert record["prediction_success"] is False and record["candidate_expressions"] == []
+
+
+def test_nesymres_rows_own_errors_are_against_the_clean_targets(engine, monkeypatch):
+    from dataclasses import replace
+
+    clean = _sample(_law)
+    noisy = replace(clean, y_support_noisy=clean.y_support + 0.5, y_validation_noisy=clean.y_validation - 0.5)
+    record = _nesymres(engine, noisy, nesymres_output(["2.0*x_1 + x_2"], [0.0]), monkeypatch)
+    assert record["support_fvu"] < 1e-12 and record["validation_fvu"] < 1e-12

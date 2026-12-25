@@ -773,6 +773,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `x1, x2, ...`, or whose column is called like another one's position, is refused when it is read, with the names to use
   ([Benchmarks](docs/benchmarks.md#bringing-your-own-catalog)). No problem of the release's catalogs is refused. The
   answer-path fingerprint of every method moves; the judges' do not.
+- **The columns `support_fvu` and `validation_fvu` of a run with added noise are against the clean targets**, as every
+  metric is. The judge calculates its own values and doesn't read them. The answer-path fingerprints of NeSymReS and of
+  every method that runs in a worker move; the judges' do not.
 - **TiSR's times contain no compiling.** Julia compiles TiSR's constant fit once per operator and number of constants,
   each when a search first meets the pair. The worker's `setup` runs the constant fit for every operator with every
   number of constants, then one short search, whether or not srbf's warm-up problem follows, and a test in the real
