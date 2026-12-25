@@ -1041,6 +1041,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and raises; a store it cannot cut back refuses every later record with an `OSError` naming the first failure.
 - **The re-check of an acceptance run reads journals written longest first** (`accept_frozen_draws.py --longest-first`), as
   the merge of its journals does.
+- **The guide's adapter for srbf's own process reads its method's answer as a worker's answer is read**: `E` is the
+  constant e, and a function or a variable the judge doesn't know is an error ([Adapters](docs/adapters.md)).
 
 ### Removed
 
