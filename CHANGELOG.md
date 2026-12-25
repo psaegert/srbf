@@ -1060,6 +1060,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `srbf.candidate_store.CandidateStoreReader` still reads the stores the in-process adapter wrote.
 - `LampleChartonModel.save_results` and `load_results`, which wrote and read flash-ansr's results file. Nothing in
   srbf called them.
+- **`scripts/derive_noise_margins.py`.** Margins come from judged tables: `srbf.reporting.draw_values`, `self_noise` and
+  `pair_margin` ([Paired comparisons](docs/paired.md#verdicts-against-the-benchmarks-own-noise)).
 
 ### Security
 
