@@ -634,11 +634,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   config says `mode: mdl`). The run records the same ranking as before, `{mode: mdl, mdl_strength: null}`.
 - **The oracle and the refining baselines fit with exact derivatives.** The Levenberg-Marquardt search of `srbf.fit`
   gets the derivatives with respect to all constants from the formula, in one pass (`srbf.fit.derivatives`). A
-  derivative counts as zero where a small step of its constant (a relative 1.5e-8) changes no prediction. A formula with
-  an operator that has no derivative there, such as a Bessel function, is fitted with numerical differences.
+  derivative counts as zero where a small step of its constant (a relative 1.5e-8) changes no prediction. At a point
+  where the rules of differentiation give no number although the formula has a value (`sqrt(c x)` at `x = 0`), a
+  numerical difference takes its place. A formula with an operator that has no derivative there, such as a Bessel
+  function, is fitted with numerical differences throughout.
 - **That search ends when the constants stop moving** (by a relative 1.5e-8): its `ftol` is float64's epsilon, so a
   step that brings little does not end it. With k constants it may spend 200 (k + 1) evaluations, a set of derivatives
-  counting as k, and when they are used up it returns the best constants it has seen.
+  counting as k and each numerical difference beside them as one more; when they are used up it returns the best
+  constants it has seen.
 - **The constant ladder leaves a short constant as it is.** Where it spells one constant shorter it fits the others
   again, except those that have at most eight digits already.
 - **The fitter squares errors in a unit of the targets' size**, the power of two above the largest |y|, so the oracle

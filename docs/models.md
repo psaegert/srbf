@@ -401,11 +401,13 @@ The fitter follows flash-ansr 0.20.1's and draws the same starting values from t
 
 - **The derivatives come from the formula.** They are computed for all constants in one pass, where flash-ansr moves one
   constant after the other and evaluates the formula each time. A derivative counts as zero where a small step of its
-  constant (a relative 1.5e-8) changes no prediction. A formula with an operator that has no derivative in
-  `srbf.fit.derivatives`, such as a Bessel function, is fitted with numerical differences as in flash-ansr.
+  constant (a relative 1.5e-8) changes no prediction. At a point where the rules of differentiation give no number
+  although the formula has a value, such as \(\sqrt{c x}\) at \(x = 0\), a numerical difference takes its place. A
+  formula with an operator that has no derivative in `srbf.fit.derivatives`, such as a Bessel function, is fitted with
+  numerical differences throughout, as in flash-ansr.
 - **The search ends when the constants stop moving** (by a relative 1.5e-8), and not because a step brings little. With \(k\)
-  constants it has \(200 (k + 1)\) evaluations, a set of derivatives counting as \(k\). When they are used up, the best
-  constants it has seen are kept.
+  constants it has \(200 (k + 1)\) evaluations, a set of derivatives counting as \(k\) and each numerical difference
+  beside them as one more. When they are used up, the best constants it has seen are kept.
 - **A short constant stays as it is.** Where the constant ladder spells one constant shorter, it fits the others again,
   except those that have at most eight digits already.
 - **Errors are squared in a unit of the targets' size** (the power of two above the largest \(|y|\)), so that targets
