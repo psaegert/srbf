@@ -31,6 +31,10 @@ E2ERegressor = None
 #: The environment variables from which torch takes how it allocates GPU memory.
 ALLOCATOR_VARIABLES = ("PYTORCH_CUDA_ALLOC_CONF", "PYTORCH_ALLOC_CONF")
 
+#: The tokens E2E decodes at once: it takes as many bags together as fit into them, candidates times longest formula
+#: (``ModelWrapper.forward`` in symbolicregression/model/model_wrapper.py), and with none fitting every fit fails.
+E2E_DECODED_TOKENS = 100_000
+
 _torch_module: Any | None  # pragma: no cover - assigned lazily
 _torch_module = None
 
@@ -287,6 +291,11 @@ class E2EAdapter(EvaluationModelAdapter):
         debug: bool = False,
         model: Any = None,
     ) -> None:
+        if candidates_per_bag * max_generated_output_len > E2E_DECODED_TOKENS:
+            raise ValueError(f"e2e: candidates_per_bag {candidates_per_bag} times max_generated_output_len "
+                             f"{max_generated_output_len} is over {E2E_DECODED_TOKENS:,}, the tokens E2E decodes at once, so "
+                             f"every fit would fail; set max_generated_output_len to "
+                             f"{E2E_DECODED_TOKENS // candidates_per_bag} or less")
         self.model_path = model_path
         # E2E's checkpoint is its pickled model, not a state dict: torch loads it only with weights_only=False, which
         # runs code from the file, so the adapter loads a checkpoint only once it is the pinned one (srbf.model_pins;

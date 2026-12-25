@@ -1049,6 +1049,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A seed in a Flash-ANSR settings file is refused.** An `evaluation_config` given as a file is checked for a seed like
   the block itself. The answer-path fingerprint of the Flash-ANSR models that run in the shipped worker moves
   (`flash_ansr_worker`); the judges' do not.
+- **E2E refuses more candidates than it decodes at once.** `candidates_per_bag` times `max_generated_output_len` may be at
+  most 100,000, or every fit fails: above 500 candidates the longest formula has to be set below its default of 200
+  tokens. The shipped configs stay within it. E2E's answer-path fingerprint moves; the judges' do not.
 
 ### Removed
 
