@@ -3,11 +3,14 @@ constructor and the fitted surface of rils-rols 1.6.7's RILSROLSRegressor (fit; 
 model; model_string(), its sympy simplification; fit_calls, total_time, best_time; predict). Every fit runs in a
 forked child, so the stand-in reports what it was given through a file."""
 import json
+import multiprocessing
 import os
+import time
 import re
 
 import numpy as np
 import pytest
+from own_values_checks import check_the_score_does_not_depend_on_predict, own_values
 
 from srbf.worker.models import rilsrols_worker as w
 
@@ -130,6 +133,49 @@ def test_the_answer_carries_every_digit_and_the_benchmark_s_variable_names(fake_
     assert "y_pred" not in out
     values = eval(out["expression"], {"sin": np.sin, "v1": X[:, 0], "v2": X[:, 1]})
     assert np.allclose(values, y, rtol=1e-12, atol=0)
+
+
+def test_rilsrols_own_values_are_those_of_the_model_before_the_simplification(fake_rilsrols, monkeypatch):
+    """``predict`` evaluates the model as fitted, whatever the written formula computes."""
+    state = w.load({})
+    monkeypatch.setattr(_Regressor, "simplified", "x0*sin(x1)/8")       # what sympy made of 0.1234...*x0*sin(x1)
+    X, y = _data()
+    new = np.array([[3.0, 0.5], [0.25, 4.0]])
+    out = w.fit(X.tolist(), y.tolist(), x_val=new.tolist(), variables=["v1", "v2"], meta={}, options={}, state=state)
+    values, values_val = own_values(out)
+    assert np.allclose(values, y, rtol=1e-12, atol=0) and out["extra"]["string_deviation"] > 1e-3
+    assert np.allclose(values_val, A * new[:, 0] * np.sin(new[:, 1]) + B, rtol=1e-12, atol=0)
+
+
+def test_the_score_does_not_depend_on_rils_rol_s_own_values(fake_rilsrols, monkeypatch):
+    """The call on the new points comes after the answer; the one on the fitting points is part of it."""
+    X, y = _data()
+    state = w.load({})
+    check_the_score_does_not_depend_on_predict(
+        lambda x, y, **rest: w.fit(x, y, **{**rest, "state": state}),
+        lambda call: monkeypatch.setattr(_Regressor, "predict", lambda self, X: call(X)), X, y, about=("string_deviation",),
+        in_the_fit=True)
+
+
+def test_a_predict_that_ends_the_fits_process_on_the_new_points_costs_only_these_values(fake_rilsrols, monkeypatch):
+    predict = _Regressor.predict
+    monkeypatch.setattr(_Regressor, "predict", lambda self, X: os._exit(1) if len(X) == 2 else predict(self, X))
+    X, y = _data()
+    out = w.fit(X.tolist(), y.tolist(), x_val=X[:2].tolist(), variables=["v1", "v2"], meta={}, options={}, state=w.load({}))
+    assert "error" not in out and len(out["own_values"]) == 64
+    with pytest.raises(RuntimeError, match=r"RILS-ROLS's process ended in predict \(exit code 1\)"):
+        out["own_values_val"]()
+
+
+def test_the_fits_process_ends_with_the_answer_when_nobody_asks_for_the_new_points(fake_rilsrols, monkeypatch):
+    """srbf's warm-up problem and a fit that failed call no function: a predict that is still running goes with the answer."""
+    predict = _Regressor.predict
+    monkeypatch.setattr(_Regressor, "predict", lambda self, X: time.sleep(60) if len(X) == 2 else predict(self, X))
+    X, y = _data()
+    out = w.fit(X.tolist(), y.tolist(), x_val=X[:2].tolist(), variables=["v1", "v2"], meta={}, options={}, state=w.load({}))
+    assert len(multiprocessing.active_children()) == 1
+    del out
+    assert not multiprocessing.active_children()
 
 
 def test_an_environment_without_the_precision_patch_is_refused(fake_rilsrols, monkeypatch):

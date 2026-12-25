@@ -683,6 +683,9 @@ same data and seed, the changed and the unchanged build take the same steps and 
   printed instead and sets `answer_form` to `unsimplified`. `model_string` keeps the model as RILS-ROLS printed it.
 - RILS-ROLS drops every least-squares coefficient smaller than 1e-12 in magnitude, so on a law whose values are
   that small it returns a constant.
+- srbf scores the answer as written, after the simplification, and stores the error of what RILS-ROLS's `predict` gives,
+  which evaluates the model before it ([The method's own numbers](results.md#the-methods-own-numbers)). The two can round
+  differently, or one can have a value where the other has none.
 - It evaluates without protected operators, as srbf does. The `string_deviation` column records the largest
   deviation of the written prediction from the method's own values on the support points, relative to the largest
   of those values.
