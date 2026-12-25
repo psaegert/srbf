@@ -4,9 +4,11 @@ problem, and `srbf table` refuses stores of another judge, and with --one-enviro
 import csv
 import hashlib
 import json
+import math
 import os
 import pickle
 import platform
+import struct
 import subprocess
 import sys
 from pathlib import Path
@@ -73,19 +75,53 @@ def test_the_kernels_are_those_numpy_runs_and_not_those_the_processor_has():
     kernels = here["numpy kernels"].split()[1:]
     if kernels in (["baseline"], [env.UNKNOWN]):
         pytest.skip("NumPy runs its baseline kernels on this processor")
-    there = _elsewhere_in(NPY_DISABLE_CPU_FEATURES=" ".join(kernels))
+    off = [os.environ.get("NPY_DISABLE_CPU_FEATURES", ""), *kernels]    # the variable replaces its value: keep what is off
+    there = _elsewhere_in(NPY_DISABLE_CPU_FEATURES=" ".join(off).strip())
     assert there["numpy kernels"].split()[1:] == ["baseline"]
     assert _elsewhere_in() == here                                     # another process of this computer: every fact is equal
 
 
+def _needs_fma(library):
+    """Whether a library is built for x86-64-v3 processors (its GNU property note names the level it needs): glibc then
+    holds the FMA version of a function and no other."""
+    data = Path(library).read_bytes()
+    at = data.find(b"\5\0\0\0GNU\0")
+    left = data[at + 8:at + 8 + int.from_bytes(data[at - 4:at], "little")] if at > 0 else b""
+    while left:
+        kind, size = struct.unpack("<II", left[:8])
+        if kind == 0xC0008002:                                         # GNU_PROPERTY_X86_ISA_1_NEEDED; bit 2 is v3
+            return bool(left[8] & 4)
+        left = left[8 + (size + 7) // 8 * 8:]
+    return False
+
+
 def test_the_math_values_tell_apart_what_the_names_do_not():
-    """glibc picks its functions by the processor too; its version doesn't say which it picked."""
+    """glibc built for every x86-64 processor picks its functions by the processor, and its version does not say which."""
     here = env.judge_environment(None)
     if platform.machine() != "x86_64" or not here["math library"].startswith("glibc") or not {"fma", "avx2"} <= set(
             Path("/proc/cpuinfo").read_text().split()):
         pytest.skip("glibc has no functions to pick between here")
+    libm, = {line.split()[-1] for line in Path("/proc/self/maps").read_text().splitlines() if "/libm.so" in line or "/libm-2" in line}
     there = _elsewhere_in(GLIBC_TUNABLES="glibc.cpu.hwcaps=-AVX2,-FMA")
-    assert {name for name in NAMES if there[name] != here[name]} == {"math values"}
+    assert {name for name in NAMES if there[name] != here[name]} == (set() if _needs_fma(libm) else {"math values"})
+
+
+@pytest.mark.parametrize("module, name", [(math, "sin"), (math, "pow"), (np, "tanh"), (np, "arcsin")])
+def test_the_last_digit_of_one_value_moves_the_math_values(monkeypatch, module, name):
+    before, real = env._math_values(), getattr(module, name)
+    assert env._math_values() == before
+    calls = []
+
+    def other(x, *second):
+        calls.append(x)
+        value = real(x, *second)
+        if module is math:
+            return math.nextafter(value, math.inf) if len(calls) == 777 else value
+        value[777] = np.nextafter(value[777], np.inf)
+        return value
+
+    monkeypatch.setattr(module, name, other)
+    assert env._math_values() != before and calls
 
 
 def test_another_rule_is_another_environment(tmp_path):

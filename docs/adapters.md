@@ -257,8 +257,9 @@ checksum of what the math functions return at fixed points), and the engine with
 (`CandidateSet.header["environment"]`, `srbf.judge_environment`). [`srbf table`](cli.md#srbf-table) compares it with its
 own environment: it refuses candidates of another judge and warns of those from another computer. Where every value of a
 table has to come from one environment, pass `--one-environment`. Several computers share one if they run the same
-container and show the same `math values`; `NPY_DISABLE_CPU_FEATURES` and glibc's `GLIBC_TUNABLES` switch off functions
-that only some of their processors have.
+container and show the same `math values`. Two variables switch off functions that only some of their processors have:
+`NPY_DISABLE_CPU_FEATURES` those of NumPy, and `GLIBC_TUNABLES` those of glibc. The second has an effect only on a glibc
+built for every x86-64 processor; one built for x86-64-v3 holds no other version of these functions.
 
 **The shipped methods.**
 
