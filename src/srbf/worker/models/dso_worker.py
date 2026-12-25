@@ -836,6 +836,8 @@ def fit_here(x, y, *, x_val, variables, meta, options, state):
             degree = int(config["task"]["poly_optimizer_params"]["degree"])
             # DSO's least squares needs a row per monomial; with fewer rows LINEAR is the constant 1
             extra["linear_underdetermined"] = _comb(X.shape[1] + degree, degree) > X.shape[0]
+            extra["linear_refused"] = ("fewer points than monomials" if extra["linear_underdetermined"] else
+                                       linear_refused(modules["polyfit"], X, config["task"]["poly_optimizer_params"]))
         if hof is not None:
             extra["hall_of_fame"] = hof
         if front is not None:
@@ -856,6 +858,21 @@ def fit_here(x, y, *, x_val, variables, meta, options, state):
             sess.close()
         del model
         gc.collect()
+
+
+def linear_refused(polyfit, X, options):
+    """Why DSO fits no polynomial on the inputs ``X``, in the words of its own check (``DSOLeastSquaresData``), or None when
+    it does. DSO needs the Gram matrix of the monomials to be invertible where it limits their number; a column of two
+    values, two equal columns or columns of very different sizes make it singular. LINEAR is then the constant 1 in every
+    formula of the run."""
+    regressor = options["regressor_params"]
+    try:
+        with np.errstate(all="ignore"):
+            monomials = polyfit.PolyOptimizerData(X, int(options["degree"])).all_monomials_data
+            polyfit.DSOLeastSquaresData(monomials, regressor["cutoff_p_value"] < 1.0 or regressor["n_max_terms"] is not None)
+    except Exception as exc:  # noqa: BLE001 - DSO's fit catches everything here and takes the constant 1
+        return f"{type(exc).__name__}: {exc}"
+    return None
 
 
 def close_pools(model):

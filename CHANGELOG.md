@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A row of uDSR\* says why DSO fits no polynomial (`linear_refused`).** DSO's check refuses inputs with too few points, a
+  column of two values, two equal columns, or columns of very different sizes, and the polynomial token is then the
+  constant 1 in the whole run. The reason is in DSO's words. No answer changes; the answer-path fingerprints of DSR and
+  uDSR\* move.
 - **A failed throwaway fit is recorded (`throwaway_fit_error`).** The PySR, TiSR and DSO workers make a small fit of their
   own before the clock, unless srbf's warm-up problem follows. srbf warns when that fit fails and writes the reason into
   `__meta__['setup']['events']`, at the worker's start it belongs to: the line that names the error, and the whole text

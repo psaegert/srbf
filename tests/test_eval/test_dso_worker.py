@@ -9,6 +9,7 @@ The stand-in mirrors the real attributes: ``DeepSymbolicOptimizer(config)`` with
 ``task.regression.polyfit.inverse_function_map``.
 """
 import copy
+import itertools
 import os
 import signal
 import subprocess
@@ -168,7 +169,21 @@ def _modules():
     return {"dso": types.SimpleNamespace(__file__="/nonexistent/dso/dso/__init__.py"),
             "DeepSymbolicOptimizer": Optimizer, "Program": Program,
             "gp_utils": types.SimpleNamespace(Individual=_individual_class()),
-            "polyfit": types.SimpleNamespace(inverse_function_map={"exp": np.log, "n2": np.sqrt})}
+            "polyfit": types.SimpleNamespace(inverse_function_map={"exp": np.log, "n2": np.sqrt}, PolyOptimizerData=PolyData,
+                                             DSOLeastSquaresData=least_squares_data)}
+
+
+class PolyData:
+    """polyfit.PolyOptimizerData: the monomials of ``X`` up to ``degree``, a column each."""
+    def __init__(self, X, degree):
+        exponents = [e for e in itertools.product(range(degree + 1), repeat=X.shape[1]) if sum(e) <= degree]
+        self.all_monomials_data = np.stack([np.prod(X ** np.asarray(e), axis=1) for e in exponents], axis=1)
+
+
+def least_squares_data(X, compute_inv=False):
+    """polyfit.DSOLeastSquaresData's check, with the rank in place of the condition number."""
+    if compute_inv and np.linalg.matrix_rank(X) < X.shape[1]:
+        raise AssertionError("X^t * X should always be invertible.")
 
 
 @pytest.fixture
@@ -320,7 +335,22 @@ def test_linear_is_flagged_when_its_basis_outgrows_the_data(fake_dso):
     assert not w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=state)["extra"]["linear_underdetermined"]
     X, y = _data(n=16, d=3)                       # C(3 + 3, 3) = 20 > 16
     extra = w.fit(X, y, x_val=[], variables=["v1", "v2", "v3"], meta={}, options={}, state=state)["extra"]
-    assert extra["linear_underdetermined"]
+    assert extra["linear_underdetermined"] and extra["linear_refused"] == "fewer points than monomials"
+
+
+def test_a_row_says_why_dso_refuses_the_inputs_of_its_polynomial(fake_dso):
+    Optimizer.programs = [P1]
+    X, y = _data(n=64, d=2)
+    two_values, equal = X.copy(), X.copy()
+    two_values[:, 1] = np.arange(64) % 2
+    equal[:, 1] = X[:, 0]
+    reason = "AssertionError: X^t * X should always be invertible."
+    for arm, inputs, wanted in (("udsr", X, None), ("udsr", two_values, reason), ("udsr", equal, reason)):
+        extra = w.fit(inputs, y, x_val=[], variables=["v1", "v2"], meta={}, options={},
+                      state=w.load({"arm": arm, "n_samples": 1}))["extra"]
+        assert extra["linear_refused"] == wanted and not extra["linear_underdetermined"]
+    dsr = w.fit(two_values, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=w.load({"arm": "dsr", "n_samples": 1}))
+    assert "linear_refused" not in dsr["extra"]        # DSR has no polynomial
 
 
 def test_the_patches_restore_gp_meld_and_complete_linears_inverse_table(fake_dso):

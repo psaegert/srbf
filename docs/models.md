@@ -1016,7 +1016,10 @@ method; its docstring gives the details.
 - An expression that raises a floating-point error on any data point, underflow included, gets the lowest reward.
 - The polynomial token needs a data point per monomial: `C(d + 3, 3)` for `d` variables. With fewer points it is
   the constant 1, which the result records as `linear_underdetermined`; at 512 points this happens from 13
-  variables on.
+  variables on. It is the constant 1 in the whole run, too, where DSO's own check refuses the inputs: a column of two
+  values, two equal columns, or columns whose sizes differ by many orders of magnitude. `linear_refused` holds the reason
+  in either case, and nothing where the token is fitted. Inside a single formula DSO can still fall back to 1 for the
+  values the token would have to take there; the row does not count these.
 - The prior that keeps the polynomial token out of `sin cos tan abs` and the even powers binds the RNN only:
   GP-meld's check of it looks at one of these operators, as in the authors' own code, so GP-meld breeds such
   expressions.
