@@ -275,6 +275,7 @@ def flash_ansr_settings(config: Mapping[str, Any]) -> dict[str, Any]:
         eval_cfg = dict(eval_config_payload)
     else:
         eval_cfg = load_config(substitute_root_path(str(eval_config_payload)))
+        refuse_seed_keys(eval_cfg, adapter_name=f"flash_ansr_worker, evaluation_config {eval_config_payload}")
 
     if "evaluation" in eval_cfg:
         eval_cfg = eval_cfg["evaluation"]
