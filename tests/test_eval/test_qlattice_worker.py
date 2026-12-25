@@ -12,6 +12,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+from own_values_checks import OWN, row
+
+from srbf.metrics.numeric import fvu
 
 _PATH = Path(__file__).resolve().parents[2] / "src" / "srbf" / "worker" / "models" / "qlattice_worker.py"
 _spec = importlib.util.spec_from_file_location("qlattice_worker", _PATH)
@@ -267,9 +270,31 @@ def test_the_answer_is_the_first_model_at_full_precision_in_the_given_names(fake
     assert extra["string_deviation"] < 1e-15 and extra["string_deviation_val"] < 1e-15 and extra["protections"] == []
     assert extra["loss"] == 1e-6 and extra["edge_count"] == 3 and len(extra["diverse"]) == 1
     assert extra["diverse"][0]["loss"] == 2e-6 and extra["diverse"][0]["expression"] == out["expression"]
-    assert "y_pred" not in out and out["fit_time"] >= 0
+    assert "y_pred" not in out and np.array_equal(out["own_values"], reference) and out["fit_time"] >= 0
     # every model the method returns goes to srbf as a candidate, the answer first
     assert out["candidates"] == [out["expression"]] + [d["expression"] for d in extra["diverse"]]
+
+
+def test_the_score_does_not_depend_on_the_models_own_values(fake, monkeypatch):
+    """One call gives the values on both sets of points, in the fit: where it raises, the problem has failed."""
+    X, y = _data()
+    X_val, y_val, state, about = X[:5] + 0.25, y[:5], w.load({"n_epochs": 1}), {"string_deviation", "string_deviation_val"}
+
+    def found(predict):
+        monkeypatch.setattr(_Model, "predict", predict)
+        return row(lambda x, y, **rest: w.fit(x, y, **{**rest, "state": state}), X, y, X_val, y_val, ["v1", "v2"])
+
+    def raises(self, X):
+        raise ValueError("Input contains NaN")
+
+    right, wrong, failed = found(_Model.predict), found(lambda self, X: np.full(len(X), 7.5)), found(raises)
+    np.testing.assert_equal(*({key: value for key, value in one.items() if key not in OWN | about | {"fit_time"}}
+                              for one in (wrong, right)))
+    assert right["prediction_success"] is True and np.allclose(
+        [right["own_fvu_fit"], right["own_fvu_val"]], [right["support_fvu"], right["validation_fvu"]], rtol=1e-9, atol=0)
+    assert wrong["own_fvu_fit"] == fvu(y, np.full(64, 7.5)) and wrong["own_fvu_val"] == fvu(y_val, np.full(5, 7.5))
+    assert failed["prediction_success"] is False and failed["error"] == "ValueError: Input contains NaN"
+    assert failed["error_class"] == "method" and not OWN & set(failed)
 
 
 def test_the_input_map_keeps_every_digit():

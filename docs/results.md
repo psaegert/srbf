@@ -90,6 +90,7 @@ QLattice on the fitting and the new points. Where this part fails, the problem h
 - **GP-GOMEA**: its `predict`, with its protected division, logarithm and square root.
 - **DSR** and **uDSR\***: `program.execute`, the call behind DSO's `predict`. The class of DSO that has a `predict` switches
   GP-meld off, a part of uDSR\*.
+- **QLattice**: the model's `predict`, with its protected functions.
 - **The other workers** hand none over.
 - **NeSymReS** and **TiSR** have no prediction call, so their rows have none of these columns.
 - **The oracle and the two sampling baselines** predict with srbf's own fitter, which evaluates the formula it writes.

@@ -38,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - GP-GOMEA: `predict`, with its protected division, logarithm and square root.
   - DSR and uDSR\*: `program.execute`, the call behind DSO's `predict`. The class that has `predict` switches GP-meld off,
     a part of uDSR\*.
+  - QLattice: the model's `predict`.
   - The other workers hand none over.
 - **A row of uDSR\* says why DSO fits no polynomial (`linear_refused`).** DSO's check refuses inputs with too few points, a
   column of two values, two equal columns, or columns of very different sizes, and the polynomial token is then the

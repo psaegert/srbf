@@ -1279,7 +1279,8 @@ empty mapping there, which states the same thing, every input numerical.
 - A model has at most 10 edges.
 - QLattice's `exp`, `log`, square root, square and `1/u` are protected: the model clips their argument. Where a
   clip is active at a support or validation point, the prediction writes it out with `abs`, so that the expression
-  computes the model's own prediction; the `protections` column names these functions.
+  computes the model's own prediction; the `protections` column names these functions. srbf scores the expression and
+  stores the error of what the model's `predict` gives ([The method's own numbers](results.md#the-methods-own-numbers)).
 - The option `threads` sets the threads feyn fits its models on (the authors' "auto" is the cores minus one). The
   benchmark's configs set `threads: all`, so QLattice gets the whole machine, as every method does.
 - Every input column is offered on every problem. The authors' loop, which the worker runs, ranks the columns by

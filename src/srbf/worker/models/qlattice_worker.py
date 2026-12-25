@@ -53,9 +53,10 @@ precision (``repr``) in the variable names srbf hands over:
 ``extra`` records the epochs run, the models tried, the answer's loss, criterion and edge count, the largest
 deviation of the string from the model's own predictions on the support and validation points
 (``string_deviation``, ``string_deviation_val``; relative to ``max(1, max |prediction|)``) and the other models the
-method returned (``diverse``). The model's own predictions are not returned: srbf evaluates the string. Every model
-the method returns (``get_diverse_models``, the answer first) is returned as ``candidates``, written like the answer,
-for srbf to judge and store.
+method returned (``diverse``). srbf evaluates the string and scores it. ``own_values`` and ``own_values_val`` are what the
+model's ``predict`` gives, with which the worker compares its string: srbf records their error. Every model the method
+returns (``get_diverse_models``, the answer first) is returned as ``candidates``, written like the answer, for srbf to
+judge and store.
 """
 import logging
 import math
@@ -430,4 +431,5 @@ def fit(x, y, *, x_val, variables, meta, options, state):
         diverse.append({"expression": text, "loss": float(other.loss_value),
                         "wide_parsimony": float(other.wide_parsimony), "edge_count": int(other.edge_count)})
     extra["diverse"] = diverse
-    return {"expression": expression, "candidates": candidates, "fit_time": seconds, "extra": extra}
+    return {"expression": expression, "candidates": candidates, "fit_time": seconds, "extra": extra,
+            "own_values": own[:n], "own_values_val": own[n:]}
