@@ -471,8 +471,8 @@ An in-process adapter writes its expression in the names `x1, x2, ...`, by colum
 
 ```python
 import time
-import numpy as np
 from symbolic_data.token_ops import normalize_expression, normalize_skeleton
+from srbf.candidates import evaluate_prefix, read_spelled, spell_expression
 from srbf.core import EvaluationResult, EvaluationSample
 
 
@@ -493,12 +493,16 @@ class MyMethodAdapter:
         try:
             self._model.fit(sample.x_support, y.ravel())
             record["fit_time"] = time.perf_counter() - start
-            prefix = self.simplipy_engine.read_infix(str(self._model.expression()))
-            record["predicted_expression"] = str(self._model.expression())
+            # Read and evaluate the text as srbf does for a worker: what sympy prints is understood, and a function
+            # or a variable the judge does not know is an error.
+            names = [f"x{i + 1}" for i in range(sample.x_support.shape[1])]
+            expression = spell_expression(str(self._model.expression()), names)
+            prefix = read_spelled(self.simplipy_engine, expression, names)
+            record["predicted_expression"] = expression
             record["predicted_expression_prefix"] = normalize_expression(prefix)
             record["predicted_skeleton_prefix"] = normalize_skeleton(prefix)
-            record["y_pred"] = self._model.predict(sample.x_support).reshape(-1, 1)
-            record["y_pred_val"] = self._model.predict(sample.x_validation).reshape(-1, 1)
+            record["y_pred"], record["y_pred_val"] = evaluate_prefix(
+                self.simplipy_engine, prefix, names, sample.x_support, sample.x_validation)
             record["prediction_success"] = True
         except Exception as exc:                      # a failure is a result, not a crash
             record["error"] = str(exc)
