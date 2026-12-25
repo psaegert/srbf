@@ -104,7 +104,8 @@ def score_from_fvu(fvu: float, n_nodes: int, constant_count: int, log_prob: floa
 def is_constant_token(token: str) -> bool:
     """Whether ``token`` is a constant of a prefix expression: ``<constant>``, ``C_i``, a named literal (``0``, ``1``,
     ``(-1)``, ``np.pi``, ``np.e``, the float specials), any number SimpliPy spells (a decimal or a one-token rational
-    such as ``3/2``: :func:`simplipy.utils.is_numeric_string`), and flash-ansr's IEEE-754 span opener (one constant per span: its byte tokens and its closing tag are not counted)."""
+    such as ``3/2``: :func:`simplipy.utils.is_numeric_string`), and flash-ansr's IEEE-754 span opener (one constant per
+    span: its byte tokens and its closing tag are not counted)."""
     if token in ("<constant>", "<float>", _IEEE754_START_TOKEN):
         return True
     if token == _IEEE754_END_TOKEN or token in _BYTE_TOKEN_SET:
