@@ -1,8 +1,9 @@
 """srbf: the symbolic-regression benchmark framework.
 
 The Benchmark driver + model adapters + metrics for evaluating symbolic-regression models over
-symbolic-data catalogs. srbf never imports a method's package: a method with packages of its own, Flash-ANSR among
-them, runs as a worker in an environment of its own.
+symbolic-data catalogs. A method with packages of its own, Flash-ANSR among them, runs as a worker in an environment of
+its own, and srbf never imports them. E2E and NeSymReS are the exception: they run in srbf's own process
+(:mod:`srbf.model_adapters`), with srbf installed in the method's environment.
 """
 from srbf.benchmark import Benchmark
 from srbf.sweep import Sweep, register_sweep_yaml, resolve_sweeps

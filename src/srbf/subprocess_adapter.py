@@ -125,8 +125,9 @@ def _kill_live_groups() -> None:
 
 #: The limits of one fit. A fit is ended early for one reason only: its processes do no work (under ``hang_idle_cpu_s``
 #: CPU seconds in :data:`IDLE_S`). A slow fit that computes is never ended for being slow, on whatever machine it runs. A
-#: method that can stop itself has its own limit of 24 hours, where it returns the best formula it has so far; srbf's
-#: lies above it (:data:`FIT_LIMIT_S`), so that the method answers first.
+#: method that can stop itself has its own limit, where it returns the best formula it has so far: 24 hours, or a shorter
+#: one (GP-GOMEA, QLattice, RILS-ROLS, Bingo; docs/adapters.md, Time limits). srbf's lies above it (:data:`FIT_LIMIT_S`),
+#: so that the method answers first.
 FIT_LIMIT_S = 90_000.0
 IDLE_S = 600.0
 #: A fit that has run ``hang_overdue_factor`` times as long as the run's median fit, and this long, is reported, not ended.
@@ -196,7 +197,7 @@ def tree_cpu_seconds(pid: int) -> float | None:
 
 
 def resolve_worker(worker: str | Path) -> Path:
-    """A built-in worker name (``example``, ``pysr``) or a script path, as an existing file."""
+    """A built-in worker name (:data:`BUILTIN_WORKERS`, such as ``example``) or a script path, as an existing file."""
     if isinstance(worker, str) and worker in BUILTIN_WORKERS:
         return BUILTIN_WORKERS[worker]
     path = Path(worker).expanduser()
@@ -233,8 +234,8 @@ def two_part_score(fvu: float, bits: float, n_points: int) -> float:
     """The two-part code of a fit on ``n_points`` finite support points: ``(n/2) log2 FVU + bits``, written on
     Flash-ANSR's ranking scale, ``log10 FVU + bits * 2 / (n log2 10)``, which orders the same way. The scale and the
     edge cases are those of srbf's fitter (``srbf.fit.scoring``: ``two_part_strength``, ``score_from_fvu``,
-    ``order_rows``, ported from Flash-ANSR), so the rule picks among a worker's candidates what Flash-ANSR's ranking
-    picks among its own: a perfect fit is floored
+    ``order_rows``, ported from Flash-ANSR). ``bits`` is srbf's price, of the expression as written
+    (:func:`srbf.pricing.price_bits`), where Flash-ANSR's own ranking prices the canonical form. A perfect fit is floored
     at the float64 epsilon, an expression the engine cannot price scores +inf, and a non-finite or negative FVU (a fit
     that diverged) scores NaN, which sorts after everything."""
     if not np.isfinite(fvu) or fvu < 0.0:
@@ -590,7 +591,7 @@ class SubprocessAdapter(EvaluationModelAdapter):
     Parameters
     ----------
     worker : str | Path
-        A built-in worker name (``example``, ``pysr``) or the path of a worker script.
+        A built-in worker name (:data:`BUILTIN_WORKERS`, such as ``example``) or the path of a worker script.
     simplipy_engine : SimpliPyEngine
         The engine the returned expressions are parsed, evaluated and judged with.
     python : str, optional

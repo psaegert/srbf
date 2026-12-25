@@ -19,8 +19,8 @@ the natural ``log``, ``sqrt`` and the square, all among the benchmark's operator
 
 * ``max_fit_calls`` (int, 1,000,000, the author's value): the budget, the compute axis of the scaling sweeps.
   RILS-ROLS counts one call per fitness evaluation of a whole expression, those of its local search included, and
-  stops at the first check after the budget is spent (a call or two over it). It has no other stopping rule: a fit
-  spends its whole budget, also after it has fit the data exactly.
+  stops at the first check after the budget is spent (a call or two over it). Its only other stopping rule is the
+  wall-clock limit: a fit goes on until one of the two is reached, also after it has fit the data exactly.
 * ``threads`` (int or ``"all"``, 1): accepted so that every method's benchmark config can give it the whole machine
   (``threads: all``, owner 2026-09-30); RILS-ROLS has no parallelism (its C++ core runs on one thread, without
   OpenMP), so a fit runs on one thread whatever it says, and ``extra["threads"]`` records 1. The worker caps no
@@ -45,9 +45,10 @@ largest deviation of the string from the method's own predictions on the support
 the fitness evaluations used, the method's own model string, and whether the time guard stopped the run.
 
 RILS-ROLS gives sympy two seconds to simplify its model and then takes the unsimplified form. The limit cannot interrupt a
-computation inside sympy that never returns to Python in between, such as testing a very large number for being prime. A few formulas lead there, and the fit then goes on for minutes to hours after the search has
-ended, or to srbf's limit, without an answer. A user of the method waits as long, so srbf leaves it as it is, and a fit
-without an answer is the method's failure.
+computation inside sympy that never returns to Python in between, such as testing a very large number for being prime. A
+few formulas lead there, and the fit then goes on for minutes to hours after the search has ended, or to srbf's limit. A
+fit without an answer by then counts as failed. The digits of the constants can be the reason: the patch prints them all,
+and with the six decimals RILS-ROLS prints by itself sympy can finish the same model within a minute.
 
 Every fit runs in a child process forked for it: the method's two-second timeout for sympy leaves the thread that
 simplifies running when it passes, the C++ core exits the process on some errors, and its caches grow with the
@@ -71,9 +72,10 @@ VERSION = "1.6.7"
 # The wall-clock limit, in seconds: the hour of the author's paper (SRBench 2.0 ran the same). A guard: only a
 # few fits at the ladder's largest budgets reach it (``hit_time_guard``).
 TIME_GUARD = 3600
-#: The most input columns RILS-ROLS reads (``max_feat = 200``, ``rils_rols_cpp.cpp:92``): with more, it keeps the 200 with
-#: the highest R^2 against the target, each column on its own (``rils_rols_cpp.cpp:757-768``). The row records that it
-#: read 200 (``n_inputs_used``) but not which, since the method does not report its choice.
+#: The most input columns RILS-ROLS reads (``max_feat = 200``, ``rils_rols_cpp.cpp:92``): with more, it gives each column
+#: an R^2 with the column as the truth and the target, unfitted, as its prediction, and keeps the 200 with the highest
+#: (``rils_rols_cpp.cpp:757-768``). The row records that it read 200 (``n_inputs_used``) but not which, since the method
+#: does not report its choice.
 MAX_INPUTS = 200
 
 # The first author's benchmark configuration (SRBench submission, cavalab/srbench bf17345) on top of the

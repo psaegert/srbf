@@ -22,7 +22,8 @@ as Operon has them) and the budget, a count of evaluations. See docs/models.md.
   ``harness_tuned``, and published results never set it.
 
 Operon searches in float32 and always wraps its model in a fitted scale and offset (``a * f(x) + b``) with a weight
-on every variable; the returned string carries every digit of those float32 constants. Operon's own predictions
+on every variable; the returned string writes those float32 constants with 40 decimals, which is every digit of the
+ones of about 1e-31 and larger. Operon's own predictions
 are float32, so they are not returned: srbf evaluates the string.
 
 The answer is the model Operon picks from its Pareto front (``model_``); the whole front (``pareto_front_``) is
@@ -30,7 +31,7 @@ returned as ``candidates``, each member written like the answer, which srbf judg
 keeps the front with Operon's own measures.
 
 ``fit_time`` is the noise estimate and Operon's fit, which ends with the front and its measures (pyoperon writes each
-member at six digits inside its fit; that stays timed). Writing the answer and the front at full precision in srbf's
+member at six digits inside its fit; that stays timed). Writing the answer and the front with 40 decimals in srbf's
 names comes after the clock.
 """
 import os
@@ -51,7 +52,8 @@ ALLOWED_SYMBOLS = ("add,sub,mul,div,pow,abs,sin,cos,tan,asin,acos,atan,sinh,cosh
 
 # The first author's benchmark configuration (SRBench 2024/25 submission, cavalab/srbench srbench_2025,
 # experiment/methods/operon/regressor.py, minus Optuna; max_length at 50, its library default and the top of
-# his search range). Written out in full so a changed library default cannot change the method silently.
+# his search range). What it does not name, such as the crossover and mutation probabilities, is pyoperon's default, which
+# the environment's pinned version holds in place (scripts/envs/operon-requirements.txt).
 AUTHOR_CONFIG = {
     "objectives": ["r2", "length"],
     "optimizer": "lm",

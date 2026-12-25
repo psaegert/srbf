@@ -238,8 +238,9 @@ def evaluate(expression, names, X):
 
 
 def string_deviation(expression, names, X, reference):
-    """The largest deviation of the written expression from Bingo's own values on X, relative to the values' scale:
-    ``inf`` when the two are not finite at the same points, ``None`` when the string cannot be evaluated here."""
+    """The largest deviation of the written expression from Bingo's own values on X, relative to the largest size of
+    these values, or to 1 where that is smaller: ``inf`` when the two are not finite at the same points, ``None`` when
+    the string cannot be evaluated here."""
     try:
         values = evaluate(expression, names, X)
     except Exception:  # noqa: BLE001 - a diagnostic, never a failure

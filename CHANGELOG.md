@@ -746,7 +746,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   its constants and picks 200 of more columns, the limits of uDSR\*'s polynomial token, where E2E's settings come from,
   the versions the T8 checkpoints were trained with, and that Recovery can depend on the machine where a limit in
   seconds ends a fit. No setting changes. The comments of five scaling configs change, and with them these files' hash
-  (`config_sha`).
+  (`config_sha`). The docstrings and comments in `src/srbf` agree with the docs. With them the answer-path fingerprints
+  of the oracle and of every method that runs as a worker move, and both judges'; what they compute stays.
 - **TiSR's times contain no compiling.** Julia compiles TiSR's constant fit once per operator and number of constants,
   each when a search first meets the pair. The worker's `setup` runs the constant fit for every operator with every
   number of constants, then one short search, whether or not srbf's warm-up problem follows, and a test in the real

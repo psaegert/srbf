@@ -82,7 +82,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     table_parser = subparsers.add_parser("table", help="Judge result trees into one table: a row per problem and rung, every metric")
     table_parser.add_argument('--tree', action='append', required=True, metavar='METHOD:DRAW:PATH',
-                              help='A result tree (PATH/<catalog>/choices_<rung>.pkl) of one method and draw; repeat for more')
+                              help='A result tree (PATH/<catalog>/<budget>_<rung>.pkl, such as choices_000064.pkl) of one method and draw; repeat for more')
     table_parser.add_argument('-o', '--out', type=str, required=True, help='The CSV to write. A table in which problems are missing is written to OUT.incomplete instead')
     table_parser.add_argument('--engine', type=str, default='acj-4-llm_0.15', help='SimpliPy engine the predictions are judged with')
     table_parser.add_argument('--workers', type=int, default=4, help='Processes that judge files in parallel (default: 4)')

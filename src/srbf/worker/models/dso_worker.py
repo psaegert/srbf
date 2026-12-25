@@ -13,9 +13,11 @@ Arms (``options.arm``):
 * ``udsr``: uDSR* (Landajuela et al., NeurIPS 2022) as far as it was publicly released: DSR, GP-meld (Mundhenk et
   al., NeurIPS 2021) and the polynomial token (LINEAR, ``poly``), with ``const`` and ``1.0``, in the configuration of
   the uDSR paper's Table 3: priority queue training (queue 10, learning rate 0.0025), batch and GP population 500,
-  epsilon 0.02, entropy weight 0.03 with gamma 0.7 (Table 3 prints 0.3; the paper it cites and every released
-  config use 0.03), 25 GP generations per iteration, LINEAR of degree 3 with at most 10 terms. The paper's AI
-  Feynman step and pre-training were never released, hence the asterisk.
+  epsilon 0.02, entropy weight 0.03 with gamma 0.7 (Table 3 prints 0.3; the paper it cites and both regression
+  configs of DSO v3.0.0 use 0.03), 25 GP generations per iteration, LINEAR of degree 3 limited to 10 terms (DSO keeps
+  rounding rests of the others where they are at least 1e-6). The paper's AI Feynman step, its pre-training, its
+  constraint that an expression uses every input variable and its ban on parts made only of the literal 1 were never
+  released, hence the asterisk.
 
 Both arms search over the benchmark's operators as far as DSO has them: ``+ - * /``, ``neg abs inv sin cos tan tanh
 exp log``, ``pow`` as the squares, cubes and fourth powers (``n2 n3 n4``) and ``rootn`` as ``sqrt``. DSO has no
@@ -444,8 +446,9 @@ _NAMESPACE = {"neg": np.negative, "abs": np.abs, "inv": lambda a: 1.0 / a, "sin"
 
 
 def string_deviation(expression, names, X, reference):
-    """The largest deviation of the printed expression from DSO's own values on X, relative to the values' scale,
-    or None when it cannot be evaluated here (a variable name that is no Python identifier, say)."""
+    """The largest deviation of the printed expression from DSO's own values on X, relative to the largest size of
+    these values, or to 1 where that is smaller; None when it cannot be evaluated here (a variable name that is no Python
+    identifier, say)."""
     try:
         namespace = dict(_NAMESPACE)
         namespace.update({name: X[:, i] for i, name in enumerate(names)})

@@ -17,8 +17,9 @@ scheme off, one thread (the ``threads`` option, a resource, gives it more); ever
 defaults (population 500, initial tree height 4, elitism 1). srbf sets only what it sets for every method: the operators
 (the benchmark's operators as far as GP-GOMEA has them), the budget (a count of evaluations) and the threads. srbf
 passes no seed: GP-GOMEA then seeds itself from the clock in seconds (``srand(time(NULL))``), so fits started in
-different seconds draw different numbers. The wall-clock limit is SRBench's 7,200 s, a guard that the ladder never
-reaches. See docs/models.md.
+different seconds draw different numbers. The wall-clock limit is the 7,200 s of SRBench 2021's general
+configuration (its configuration for the problems with known formulas has 28,800 s), a guard that no budget of the ladder
+reaches on the reference machine. See docs/models.md.
 
 ``options`` (from the config's ``model_adapter`` block):
 
@@ -90,8 +91,8 @@ COMMIT = "6a92cb671c2772002b60df621a513d8b4df57887"
 # functions; neg and inv it expresses through - and p/.
 FUNCTIONS = "+_-_*_p/_plog_sqrt_exp_sin_cos_^2"
 
-# SRBench's wall-clock limit for this method, in seconds. GP-GOMEA checks it between generations. A guard: the
-# ladder's largest budget takes a small fraction of it.
+# The wall-clock limit of SRBench 2021's general configuration for this method, in seconds. GP-GOMEA checks it between
+# generations. A guard: on the reference machine the ladder's largest budget takes a small fraction of it.
 TIME_GUARD = 7200
 
 # The first author's benchmark configuration (SRBench 2021, cavalab/srbench commit 71ae717) on top of the

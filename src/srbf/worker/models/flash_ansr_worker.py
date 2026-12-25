@@ -1,10 +1,9 @@
-"""Flash-ANSR as a worker: a checkpoint run by the flash-ansr and SimpliPy it was trained with, in ITS OWN interpreter.
+"""Flash-ANSR as a worker: a checkpoint run by a flash-ansr and a SimpliPy that load it, in ITS OWN interpreter.
 
-A Flash-ANSR checkpoint is tied to the flash-ansr and SimpliPy it was trained with: the vocabulary, the canonical
-forms and the refiner are theirs. A checkpoint from before srbf's SimpliPy runs here, in an environment of its own
-(flash-ansr 0.19 brings SimpliPy 0.14), and srbf judges its answers with srbf's engine. The adapter type
-``flash_ansr_worker`` (srbf.config) resolves the in-process adapter's config keys into the options below; nothing
-here imports srbf.
+A Flash-ANSR checkpoint is tied to a flash-ansr and a SimpliPy that share its vocabulary, canonical forms and engine. A
+checkpoint from before srbf's SimpliPy runs here, in an environment of its own (flash-ansr 0.19 brings SimpliPy 0.14),
+and srbf judges its answers with srbf's engine. The adapter type ``flash_ansr_worker`` (srbf.config) resolves the keys
+of a config into the options below; nothing here imports srbf.
 
 Options:
 
@@ -23,13 +22,13 @@ Options:
   device with native bf16 (compute capability 8.0 or newer) and fp32 elsewhere, ``bf16`` demands it. Without the
   key the installed flash-ansr's own default holds (fp32 before 0.20).
 * ``ranking``: the ``ranking:`` block (``mode`` and its knobs), resolved by this flash-ansr.
-* ``complexity``: ``none``, a number, or a list (its first entry is used), as in the in-process adapter.
+* ``complexity``: ``none``, a number, or a list (its first entry is used).
 * ``device``: where the model runs.
 
 The answer is the model's best candidate. ``candidates`` are every candidate it fitted, best first, each an infix
 string in the problem's column names with its fitted constants at full precision, in the spelling SimpliPy 0.14 and
-0.15 both read (``srbf_worker_helpers.prefix_to_infix``). ``fit_time`` is measured around the model's fit, as the
-in-process adapter measures it; loading the model is ``load``'s work, before the clock.
+0.15 both read (``srbf_worker_helpers.prefix_to_infix``). ``fit_time`` is measured around the model's fit;
+loading the model is ``load``'s work, before the clock.
 """
 import hashlib
 import os

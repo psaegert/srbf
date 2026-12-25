@@ -1,8 +1,8 @@
 """One table for a whole evaluation: a row per problem and rung, every per-problem metric.
 
-A result tree is the directory an evaluation writes for one method and one draw: ``<tree>/<catalog>/choices_<rung>.pkl``
-(``niter_``, ``evals_`` or ``samples_<rung>.pkl`` for a ladder that counts iterations, evaluations or sampled
-expressions), each file possibly split into shards
+A result tree is the directory an evaluation writes for one method and one draw: ``<tree>/<catalog>/<budget>_<rung>.pkl``,
+where ``<budget>`` names what the ladder counts (``choices``, ``niter``, ``evals`` and the others of
+:data:`srbf.rungs.RUNG_PREFIXES`), each file possibly split into shards
 ``<stem>.shard-K-of-N.pkl``. :func:`judge_result_file` turns one file into rows with :func:`srbf.derive_metrics`;
 :func:`build_table` judges any number of trees in parallel and writes the rows as CSV (``srbf table``). The results
 site is built from this table.
@@ -121,7 +121,8 @@ _RAW_WHEN_ANSWERED = ["predicted_log_prob", "predicted_score", "predicted_pareto
 
 @dataclass(frozen=True)
 class ResultTree:
-    """The result files of one method and one draw: ``<path>/<catalog>/choices_<rung>.pkl``.
+    """The result files of one method and one draw: ``<path>/<catalog>/<budget>_<rung>.pkl``
+    (:data:`srbf.rungs.RUNG_PREFIXES`).
 
     ``first_index`` is for result files that spell the variables by column index, ``x_<i>`` counted from
     ``first_index`` (E2E counts from 0, NeSymReS from 1). srbf renames them at the source, so only files written by
