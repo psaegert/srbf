@@ -377,7 +377,8 @@ model_adapter:
 Inference is fp32, as in the thesis. The encoder takes 3 input columns: the class keeps the first 3 of a wider problem
 (`extra.inputs_used`, recorded as `inputs_cut_by: method`) and sees a narrower one zero-padded. v7's operators are
 written with the semantics they have in v7: `pow1_2` to `pow1_5` as real powers `x**(1/2)` to `x**(1/5)`, which are
-NaN for x < 0, `inv` as `1/x` and `neg` as `-x`. Two runs of the class on the same 200 problems, each seeded once
+NaN for x < 0, `inv` as `1/x` and `neg` as `-x`. What the class's `predict` gives is stored as its error
+([The method's own numbers](results.md#the-methods-own-numbers)). Two runs of the class on the same 200 problems, each seeded once
 before loading, agreed on 199 or 200 answers: the others differ inside the class's fit, on problems where two answers
 fit to machine precision. srbf's worker passes no seed ([Repeatability](#repeatability)): the starting values of the
 constant fits come from numpy's generator, seeded from fresh entropy.

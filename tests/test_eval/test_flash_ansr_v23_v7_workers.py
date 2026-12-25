@@ -173,7 +173,14 @@ def _v23_answer(model):
                       for expression in (["*", "<constant>", "x1"], ["sin", "x2"])]
 
 
-@pytest.mark.parametrize("worker, answer", [(v23, _v23_answer)], ids=["v23"])
+def _v7_answer(model):
+    refiner = SimpleNamespace(constants_values=[2.0], _all_constants_values=[[[2.0]]])
+    model._results = [(refiner, {"expression": ["*", "<num>", "x1"], "score": 0.1, "log_prob": -1.0}),
+                      (SimpleNamespace(constants_values=[], _all_constants_values=[[[]]]),
+                       {"expression": ["sin", "x2"], "score": 0.2, "log_prob": -2.0})]
+
+
+@pytest.mark.parametrize("worker, answer", [(v23, _v23_answer), (v7, _v7_answer)], ids=["v23", "v7"])
 def test_the_score_does_not_depend_on_the_models_own_values(worker, answer, flash_ansr, checkpoint, monkeypatch):
     """The fitted model's ``predict`` gives them, on both sets of points."""
     from srbf.worker import RUNNER_PATH
