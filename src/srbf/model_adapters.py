@@ -550,16 +550,12 @@ class NeSymReSAdapter(EvaluationModelAdapter):
             record["y_pred"] = y_pred
             record["y_pred_val"] = y_pred_val
 
-            support_targets = sample.y_support_noisy if sample.y_support_noisy is not None else sample.y_support
-            support_fvu = _compute_fvu_from_predictions(support_targets, y_pred)
-            record["support_fvu"] = support_fvu
+            support_fvu = _compute_fvu_from_predictions(sample.y_support, y_pred)     # against the clean targets,
+            record["support_fvu"] = support_fvu                                       # as every metric is
 
-            validation_targets = (
-                sample.y_validation_noisy if sample.y_validation_noisy is not None else sample.y_validation
-            )
             validation_fvu: float | None = None
-            if validation_targets.size and y_pred_val.size:
-                validation_fvu = _compute_fvu_from_predictions(validation_targets, y_pred_val)
+            if sample.y_validation.size and y_pred_val.size:
+                validation_fvu = _compute_fvu_from_predictions(sample.y_validation, y_pred_val)
                 record["validation_fvu"] = validation_fvu
 
             if self.debug:

@@ -1043,6 +1043,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the merge of its journals does.
 - **The guide's adapter for srbf's own process reads its method's answer as a worker's answer is read**: `E` is the
   constant e, and a function or a variable the judge doesn't know is an error ([Adapters](docs/adapters.md)).
+- **The columns `support_fvu` and `validation_fvu` of a run with added noise are against the clean targets**, as every
+  metric is. The judge calculates its own values and doesn't read them. The answer-path fingerprints of NeSymReS and of
+  every method that runs in a worker move; the judges' do not.
 
 ### Removed
 
