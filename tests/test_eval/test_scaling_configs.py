@@ -29,7 +29,7 @@ VALID_CATALOGS = {
 # share authors, which is exactly what the label discloses); benchmark-native references are
 # harness-tuned. Every shipped config declares its label EXPLICITLY (no silent default).
 EXPECTED_PROVENANCE = {
-    # a Flash-ANSR checkpoint run by the flash-ansr and SimpliPy it was trained with, in an environment of its own
+    # a Flash-ANSR checkpoint run by a flash-ansr and SimpliPy that load it, in an environment of its own
     "flash_ansr_worker": "author_blessed",
     # the same for the paper's (v23, flash-ansr 0.4.5) and the thesis's (v7) checkpoints, each on its own stack with
     # the settings its evaluation used

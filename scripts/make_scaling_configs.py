@@ -55,9 +55,9 @@ LADDERS = {
     'flash-ansr-v25.0-T8-3M': [1, 8, 64, 512, 4096, 32768],     # (107 s)
     'flash-ansr-v25.0-T8-prior': [1, 8, 64, 512, 4096],         # (about 216 s, twice the 108 s of 2,048)
 }
-# The environment every Flash-ANSR arm runs in: flash-ansr 0.19.1, which the T8 checkpoints were trained with, and
-# SimpliPy 0.14.8, the security release of the 0.14.7 they were trained with (a checkpoint loads only with the SimpliPy
-# engine it names), pinned in
+# The environment every Flash-ANSR arm runs in: flash-ansr 0.19.1 and SimpliPy 0.14.8, the security release of the 0.14
+# line, which loads the SimpliPy engine the T8 checkpoints name (acj-5-4-llm). They were trained with flash-ansr 0.14.0
+# and SimpliPy 0.14.6 (their model cards). Pinned in
 # scripts/envs/flash-ansr-0.19.1-requirements.txt (scripts/envs/build_flash_ansr_env.sh "$SRBF_ROOT/envs/flash-ansr-0.19.1").
 FLASH_ANSR_PYTHON = '{{ROOT}}/envs/flash-ansr-0.19.1/bin/python'
 MODELS = {
@@ -75,8 +75,7 @@ PRIOR_ARMS = {
 }
 # The oracle (type: oracle, srbf.oracle): each problem's ground truth, its fittable literals freed and its structural
 # ones kept, fitted by srbf's fitter (srbf.fit, Flash-ANSR's candidate path) -- the ceiling of the fitting stage. Its budget is the refiner's
-# restarts, not draws. It needs no checkpoint, tokenizer or vocabulary, only the engine (the judge's, which the T8
-# checkpoints were trained with).
+# restarts, not draws. It needs no checkpoint, tokenizer or vocabulary, only the judge's engine.
 ORACLE = 'oracle'
 ORACLE_ENGINE = 'acj-4-llm_0.15'
 # The engine srbf judges every arm's answers with; each checkpoint keeps its own in its environment. On a GPU the
@@ -383,8 +382,8 @@ def main() -> None:
 def write_scaling() -> None:
     arms = ([(model, repo, 'softmax') for model, repo in MODELS.items()]
             + [(model, repo, 'prior') for model, repo in PRIOR_ARMS.items()])
-    how = ("run by flash-ansr 0.19.1, which it was trained with, and SimpliPy 0.14.8, the security release of the "
-           "0.14.7 it was trained with, in an environment of its own (type: flash_ansr_worker; "
+    how = ("run by flash-ansr 0.19.1 and SimpliPy 0.14.8, the security release of the 0.14 line, in an environment of "
+           "its own (type: flash_ansr_worker; "
            "scripts/envs/build_flash_ansr_env.sh; docs/models.md)")
     for model, repo, kind in arms:
         what = (f"the training prior of {repo} (prior_sampling: catalog_train.yaml beside the checkpoint, no decoder)"

@@ -63,7 +63,7 @@ def fit(x, y, *, x_val, variables, meta, options, state):
 | `state` | whatever `load` returned (or `setup`, when it returns something); `None` without a `load` |
 
 Arguments are plain Python lists and numbers. The worker side of the protocol uses the standard
-library only and runs on Python 3.8 and newer.
+library only and runs on Python 3.7 and newer.
 
 ### What `fit` returns
 
@@ -276,7 +276,6 @@ built for every x86-64 processor; one built for x86-64-v3 holds no other version
 | the sampling and enumeration baselines | every expression they fitted, best first |
 | E2E | every formula it decoded, one per form, with its constants as decoded, and its ten best also with refined constants; best first by R² on the fitting points; `refinement_type` in the `candidate_extras` says which (`NoRef`, `BFGS`) |
 | NeSymReS | every hypothesis of its beam, its constants fitted, in the order of the beam; `bfgs_loss` in the `candidate_extras` is NeSymReS's own fitting error |
-| Flash-ANSR + PySR | its answer only |
 
 ## The config
 
@@ -314,7 +313,7 @@ complete config and the job array that runs it.
 
 | key | default | meaning |
 |---|---|---|
-| `worker` | required | the worker file, or the name of a built-in worker (`example`, `pysr`) |
+| `worker` | required | the worker file, or the name of a built-in worker: `<name>` for every `<name>_worker.py` in `src/srbf/worker/models`, such as `example` or `pysr` |
 | `python` | srbf's interpreter | the interpreter of your method's environment |
 | `options` | `{}` | handed to `load` and to every `fit`; `{{ROOT}}` is replaced in its strings |
 | `model` | none | the pin of the checkpoint your worker reads from `options.model_path`: checked file by file before the worker starts ([Pinned checkpoints](models.md#pinned-checkpoints)) |
@@ -329,13 +328,14 @@ complete config and the job array that runs it.
 | `hang_overdue_factor`, `hang_overdue_floor_s` | `100`, `14400` | a fit that takes so many times the run's median fit, and at least so many seconds, is reported with a warning (below); `hang_overdue_factor: null` turns it off |
 | `hang_log` | none | a JSON-lines file with every fit that these rules end or report |
 | `max_restarts` | `100` | how many crashes or timeouts in a row a run survives; the count starts over whenever the worker answers a problem. After that the run stops with an error, and the problems it has not tried stay open |
-| `selection` | none | how to pick one of a worker's `candidates`. `{mode: mdl}` takes the shortest two-part code, the rule Flash-ANSR ranks its own candidates by (below) |
+| `selection` | none | how to pick one of a worker's `candidates`. `{mode: mdl}` takes the one with the shortest two-part code (below) |
 
 **Picking among candidates.** With `selection: {mode: mdl}`, srbf evaluates every candidate as the
 worker returned it on the support points and scores it by the two-part code: the support points coded
 under the candidate's residual variance, (n/2) log2 FVU for n finite points, plus the candidate's own
 description length in bits as written, as the judge's engine prices it. The candidate with the shortest code is
-the prediction. A candidate that fits better than float64 precision counts as fitting to that
+the prediction. Flash-ANSR's library, with `ranking: {mode: mdl}`, ranks its own candidates by the same formula
+with another price, that of the expression's canonical form. A candidate that fits better than float64 precision counts as fitting to that
 precision, so between two such candidates the shorter one wins. A candidate the engine cannot read,
 evaluate or price is never picked. The row keeps every candidate with its FVU, bits and score under
 `selection`, and the time the choice took is part of `fit_time` (`worker_fit_time` is the worker's
@@ -353,6 +353,8 @@ the problem. Two rules stay, the same for every method:
   its best formula so far there. srbf's `timeout` lies an hour above it, ends a fit whatever it does, and records the
   problem as failed. Four methods have a shorter limit of their own: [GP-GOMEA](models.md#gp-gomea),
   [QLattice](models.md#qlattice), [RILS-ROLS](models.md#rils-rols) and [Bingo](models.md#bingo) name it and its source.
+  The workers of DSO, GP-GOMEA and RILS-ROLS run each fit in a process of its own and stop that process before srbf's
+  `timeout` would: DSO's 15 minutes after its own limit, the other two after 24.5 hours.
 
 A fit can also be stuck while it computes, and no measure tells that from a long search. A fit that takes
 `hang_overdue_factor` times as long as the run's median fit and at least `hang_overdue_floor_s` seconds, once
@@ -410,7 +412,7 @@ Run it from srbf's own environment, which must not have flash-ansr. It
    (`scripts/smoke/test_flash_ansr_worker_real.py`).
 
 It ends with `SMOKE PASSED` and exit code 0, or stops at the first step that fails. A second argument names another
-recipe, `scripts/envs/flash-ansr-<version>-requirements.txt`, for a checkpoint trained with another flash-ansr.
+recipe, `scripts/envs/flash-ansr-<version>-requirements.txt`, for a checkpoint that needs another flash-ansr.
 
 ## Opening a pull request
 

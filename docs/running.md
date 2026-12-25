@@ -221,11 +221,11 @@ run that budget, extrapolated in proportion to the budget from the nearest budge
 | Flash-ANSR v7 | beam width | 1, 8, 64, 512, 4,096 |
 | Oracle | refiner restarts | 1, 8, 64, 512 |
 
-Two ladders end below 100 s. Above 512 candidates per bag, E2E's budget buys no more computation: its config holds the
-candidates times the longest formula it may write near 100,000 tokens, so a larger budget only shortens the formulas
-(200 tokens, E2E's default, up to 256 candidates; 195 at 512, 97 at 1,024, 3 at 32,768). The oracle is no method's
-answer but the ceiling of the fitting stage, and its recovery levels off near 64 restarts. `tests/test_release_configs.py`
-fails when a board ladder takes another step.
+Two ladders end below 100 s. E2E takes at most 100,000 for its candidates per bag times the longest formula it may write,
+in tokens. Its config therefore allows 200 tokens, E2E's default, up to 64 candidates and 195 at 512. A larger budget
+would only shorten the formulas (97 tokens at 1,024 candidates, 3 at 32,768) and buy no more computation. The oracle is
+no method's answer but the ceiling of the fitting stage, and its recovery levels off near 64 restarts.
+`tests/test_release_configs.py` fails when a board ladder takes another step.
 
 The median is taken over formula problems, which is what the reference machine has timed. RILS-ROLS's last rung has a
 median of 103 s and GP-GOMEA's one of 105 s, so with the release's measured data, which may take another time, either can

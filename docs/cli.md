@@ -144,7 +144,7 @@ srbf table --tree mymethod:1:results/evaluation/scaling/mymethod \
 
 | flag | meaning |
 |---|---|
-| `--tree` | `METHOD:DRAW:PATH`, the result files of one method and draw: `PATH/<catalog>/choices_<rung>.pkl`, shards included. Repeat the flag for more (required) |
+| `--tree` | `METHOD:DRAW:PATH`, the result files of one method and draw: `PATH/<catalog>/<budget>_<rung>.pkl`, shards included. `<budget>` is `choices`, `niter`, `evals`, `samples`, `restarts`, `generations`, `epochs`, `beam_width` or `candidates_per_bag`, after what the method's budget counts. Repeat the flag for more (required) |
 | `-o`, `--out` | the CSV to write (required) |
 | `--engine` | the SimpliPy engine the predictions are judged with; by default `acj-4-llm_0.15` |
 | `--workers` | processes that judge files in parallel; by default 4 |

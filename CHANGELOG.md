@@ -349,7 +349,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   checkpoint's three, TiSR the first 127 (its variable index is an 8-bit integer), and their rows say
   `inputs_cut_by: srbf`, also when the fit then fails. A worker reports its columns in `extra` (`inputs_used` and
   `inputs_cut_by`); one that chooses its columns without naming them reports only `n_inputs_used`, and its row
-  leaves `inputs_used` empty (RILS-ROLS keeps 200 of a wider problem's columns by their R^2). One that reports
+  leaves `inputs_used` empty (RILS-ROLS keeps 200 of a wider problem's columns). One that reports
   nothing on a problem it answered had every column read. A report naming columns the problem lacks, a cut by srbf
   with only a count, or an unknown `inputs_cut_by`, raises (owner ruling 2026-12-06).
 - **What a method knows about each candidate is stored with it.** A worker may return `candidate_extras` beside
@@ -375,8 +375,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   most float64's epsilon; a loss at most epsilon times the target's variance, with its covariance): the fitter reads
   none of them, and they differ between CPUs.
 - **The Flash-ANSR worker environment, pinned and checked.** `scripts/envs/flash-ansr-0.19.1-requirements.txt` pins
-  the environment the T8 checkpoints were trained with (flash-ansr 0.19.1, torch 2.14.1, Python 3.13; SimpliPy 0.14.8,
-  the security release of the 0.14.7 they were trained with), every package at its exact version; `scripts/envs/build_flash_ansr_env.sh PREFIX [VERSION]` installs a recipe
+  the environment srbf runs the T8 checkpoints in (flash-ansr 0.19.1, torch 2.14.1, Python 3.13; SimpliPy 0.14.8,
+  the security release of the 0.14 line), every package at its exact version; `scripts/envs/build_flash_ansr_env.sh PREFIX [VERSION]` installs a recipe
   without resolving anything and checks it. `scripts/smoke_worker_env.sh PREFIX` is the manual smoke of the worker and
   its environment: it builds the environment, fetches T8-3M at a pinned revision and checks its weights' SHA-256, runs
   the worker's tests inside the environment and the checkpoint through srbf's subprocess adapter. No CI job builds a
@@ -595,8 +595,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   208,000), RILS-ROLS 2^6 to 2^22 fitness evaluations, GP-GOMEA 2^14, 2^17 and 2^21 evaluations (was 2^14 to 2^22 with
   quarter and sixteenth steps between 2^16 and 2^18), Operon 2^10 to 2^28 evaluations (to 2^27), Bingo 2^14, 2^17 and
   2^21 evaluations (to 2^20), NeSymReS beam widths 1, 8 and 64 (was 1 to 512), the T8 models 1 to 32,768 draws and
-  their training prior 1 to 4,096 (both to 65,536). E2E stops at 512 candidates per bag (was 32,768): above 512 its
-  config holds the candidates times the longest formula it may write near 100,000 tokens, so a larger budget only
+  their training prior 1 to 4,096 (both to 65,536). E2E stops at 512 candidates per bag (was 32,768): it
+  takes at most 100,000 for the candidates times the longest formula it may write, in tokens, so a larger budget only
   shortens the formulas (195 tokens at 512 against the default 200, 3 at 32,768). The oracle takes 1, 8, 64 and 512
   restarts (was 1 to 1,024). Flash-ANSR v23 (1 to 32,768 choices) and v7 (beam widths 1 to 4,096) already stepped by
   8. tests/test_release_configs.py fails when a board ladder takes another step, and when a rung's result file is
@@ -689,8 +689,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The recorded fits of the fitter's tests are srbf's own** and recorded anew for the four changes above. The oracle's
   first answer moves in 47 of 295 recorded cases, `brute_force`'s in 2 of 38 results and `lample_charton`'s in none of
   4. The answer-path fingerprints of these three methods move; the judges' do not.
-- **Flash-ANSR runs only as a worker**, in an environment of its own with the flash-ansr and SimpliPy its checkpoint
-  was trained with. The four T8 configs (`flash-ansr-v25.0-T8-{3M,20M,120M,prior}_srbf.yaml`) are
+- **Flash-ANSR runs only as a worker**, in an environment of its own with a flash-ansr and a SimpliPy that load its
+  checkpoint. The four T8 configs (`flash-ansr-v25.0-T8-{3M,20M,120M,prior}_srbf.yaml`) are
   `type: flash_ansr_worker` with `python: {{ROOT}}/envs/flash-ansr-0.19.1/bin/python`;
   `flash-ansr-v25.0-T8-3M-worker_srbf.yaml`, the same block with another environment path, is folded into
   `flash-ansr-v25.0-T8-3M_srbf.yaml`. srbf's tests run without flash-ansr only, and the CI matrix has no flash-ansr leg.
@@ -741,6 +741,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The docs, the config comments and the scripts' texts say what the code does.** Among other things they give both
+  reasons why PySR's `predict` can differ from its formula, when a Bingo run stops before its budget, how RILS-ROLS sets
+  its constants and picks 200 of more columns, the limits of uDSR\*'s polynomial token, where E2E's settings come from,
+  the versions the T8 checkpoints were trained with, and that Recovery can depend on the machine where a limit in
+  seconds ends a fit. No setting changes. The comments of five scaling configs change, and with them these files' hash
+  (`config_sha`).
 - **TiSR's times contain no compiling.** Julia compiles TiSR's constant fit once per operator and number of constants,
   each when a search first meets the pair. The worker's `setup` runs the constant fit for every operator with every
   number of constants, then one short search, whether or not srbf's warm-up problem follows, and a test in the real
@@ -763,7 +769,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ends its run.** The config generated for the release had lost PySR's hang policy: a fit whose search had ended but
   whose worker still ran had no limit. It is back with the values of the earlier suite config (hung after 60 seconds
   without CPU or past 30 times the run's median fit, never under a minute, retried once), a `timeout` 10 minutes past
-  PySR's own limit, and a log of every hang. Every shipped config of a worker now sets `max_restarts: 100`. The
+  PySR's own limit, and a log of every hang. Every scaling and release config of a worker sets `max_restarts: 100`. The
   default of 1 gave up a run at the second crash or timeout in a row and recorded every later problem as failed
   without trying it. The time limits of the other methods stay as they were.
 - **A broken machine stops a run and is no longer recorded as the method's failures** (`runner.check_failures`, on in
@@ -953,9 +959,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   machines, and the merge kept the system of the first shard only; `__meta__.shards.systems` now lists every shard's
   `system` in shard order. A continued file lists each earlier run's `system` under `__meta__.runs`.
 
-- **E2E answers with more than one candidate per bag on a current torch.** E2E's sampling decoder marks finished
-  sequences with a uint8 mask, which `masked_fill_` refuses on current torch ("masked_fill only supports boolean
-  masks"), so every E2E fit above one candidate per bag failed. `scripts/patch_symbolicregression.py` turns that mask
+- **E2E answers on a current torch when a formula reaches its length limit.** E2E's decoder then ends the unfinished
+  formulas through a uint8 mask, which `masked_fill_` refuses on current torch ("masked_fill only supports boolean
+  masks"), so every such E2E fit failed. `scripts/patch_symbolicregression.py` turns that mask
   into a bool mask, which selects the same positions; it refuses a checkout whose `generate()` differs.
 - **NeSymReS installs with the Hydra its patch names.** docs/models.md installed the NeSymReS clone before
   `patch_nesymres.py` rewrote its pins, so pip resolved the clone's `hydra-core==1.0.0` and the patch changed no
@@ -1049,7 +1055,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The Flash-ANSR worker environment pins SimpliPy 0.14.8**, the security release of the 0.14 line
   ([GHSA-9wrh-8xx4-gmh5](https://github.com/psaegert/simplipy/security/advisories/GHSA-9wrh-8xx4-gmh5)), in place of
-  the 0.14.7 the T8 checkpoints were trained with; flash-ansr 0.19.1 accepts it (`simplipy>=0.14.6,<0.15`). Checked
+  0.14.7; flash-ansr 0.19.1 accepts it (`simplipy>=0.14.6,<0.15`). Checked
   on a fresh build: the manual smoke passes (`scripts/smoke_worker_env.sh`), and seeded fits of T8-3M through srbf's
   subprocess adapter on six problems return the same answers and the same candidates, string for string and in
   order (1,927 candidates), under 0.14.8 and 0.14.7. The generated T8 scaling configs say so in their header comment;
