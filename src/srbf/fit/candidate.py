@@ -26,7 +26,7 @@ from simplipy.utils import is_constant_placeholder, literal_float
 
 from srbf.fit.refiner import (DEFAULT_REFINE_SCOPE, DEFAULT_TYPED_SPAN_POLICY, ConvergenceError, RefineScope, Refiner,
                               refinement_slots, thaw_typed_literals, typed_thaw_subsets)
-from srbf.fit.scoring import compute_fvu, is_constant_token, score_row
+from srbf.fit.scoring import compute_fvu, is_constant_token, same_predictions, score_row
 from srbf.fit.spelling import ConstantLadderConfig, respell_fitted_candidate
 from srbf.pricing import fitter_ranking_price
 
@@ -134,7 +134,7 @@ def canonicalize_fitted(simplipy_engine: Any, refiner: Refiner, expression: Sequ
             y_new = np.asarray(carried.predict(X), dtype=float).reshape(-1)
     except Exception:  # noqa: BLE001
         return refiner, tokens, False, True
-    if y_old.shape != y_new.shape or not np.allclose(y_old, y_new, rtol=1e-9, atol=1e-12, equal_nan=True):
+    if not same_predictions(y_old, y_new, y_old if y is None else y):
         return refiner, tokens, False, True
     if y is not None and 0 < values.size < old_values.size:   # no slot left: nothing to fit, the carried loss is exact
         carried = refit_merged(simplipy_engine, carried, canonical, values, loss, X, y, n_variables=int(n_variables),

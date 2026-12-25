@@ -666,6 +666,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The fitter squares errors in a unit of the targets' size**, the power of two above the largest |y|, so the oracle
   and the refining baselines can fit targets beyond 1e154, whose squares overflow. `srbf.fit.scoring.target_variance` is
   the variance in that unit.
+- **The fitter compares two spellings of a fit in that unit too** (`srbf.fit.scoring.same_predictions`): a simplified
+  formula takes over the fitted constants only where it predicts the same up to 1e-12 of the unit and a relative 1e-9.
 - **The oracle and the refining baselines can fit a formula with more constants than points.** The search is then scipy's
   trust-region one (`least_squares`, `trf`), with the same derivatives, tolerances and limit; the constants are not
   determined, and the covariance is empty. In Release 2026-12 this concerns seven formulas of
