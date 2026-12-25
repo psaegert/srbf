@@ -730,6 +730,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   number of constants, then one short search, whether or not srbf's warm-up problem follows, and a test in the real
   environment holds that the fits of a started worker compile nothing. The setup takes one and a half to two minutes of
   CPU time. No setting of a search changes; TiSR's answer-path fingerprint moves.
+- **The site's export publishes every budget of E2E's release ladder**, up to 512 candidates per bag (`E2E_MAX_RUNG`),
+  and gives the reason why the ladder ends there.
 - **Operon's times contain no loading of libraries.** The worker imports pyoperon and scikit-learn's random forest in
   `load`, before any fit's clock. Operon's answer-path fingerprint moves.
 - **The T8 prior runs again, and holds out what it held out in training.** The training prior beside the T8 checkpoints

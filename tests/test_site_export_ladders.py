@@ -3,6 +3,7 @@ power of two (DSO samples in batches of 1,000 expressions, so its ladder doubles
 a budget left out here shows on the site as a method with no results at all."""
 import importlib.util
 import os
+import re
 
 _SPEC = importlib.util.spec_from_file_location(
     "site_export_v2", os.path.join(os.path.dirname(__file__), "..", "scripts", "site_export_v2.py"))
@@ -14,8 +15,17 @@ def test_any_budget_a_method_ran_at_is_published() -> None:
     for key, r in (("dsr", 1000), ("dsr", 2000), ("udsr", 13000), ("operon", 32768), ("gpgomea", 131072), ("T8-20M", 1024)):
         assert export.usable(key, r)
     assert not export.usable("dsr", 0)
-    assert not export.usable("e2e", 512)          # E2E only up to its default
-    assert export.usable("e2e", 256)
+
+
+def test_every_budget_of_e2e_s_release_ladder_is_published_and_none_above_it() -> None:
+    config = os.path.join(os.path.dirname(__file__), "..", "configs", "evaluation", "release-2026-12", "e2e.yaml")
+    with open(config) as file:
+        ladder = re.search(r"candidates_per_bag: !sweep \{name: ladder, values: \[([\d, ]+)\]\}", file.read())
+    assert ladder is not None
+    budgets = [int(value) for value in ladder.group(1).split(",")]
+    assert len(budgets) >= 4 and all(export.usable("e2e", budget) for budget in budgets)
+    assert not export.usable("e2e", max(budgets) + 1)
+    assert f"{max(budgets)} candidates per bag" in export.LADDER_END["e2e"]
 
 
 def test_the_explorer_steps_through_every_budget_with_data_in_order() -> None:
