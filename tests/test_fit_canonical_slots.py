@@ -10,7 +10,9 @@ import pytest
 import srbf.fit.candidate as candidate
 from srbf.fit import ConstantLadderConfig, Refiner, canonicalize_fitted
 from srbf.fit.candidate import _take_written, respell_result
-from srbf.fit.scoring import score_row
+from srbf.fit.scoring import same_predictions, score_row
+from srbf.metrics.numeric import fvu
+from srbf.oracle import refit_formula
 
 
 @pytest.fixture(scope="module")
@@ -159,3 +161,51 @@ def test_the_ladder_child_keeps_its_fitted_constant(engine, monkeypatch):
     assert child["score"] == score_row({"fvu": step["fvu"], "expression": parent_expression, "constant_count": 1,
                                         "log_prob": payload["log_prob"], "mdl": step["mdl"]},
                                        payload["ranking_weights"])
+
+
+@pytest.mark.parametrize("size", [1e-300, 1e-20, 1.0, 1e20, 1e300])
+def test_two_predictions_are_compared_in_the_size_of_the_targets(size):
+    y = size * np.asarray([1.5, -3.0, 0.0, 2.0])
+    assert same_predictions(y, y + 1e-13 * size, y)
+    assert not same_predictions(y, y + 1e-6 * size, y)
+    assert not same_predictions(y, -y, y)
+    assert same_predictions(np.asarray([1.0, np.nan, np.inf]), np.asarray([1.0, np.nan, np.inf]), y)
+    assert not same_predictions(np.asarray([1.0, np.nan]), np.asarray([1.0, 2.0]), y)
+    assert not same_predictions(np.asarray([1.0, np.inf]), np.asarray([1.0, -np.inf]), y)
+
+
+class _Miscanonical:
+    """An engine whose canonical form of ``c * (x1 + x1)`` is ``c * x1``: shorter, and half as large."""
+
+    def __init__(self, engine):
+        self._engine = engine
+
+    def __getattr__(self, name):
+        return getattr(self._engine, name)
+
+    def simplify(self, tokens, *args, **kwargs):
+        return ["*", tokens[1], "x1"]
+
+
+@pytest.mark.parametrize("size", [1e-20, 1.0, 1e20])
+@pytest.mark.parametrize("with_targets", [True, False])
+def test_a_canonical_form_with_other_predictions_is_refused_at_every_size(engine, size, with_targets):
+    X, _ = _data()
+    expression = ["*", "<constant>", "+", "x1", "x1"]
+    fitted = _carried(engine, expression, [1.3 * size])
+    y = fitted.predict(X).reshape(-1)
+    result = canonicalize_fitted(_Miscanonical(engine), fitted, expression, X, n_variables=1, refine_scope="placeholders",
+                                 y=y if with_targets else None)
+    assert result == (fitted, expression, False, True)
+
+
+@pytest.mark.parametrize("size", [1e-20, 1.0])
+@pytest.mark.parametrize("seed", range(4))
+def test_an_answer_has_the_error_its_score_claims(engine, size, seed):
+    """SimpliPy writes ``c x2 (1 - x1) / (x1 + 2)`` with ``x1 - 1``: the fitted constant then has the other sign."""
+    rng = np.random.default_rng(0)
+    X = np.stack([rng.uniform(1.5, 4.0, 64), size * rng.uniform(1.0, 2.0, 64)], axis=1)
+    y = 0.07599088773175333 * X[:, 1] * (1.0 - X[:, 0]) / (X[:, 0] + 2.0)
+    law = ["/", "*", "0.07599088773175333", "*", "x2", "-", "1", "x1", "+", "x1", "2"]
+    best = refit_formula(law, X, y, engine=engine, refine={"n_restarts": 2}, seed=seed).best
+    assert fvu(y, best.predict(X).reshape(-1)) == pytest.approx(best.fvu, rel=1e-6, abs=1e-25)
