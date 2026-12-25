@@ -232,3 +232,19 @@ def test_the_runs_that_read_fewer_inputs_than_their_problem_has_are_counted_per_
     assert inputs == {("m", "wide", 1): [2, 3], ("m", "narrow", 1): [0, 1]}
     assert export.inputs_unread(inputs, ["m", "other"]) == {"m": {"1": [2, 4]}}
     assert export.inputs_unread(inputs, ["m"], lambda key, rung: rung != 1) == {}
+
+
+def test_the_problem_counts_come_from_the_file_the_caller_names(tmp_path, monkeypatch, capsys):
+    """They decide when a budget is complete and belong to one release, so there is no default file. A problem without a
+    description length counts as a problem and not in the quartiles."""
+    import json
+    import sys
+    sizes = tmp_path / "catalog_mu.json"
+    sizes.write_text(json.dumps({"per_catalog": {"toy": [1.0, None, 2.0, 3.0], "bare": [None, None]}}))
+    cats = {c["key"]: c for c in export.catalog_meta(str(sizes), {"toy": 2})}
+    assert (cats["toy"]["laws"], cats["toy"]["mu"]) == (4, [1.5, 2.0, 2.5])
+    assert (cats["bare"]["laws"], cats["bare"]["mu"]) == (2, None)
+    monkeypatch.setattr(sys, "argv", ["site_export_v2.py", str(tmp_path), "rel", str(tmp_path / "out" / "results.js")])
+    with pytest.raises(SystemExit):
+        export.main()
+    assert not (tmp_path / "out").exists()

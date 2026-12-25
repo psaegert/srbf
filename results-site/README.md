@@ -44,7 +44,7 @@ srbf table --tree T8-20M:1:<draw 1>/flash-ansr-v25.0-T8-20M --tree T8-20M:2:<dra
 python scripts/site_timing.py --order <root>/data/timing_order.json --out <root>/timing.json \
     --timed T8-20M=<root>/results/evaluation/timing/t8-20m/order --timed PySR=<root>/results/evaluation/timing/pysr/order ...
 # 3. the release
-python scripts/site_export_v2.py <root> <id> results-site/data/<id>/results.js \
+python scripts/site_export_v2.py <root> <id> results-site/data/<id>/results.js --sizes <root>/catalog_mu.json \
     --public e2e,nesymres-100M,PySR,T8-3M,T8-20M,T8-120M,T8-120M-pysr,prior
 ```
 
@@ -57,7 +57,9 @@ exporter refuses rows that name no benchmark or subset (a table written before t
 The times of release 2026-09 were measured on a fixed sample of 262 problems, before the timing order existed. The script
 that read them and the sample's manifest are in srbf 0.22.
 `--index-variables` is for the E2E and NeSymReS result files written before srbf renamed their variables at the
-source. The catalog table reads `data/catalog_mu.json` (`scripts/catalog_mu.py`). A cell holds every run it has, grouped by problem;
+source. `--sizes` names the description lengths of the release's problems, per catalog (`scripts/catalog_mu.py`), which
+the catalog table shows. Their number is also the number of problems a complete budget has, so the file has to hold one
+value for each problem the release draws; `data/catalog_mu.json` is release 2026-09's. A cell holds every run it has, grouped by problem;
 it is complete once every problem has at least one run. The progress shown per method reads optional unit lists and completion marks in the root
 (`units_<key>_d<draw>.txt`, `markers/<key>.txt`); without them it counts the finished cells.
 

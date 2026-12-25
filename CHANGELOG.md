@@ -757,6 +757,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   result with a column read this way ([Metrics](docs/metrics.md#failures-in-medians-and-comparisons)).
 - **The re-check of an acceptance run reads journals written longest first** (`accept_frozen_draws.py --longest-first`), as
   the merge of its journals does.
+- **At equal time, a rung sits where srbf times a budget** (`srbf.reporting`: `paired_delta_curve`, `paired_report_at_time`,
+  `series_report_at_time`, `series_values_at_time`): at the geometric mean of the seconds of its answered problems. A failure
+  does not count towards the time, and a rung without an answer has no position.
+- **A metric named by its column has the column's own direction** in `leaderboard` and `export_data`: a leaderboard on an edit
+  distance starts with the smallest, and `r2_fit` is a median in every view, as `r2_val` is (`srbf.aggregate.HIGHER_IS_BETTER`,
+  `MEDIAN_ONLY`). A ratio is best at 1, so its direction is None. A column srbf doesn't know is refused by its name and
+  needs a `Metric`, which says which value is better.
+- **The site's export has no default for `--sizes`.** The file gives each catalog's number of problems, which decides when a budget is
+  complete, and belongs to one release. The quartiles of the description lengths leave out problems without one.
 - **TiSR's times contain no compiling.** Julia compiles TiSR's constant fit once per operator and number of constants,
   each when a search first meets the pair. The worker's `setup` runs the constant fit for every operator with every
   number of constants, then one short search, whether or not srbf's warm-up problem follows, and a test in the real

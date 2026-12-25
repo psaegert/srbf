@@ -18,6 +18,7 @@ from typing import Any, Callable, Mapping, Sequence
 import numpy as np
 
 from srbf.aggregate import UNBOUNDED_WORST, comparison_value, rank_score, superiority, takes_worst
+from srbf.headline import budget_time
 from srbf.metrics.bootstrap import bootstrapped_metric_ci
 from srbf.provenance import META_KEY
 from srbf.result_processing import _failed
@@ -684,18 +685,18 @@ def series_x_positions(
     *,
     time_key: str = "fit_time",
 ) -> dict[int, float]:
-    """Compute-axis position of every rung of a series: the median wall-clock ``fit_time`` over
-    the rung's valid rows (the site's convention — the axis is a per-rung summary, so a Δ(t)
-    curve compares configurations whose MEDIAN cost is t, not per-expression equal budgets)."""
+    """Compute-axis position of every rung of a series: the geometric mean of ``fit_time`` over the problems
+    the method answered there, every one the same (:func:`srbf.headline.budget_time`, how a budget is timed
+    everywhere in srbf). A failed problem does not count towards the time, and a rung without an answered
+    problem has no position. The axis is a per-rung summary: a Δ(t) curve compares configurations whose
+    mean cost is t, not per-expression equal budgets."""
     positions: dict[int, float] = {}
     for rung, snapshot in snapshots.items():
-        times = [
-            float(snapshot[time_key][i])
-            for i in _valid_rows(snapshot)
-            if i < len(snapshot.get(time_key, [])) and snapshot[time_key][i] is not None
-        ]
+        column = snapshot.get(time_key, [])
+        failed = _failed(snapshot, len(column))
+        times = [float(column[i]) for i in _valid_rows(snapshot) if i < len(column) and column[i] is not None and not failed[i]]
         if times:
-            positions[rung] = float(np.median(times))
+            positions[rung] = budget_time(times, np.ones(len(times)))
     return positions
 
 
@@ -912,7 +913,7 @@ def _sorted_time_columns(
     key: str,
     aggregate: Callable[[np.ndarray], float],
 ) -> tuple[np.ndarray, list[float], list[int], list[Any]]:
-    """(matrix, xs, rungs, keys) for one series, columns sorted ascending by median time."""
+    """(matrix, xs, rungs, keys) for one series, columns sorted ascending by time (:func:`series_x_positions`)."""
     keys, rungs, matrix = _expression_matrix(series, metric_key, key, aggregate)
     pos = series_x_positions(series)
     order = sorted((x, rung) for rung, x in pos.items() if rung in rungs)

@@ -158,7 +158,9 @@ Nothing is extrapolated. Below a method's cheapest rung there is no value. Beyon
 expensive rung the last value is carried forward and marked `plateau`, a lower bound under the
 assumption that more compute does not hurt, and a verdict that such a side could overturn by
 improving is downgraded to `undecided` with `verdict_note="ladder-limited"`. The position of a rung
-on the time axis is the median `fit_time` of its problems. `series_report_at_time` gives one
+on the time axis is the geometric mean of `fit_time` over the problems the method answered; a failure does not count
+towards the time ([Fairness](fairness.md#how-time-is-measured)), and a rung without an answer has no position. These are the
+seconds the runs recorded, so both methods have to have run on the same machine. `series_report_at_time` gives one
 series' value at \(t\) under the same rules.
 
 ## Ranking many methods
