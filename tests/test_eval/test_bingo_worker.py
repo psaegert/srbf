@@ -1,7 +1,8 @@
 """The Bingo worker (srbf/worker/models/bingo_worker.py) without Bingo: a stand-in for the parts of bingo-nasa 0.5.7
 it uses.
 
-The stand-in mirrors the real attributes: ``SymbolicRegressor(**params)`` with ``fit(X, y)``,
+The stand-in mirrors the real attributes: ``SymbolicRegressor(**params)`` with ``fit(X, y)``, ``predict(X)`` (an ``(n, 1)``
+array, 0 for NaN and +-1e100 for an infinity),
 ``get_best_individual()``, ``get_pareto_front()`` and ``archipelago`` (``get_fitness_evaluation_count()``,
 ``generational_age``); the returned ``EquationRegressor`` with ``equation``, ``fitness``, ``complexity`` and
 ``__str__``; its ``AGraph`` with ``_simplified_command_array`` (rows ``node, param1, param2``), ``constants``,
@@ -14,6 +15,7 @@ import time
 
 import numpy as np
 import pytest
+from own_values_checks import check_the_score_does_not_depend_on_predict, own_values, row
 
 from srbf.worker.models import bingo_worker as w
 
@@ -114,6 +116,9 @@ class _Regressor:
     def get_pareto_front(self):
         return list(self.front)
 
+    def predict(self, X):                   # equation_regressor.py: EquationRegressor.predict of the best individual
+        return np.nan_to_num(self.best.equation.evaluate_equation_at(X), posinf=1e100, neginf=-1e100)
+
 
 @pytest.fixture
 def fake_bingo(monkeypatch):
@@ -167,6 +172,27 @@ def test_the_answer_is_bingo_s_equation_at_full_precision_in_srbf_s_names(fake_b
     assert extra["bingo_string"] == "bingo's console string" and extra["fitness_predictor_island"] is False
     assert [m["expression"] for m in extra["front"]] == ["v1", out["expression"]]
     assert out["candidates"] == ["v1", out["expression"]]     # Bingo's hall of fame, the answer on it
+
+
+def test_bingo_s_own_values_are_those_of_predict_and_the_row_counts_the_replaced_points(fake_bingo):
+    """Where the equation is undefined or infinite ``predict`` gives a number."""
+    X, y = _data()
+    new = np.array([[1.5, 1.5], [0.0, 1.0], [2.0, 0.0], [1.0, 0.0]])          # a value, log(0), 1/0, 0/0
+    out = w.fit(X.tolist(), y.tolist(), x_val=new.tolist(), variables=["v1", "v2"], meta={}, options={}, state=w.load({}))
+    fitting, after = own_values(out)
+    assert np.array_equal(fitting["values"], bingo_evaluate(*BEST, X)) and fitting["extra"] == {"predict_replaced": 0}
+    assert after["values"].ravel().tolist() == [bingo_evaluate(*BEST, new)[0, 0], -1e100, 1e100, 0.0]
+    assert after["extra"] == {"predict_replaced_val": 3}
+    found = row(lambda x, y, **rest: w.fit(x, y, **{**rest, "state": w.load({})}), X, y, new, [1.0, 2.0, 3.0, 4.0], ["v1", "v2"])
+    assert found["predict_replaced"] == 0 and found["predict_replaced_val"] == 3 and "worker_extra" not in found
+
+
+def test_the_score_does_not_depend_on_bingo_s_own_values(fake_bingo, monkeypatch):
+    X, y = _data()
+    check_the_score_does_not_depend_on_predict(
+        lambda x, y, **rest: w.fit(x, y, **{**rest, "state": w.load({})}),
+        lambda call: monkeypatch.setattr(_Regressor, "predict", lambda self, X: call(X)), X, y,
+        about=("predict_replaced", "predict_replaced_val"))
 
 
 def test_every_operator_is_written_as_what_bingo_computes():

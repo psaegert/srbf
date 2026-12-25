@@ -92,6 +92,7 @@ QLattice on the fitting and the new points. Where this part fails, the problem h
   GP-meld off, a part of uDSR\*.
 - **QLattice**: the model's `predict`, with its protected functions.
 - **RILS-ROLS**: its `predict`, which evaluates its model before SymPy's simplification.
+- **Bingo**: its `predict`, which gives 0 where the equation is undefined and 1e100 or -1e100 where it is infinite.
 - **The other workers** hand none over.
 - **NeSymReS** and **TiSR** have no prediction call, so their rows have none of these columns.
 - **The oracle and the two sampling baselines** predict with srbf's own fitter, which evaluates the formula it writes.

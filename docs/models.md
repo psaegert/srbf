@@ -1371,6 +1371,10 @@ each is written as the function it computes, so that srbf evaluates what Bingo e
   constants of that size.
 - An equation is a graph that can reuse a subexpression. The written expression spells out every
   use.
+- srbf scores the formula, which has no value where the equation is undefined or infinite. Bingo's `predict` gives a number
+  at every point, 0 where the equation is undefined and 1e100 or -1e100 where it is infinite. The error of these numbers
+  is stored ([The method's own numbers](results.md#the-methods-own-numbers)); the `predict_replaced` and
+  `predict_replaced_val` columns count such points among the fitting and the new ones.
 - Every fit runs in one process on one thread.
 
 The worker returns the Pareto front of the equations Bingo refits at the end, on which the answer lies, as the

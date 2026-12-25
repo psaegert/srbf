@@ -40,6 +40,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     a part of uDSR\*.
   - QLattice: the model's `predict`.
   - RILS-ROLS: `predict`, which evaluates its model before SymPy's simplification.
+  - Bingo: `predict`, which gives 0 where the equation is undefined and 1e100 or -1e100 where it is infinite. The columns
+    `predict_replaced` and `predict_replaced_val` count these points.
   - The other workers hand none over.
 - **A row of uDSR\* says why DSO fits no polynomial (`linear_refused`).** DSO's check refuses inputs with too few points, a
   column of two values, two equal columns, or columns of very different sizes, and the polynomial token is then the

@@ -43,6 +43,10 @@ reason (``error``) and is counted (``front_unwritten``, ``hall_of_fame_unwritten
 cannot be read is named in ``front_error`` or ``hall_of_fame_error``, and the answer stands. ``fit_time`` ends once
 Bingo holds its answer and its front; writing them as text is not timed.
 
+srbf evaluates the string and scores it. ``own_values`` and ``own_values_val`` call the fitted regressor's ``predict``:
+srbf records the error of what it gives. ``predict`` hands out 0 where the equation is undefined and 1e100 or -1e100 where
+it is infinite (``numpy.nan_to_num``); the columns ``predict_replaced`` and ``predict_replaced_val`` count these points.
+
 Nothing in Bingo is patched. Three settings of its surroundings are fixed, none of which the search sees:
 
 * Bingo reads ``OMP_NUM_THREADS`` as the number of processes it evaluates a generation with (``0``, or unset,
@@ -313,8 +317,18 @@ def written(members, names, equation, complexity):
     return out
 
 
+def own_values(model, equation, X, column):
+    """What the regressor's ``predict`` gives on ``X``, and in ``column`` at how many rows the ``equation`` it evaluates has no
+    finite value, for which ``predict`` hands out a number."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        return {"values": model.predict(X),
+                "extra": {column: int(np.sum(~np.isfinite(equation.evaluate_equation_at(X))))}}
+
+
 def fit(x, y, *, x_val, variables, meta, options, state):
     X = np.asarray(x, dtype=np.float64)
+    X_val = np.asarray(x_val, dtype=np.float64).reshape(-1, X.shape[1])
     Y = np.asarray(y, dtype=np.float64).ravel()
     names = list(variables)
     params = build_params(state["max_evals"], state["config"])
@@ -365,4 +379,6 @@ def fit(x, y, *, x_val, variables, meta, options, state):
         extra["hall_of_fame_unwritten"] = sum(member["expression"] is None for member in hall_of_fame)
     # a member that cannot be written stays in extra["front"] with its reason, and is not a candidate
     candidates = None if front is None else [member["expression"] for member in front if member["expression"]]
-    return {"expression": expression, "candidates": candidates, "fit_time": fit_time, "extra": extra}
+    return {"expression": expression, "candidates": candidates, "fit_time": fit_time, "extra": extra,
+            "own_values": lambda: own_values(model, best.equation, X, "predict_replaced"),
+            "own_values_val": lambda: own_values(model, best.equation, X_val, "predict_replaced_val")}
