@@ -138,6 +138,7 @@ problems, over the expressions with at least two of them. The verdict reads the 
 | `better`, `worse` | the interval lies entirely beyond the margin: a difference larger than the benchmark's noise explains |
 | `equivalent` | the interval lies entirely inside the margin: any remaining difference is smaller than the benchmark can measure |
 | `undecided` | neither; read `mde_80` for what could have been detected |
+| `not-comparable` | only in a report [at equal time](#comparing-along-the-budget): a method has no budget with a time, so nothing says what it would do in this time |
 
 Without a `margin`, and where no expression has a value from both methods, `verdict` is `None`.
 
@@ -176,8 +177,29 @@ Nothing is extrapolated. Below a method's cheapest rung there is no value. Beyon
 expensive rung the last value is carried forward and marked `plateau`, a lower bound under the
 assumption that more compute does not hurt, and a verdict that such a side could overturn by
 improving is downgraded to `undecided` with `verdict_note="ladder-limited"`. The position of a rung
-on the time axis is the median `fit_time` of its problems. `series_report_at_time` gives one
+on the time axis is the geometric mean of `fit_time` over the problems the method answered; a failure does not count
+towards the time ([Fairness](fairness.md#how-time-is-measured)), and neither does a time that is not a positive number. These are the
+seconds the runs recorded, so both methods have to have run on the same machine. `series_report_at_time` gives one
 series' value at \(t\) under the same rules.
+
+A rung where every problem failed has no time, so it has no place on the axis, and none of the numbers contains it. Every
+report names it in `without_time`, for each side, with its number of problems and how many of them failed. The same list
+holds a rung whose answers have no recorded time. When such a failed rung lies above the plateau a side stands on, more
+compute did hurt there, and the carried value is no lower bound. The verdict does not take this into account, so look at
+`without_time` before you rely on a verdict beyond a plateau.
+
+A method can have no rung with a time at all, because it failed every problem of every budget, or because no answer has a
+recorded time. Then nothing says what it would do in \(t\), and the report says so instead of comparing: `verdict` is
+`not-comparable` and `verdict_note` is `no-timed-budget`, with or without a margin. The method's side (`side_a`, `side_b`,
+or both) has the `status` `no-timed-budget`, with its number of problems and of failures, `n_problems` and `n_failed`,
+and every statistic is NaN or `None`. Three other cases look different:
+
+| What happened | What you get (info only) |
+|---|---|
+| A method has no budget with a time | a report with `verdict="not-comparable"` |
+| The data don't separate the two methods | a report with `verdict="undecided"` |
+| \(t\) lies below a method's cheapest budget, so it can't run within this time | no report, `None` |
+| A series is empty, so the method wasn't run | a `ValueError` |
 
 ## Ranking many methods
 

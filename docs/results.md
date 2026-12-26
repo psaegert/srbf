@@ -338,7 +338,10 @@ build_report(runs, "report", engine=engine, partial_types=True)    # results.md 
 `partial=True` and `partial_types=True` are `--partial-types` from above; runs that hold all four problem types need
 neither.
 
-A metric is named by its column. A run is a `RunResult(model, benchmark, snapshot, scaling=None, catalog="")`,
+A metric is named by its column, and srbf knows which value of a column is better: the larger, the smaller, or neither (a
+ratio is best at 1; a leaderboard that starts with one lists the methods by name). `r2_val` and `r2_fit` are medians.
+A column of your own is passed as `Metric("my_column", "My label", higher_is_better=False)` from `srbf.analysis`, with
+`statistic="median"` for a median. A run is a `RunResult(model, benchmark, snapshot, scaling=None, catalog="")`,
 so results from anywhere can be put into the same tables: the catalogs of one benchmark (`catalog` names each, by
 default the benchmark itself) are its subsets, a snapshot's `subset` column, where it has one, places each problem
 in a subset of its benchmark instead, and its `problem_type` column gives each problem's type (a run writes both from

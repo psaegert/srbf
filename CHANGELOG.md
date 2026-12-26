@@ -1118,6 +1118,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   reports](docs/paired.md#ranking-many-methods) shows it: a failed problem has no value there.
 - **`worst_rank=True`** reads the pairs above on log10 FVU and R², and the interval of its median is never empty where values
   are infinite.
+- **At equal time, a rung sits where srbf times a budget** (`srbf.reporting`: `paired_delta_curve`, `paired_report_at_time`,
+  `series_report_at_time`, `series_values_at_time`): at the geometric mean of the seconds of its answered problems. A failure
+  does not count towards the time, and neither does a time that is not a positive number. A rung without a timed answer has
+  no place on the axis, and every report names it, with its number of problems and of failures (`without_time`, from
+  `rungs_without_time`). Where every problem failed at a rung above the last one that has a time, more compute did hurt
+  there, so the value carried on from that one is no lower bound. The verdict does not take this into account.
+- **A new verdict, `not-comparable`,** in `paired_report_at_time`: a method without any rung that has a time gets no value at
+  equal time, since nothing says what it would do in it. The report says which side it is (`status` `no-timed-budget`), with
+  its number of problems and of failures, and its statistics are empty. `None` means that a method can't run within the time,
+  and a series without any budget is a `ValueError`.
+- **A metric named by its column has the column's own direction** in `leaderboard` and `export_data`: a leaderboard on an edit
+  distance starts with the smallest, and `r2_fit` is a median in every view, as `r2_val` is (`srbf.aggregate.HIGHER_IS_BETTER`,
+  `MEDIAN_ONLY`). A ratio is best at 1, so its direction is None. A column srbf doesn't know is refused by its name and
+  needs a `Metric`, which says which value is better.
+- **The site's export has no default for `--sizes`.** The file gives each catalog's number of problems, which decides when a budget is
+  complete, and belongs to one release. The quartiles of the description lengths leave out problems without one.
 
 ### Removed
 

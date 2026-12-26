@@ -49,7 +49,7 @@ and a reader opens exactly the methods they were given:
 A unit's slots are the release's budgets, the time limits and the budgets of its own methods, never another private
 method's. unit.js pushes the overlay onto window.RESULTS_V2_PRIVATE_UNITS, so any number of units load side by side.
 
-usage: site_export_v2.py <root> <release id> <out.js> [--title ...] [--notes ...] [--sizes catalog_mu.json]
+usage: site_export_v2.py <root> <release id> <out.js> --sizes catalog_mu.json [--title ...] [--notes ...]
        [--public e2e,nesymres-100M,...] [--private KEY[,KEY] --private-dir DIR --methods-file FILE] [--lenient-metadata]
 
 STRICT BY DEFAULT. Every row must name its benchmark, its subset and its problem type (srbf table reads them from the
@@ -1846,7 +1846,8 @@ def inputs_unread(inputs: Mapping[tuple[str, str, int], list[int]], keys: Iterab
 
 def catalog_meta(sizes_path: str | None, present: dict[str, int], benchmarks: Mapping[str, str] | None = None,
                  parts: Mapping[str, Mapping[str, Any]] | None = None) -> list[dict[str, Any]]:
-    """Every catalog the page lists: its problems ("laws"), its group, its ground truths' description lengths, the
+    """Every catalog the page lists: its problems ("laws"), its group, the quartiles of its ground truths' description
+    lengths ("mu", over the problems that have one), the
     benchmark it belongs to (``benchmarks``; a catalog it does not name is a benchmark of its own), the unit the page
     averages over, and its parts within that benchmark (``parts``, catalog_subsets: "subsets", "subset_rows" and
     "subset_types", with "subset_names" where a part's name is not its subset's; or one "subset" and one "type"; by
@@ -1855,8 +1856,9 @@ def catalog_meta(sizes_path: str | None, present: dict[str, int], benchmarks: Ma
     per = json.load(open(sizes_path)).get("per_catalog", {}) if sizes_path and os.path.exists(sizes_path) else {}
     cats: list[dict[str, Any]] = []
     for c in sorted(set(per) | set(present), key=lambda c: (-(len(per.get(c, [])) or present.get(c, 0)), c)):   # size, then name: deterministic
-        mu = np.asarray(per.get(c, []), float)
-        cats.append({"key": c, "laws": int(mu.size) if mu.size else int(present.get(c, 0)), "group": groups.get(c, "other"),
+        laws = len(per.get(c, [])) or int(present.get(c, 0))
+        mu = np.asarray([v for v in per.get(c, []) if v is not None], float)
+        cats.append({"key": c, "laws": laws, "group": groups.get(c, "other"),
                      "benchmark": (benchmarks or {}).get(c, c),
                      "mu": [round(float(np.percentile(mu, q)), 1) for q in (25, 50, 75)] if mu.size else None})
         p = (parts or {}).get(c, {})
@@ -1905,8 +1907,10 @@ def main() -> None:
     ap.add_argument("--title", default=None)
     ap.add_argument("--notes", default="")
     ap.add_argument("--engine", default="acj-4-llm_0.15", help="the SimpliPy engine the judge used (srbf table's default): the ground truths' canonical forms")
-    ap.add_argument("--sizes", default=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "results-site", "data", "catalog_mu.json"),
-                    help="every catalog's ground-truth description lengths (scripts/catalog_mu.py; default: results-site/data/catalog_mu.json)")
+    ap.add_argument("--sizes", required=True,
+                    help="the ground-truth description lengths of every problem of the release, per catalog (scripts/catalog_mu.py). Their number is "
+                         "the catalog's number of problems, which decides when a budget is complete, so the file has to be this release's: "
+                         "where a release draws a part of a catalog, or a problem several times, one value for each problem it draws")
     ap.add_argument("--site-dir", default=None, help="results-site directory (default: two levels above out.js); the private overlay's base path is relative to it (the release's is data/<release>/)")
     ap.add_argument("--public", default=",".join(m[0] for m in METHODS))
     ap.add_argument("--private", default="")
