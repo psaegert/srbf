@@ -187,6 +187,17 @@ def test_bingo_s_own_values_are_those_of_predict_and_the_row_counts_the_replaced
     assert found["predict_replaced"] == 0 and found["predict_replaced_val"] == 3 and "worker_extra" not in found
 
 
+def test_a_point_counts_once_where_bingo_s_evaluation_raises(fake_bingo, monkeypatch):
+    """Bingo then gives NaN in the shape of the inputs (agraph.py: ``np.full(x.shape, np.nan)``), here two for each point."""
+    X, y = _data()
+    evaluate, new = _AGraph.evaluate_equation_at, X[:5]
+    monkeypatch.setattr(_AGraph, "evaluate_equation_at",
+                        lambda self, X: np.full(X.shape, np.nan) if len(X) == len(new) else evaluate(self, X))
+    found = row(lambda x, y, **rest: w.fit(x, y, **{**rest, "state": w.load({})}), X, y, new, y[:5], ["v1", "v2"])
+    assert found["predict_replaced"] == 0 and found["predict_replaced_val"] == 5 and found["prediction_success"] is True
+    assert found["own_values_error"] == "ValueError: 10 values for 5 points" and "own_fvu_val" not in found
+
+
 def test_the_score_does_not_depend_on_bingo_s_own_values(fake_bingo, monkeypatch):
     X, y = _data()
     check_the_score_does_not_depend_on_predict(

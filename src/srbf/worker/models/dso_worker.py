@@ -102,7 +102,7 @@ The prediction is DSO's own answer, the expression with the highest reward (inve
 training data) of the whole run, printed from its token sequence at full precision (DSO prints LINEAR's
 coefficients to six digits) in the variable names srbf handed over. DSO evaluates in float64 without protected
 operators, so the string computes what DSO scored, up to one detail: DSO stores the literal ``1.0`` in float32 and
-computes a subexpression made of it alone, such as ``tanh(1.0)``, in float32 (about 1e-8 apart from the string's
+computes a subexpression made of it alone in float32 (``exp(exp(1.0))`` is 1.5e-7 of its size apart from the string's
 value). srbf evaluates the string and scores it. ``own_values`` and ``own_values_val`` are the program's own values
 (``Program.execute``), whose error srbf records: those on the fitting points come with the answer, for
 ``string_deviation``, and the child computes those on the validation points after it has sent it. ``predict`` of DSO's

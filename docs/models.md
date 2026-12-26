@@ -1061,7 +1061,8 @@ method; its docstring gives the details.
 - srbf scores the formula, and stores the error of the values DSO's own program gives (`program.execute`, which `predict`
   calls; [The method's own numbers](results.md#the-methods-own-numbers)). Both are in double precision, except that DSO
   computes a part of a formula made of the literal 1 alone, such as `exp(exp(1))`, in single precision. DSO fits the other
-  constants of the formula to that value, so the formula can miss by about 1e-8 a law that DSO's own values recover.
+  constants of the formula to that value, so the formula's values can differ from DSO's own: `exp(exp(1))` is off by 1.5e-7
+  of its size. srbf counts that as a miss only where the targets vary by less than about 0.04 % of that size.
 - An expression that raises a floating-point error on any data point, underflow included, gets the lowest reward.
 - The polynomial token needs a data point per monomial: `C(d + 3, 3)` for `d` variables. With fewer points it is
   the constant 1, which the result records as `linear_underdetermined`; at 512 points this happens from 13

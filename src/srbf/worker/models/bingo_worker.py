@@ -319,11 +319,12 @@ def written(members, names, equation, complexity):
 
 def own_values(model, equation, X, column):
     """What the regressor's ``predict`` gives on ``X``, and in ``column`` at how many rows the ``equation`` it evaluates has no
-    finite value, for which ``predict`` hands out a number."""
+    finite value, for which ``predict`` hands out a number. Where the evaluation raises, Bingo gives NaN in the shape of
+    ``X``, several in a row."""
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         return {"values": model.predict(X),
-                "extra": {column: int(np.sum(~np.isfinite(equation.evaluate_equation_at(X))))}}
+                "extra": {column: int(np.sum(~np.isfinite(equation.evaluate_equation_at(X)).all(axis=1)))}}
 
 
 def fit(x, y, *, x_val, variables, meta, options, state):
