@@ -283,9 +283,12 @@ library, and on the processor, for which that library and NumPy pick their funct
 records the math library (`glibc 2.39`), the versions of Python, NumPy and SimpliPy, NumPy's kernels, `math values` (a
 checksum of what the math functions return at fixed points), and the engine with the SHA-256 of its rules
 (`CandidateSet.header["environment"]`, `srbf.judge_environment`). [`srbf table`](cli.md#srbf-table) compares it with its
-own environment: it refuses candidates of another judge and warns of those from another computer. Where every value of a
-table has to come from one environment, pass `--one-environment`. Several computers share one if they run the same
-container and show the same `math values`. Two variables switch off functions that only some of their processors have:
+own environment: it refuses candidates of another judge and warns of those from another computer. With
+`--one-environment` it refuses these too: every value and price of a candidate and every comparison of two structures in
+the table then comes from one environment. The numeric metrics of the prediction, and with them the strictest level of
+symbolic recovery (`symbolic_recovery_mask_none`), rest on the values its run stored (`y_pred`, `y_pred_val`), which carry
+the arithmetic of the computer the method ran on. Several computers share an environment if they run the same container
+and show the same `math values`. Two variables switch off functions that only some of their processors have:
 `NPY_DISABLE_CPU_FEATURES` those of NumPy, and `GLIBC_TUNABLES` those of glibc. The second has an effect only on a glibc
 built for every x86-64 processor; one built for x86-64-v3 holds no other version of these functions.
 
