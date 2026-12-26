@@ -14,13 +14,15 @@ Protocol, one JSON object per line (``NaN``/``Infinity`` allowed: both ends are 
         "load_time": 0.5, "setup_time": 2.1 | null, "worker_sha256": "..." | null,
         "packages": {"numpy": "2.1.0", ...} | null, "packages_error": "..." (only when listing failed)}
     -> {"type": "fit", "id": 7, "x": [[...], ...], "y": [...], "x_val": [[...], ...],
-        "variables": ["x1", ...], "meta": {...}}
+        "variables": ["x1", ...], "meta": {...},
+        "own_values": false (only when the functions below are not to be called)}
     <- {"type": "result", "id": 7, "expression": "...", "fit_time": 1.23,
         "y_pred": [...] | null, "y_pred_val": [...] | null, "constants": [...] | null,
         "own_values": [...] | null, "own_values_val": [...] | null,
         "candidates": ["...", ...] | null, "candidates_dropped": 0, "extra": {...}, "error": null | "...",
         "exit_code": -9 (only when a process the fit ran in died),
-        "to_follow": ["own_values", ...] (only when the worker handed over functions for them)}
+        "to_follow": ["own_values", ...] (only when the worker handed over functions for them),
+        "not_called": ["own_values", ...] (instead of it, when the request said not to call them)}
     <- {"type": "own_values", "id": 7, "name": "own_values", "values": [...] | null, "extra": {...},
         "error": null | "..."}                              (one for each name in "to_follow", in this order)
     -> {"type": "close"}
@@ -67,7 +69,8 @@ Worker contract -- a Python file (or module) defining:
     ends the process or does not return costs these values and never the answer, and is part of no time. A
     function may also return ``{"values": [...], "extra": {...}}``, with columns that describe the values
     (names that start with ``own_`` or ``predict_``). It is not called for srbf's warm-up problem, nor
-    ``own_values_val`` without validation points.
+    ``own_values_val`` without validation points, nor in the rest of a run in which the calls of three problems
+    in a row ended the process or did not return.
 ``load(options) -> state``
     Optional. Called once after ``init`` with the config's ``options``; the returned object is
     passed to every ``fit`` as ``state``.
@@ -193,7 +196,8 @@ def _own_values(call):
     try:
         given = call()
         values, extra = (given["values"], given.get("extra")) if isinstance(given, dict) else (given, None)
-        return {"values": _jsonable(values), "extra": _jsonable(extra or {}), "error": None}
+        return {"values": _jsonable(values), "extra": _jsonable(extra or {}),
+                "error": "the call returned None" if values is None else None}
     except Exception as exc:  # noqa: BLE001 - the answer has been sent: this costs the values only
         return {"values": None, "extra": {}, "error": "%s: %s" % (type(exc).__name__, exc)}
 
@@ -336,7 +340,9 @@ def serve(worker, target, rfile, wfile):
                 calls = []
             calls = [(key, call) for key, call in calls if key != "own_values_val" or msg.get("x_val")]
             if calls:
-                reply["to_follow"] = [key for key, _ in calls]
+                called = msg.get("own_values") is not False
+                reply["to_follow" if called else "not_called"] = [key for key, _ in calls]
+                calls = calls if called else []
             send(reply)
             for key, call in calls:
                 follows = {"type": "own_values", "id": reply["id"], "name": key}

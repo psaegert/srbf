@@ -24,14 +24,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   of what it returned on the fitting and the new points (`own_fvu_fit`, `own_fvu_val`), with the same meaning for every
   method, and `own_values_error` says why values are missing. The scored values are the method's own for PySR and E2E, where
   the two errors are one number, and those of the formula for the others. A worker hands the call over as a function
-  (`own_values`, `own_values_val`), which runs once srbf has the whole answer. A call that raises, ends the process or does
-  not return within 60 seconds costs these values and never the answer. A worker that has gone is started again with
-  its setup and warm-up before the next clock, outside `max_restarts`. No fit time contains the call, and it counts towards
-  no limit of a fit. GP-GOMEA, RILS-ROLS, DSR and uDSR\* predict on the fitting points within the fit, and QLattice on both
-  sets, because they compare the written formula with these values: a problem on which that fails has failed. A worker that
-  hands over no function sends one message per problem, and srbf waits for no other. No answer and no score changes. The
-  answer-path fingerprints of E2E and of every method that runs in a worker move; those of the other methods and the judges'
-  do not.
+  (`own_values`, `own_values_val`), which runs once srbf has the whole answer. A call that raises, ends the process, does
+  not return within 60 seconds or gives what cannot be read costs these values and never the answer. After a call that cost
+  the worker, the next problem starts a new one, with its setup and warm-up before the clock and outside `max_restarts`; a
+  start that fails is tried three more times, after 5, 30 and 60 seconds, before the run stops. srbf warns of the first such
+  call. After three problems in a row that cost the worker it makes the call no more in this run, and `own_values_error`
+  says so in every later row that lacks the values. No fit time contains the call, and it counts towards no limit of a fit.
+  GP-GOMEA, RILS-ROLS, DSR and uDSR\* predict on the fitting points within the fit, and QLattice on both sets, because they
+  compare the written formula with these values: a problem on which that fails has failed. A worker that hands over no
+  function sends one message per problem, and srbf waits for no other. No answer and no score changes. The answer-path
+  fingerprints of E2E and of every method that runs in a worker move; those of the other methods and the judges' do not.
   - PySR: `predict`, whose values are scored. Where it raises, the problem has failed, as every problem without scored values.
   - E2E: `predict`, whose values are scored, likewise.
   - Operon: `predict`, in single precision like its search.

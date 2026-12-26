@@ -42,7 +42,7 @@ frame = pd.DataFrame({key: snapshot[key] for key in ("benchmark_eq_id", "predict
 | `predicted_expression_prefix`, `predicted_skeleton_prefix` | the prediction in prefix notation, with its constants and with constants masked |
 | `y_pred`, `y_pred_val` | the prediction's values on the support and validation points, from which the numeric metrics are computed: the values of the predicted formula, or the method's own numbers for the methods named [below](#the-methods-own-numbers) |
 | `own_fvu_fit`, `own_fvu_val` | the FVU of what the method's own prediction call returned on the same points, against the same targets as `fvu_fit` and `fvu_val`, for [every method that has such a call](#the-methods-own-numbers). No metric reads them; empty where the call failed and where the FVU is undefined, the targets having no variance |
-| `own_values_error` | why values of the method's own prediction call are missing |
+| `own_values_error` | why values of the method's own prediction call are missing: it raised, returned `None` or something that is not one number per point, ended the process or did not return, or it is [not made any more in this run](adapters.md#values-that-follow-the-answer) |
 | `prediction_success`, `error` | whether a prediction could be parsed and evaluated, and why not |
 | `error_detail` | the whole message of a failure: the traceback of an exception, the method's or srbf's, or the worker's message in full; `error` is its last line |
 | `worker_death` | for a problem on which the method's process died (the worker, or a process its worker ran the fit in): `exit_code`; `signal`, the number of the signal that killed it, None for one that ended by itself; `oom_kills`, how many processes the system killed for memory in the run's control group during the fit, None where the system does not say; `memory_limit`, the smallest memory limit over that group in bytes, None where there is none ([Killed from outside](#killed-from-outside)). The same in words ends the row's `error_detail` |
@@ -73,15 +73,17 @@ strictest level of symbolic recovery (`symbolic_recovery_mask_none`), which foll
 either. `fit_time` does not contain the call.
 
 **What is scored** is in `y_pred` and `y_pred_val`:
-- the method's own numbers for PySR and E2E, and for a worker of your own that returns `y_pred`. `own_fvu_fit` and
-  `own_fvu_val` are then `fvu_fit` and `fvu_val`, and a problem on which the call fails has failed;
+- the method's own numbers for PySR and E2E, and for a worker of your own that returns `y_pred` (and `y_pred_val` where
+  there are validation points). `own_fvu_fit` and `own_fvu_val` are then `fvu_fit` and `fvu_val`, and a problem on which the
+  call fails has failed;
 - the values of the formula for every other method.
 
-**A call that fails.** Where the formula is scored, the call comes after the whole answer has reached srbf
-([Values that follow the answer](adapters.md#values-that-follow-the-answer)), so it costs no answer when it raises, ends the
-process or does not return, and `own_values_error` says which it was. Five methods make a part of the call in the fit, to
-compare the formula as written with the method's numbers: GP-GOMEA, RILS-ROLS, DSR and uDSR\* on the fitting points,
-QLattice on the fitting and the new points. Where this part fails, the problem has failed.
+**A call that fails.** Where the formula is scored, the call comes after the whole answer has reached srbf ([Values that
+follow the answer](adapters.md#values-that-follow-the-answer)), so it costs no answer when it raises, ends the process or
+does not return, and `own_values_error` says which it was. When it has ended the process or not returned on three problems
+in a row, srbf makes it no more in this run, and every later row that lacks the numbers says so. Five methods make a part of
+the call in the fit, to compare the formula as written with the method's numbers: GP-GOMEA, RILS-ROLS, DSR and uDSR\* on the
+fitting points, QLattice on the fitting and the new points. Where this part fails, the problem has failed.
 
 **Where the numbers come from:**
 - **PySR**: its `predict`, which evaluates the equation through SymPy.

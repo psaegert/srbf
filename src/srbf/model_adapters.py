@@ -758,11 +758,12 @@ def _record_own_values(record: dict[str, Any], sample: EvaluationSample, values:
             own = np.asarray(own, dtype=float).reshape(-1)
             if own.size != np.size(targets):
                 raise ValueError(f"{own.size} values for {np.size(targets)} points")
-        except (TypeError, ValueError) as exc:
+            error = _compute_fvu_from_predictions(targets, own)
+        except Exception as exc:  # noqa: BLE001 - whatever the values are, they cost no answer
             said = record.get("own_values_error")
             record["own_values_error"] = f"{f'{said}; ' if said else ''}{type(exc).__name__}: {exc}"
             continue
-        record[f"own_fvu_{split}"] = _compute_fvu_from_predictions(targets, own)
+        record[f"own_fvu_{split}"] = error
 
 
 def _print_fvu_summary(support_fvu: float, validation_fvu: float | None) -> None:

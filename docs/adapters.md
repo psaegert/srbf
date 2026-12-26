@@ -88,11 +88,21 @@ returns is stored with every result file.
 ### Values that follow the answer
 
 A function under `own_values` or `own_values_val` is called once your whole answer has reached srbf, and what it gives
-follows in a message of its own. Nothing the call does can then cost the answer. It may raise, end the worker's process or
-never return: the row says so in `own_values_error`, and srbf starts a worker that ended or was given up again, with its
-`load`, `setup` and warm-up problem before the next clock, outside `max_restarts`. srbf gives the calls of one problem
-60 seconds together. They count neither towards `fit_time` nor towards the limits of a fit
+follows in a message of its own. Nothing the call does can then cost the answer. It may raise, end the worker's process,
+never return, or give `None` or values that cannot be read: the row says so in `own_values_error`. srbf gives the calls of
+one problem 60 seconds together. They count neither towards `fit_time` nor towards the limits of a fit
 ([Time limits](#the-config-keys)).
+
+A call that ends the worker's process, or has not returned after the 60 seconds, costs the worker as well:
+- srbf stops what is left of it at once. The next problem starts a new one, with `load`, `setup` and warm-up problem, before
+  its clock and outside `max_restarts`. After the last problem none is started.
+- A start that fails is tried three more times, after 5, 30 and 60 seconds: what the old worker held, such as the memory of
+  a GPU, can take a while to be free. If none succeeds, the run stops, as after any worker that cannot be started again
+  ([When a run stops itself](running.md#when-a-run-stops-itself)).
+- srbf warns of the first such call in a run. When the calls of three problems in a row have cost the worker, it warns once
+  more and makes them no more in this run: `own_values_error` says so in every later row they would have been made for. A
+  problem whose calls all come back, even with an error, starts the count over. Values that come with the answer, as lists,
+  are recorded all the same.
 
 A function can also return `{"values": [...], "extra": {...}}`, with columns that describe the values, named `own_...` or
 `predict_...`. They join the row where it has no such column. Any other name is kept under `worker_extra`: what follows the
