@@ -27,6 +27,7 @@ import hashlib
 import itertools
 import json
 import os
+import warnings
 from dataclasses import replace
 from pathlib import Path
 from typing import Any, Callable, Iterable, Iterator, Mapping, Sequence
@@ -38,6 +39,7 @@ from symbolic_data.token_ops import normalize_skeleton
 from srbf.core import EvaluationDataSource, EvaluationSample
 from srbf.shards import shard_share
 from srbf.sample_metadata import build_base_metadata
+from srbf.variable_renaming import X_NAME, skeleton_variable_names
 
 #: The keys of ``data_source.select``, both required: the selection file and its SHA-256.
 SELECT_KEYS = ("file", "sha256")
@@ -47,6 +49,49 @@ SELECT_COLUMNS = ("catalog", "catalog_version", "eq_id")
 
 class SelectionError(ValueError):
     """A ``data_source.select`` that cannot be read as asked: the run stops before its first problem."""
+
+
+#: The scores this process has warned of (:meth:`CatalogSource._warn_if_misjudged`), and how many warnings each has had. It
+#: belongs to the process and not to a source: the acceptance check builds a source for every problem.
+_WARNED: dict[str, int] = {}
+
+
+def misjudged_scores(columns: Sequence[str] | None, law: Sequence[Any], heads: Iterable[str], *,
+                     named_columns: bool) -> tuple[str, str] | None:
+    """In words, why srbf can judge a right answer to a problem as wrong and in which scores; None where it sees no reason.
+
+    An answer is judged in the names srbf gives the ``columns``, ``x1, x2, ...`` by position
+    (:func:`srbf.variable_renaming.skeleton_variable_names`), and compared with ``law``: the tokens of the problem's
+    expression or, without one, of its skeleton (empty for a problem without a law). ``heads`` are the operators the
+    engine reads (:func:`srbf.spelling.written_arity`).
+
+    A law with a variable of another name equals no answer. Only the symbolic scores read the law's variables. A stored
+    answer is renamed a second time when it is judged, so a column called like another one's position, or like an
+    operator, changes an answer that uses this position or this operator. That again leaves the symbolic scores wrong, and
+    an answer whose operator became a variable has no price. With ``named_columns`` (every worker) the method answers in
+    the columns' names, and the predictions srbf computes from its answer are wrong too; the predictions a worker returns
+    itself are not.
+
+    A right answer is taken to use what the law uses. So an operator is reported only where the law has it: nothing is said
+    of a right answer that is written with an operator the law doesn't have, or of a problem without a law. A position is
+    taken to be used where the law can't tell, being none or in other names."""
+    from srbf.candidates import unknown_symbols
+
+    names = dict(zip([str(column) for column in columns or ()], skeleton_variable_names(columns)))
+    if not names:
+        return None
+    arity, given, used = dict.fromkeys(heads, 0), set(names.values()), {str(token) for token in law}
+    foreign = sorted({token for token in used if X_NAME.fullmatch(token) and token not in given} | set(unknown_symbols(sorted(used), arity)))
+    taken = [column for column, name in names.items() if column != name and column in given and (column in used or foreign or not used)]
+    operators = [column for column in names if column in arity and column in used]
+    scores = (["FVU, R² and numeric recovery (unless the method returns its own predictions)"] if named_columns and (taken or operators) else []) \
+        + (["the price"] if operators else []) + (["the symbolic scores"] if used and (foreign or taken or operators) else [])
+    if not scores:
+        return None
+    why = ([f"another column is called {', '.join(taken)}"] if taken else []) \
+        + ([f"{', '.join(operators)} is an operator of its law"] if operators else []) \
+        + ([f"its law has the variables {', '.join(foreign)}"] if foreign else [])
+    return f"srbf reads the columns {', '.join(names)} as {', '.join(names.values())}, but {' and '.join(why)}", "; ".join(scores)
 
 
 def _some(items: Sequence[str], k: int = 5) -> str:
@@ -198,6 +243,7 @@ class CatalogSource(EvaluationDataSource):
         self._selected = None if selected_rows is None else [int(index) for index in selected_rows]
         self._select = dict(select_identity) if select_identity is not None else None
         self._engine: Any | None = None
+        self._named_columns = False
         self._draws: dict[str, Any] | None = None
         self._produced = 0
         if resume_state is not None:
@@ -278,6 +324,7 @@ class CatalogSource(EvaluationDataSource):
     def prepare(self, *, adapter: Any | None = None) -> None:  # type: ignore[override]
         """Share the adapter's simplipy engine with the source (so GT normalization agrees)."""
         engine = None
+        self._named_columns = hasattr(adapter, "worker")      # a worker is handed the columns' names and answers in them
         if adapter is not None:
             get_engine = getattr(adapter, "get_simplipy_engine", None)
             engine = get_engine() if callable(get_engine) else getattr(adapter, "simplipy_engine", None)
@@ -337,7 +384,28 @@ class CatalogSource(EvaluationDataSource):
     def _sample(self, row_index: int, problem: Any) -> EvaluationSample:
         if getattr(problem, "is_placeholder", False):
             return self._bridge_placeholder(problem, row_index)
+        self._warn_if_misjudged(problem)
         return self._bridge(problem, row_index)
+
+    def _warn_if_misjudged(self, problem: Any) -> None:
+        """Warn when a right answer to ``problem`` can be judged wrong for its names (:func:`misjudged_scores`). In one process
+        the first problem of each group of scores is explained, the next one is named with the remark that further problems
+        are concerned, and the others give no line. The run goes on. Without an engine nothing is judged."""
+        if self._engine is None:
+            return
+        from srbf.spelling import written_arity
+
+        law = problem.expression or normalize_skeleton(list(problem.skeleton or ())) or ()
+        found = misjudged_scores(problem.variables, law, written_arity(self._engine), named_columns=self._named_columns)
+        if found is None or _WARNED.get(found[1], 0) > 1:
+            return
+        why, scores = found
+        first = scores not in _WARNED
+        _WARNED[scores] = _WARNED.get(scores, 0) + 1
+        warnings.warn(f"problem {problem.eq_id!r}: {why}. A right answer can be judged wrong in: {scores}. Call the columns "
+                      "v1, v2, ... or by names of your own, and write the law in x1, x2, ... by position" if first else
+                      f"further problems are concerned, the next one is {problem.eq_id!r}: for its names, too, a right answer "
+                      f"can be judged wrong in: {scores}. This is not said again", RuntimeWarning, stacklevel=2)
 
     # ----------------------------------------------------------------- resume
     def state_dict(self) -> Mapping[str, Any]:

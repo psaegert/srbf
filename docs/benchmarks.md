@@ -513,3 +513,32 @@ Write a `symbolic-data` catalog file, with one entry per expression and the rang
 point `data_source.catalog` at its path. To share it, publish it to a Hugging Face dataset
 repository with a manifest and refer to it as `user/repo:name@version`. The catalog format is
 documented in the [`symbolic-data` documentation](https://symbolic-data.readthedocs.io/).
+
+A catalog made from your own arrays (`Problem.from_data`, a `.npz` file) also carries your own names. Call the columns
+`v1, v2, ...` or by any names of your own, and write the law in `x1, x2, ...` by column position: a method that runs as a
+worker gets the columns' names, and srbf judges every answer in `x1, x2, ...`. Other names make a right answer count as
+wrong in some scores:
+
+| Names in the problem | FVU, R², numeric recovery (→ right) | Price (→ right) | Symbolic scores (→ right) |
+|---|---|---|---|
+| columns `temp, pressure`, law in `x1, x2` | right | right | right |
+| law in `temp, pressure`, in `v1, v2` or in `T, P` | right | right | wrong |
+| a column called like another one's position that the law uses (`x2, b` or `a, x1`), method that runs as a worker | wrong, unless the worker returns its own predictions | right | wrong |
+| the same, E2E or NeSymReS | right | right | wrong |
+| a column called like an operator that the law uses (`sin`), method that runs as a worker | wrong, unless the worker returns its own predictions | none | wrong |
+| the same, E2E or NeSymReS | right | none | wrong |
+
+The symbolic scores are the symbolic recoveries, the F1 scores with their precision and recall, the edit distances and the
+number of variables; a problem without a law has none. srbf computes a worker's predictions from the formula it returned. A
+worker that returns `y_pred` and `y_pred_val` is scored by these ([Adding your method](adapters.md)); of the workers in the package,
+PySR's and the example worker do.
+
+srbf warns when a run reads such a problem. In one process, the first problem of each group of scores is explained, the next
+one is named with the remark that further problems are concerned, and the others give no line. The warning never refuses a
+run.
+
+srbf can only tell what the law uses. It says nothing if a right answer is written with an operator that the law doesn't
+have, `cos` where the law has `sin`, and a column is called like that operator, or if a column is called like an operator
+and the problem has no law. The scores of the table are wrong then as well, so don't call a column like an operator.
+
+If every column is called `x<n>`, the columns keep their names, and the law uses them.

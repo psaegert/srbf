@@ -781,6 +781,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   number of constants, then one short search, whether or not srbf's warm-up problem follows, and a test in the real
   environment holds that the fits of a started worker compile nothing. The setup takes one and a half to two minutes of
   CPU time. No setting of a search changes; TiSR's answer-path fingerprint moves.
+- **srbf warns of a problem whose names can make a right answer count as wrong.** srbf judges every answer in `x1, x2, ...` by
+  column position. The symbolic scores of a problem are wrong if its law uses other names, such as `temp, pressure`. If a
+  column is called like another one's position (`x1` as the second column) or like an operator, and the law uses this
+  position or this operator, the FVU that srbf computes from a worker's formula is wrong as well; a worker that returns its
+  own predictions is scored by them. A run that reads such a problem warns, whether the catalog is a file, a published one
+  or an object. In one process, the first problem of each group of scores is explained, the next one is named with the
+  remark that further problems are concerned, and the others give no line. Nothing is said of an operator that the law
+  doesn't have. The warning never refuses a run, and no score changes
+  ([Benchmarks](docs/benchmarks.md#bringing-your-own-catalog)). No problem of the release's catalogs gives it. The
+  answer-path fingerprint of every method moves; the judges' do not.
 - **The site's export publishes every budget of E2E's release ladder**, up to 512 candidates per bag (`E2E_MAX_RUNG`),
   and gives the reason why the ladder ends there.
 - **The front of DSR and uDSR\* is the one DSO draws, ties included.** Of several formulas with the same complexity and the
