@@ -481,6 +481,58 @@ def merge_sets(sets: Mapping[str, SetStat], benchmarks: Mapping[str, str]) -> di
     return out
 
 
+# ---- failed runs, and two methods on one problem ---------------------------------------------------------------------
+#: The metrics without a bound on the bad side of which a failed run counts as the worst value in medians, distributions,
+#: ranks and paired comparisons, and that value. Their means leave failed runs out.
+UNBOUNDED_WORST = {"log10_fvu_val": math.inf, "log10_fvu_fit": math.inf, "r2_val": -math.inf, "r2_fit": -math.inf}
+#: Ranks and paired comparisons read two recovered predictions as a tie: FVU <= 2^-23 is numeric
+#: recovery, so a log10 FVU is read no lower than log10(2^-23), and an R^2 no higher than 1 - 2^-23. {metric: (limit,
+#: higher is better)}
+RECOVERY_FLOOR = {"log10_fvu_val": (math.log10(2.0 ** -23), False), "log10_fvu_fit": (math.log10(2.0 ** -23), False),
+                  "r2_val": (1.0 - 2.0 ** -23, True), "r2_fit": (1.0 - 2.0 ** -23, True)}
+
+
+def takes_worst(key: str, value: object, failed: bool, defined: bool = True) -> bool:
+    """Whether a run counts at the worst value of an unbounded metric (:data:`UNBOUNDED_WORST`): it failed, has no value,
+    and the metric is defined for its problem (a problem without validation points has no validation FVU for any run)."""
+    return key in UNBOUNDED_WORST and failed and defined and _number(value) is None
+
+
+def comparison_value(key: str, value: float | None) -> float | None:
+    """A run's value as ranks and paired comparisons read it: two predictions that both meet the recovery criterion tie,
+    whatever digits lie below it (:data:`RECOVERY_FLOOR`). None for a run without a value."""
+    if value is None or math.isnan(value):
+        return None
+    if key in RECOVERY_FLOOR:
+        limit, higher = RECOVERY_FLOOR[key]
+        return min(value, limit) if higher else max(value, limit)
+    return value
+
+
+def rank_score(value: float | None, higher: bool | None, ideal: float | None = None) -> float:
+    """Oriented so that larger is better; a run without a usable value scores -inf (placed last). `higher` None marks a
+    comparison with an ideal value: a ratio is better the closer it is to 1 on the log scale, a difference (`ideal` 0)
+    the closer it is to 0."""
+    if value is None or math.isnan(value):
+        return -math.inf
+    if higher is True:
+        return value
+    if higher is False:
+        return -value
+    if ideal == 0.0:
+        return -abs(value) if math.isfinite(value) else -math.inf
+    return -abs(math.log(value)) if value > 0 and math.isfinite(value) else -math.inf
+
+
+def superiority(scores_a: Sequence[float], scores_b: Sequence[float]) -> float | None:
+    """On one problem, the share of run pairs the first method wins minus the share it loses (a tie counts for neither),
+    from its runs' :func:`rank_score`; None without a run pair. Over many problems the chance that the first method beats
+    the second on a problem is (1 + the mean superiority) / 2, a tie counting half."""
+    if not len(scores_a) or not len(scores_b):
+        return None
+    return sum(int(x > y) - int(y > x) for x in scores_a for y in scores_b) / (len(scores_a) * len(scores_b))
+
+
 # ---- averages from per-problem run values ----------------------------------------------------------------------------
 KINDS = ("mean", "rate", "ratio", "median")
 

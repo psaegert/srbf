@@ -583,3 +583,21 @@ def test_series_values_at_time_matches_interpolation():
     assert series_values_at_time(series, "m", 0.01) is None
     plateau = series_values_at_time(series, "m", 1e5)
     assert plateau["status"] == "plateau" and plateau["x_effective"] == 100.0
+
+
+def _rung(value, seconds, *, failed=0, n=12):
+    """One problem per expression, the first ``failed`` of them failed (a rate counts a failure as 0)."""
+    missed = np.arange(n) < failed
+    return {"benchmark_eq_id": [f"E{i:02d}" for i in range(n)], "m": np.where(missed, 0.0, value),
+            "prediction_success": list(~missed), "fit_time": [seconds] * n}
+
+
+def test_at_equal_time_an_expression_one_side_never_has_a_value_for_is_counted():
+    from srbf.reporting import paired_report_at_time
+    made = {seconds: _rung(-3.0, seconds, failed=4) for seconds in (1.0, 50.0)}
+    for missing in (np.nan, None):
+        a = {rung: {**made[s], "log10_fvu_val": [missing if i < 4 else -3.0 for i in range(12)]} for rung, s in ((1, 1.0), (2, 50.0))}
+        b = {rung: {**_rung(0, s), "log10_fvu_val": [-2.0] * 12} for rung, s in ((1, 1.0), (2, 50.0))}
+        report = paired_report_at_time(a, b, "log10_fvu_val", 10.0, higher_is_better=False, allow_unverified=True, n=500)
+        assert (report["n_pairs"], report["n_only_a"], report["n_only_b"]) == (8, 0, 4) and report["only_b"] == ["E00", "E01", "E02", "E03"]
+        assert report["delta_mean"] == pytest.approx(-1.0)

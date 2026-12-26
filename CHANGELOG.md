@@ -1096,6 +1096,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **E2E refuses more candidates than it decodes at once.** `candidates_per_bag` times `max_generated_output_len` may be at
   most 100,000, or every fit fails: above 500 candidates the longest formula has to be set below its default of 200
   tokens. The shipped configs stay within it. E2E's answer-path fingerprint moves; the judges' do not.
+- **`srbf analyze` and the paired reports count a failed problem as the worst value where an order is read.** log10 FVU and
+  R² have no bound on the bad side. In the median R² of `srbf analyze`, and in the rank statistics of `paired_report` and
+  `paired_report_at_time` (`win_rate`, `prob_superiority`, `delta_median`, `wilcoxon`), a failure loses against every
+  prediction with a finite value and ties with another failure, and two recovered predictions tie. With several problems per
+  expression, every problem of one method is compared with every problem of the other, and all rank statistics of a report
+  read these pairs, so they can't favour different methods on an expression ([Paired
+  reports](docs/paired.md#what-is-paired)). This is the results explorer's rule, and the code is one (`srbf.aggregate`:
+  `UNBOUNDED_WORST`, `takes_worst`, `comparison_value`, `superiority`). `n_ranked` says how many expressions the rank
+  statistics read, and `srbf.reporting.failures_worst` returns a scored result with a column read this way
+  ([Metrics](docs/metrics.md#failures-in-medians-and-comparisons)).
+- **In a paired report, an expression is a pair where both methods have a value.** A judged table holds NaN for the FVU, the
+  log10 FVU and the R² of a failed problem and of a problem without validation points, and NaN is no value. Where a table
+  holds such problems, this moves `n_pairs`, the mean difference, its interval, `p_value` and `mde_80`, which describe the
+  expressions both methods answered, and it can move the verdict. In the margin that `self_noise` and `pair_margin` derive
+  from the data, an expression with one failed problem counts in the noise by its other problems. `n_only_a` and
+  `n_only_b` count the expressions only one method has a value for, at equal time as well. Where they differ, read
+  `win_rate` and `prob_superiority` next to the verdict, which compares answered problems only
+  ([Verdicts](docs/paired.md#verdicts-against-the-benchmarks-own-noise)).
+- **`rank_league` ranks a failed problem last,** with the values of `draw_values`, as [Paired
+  reports](docs/paired.md#ranking-many-methods) shows it: a failed problem has no value there.
+- **`worst_rank=True`** reads the pairs above on log10 FVU and R², and the interval of its median is never empty where values
+  are infinite.
 
 ### Removed
 
