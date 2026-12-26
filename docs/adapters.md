@@ -99,10 +99,10 @@ A call that ends the worker's process, or has not returned after the 60 seconds,
 - A start that fails is tried three more times, after 5, 30 and 60 seconds: what the old worker held, such as the memory of
   a GPU, can take a while to be free. If none succeeds, the run stops, as after any worker that cannot be started again
   ([When a run stops itself](running.md#when-a-run-stops-itself)).
-- srbf warns of the first such call in a run. When the calls of three problems in a row have cost the worker, it warns once
-  more and makes them no more in this run: `own_values_error` says so in every later row they would have been made for. A
-  problem whose calls all come back, even with an error, starts the count over. Values that come with the answer, as lists,
-  are recorded all the same.
+- srbf warns of the first such call in a run. After three of them in a row, each on another problem, it warns once more and
+  makes the calls no more in this run: `own_values_error` says so in every later row they would have been made for. A
+  problem whose calls all come back, even with an error, starts the count over; a failed fit, which has no such call, does
+  not. Values that come with the answer, as lists, are recorded all the same.
 
 A function can also return `{"values": [...], "extra": {...}}`, with columns that describe the values, named `own_...` or
 `predict_...`. They join the row where it has no such column. Any other name is kept under `worker_extra`: what follows the

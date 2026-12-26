@@ -28,8 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   not return within 60 seconds or gives what cannot be read costs these values and never the answer. After a call that cost
   the worker, the next problem starts a new one, with its setup and warm-up before the clock and outside `max_restarts`; a
   start that fails is tried three more times, after 5, 30 and 60 seconds, before the run stops. srbf warns of the first such
-  call. After three problems in a row that cost the worker it makes the call no more in this run, and `own_values_error`
-  says so in every later row that lacks the values. No fit time contains the call, and it counts towards no limit of a fit.
+  call. After three such calls in a row it makes the call no more in this run, and `own_values_error` says so in every later
+  row it would have been made for. No fit time contains the call, and it counts towards no limit of a fit.
   GP-GOMEA, RILS-ROLS, DSR and uDSR\* predict on the fitting points within the fit, and QLattice on both sets, because they
   compare the written formula with these values: a problem on which that fails has failed. A worker that hands over no
   function sends one message per problem, and srbf waits for no other. No answer and no score changes. The answer-path

@@ -80,10 +80,11 @@ either. `fit_time` does not contain the call.
 
 **A call that fails.** Where the formula is scored, the call comes after the whole answer has reached srbf ([Values that
 follow the answer](adapters.md#values-that-follow-the-answer)), so it costs no answer when it raises, ends the process or
-does not return, and `own_values_error` says which it was. When it has ended the process or not returned on three problems
-in a row, srbf makes it no more in this run, and every later row that lacks the numbers says so. Five methods make a part of
-the call in the fit, to compare the formula as written with the method's numbers: GP-GOMEA, RILS-ROLS, DSR and uDSR\* on the
-fitting points, QLattice on the fitting and the new points. Where this part fails, the problem has failed.
+does not return, and `own_values_error` says which it was. When three such calls in a row have ended the process or not
+returned, srbf makes the call no more in this run, and every later row it would have been made for says so; a failed fit has
+no such call. Five methods make a part of the call in the fit, to compare the formula as written with the method's numbers:
+GP-GOMEA, RILS-ROLS, DSR and uDSR\* on the fitting points, QLattice on the fitting and the new points. Where this part
+fails, the problem has failed.
 
 **Where the numbers come from:**
 - **PySR**: its `predict`, which evaluates the equation through SymPy.
