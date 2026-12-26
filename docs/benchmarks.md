@@ -513,3 +513,22 @@ Write a `symbolic-data` catalog file, with one entry per expression and the rang
 point `data_source.catalog` at its path. To share it, publish it to a Hugging Face dataset
 repository with a manifest and refer to it as `user/repo:name@version`. The catalog format is
 documented in the [`symbolic-data` documentation](https://symbolic-data.readthedocs.io/).
+
+A catalog made from your own arrays (`Problem.from_data`, a `.npz` file) also carries your own names. Call the columns
+`v1, v2, ...` or by any names of your own, and write the law in `x1, x2, ...` by column position: a method that runs as a
+worker gets the columns' names, and srbf judges every answer in `x1, x2, ...`. Other names make a right answer count as
+wrong in some scores:
+
+| Names in the problem | FVU, R², numeric recovery (→ right) | Price (→ right) | Symbolic scores (→ right) |
+|---|---|---|---|
+| columns `temp, pressure`, law in `x1, x2` | right | right | right |
+| law in `temp, pressure`, in `v1, v2` or in `T, P` | right | right | wrong |
+| a column called like another one's position (`x2, b` or `a, x1`), method that runs as a worker | wrong | right | wrong |
+| a column called like another one's position, E2E or NeSymReS | right | right | wrong |
+| a column called like an operator (`sin`), method that runs as a worker | wrong | none | wrong |
+| a column called like an operator, E2E or NeSymReS | right | none | wrong |
+
+The symbolic scores are the symbolic recoveries, the F1 scores with their precision and recall, the edit distances and the
+number of variables; a problem without a law has none. srbf warns when a run reads the first problem with such names, and
+says which scores are concerned. The run goes on, since the others are right. If every column is called `x<n>`, the columns
+keep their names, and the law uses them.

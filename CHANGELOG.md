@@ -776,6 +776,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   seconds ends a fit. No setting changes. The comments of five scaling configs change, and with them these files' hash
   (`config_sha`). The docstrings and comments in `src/srbf` agree with the docs. With them the answer-path fingerprints
   of the oracle and of every method that runs as a worker move, and both judges'; what they compute stays.
+- **`srbf analyze` and the paired reports count a failed problem as the worst value where an order is read.** log10 FVU and
+  R² have no bound on the bad side. In the median R² of `srbf analyze`, and in the rank statistics of `paired_report` and
+  `paired_report_at_time` (`win_rate`, `prob_superiority`, `delta_median`, `wilcoxon`), a failure loses against every
+  prediction with a finite value and ties with another failure, and two recovered predictions tie. With several problems per
+  expression, every problem of one method is compared with every problem of the other, and all rank statistics of a report
+  read these pairs, so they can't favour different methods on an expression ([Paired
+  reports](docs/paired.md#what-is-paired)). This is the results explorer's rule, and the code is one (`srbf.aggregate`:
+  `UNBOUNDED_WORST`, `takes_worst`, `comparison_value`, `superiority`). `n_ranked` says how many expressions the rank
+  statistics read, and `srbf.reporting.failures_worst` returns a scored result with a column read this way
+  ([Metrics](docs/metrics.md#failures-in-medians-and-comparisons)).
+- **In a paired report, an expression is a pair where both methods have a value.** A judged table holds NaN for the FVU, the
+  log10 FVU and the R² of a failed problem, and NaN is no value. On judged tables with failures this moves
+  `n_pairs`, the mean difference, its interval, `p_value` and `mde_80`, and rarely the verdict: they describe the
+  expressions both methods answered. `n_only_a` and `n_only_b` count those only one of them has a value for.
+- **At equal time, a rung sits where srbf times a budget** (`srbf.reporting`: `paired_delta_curve`, `paired_report_at_time`,
+  `series_report_at_time`, `series_values_at_time`): at the geometric mean of the seconds of its answered problems. A failure
+  does not count towards the time, and neither does a time that is not a positive number. A rung without a timed answer has
+  no place on the axis, and every report names it, with its number of problems and of failures (`without_time`, from
+  `rungs_without_time`). Where every problem failed at a rung above the last one that has a time, more compute did hurt
+  there, so the value carried on from that one is no lower bound. The verdict does not take this into account.
+- **A metric named by its column has the column's own direction** in `leaderboard` and `export_data`: a leaderboard on an edit
+  distance starts with the smallest, and `r2_fit` is a median in every view, as `r2_val` is (`srbf.aggregate.HIGHER_IS_BETTER`,
+  `MEDIAN_ONLY`). A ratio is best at 1, so its direction is None. A column srbf doesn't know is refused by its name and
+  needs a `Metric`, which says which value is better.
+- **The site's export has no default for `--sizes`.** The file gives each catalog's number of problems, which decides when a budget is
+  complete, and belongs to one release. The quartiles of the description lengths leave out problems without one.
+- **srbf warns of a problem whose names can make a right answer count as wrong.** srbf judges every answer in `x1, x2, ...` by
+  column position. The symbolic scores of a problem are wrong if its law uses other names, such as `temp, pressure`. If a
+  column is called like another one's position (`x1` as the second column) or like an operator, a worker's FVU is wrong as
+  well. The first problem with such names that a run reads gives a warning, which says which scores are concerned, whether
+  the catalog is a file, a published one or an object. No run is refused, and no score changes
+  ([Benchmarks](docs/benchmarks.md#bringing-your-own-catalog)). No problem of the release's catalogs gives the warning.
+  The answer-path fingerprint of every method moves; the judges' do not.
 - **TiSR's times contain no compiling.** Julia compiles TiSR's constant fit once per operator and number of constants,
   each when a search first meets the pair. The worker's `setup` runs the constant fit for every operator with every
   number of constants, then one short search, whether or not srbf's warm-up problem follows, and a test in the real

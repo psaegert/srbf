@@ -33,6 +33,7 @@ bootstraps the expressions. It contains:
 | `delta_mean`, `ci_lower`, `ci_upper` | the mean of \(\Delta\), A minus B (the median of its bootstrap values), with its percentile interval over expressions |
 | `p_value` | two-sided, from the [sign-flip test](#the-p-value) on the mean of \(\Delta\) |
 | `delta_median`, `median_ci_lower`, `median_ci_upper` | the same for the median |
+| `n_ranked` | the expressions behind `delta_median`, `win_rate`, `prob_superiority` and `wilcoxon` ([What is paired](#what-is-paired)) |
 | `win_rate` | the numbers of expressions where A is better, where B is better, and where they tie: `a_better`, `b_better`, `tied` |
 | `prob_superiority` | the probability that A beats B on a random expression, a tie counting half |
 | `wilcoxon` | a signed-rank test that keeps the zeros (`zero_method="pratt"`): on a rate most expressions tie, and dropping the ties would change the test |
@@ -73,9 +74,28 @@ p-value, and read a `verdict` with care, because it uses the interval.
 A success metric is defined for every expression, so it is paired over all of them and a method that
 fails on an expression has missed it. An analysis metric exists only where there is a prediction, so it is
 paired over the expressions where both methods have one, and `n_only_a` and `n_only_b` say how many were
-left out. `worst_rank=True` adds rank statistics over all expressions in which a missing value is placed
-last; it is off by default, because a rank over all expressions mixes how often a method returns a
-prediction into how good its predictions are.
+left out.
+
+On log10 FVU and R² only the statistics of the mean leave failures out. `delta_median`, `win_rate`,
+`prob_superiority` and `wilcoxon` compare the methods as the results page does, on every expression both have run
+(`n_ranked`):
+
+- a failed problem has the worst value, \(+\infty\) for log10 FVU and \(-\infty\) for R². So it loses against every
+  prediction with a finite value and ties with another failure, and with a prediction that has no finite value;
+- two recovered predictions (FVU at most \(2^{-23}\)) tie, whatever digits lie below;
+- each problem of A is compared with each problem of B. The expression goes to the method that wins more of these pairs.
+  Its difference is the median difference of the pairs that are no tie, and 0 where each method wins as many of them. So
+  all four statistics favour the same method on an expression, or neither.
+
+An example with three problems for one expression: A answers one, at log10 FVU −4, and fails two; B answers all three,
+at −3. Of the nine pairs A wins three, each by 1, and loses six, each by \(+\infty\). So `win_rate` counts the expression
+for B, `prob_superiority` counts 3/9 of it for A, and its difference in `delta_median` and `wilcoxon` is \(+\infty\), which
+speaks for B. The mean compares the answered problems, −4 with −3: \(\Delta = -1\), in favour of A. The means say how
+good the predictions are that a method gives, so read them next to its share of failures.
+
+If a method fails on most expressions, `delta_median` is infinite. For the other analysis metrics `worst_rank=True`
+adds rank statistics over all expressions in which a missing value is placed last; it is off by default, because a
+rank over all expressions mixes how often a method returns a prediction into how good its predictions are.
 
 ### Pairing is checked
 
@@ -141,13 +161,23 @@ at_10s = paired_report_at_time(series_a, series_b, "numeric_recovery_val", t=10.
 ```
 
 At equal time each method is brought to \(t\) per expression, by linear interpolation in log time between
-its two neighboring rungs; an expression counts only where it has values at both neighbors on both sides.
+its two neighboring rungs; an expression counts only where it has values at both neighbors on both sides. The rank
+statistics of log10 FVU and R² compare the problems of both neighboring rungs, each rung at the weight the interpolation
+gives it, so a failure at one of them counts at that rung's weight.
 Nothing is extrapolated. Below a method's cheapest rung there is no value. Beyond its most
 expensive rung the last value is carried forward and marked `plateau`, a lower bound under the
 assumption that more compute does not hurt, and a verdict that such a side could overturn by
 improving is downgraded to `undecided` with `verdict_note="ladder-limited"`. The position of a rung
-on the time axis is the median `fit_time` of its problems. `series_report_at_time` gives one
+on the time axis is the geometric mean of `fit_time` over the problems the method answered; a failure does not count
+towards the time ([Fairness](fairness.md#how-time-is-measured)), and neither does a time that is not a positive number. These are the
+seconds the runs recorded, so both methods have to have run on the same machine. `series_report_at_time` gives one
 series' value at \(t\) under the same rules.
+
+A rung where every problem failed has no time, so it has no place on the axis, and none of the numbers contains it. Every
+report names it in `without_time`, for each side, with its number of problems and how many of them failed. The same list
+holds a rung whose answers have no recorded time. When such a failed rung lies above the plateau a side stands on, more
+compute did hurt there, and the carried value is no lower bound. The verdict does not take this into account, so look at
+`without_time` before you rely on a verdict beyond a plateau.
 
 ## Ranking many methods
 

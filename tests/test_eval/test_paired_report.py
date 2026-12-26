@@ -154,7 +154,7 @@ def test_mde_and_variance_decomposition_present():
 
 def _rung_snapshot(values_by_eq: dict[str, list[float]], fit_time: float) -> dict:
     snap = _snapshot_from(values_by_eq)
-    snap["fit_time"] = [fit_time] * len(snap["m"])
+    snap.update(fit_time=[fit_time] * len(snap["m"]), prediction_success=[True] * len(snap["m"]))
     return snap
 
 
@@ -206,10 +206,10 @@ def test_delta_curve_out_of_range_is_loud_not_silent():
     b = _linear_series(eqs, {64: 5.0, 1024: 50.0, 4096: 500.0}, slope=0.0, offset=0.0)
     curve = paired_delta_curve(a, b, "m", x_policy="time", allow_unverified=True)
     # overlap window is [5, 10]: b's x=50 and x=500 and a's x=1 fall outside and MUST be reported
-    assert 1.0 in curve["out_of_range"]["a"] or 1.0 in curve["out_of_range"]["b"]
-    assert 50.0 in curve["out_of_range"]["a"]   # beyond a's measured span
-    assert 500.0 in curve["out_of_range"]["a"]
-    assert all(5.0 <= p["x"] <= 10.0 for p in curve["points"])
+    assert pytest.approx(1.0) in curve["out_of_range"]["a"] or pytest.approx(1.0) in curve["out_of_range"]["b"]
+    assert pytest.approx(50.0) in curve["out_of_range"]["a"]   # beyond a's measured span
+    assert pytest.approx(500.0) in curve["out_of_range"]["a"]
+    assert [p["x"] for p in curve["points"]] == pytest.approx([5.0, 10.0])
 
 
 def test_delta_curve_composition_drift_guard():
@@ -319,7 +319,8 @@ def test_p_value_of_hits_and_misses_is_mcnemars_and_never_above_one(counts):
     exact = mcnemar_exact(snap_a["m"], snap_b["m"]).p_value
     report = paired_report(snap_a, snap_b, "m", allow_unverified=True, n=20_000)
     assert report["p_value"] == pytest.approx(exact, abs=1e-12)
-    series_a, series_b = ({1: dict(snap, fit_time=[5.0] * len(snap["m"]))} for snap in (snap_a, snap_b))
+    series_a, series_b = ({1: dict(snap, fit_time=[5.0] * len(snap["m"]), prediction_success=[True] * len(snap["m"]))}
+                          for snap in (snap_a, snap_b))
     at_t = paired_report_at_time(series_a, series_b, "m", 5.0, allow_unverified=True, n=20_000)
     assert at_t["p_value"] == pytest.approx(exact, abs=1e-12)
 
@@ -414,12 +415,24 @@ def test_at_time_interpolates_exactly_in_log_time():
     assert report["n_pairs"] == 15
 
 
+def test_a_rung_sits_at_the_geometric_mean_time_of_its_answered_problems():
+    """As a budget is timed everywhere in srbf: the failed problems' times do not count, and a rung whose problems all
+    failed has no time."""
+    from srbf.reporting import series_report_at_time, series_x_positions
+    rung = {"benchmark_eq_id": list("abcde"), "m": [1.0, 2.0, None, None, None], "fit_time": [1.0, 4.0, 100.0, 100.0, None],
+            "prediction_success": [True, True, False, False, False]}
+    lost = dict(rung, prediction_success=[False] * 5)
+    placeholder = dict(rung, placeholder=[False, True, False, False, False])
+    assert series_x_positions({1: rung, 2: lost, 3: placeholder}) == {1: pytest.approx(2.0), 3: pytest.approx(1.0)}
+    assert series_report_at_time({1: rung}, "m", 2.0)["status"] == "measured"
+
+
 def test_at_time_measured_rung_matches_paired_report():
     from srbf.reporting import paired_report_at_time
     rng = np.random.default_rng(7)
     snap_a, snap_b = _shifted_snapshots(rng, n_expr=40, shift=0.1)
-    a = {64: dict(snap_a, fit_time=[5.0] * len(snap_a["m"]))}
-    b = {64: dict(snap_b, fit_time=[5.0] * len(snap_b["m"]))}
+    a = {64: dict(snap_a, fit_time=[5.0] * len(snap_a["m"]), prediction_success=[True] * len(snap_a["m"]))}
+    b = {64: dict(snap_b, fit_time=[5.0] * len(snap_b["m"]), prediction_success=[True] * len(snap_b["m"]))}
     at_t = paired_report_at_time(a, b, "m", 5.0, allow_unverified=True, rng=0)
     plain = paired_report(a[64], b[64], "m", allow_unverified=True, rng=0)
     assert at_t["side_a"]["status"] == "measured"
@@ -438,7 +451,7 @@ def test_at_time_below_ladder_is_none_and_plateau_carries_forward():
     assert paired_report_at_time(a, b, "m", 0.1, allow_unverified=True) is None
     report = paired_report_at_time(a, b, "m", 100.0, allow_unverified=True)
     assert report["side_b"]["status"] == "plateau"
-    assert report["side_b"]["x_effective"] == 20.0     # carried, never extrapolated
+    assert report["side_b"]["x_effective"] == pytest.approx(20.0)     # carried, never extrapolated
     assert report["side_a"]["status"] == "measured"
     assert report["delta_mean"] == pytest.approx(1.0, abs=1e-9)
     strict = paired_report_at_time(a, b, "m", 100.0, allow_unverified=True,
@@ -583,3 +596,63 @@ def test_series_values_at_time_matches_interpolation():
     assert series_values_at_time(series, "m", 0.01) is None
     plateau = series_values_at_time(series, "m", 1e5)
     assert plateau["status"] == "plateau" and plateau["x_effective"] == 100.0
+
+
+# --- rungs without a place on the time axis ---
+
+def _rung(value, seconds, *, failed=0, n=12):
+    """One problem per expression, the first ``failed`` of them failed (a rate counts a failure as 0)."""
+    missed = np.arange(n) < failed
+    return {"benchmark_eq_id": [f"E{i:02d}" for i in range(n)], "m": np.where(missed, 0.0, value),
+            "prediction_success": list(~missed), "fit_time": [seconds] * n}
+
+
+def test_a_rung_where_every_problem_failed_is_named_in_every_report_at_equal_time():
+    from srbf.reporting import paired_delta_curve, paired_report_at_time, rungs_without_time, series_report_at_time, series_values_at_time
+    a, b = {1: _rung(.9, 1.0), 2: _rung(.9, 50.0, failed=12)}, {1: _rung(.5, 1.0), 2: _rung(.5, 50.0, failed=5)}
+    lost = [{"rung": 2, "n_problems": 12, "n_failed": 12}]
+    assert rungs_without_time(a) == lost and rungs_without_time(b) == []
+    assert series_report_at_time(a, "m", 50.0)["without_time"] == series_values_at_time(a, "m", 50.0)["without_time"] == lost
+    for policy in ("time", "rung"):
+        assert paired_delta_curve(a, b, "m", x_policy=policy, allow_unverified=True)["without_time"] == {"a": lost, "b": []}
+    report = paired_report_at_time(a, b, "m", 50.0, allow_unverified=True, margin=0.05, n=500)
+    assert report["without_time"] == {"a": lost, "b": []} and report["side_a"]["status"] == "plateau"
+    # a side without any answer has no point on the curve, and its rung is named
+    curve = paired_delta_curve({2: a[2]}, b, "m", x_policy="time", allow_unverified=True)
+    assert curve["points"] == [] and curve["without_time"]["a"] == lost and curve["out_of_range"]["a"] == [pytest.approx(1.0), pytest.approx(50.0)]
+
+
+def test_a_rung_where_every_problem_failed_moves_no_verdict():
+    from srbf.reporting import paired_report_at_time
+    top, seen = {3: _rung(.9, 100.0, failed=12)}, set()
+
+    def read(a, b, t):
+        report = paired_report_at_time(a, b, "m", t, allow_unverified=True, margin=0.05, n=500)
+        return [report[k] for k in ("verdict", "verdict_note", "delta_mean", "ci_lower", "ci_upper", "p_value")]
+
+    for value_a, value_b in ((.9, .5), (.5, .9), (.7, .7)):
+        short, long = {1: _rung(value_a, 1.0)}, {1: _rung(value_b, 1.0), 2: _rung(value_b, 50.0)}
+        for a, b in ((short, long), (long, short)):
+            for t in (1.0, 50.0, 60.0):       # at a measured rung of both, on one plateau, on two
+                plain = read(a, b, t)
+                assert plain == read({**a, **top}, b, t) == read(a, {**b, **top}, t) == read({**a, **top}, {**b, **top}, t)
+                seen.add(tuple(plain[:2]))
+    assert seen == {("better", None), ("worse", None), ("equivalent", None), ("undecided", "ladder-limited")}
+
+
+def test_a_time_that_is_no_positive_number_does_not_count_and_is_no_error():
+    from srbf.reporting import paired_report_at_time, rungs_without_time, series_x_positions
+    a, b = {1: _rung(.9, 2.0), 2: _rung(.9, 8.0)}, {1: _rung(.5, 2.0)}
+    a[1]["fit_time"][:3] = [0.0, float("nan"), -1.0]
+    assert series_x_positions(a) == {1: pytest.approx(2.0), 2: pytest.approx(8.0)}
+    assert paired_report_at_time(a, b, "m", 2.0, allow_unverified=True, n=500)["delta_mean"] == pytest.approx(.4)
+    a[2]["fit_time"] = [0.0] * 12
+    assert series_x_positions(a) == {1: pytest.approx(2.0)}
+    assert rungs_without_time(a) == [{"rung": 2, "n_problems": 12, "n_failed": 0}]
+
+
+def test_columns_that_record_no_failure_count_every_problem_as_answered():
+    from srbf.reporting import paired_report_at_time, series_x_positions
+    a, b = ({1: {k: v for k, v in _rung(value, 2.0).items() if k != "prediction_success"}} for value in (.9, .5))
+    assert series_x_positions(a) == {1: pytest.approx(2.0)}
+    assert paired_report_at_time(a, b, "m", 2.0, allow_unverified=True, n=500)["delta_mean"] == pytest.approx(.4)

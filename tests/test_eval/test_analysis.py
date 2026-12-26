@@ -160,6 +160,38 @@ def test_a_metric_is_named_by_its_column():
     assert "Symbolic recovery" in leaderboard(runs, metrics=["symbolic_recovery"], operator_arity=ARITY).columns
 
 
+def test_a_column_named_by_its_name_has_its_own_direction():
+    """The method nearer to the ground truth leads a leaderboard on a distance, and R² is a median on both splits."""
+    from srbf.analysis import Metric, as_metric
+    runs = [RunResult("near", "b", _snapshot(20, 1, 1.0, np.random.default_rng(1))),
+            RunResult("far", "b", _snapshot(20, 1, 0.0, np.random.default_rng(1)))]
+    for column in ("edit_distance", "zss_edit_distance", "log10_fvu_fit", "f1_score", "r2_fit"):
+        assert list(leaderboard(runs, metrics=[column], operator_arity=ARITY)["model"]) == ["near", "far"], column
+    assert as_metric("r2_fit").statistic == "median" and as_metric("edit_distance").statistic == "mean"
+    # a ratio is best at 1: the models are listed by name
+    assert as_metric("n_constants_delta").higher_is_better is None
+    assert list(leaderboard(runs, metrics=["n_constants_delta"], operator_arity=ARITY)["model"]) == ["far", "near"]
+    with pytest.raises(ValueError, match=r"Pass Metric\('my_column', label, higher_is_better"):
+        leaderboard(runs, metrics=["my_column"], operator_arity=ARITY)
+    own = Metric("my_column", "Mine", False)
+    assert as_metric(own) is own
+
+
+def test_every_metric_of_a_judged_table_has_a_direction_and_it_is_the_explorers():
+    import importlib.util
+
+    from srbf import table
+    from srbf.aggregate import HIGHER_IS_BETTER, MEDIAN_ONLY
+    labels = {"gt_kind", "constant_target_fit", "constant_target_val", "front_area_split"}
+    assert set(table.RATE_COLUMNS + table.ANALYSIS_COLUMNS + table.GROUND_TRUTH_COLUMNS) - labels <= set(HIGHER_IS_BETTER)
+    path = os.path.join(os.path.dirname(__file__), "..", "..", "scripts", "site_export_v2.py")
+    spec = importlib.util.spec_from_file_location("site_export_v2_directions", path)
+    export = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(export)
+    site = {k: v for k, v in export.METRIC_HIGHER.items() if k != export.IMPROVABILITY}      # derived by the export
+    assert site == {k: HIGHER_IS_BETTER[k] for k in site} and set(export.MEDIAN_ONLY) == MEDIAN_ONLY
+
+
 def _fixed(recovered, draws=2):
     """A snapshot whose expressions are recovered exactly as listed (every draw alike)."""
     rng = np.random.default_rng(5)
