@@ -1,7 +1,7 @@
 """The fit's error, its score and the order of candidates: the two-part code.
 
-Ported from flash-ansr 0.20.1 (``flash_ansr/scoring.py``, tag ``v0.20.1``) for the oracle and the refining baselines, and
-frozen at that behaviour: the FVU, the score ``log10(FVU) + w * bits``, the two-part code's weight
+Ported from flash-ansr 0.20.1 (``flash_ansr/scoring.py``, tag ``v0.20.1``) for the oracle and the refining baselines,
+with the unit errors are squared in (:func:`error_unit`) added: the FVU, the score ``log10(FVU) + w * bits``, the two-part code's weight
 ``2 / (n log2 10)`` for a fit on ``n`` points, and the order of a candidate pool (score ascending, then the shorter
 expression, then the tokens). Only the two-part code is kept: it is the one ranking srbf's fits use. A method's own
 ranking stays inside the method's worker.
@@ -14,8 +14,8 @@ from typing import Any, Iterable, Mapping, Sequence
 import numpy as np
 
 __all__ = ["FLOAT64_EPS", "MILLIBITS_PER_BIT", "PARETO_RANK_NOT_COMPUTED", "RankingError", "compute_fvu",
-           "count_constants", "is_constant_token", "normalize_variance", "order_rows", "score_from_fvu", "score_row",
-           "two_part_strength", "two_part_weights"]
+           "count_constants", "error_unit", "is_constant_token", "normalize_variance", "order_rows", "score_from_fvu", "score_row",
+           "target_variance", "two_part_strength", "two_part_weights"]
 
 FLOAT64_EPS: float = float(np.finfo(np.float64).eps)
 #: Prices are kept in thousandths of a bit; the score weighs bits.
@@ -42,8 +42,23 @@ def normalize_variance(variance: float) -> float:
     return max(float(variance), FLOAT64_EPS)
 
 
+def error_unit(y: Any) -> float:
+    """The unit in which the errors on the targets ``y`` are squared: the power of two just above the largest finite
+    ``|y|`` (1 where there is none). In units of 1, an error above 1e154 has no finite square. Dividing by a power of
+    two is exact, so the FVU is the one the errors themselves give."""
+    y = np.asarray(y, dtype=float)
+    largest = float(np.max(np.abs(y[np.isfinite(y)]), initial=0.0))
+    return 1.0 if largest == 0.0 else float(2.0 ** min(np.frexp(largest)[1], 1023))
+
+
+def target_variance(y: Any) -> float:
+    """The variance (``ddof=0``) of the targets ``y`` in the unit of :func:`error_unit`: what a fit's loss is divided by."""
+    return float(np.var(np.asarray(y, dtype=float) / error_unit(y)))
+
+
 def compute_fvu(loss: float, sample_count: int, variance: float) -> float:
-    """The fraction of variance unexplained, ``loss / variance`` (both per point), scale-invariant, no variance floor.
+    """The fraction of variance unexplained, ``loss / variance`` (both per point and in one unit), scale-invariant, no
+    variance floor.
 
     One point or none: the raw ``loss`` (the variance is undefined). A non-finite ``loss`` or ``variance``: ``+inf``. A
     zero variance (a constant target): ``0`` for an exactly zero loss, else ``+inf``."""

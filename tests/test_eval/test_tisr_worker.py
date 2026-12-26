@@ -9,7 +9,9 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import scipy.special
 
+from srbf.worker import runner
 from srbf.worker.models import tisr_worker as w
 
 MEASURES = ["ms_processed_e", "compl", "mse", "mae", "one_minus_abs_spearman", "mare", "max_are", "weighted_compl"]
@@ -30,9 +32,13 @@ class _SrbfTiSR:
     def tisr_tree(self):
         return self.fake.tree
 
-    def run(self, X, y, make, n_gens, t_lim, seed, *values):
+    def compile_fits(self, X, y, make, *values):
+        self.fake.compiled.append({"X": np.asarray(X), "y": np.asarray(y), "make": make, "values": values})
+        return 380, 0
+
+    def run(self, X, y, make, n_gens, t_lim, *values):
         self.fake.calls.append({"X": np.asarray(X), "y": np.asarray(y), "make": make, "n_gens": n_gens,
-                                "t_lim": t_lim, "seed": seed, "values": values})
+                                "t_lim": t_lim, "values": values})
         X = np.asarray(X)
         return self.fake.report(X)
 
@@ -44,13 +50,17 @@ class _Julia:
         self.tree = w.TREE
         self.threads = 1
         self.calls = []
+        self.compiled = []
         self.sources = []
+        self.functions = {}
         self.SrbfTiSR = _SrbfTiSR(self)
-        # 2.5*v1*v2 + 1.0 as TiSR's tree, + (1.0) (* (2.5) (* v1 v2)), and v1*v2; binops are + - * / ^ rootn
+        # 2.5*v1*v2 + 1.0 as TiSR's tree, + (1.0) (* (2.5) (* v1 v2)), and v1*v2; binops start with + - * /
         self.report = lambda X: _report([(["b1", "p1.0", "b3", "p2.5", "b3", "v1", "v2"], 2.5 * X[:, 0] * X[:, 1] + 1.0),
                                          (["b3", "v1", "v2"], X[:, 0] * X[:, 1])])
 
     def seval(self, code):
+        if code.startswith("(arguments...) -> SrbfTiSR."):              # an operator NumPy lacks
+            return lambda *arguments: self.functions[code.split("SrbfTiSR.")[1].split(".(")[0]](*arguments)
         if code.startswith("source ->"):
             def evaluate(source):
                 self.sources.append(source)
@@ -80,16 +90,31 @@ def _data():
     return X, 2.5 * X[:, 0] * X[:, 1] + 1.0
 
 
-def test_setup_warms_up_with_a_short_run_unless_srbfs_warmup_problem_follows(julia):
+def test_setup_compiles_the_constant_fits_and_a_short_run_whether_or_not_srbfs_warmup_problem_follows(julia):
     options = {"generations": 64}
     state = w.load(options)
-    assert julia.calls == []                                         # load fits nothing
-    w.setup(state, options, warmup=True)                             # srbf's warm-up problem compiles the same code
-    w.setup(state, {"warmup": False}, warmup=False)
-    assert julia.calls == []
-    assert w.setup(state, options, warmup=False) is None
-    (call,) = julia.calls
+    assert julia.calls == [] and julia.compiled == []                # load fits nothing
+    w.setup(state, {"warmup": False})
+    assert julia.calls == [] and julia.compiled == []
+    # srbf's warm-up problem is one search: it does not compile every operator with every number of constants, so setup
+    # does not ask whether it follows (srbf passes `warmup` only to a setup that takes it)
+    assert not runner._takes_warmup(w.setup)
+    assert w.setup(state, options) is None
+    (compiled,), (call,) = julia.compiled, julia.calls
+    assert compiled["make"] == state["make"] and compiled["values"] == ()
+    assert "island_extinction_interval = 20" in call["make"][1]      # the throwaway search takes TiSR's rare steps early
+    assert "interval" not in state["make"][1]                        # the fits do not
     assert call["n_gens"] == w.WARMUP_GENERATIONS and state["generations"] == 64
+    assert w.info(state)["throwaway_fit_error"] is None
+
+
+def test_a_throwaway_fit_that_reports_an_error_is_named_in_the_info(julia, monkeypatch):
+    options = {"generations": 64}
+    state = w.load(options)
+    assert "throwaway_fit_error" not in w.info(state)
+    monkeypatch.setattr(w, "fit", lambda *args, **kwargs: {"error": "TiSR's hall of fame is empty"})
+    w.setup(state, options)
+    assert w.info(state)["throwaway_fit_error"] == "TiSR's hall of fame is empty"
 
 
 def test_tisr_runs_at_its_defaults_with_the_benchmark_operators_the_budget_and_one_thread(julia):
@@ -98,8 +123,9 @@ def test_tisr_runs_at_its_defaults_with_the_benchmark_operators_the_budget_and_o
     out = w.fit(X, y, x_val=[], variables=["a", "b"], meta={}, options={}, state=state)
     source = julia.sources[-1]
     assert source.startswith("(data_matr, n_gens, t_lim) -> Options(data_matr; ")
-    assert "binops = (+, -, *, /, ^, rootn,)" in source
-    assert "unaops = (neg, abs, inv, sin, cos, tan, asin, acos, atan, sinh, cosh, tanh, asinh, acosh, atanh, exp, log,)" in source
+    assert "binops = (+, -, *, /, ^, rootn, max, min, besselj, bessely, besseli, besselk,)" in source
+    assert ("unaops = (neg, inv, abs, exp, log, sin, cos, tan, asin, acos, atan, sinh, cosh, tanh, erf, erfc, harmonic,)"
+            in source)
     assert ("general = general_params(; n_gens = n_gens, t_lim = t_lim, multithreading = false, print_progress = false, "
             "show_hall_of_fame = false)") in source
     assert "callback" not in source and "early_stop_iter" not in source          # TiSR's defaults: no early stop
@@ -107,8 +133,8 @@ def test_tisr_runs_at_its_defaults_with_the_benchmark_operators_the_budget_and_o
         assert "%s = %s(; )" % (section, w.SECTIONS[section]) in source      # TiSR's own defaults
     assert "fit_weights" not in source and "max_compl" not in source
     call = julia.calls[-1]
-    assert call["n_gens"] == 64 and call["t_lim"] == 3600.0 and call["values"] == ()
-    assert call["seed"] == w.run_seed(X, y, 0) == out["extra"]["seed"]
+    assert call["n_gens"] == 64 and call["t_lim"] == 86400.0 and call["values"] == ()
+    assert "seed" not in out["extra"]
     assert out["fit_time"] == 1.25 and out["extra"]["generations"] == 64 and out["extra"]["generations_run"] == 8
     assert not out["extra"]["hit_time_guard"]
     assert out["extra"]["progress"] == {"generation": [1, 8], "seconds": [0.01, 1.2]}
@@ -135,7 +161,6 @@ def test_a_problem_wider_than_tisrs_index_is_handed_its_first_127_columns(julia)
                     state=w.load({"warmup": False}))
         call = julia.calls[-1]
         assert call["X"].shape == (16, handed) and np.array_equal(call["X"], X[:, :handed])
-        assert call["seed"] == w.run_seed(np.ascontiguousarray(X[:, :handed]), 2.5 * X[:, 0] * X[:, 1] + 1.0, 0)
         if width > w.MAX_INPUTS:
             assert out["extra"]["inputs_used"] == list(range(127)) and out["extra"]["inputs_cut_by"] == "srbf"
         else:
@@ -148,6 +173,17 @@ def test_a_string_that_does_not_compute_tisrs_values_shows_in_the_deviation(juli
     julia.report = lambda X: _report([(["b3", "v1", "v2"], X[:, 0] * X[:, 1] + 1.0)])
     out = w.fit(X, y, x_val=[], variables=["a", "b"], meta={}, options={}, state=w.load({"warmup": False}))
     assert out["extra"]["hall_of_fame"][0]["string_deviation"] > 0.1
+
+
+def test_an_operator_numpy_lacks_is_checked_with_the_function_of_the_search(julia):
+    X, y = _data()
+    julia.functions = {"besselj": scipy.special.jv}
+    order_first = ["b9", "p0.0", "v1"]                                # besselj(0, a), as TiSR's tree
+    julia.report = lambda X: _report([(order_first, scipy.special.jv(0.0, X[:, 0])), (order_first, X[:, 0])])
+    out = w.fit(X, y, x_val=[], variables=["a", "b"], meta={}, options={}, state=w.load({"warmup": False}))
+    right, wrong = out["extra"]["hall_of_fame"]
+    assert right["expression"] == wrong["expression"] == "besselj(0.0, a)"
+    assert right["string_deviation"] < 1e-12 and wrong["string_deviation"] > 0.1
 
 
 def test_constants_are_written_at_full_precision_and_negative_ones_in_parentheses():
@@ -165,8 +201,9 @@ def test_constants_are_written_at_full_precision_and_negative_ones_in_parenthese
 
 def test_every_operator_is_written_as_the_benchmark_reads_it():
     names = ["x"]
-    binops = ("+", "-", "*", "/", "^", "rootn")
-    unaops = ("neg", "sqrt", "pow2", "pow3", "asin", "log")
+    binops = ("+", "-", "*", "/", "^", "rootn", "max", "besselj")
+    unaops = ("neg", "sqrt", "pow2", "pow3", "asin", "log", "erf")
+    functions = {"erf": scipy.special.erf, "besselj": scipy.special.jv}
     cases = {
         ("b5", "v1", "p0.5"): "((x)**(0.5))",
         ("b6", "v1", "p3.0"): "rootn(x, 3.0)",
@@ -176,13 +213,16 @@ def test_every_operator_is_written_as_the_benchmark_reads_it():
         ("u4", "b1", "v1", "p1.0"): "(((x + 1.0))**3)",
         ("u5", "v1"): "asin(x)",
         ("u6", "b4", "v1", "p2.0"): "log((x/2.0))",
+        ("b7", "v1", "p-0.5"): "max(x, (-0.5))",
+        ("b8", "p0.0", "v1"): "besselj(0.0, x)",                      # the order first
+        ("u7", "v1"): "erf(x)",
     }
     X = np.linspace(0.1, 0.9, 9).reshape(-1, 1)
     for tokens, expected in cases.items():
         text = w.infix(list(tokens), names, binops, unaops)
         assert text == expected
         with np.errstate(all="ignore"):
-            assert np.all(np.isfinite(eval(text, {"__builtins__": {}}, {**w._NAMESPACE, "x": X[:, 0]})))
+            assert np.all(np.isfinite(eval(text, {"__builtins__": {}}, {**w._NAMESPACE, **functions, "x": X[:, 0]})))
 
 
 def test_rootn_follows_the_benchmark():
@@ -193,13 +233,9 @@ def test_rootn_follows_the_benchmark():
     assert math.isclose(float(w._rootn(4.0, -2.0)), 0.5)
 
 
-def test_a_problem_gets_one_seed_from_its_data_and_the_configured_seed(julia):
-    X, y = _data()
-    assert w.run_seed(X, y, 0) == w.run_seed(X.copy(), y.copy(), 0)
-    assert w.run_seed(X, y, 0) != w.run_seed(X, y + 1e-9, 0)
-    assert w.run_seed(X, y, 0) != w.run_seed(X, y, 1)
-    w.fit(X, y, x_val=[], variables=["a", "b"], meta={}, options={}, state=w.load({"seed": 1, "warmup": False}))
-    assert julia.calls[-1]["seed"] == w.run_seed(X, y, 1)
+def test_srbf_passes_no_seed():
+    """srbf seeds no method: the Julia side seeds no generator, so TiSR draws from Julia's, seeded from entropy."""
+    assert "seed!" not in w.JULIA_MODULE and "using Random" not in w.JULIA_MODULE
 
 
 def test_the_time_guard_is_recorded_when_it_stops_the_search(julia):
@@ -258,7 +294,7 @@ def test_a_side_experiment_replaces_settings_and_sets_per_problem_values_at_run_
     ({"config": {"general": {"callback": "(h, p, g, t, d, o) -> true"}}}, "cannot set callback"),
     ({"config": {"fitting": {"early_stop_iter": 5}}}, "cannot set early_stop_iter"),
     ({"config": {"fit_weights": "ones(3)"}}, "config sets fit_weights"),
-    ({"config": {"unaops": ["erf"]}}, "unary operators the worker knows: erf"),
+    ({"config": {"unaops": ["asinh"]}}, "unary operators the worker knows: asinh"),
     ({"config": {"binops": ["-", "*"]}}, r"needs \+"),
     ({"config": {"grammar": {"illegal_dict": ["^"]}}}, "Julia source"),
     ({"config_by_problem": {"B1": {"grammar": {"max_compl": 9}}}}, "which config does not set"),
@@ -321,7 +357,7 @@ w = importlib.util.module_from_spec(spec); spec.loader.exec_module(w)
 state = w.load({"generations": 3, "warmup": False})
 rng = np.random.default_rng(0)
 X = rng.uniform(1.0, 2.0, size=(64, 2)); y = 2.5 * X[:, 0] * X[:, 1] + 1.0
-report = state["run"](X, y, state["make"], 3, 600.0, 1)
+report = state["run"](X, y, state["make"], 3, 600.0)
 member = report["members"][0]
 print("REPORT " + json.dumps({"keys": sorted(str(k) for k in report.keys()), "member": sorted(str(k) for k in member.keys()),
       "measures": sorted(str(k) for k in member["measures"].keys()), "tokens": [str(t) for t in member["tokens"]],
@@ -332,6 +368,14 @@ out = w.fit(X, y, x_val=[], variables=["a", "b"], meta={}, options={}, state=sta
 print("FIT " + json.dumps({"error": out.get("error"), "candidates": len(out.get("candidates") or []),
       "deviations": [m["string_deviation"] for m in out["extra"]["hall_of_fame"]],
       "generations_run": out["extra"]["generations_run"]}))
+w.setup(state, {})
+jl = state["jl"]; jl.seval("Base.cumulative_compile_timing(true)")
+for n_vars, generations in ((2, 1), (3, 30), (1, 30)):          # other sizes than setup's problem
+    X = rng.uniform(1.0, 2.0, size=(100, n_vars))
+    w.fit(X, X[:, 0] ** 2 + 0.3 * np.exp(X[:, -1]), x_val=[], variables=["a", "b", "c"][:n_vars], meta={}, options={},
+          state=dict(state, generations=generations))
+print("COMPILED " + json.dumps({"seconds": float(jl.seval("Base.cumulative_compile_time_ns()[1] / 1e9")),
+      "throwaway_fit_error": state["throwaway_fit_error"]}))
 """
 
 
@@ -345,7 +389,7 @@ def test_the_stand_in_reports_what_the_real_environment_reports(tmp_path):
                           cwd=str(tmp_path))
     assert done.returncode == 0, done.stderr[-4000:]
     lines = {line.split(" ", 1)[0]: json.loads(line.split(" ", 1)[1]) for line in done.stdout.splitlines()
-             if line.startswith(("REPORT ", "FIT "))}
+             if line.startswith(("REPORT ", "FIT ", "COMPILED "))}
     real, fake = lines["REPORT"], _report([(["v1"], [0.0])])
     assert real["keys"] == sorted(fake) and real["member"] == sorted(fake["members"][0])
     assert real["measures"] == sorted(MEASURES)
@@ -354,3 +398,4 @@ def test_the_stand_in_reports_what_the_real_environment_reports(tmp_path):
     assert all(t[0] in "buvp" for t in real["tokens"])
     assert lines["FIT"]["error"] is None and lines["FIT"]["candidates"] >= 1 and lines["FIT"]["generations_run"] == 3
     assert all(d is not None and d < 1e-9 for d in lines["FIT"]["deviations"])
+    assert lines["COMPILED"] == {"seconds": 0.0, "throwaway_fit_error": None}     # a started worker's fits compile nothing

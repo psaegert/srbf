@@ -4,7 +4,7 @@ The oracle is a reference, not a method. It is handed what no method is handed, 
 over the columns ``x1 .. xN``, with its literals spelled), and only has to fit the constants. Every literal a fit may move
 (SimpliPy's ``mask_fittable`` policy: a coefficient, an offset) becomes a free constant; a structural literal (a pow
 exponent, a root index) stays as written. The constants are then fitted, priced and ranked by srbf's fitter
-(:mod:`srbf.fit`, flash-ansr 0.20.1's candidate path, ported and frozen): ``n_restarts`` fits from random starting values,
+(:mod:`srbf.fit`): ``n_restarts`` fits from random starting values,
 the fit in its canonical form, the constant ladder (integers, fractions, multiples of pi and e), the duplicate with the
 typed literals free, and the two-part code that picks the answer among them. The number of restarts is the oracle's
 budget.
@@ -189,7 +189,8 @@ def refit_formula(expression: Sequence[str], X: Any, y: Any, *, engine: Any, ref
     from symbolic_data.token_ops import normalize_skeleton
 
     from srbf.candidate_store import milli_bits_to_bits
-    from srbf.fit import Refiner, count_constants, dedup_respelled, order_rows, refine_candidate, two_part_weights
+    from srbf.fit import (Refiner, count_constants, dedup_respelled, order_rows, refine_candidate, target_variance,
+                          two_part_weights)
 
     settings = _settings(refine)
     two_part_ranking(ranking)
@@ -197,7 +198,7 @@ def refit_formula(expression: Sequence[str], X: Any, y: Any, *, engine: Any, ref
     finite = np.isfinite(y_arr[:, 0])
     n_points = int(finite.sum())
     # ddof=0 over the finite targets: the variance the fitter's FVU divides by, so the ranking's FVU is the judge's
-    y_variance = float(np.var(y_arr[finite, 0])) if n_points > 1 else float("nan")
+    y_variance = target_variance(y_arr[finite, 0]) if n_points > 1 else float("nan")
     n_inputs = int(X_arr.shape[1])
 
     prepared = _prepared_candidate(expression, engine, settings.typed_spans)

@@ -29,6 +29,23 @@ def target_has_no_variance(y_true: Any) -> bool:
     return a.size == 0 or bool(np.all(a == a[0]))
 
 
+#: The points a front area is measured on (:func:`front_area_split`): the validation points, or the fitting points of a
+#: problem without validation points.
+FRONT_AREA_SPLITS = ("val", "fit")
+
+
+def front_area_split(y_validation: Any, y_fit: Any) -> str | None:
+    """The points a problem's front area is measured on, from its targets: ``"val"``, the validation points;
+    ``"fit"``, the fitting points, for a problem without validation points (a measured dataset its authors give no test
+    split for; ruled 2026-12-02); None where the FVU on those points is undefined, the targets having the same value on
+    every point. A validation split whose targets have no variance does not fall back to the fitting points: its front
+    area is undefined, as its validation FVU is."""
+    n_validation = 0 if y_validation is None else np.asarray(y_validation).size
+    if n_validation:
+        return None if target_has_no_variance(y_validation) else "val"
+    return None if target_has_no_variance(y_fit) else "fit"
+
+
 def fvu(y_true: np.ndarray | None, y_pred: np.ndarray | None) -> float:
     """Compute Fraction of Variance Unexplained between two arrays.
 

@@ -14,16 +14,20 @@ Evaluate a config: every experiment and every sweep rung it defines, one after t
 |---|---|
 | `-c`, `--config` | the config file (required) |
 | `--experiment` | run one experiment of the config |
-| `--sweep-filter` | run the rungs whose axis labels match, `AXIS=VALUE`; several as `AXIS=VALUE,AXIS=VALUE`, all of which must match |
+| `--sweep-filter` | run the rungs whose axis labels match, `AXIS=VALUE`; several as `AXIS=VALUE,AXIS=VALUE`, all of which must match. A ladder rung is labelled by its budget (`ladder=64` for 64 draws, [Running](running.md)); a filter that matches no rung, or a pair without `=`, exits non-zero and lists the rungs; an empty filter selects every rung |
 | `--shard` | `K/N`: evaluate every N-th problem starting at K (from 0) and write `<output>.shard-K-of-N.<ext>` |
 | `-n`, `--limit` | the number of problems, including those already in a resumed file |
 | `-o`, `--output-file` | the result file, overriding `runner.output` |
 | `--save-every` | write the result file every N problems |
 | `--no-resume` | start over and overwrite an existing result file |
-| `--allow-differing KEY` | when continuing a result file: an identity entry this run may differ in from the run that wrote it, such as `git.commit` for a run continued under a fixed commit (repeat for more); without it, a run that differs stops before its first problem ([Resuming](running.md#resuming)) |
+| `--allow-differing KEY` | when continuing a result file, or finding it finished: an identity entry this run may differ in from the run that wrote it, such as `git.commit` for a run continued under a fixed commit (repeat for more); without it, a run that differs stops before its first problem ([Resuming](running.md#resuming)) |
+| `--allow-other-release` | run although the config's frozen draws belong to a release of another protocol than the one this srbf records; without it, the run stops before the method is loaded ([Protocol ids](benchmarks.md#draws-the-same-data-for-every-method)) |
 | `-v`, `--verbose` | a progress bar and one line per run |
 
-A filter that matches no rung runs nothing. See [Running evaluations](running.md).
+A filter that matches no rung runs nothing. As each run ends, the command prints how many of its problems have an
+answer and why the others have none ([Results](results.md#the-report-of-a-result-file)). The exit code is 1 when a run
+holds a problem that srbf itself failed: that run is to be run again
+([Results](results.md#problems-srbf-itself-failed)). See [Running evaluations](running.md).
 
 ## `srbf check`
 
@@ -35,7 +39,7 @@ step failed.
 | `-c`, `--config` | the config file (required) |
 | `--experiment` | the experiment to check; by default the first |
 | `--all` | check every experiment |
-| `--sweep-filter` | the rung to check, as for `run`; by default the first |
+| `--sweep-filter` | the rung to check, as for `run` (a filter that matches no rung fails the check); by default the first |
 | `-n`, `--problems` | problems to fit per experiment; by default 2 |
 
 ## `srbf status`
@@ -46,12 +50,15 @@ Report how far every run of a config is, from its result files. No model and no 
 |---|---|
 | `-c`, `--config` | the config file (required) |
 | `--experiment` | report one experiment |
-| `--sweep-filter` | report the rungs whose axis labels match, as for `run` |
+| `--sweep-filter` | report the rungs whose axis labels match, as for `run`; a filter that matches no rung exits non-zero |
 | `--shard` | `K/N`: report the shard files of that shard |
 
-Each run is `done`, `started` or `not started`, with the problems on disk out of its total. The
-exit code is 0 only when every selected run is done. See
-[Running evaluations](running.md#progress).
+Each run is `done`, `started`, `not started`, `partial merge` (merged with `--allow-partial`) or `to be run again`
+(it holds a problem that srbf itself failed, [Results](results.md#problems-srbf-itself-failed)), with the problems
+on disk out of its total. Below a run that holds problems without an answer stand their number by class and each
+distinct error text with its count ([Results](results.md#the-report-of-a-result-file)), and the last lines compare
+the budgets of a ladder. The exit code is 0 only when every selected run is done. See [Running
+evaluations](running.md#progress).
 
 ## `srbf new`
 
@@ -77,8 +84,9 @@ Put the shard files of one run back together: `srbf merge -o <output> <shards...
 | flag | meaning |
 |---|---|
 | `-o`, `--output` | the unsharded result file to write (required) |
-| `--allow-partial` | merge although shards are missing, and record which |
-| `--allow-differing KEY` | an identity entry the shards may differ in, such as `config_sha` for shards run again under a changed config (repeat for more); every other entry must still agree, each differing entry is printed with its values, and every shard's identity is recorded in the merged file (`shard_identities`) |
+| `--allow-partial` | merge although shards are missing or were not finished; without it they are refused, named with their rows and problems. The merged file records which and is marked partial, and `srbf run` does not continue it ([Running](running.md#sharding-a-run-across-gpus)) |
+| `--allow-infra` | merge shards that hold problems srbf itself failed (`error_class: infra`); without it they are refused and named, since such a shard is to be run again ([Results](results.md#problems-srbf-itself-failed)) |
+| `--allow-differing KEY` | an identity entry the shards may differ in, such as `run.sha256` for shards run again under changed settings (repeat for more); every other entry must still agree, each differing entry is printed with its values, and every shard's identity is recorded in the merged file (`shard_identities`) |
 
 ## `srbf analyze`
 
@@ -92,6 +100,7 @@ files of one or several configs.
 | `-o`, `--out-dir` | the output directory (required) |
 | `--engine` | the SimpliPy engine the expressions are judged with; by default `acj-4-llm_0.15` |
 | `--title` | the title of the report |
+| `--allow-infra` | read result files that hold problems srbf itself failed (`error_class: infra`) and count those as misses; without it such files are refused and named ([Results](results.md#problems-srbf-itself-failed)) |
 | `--allow-differing KEY` | for a run read from shards that were not merged: an identity entry they may differ in, as in `srbf merge` |
 | `--weighting-sensitivity` | append the separate weighting analysis: the averages with a split benchmark's parts counted on their own, without types, and within each type with every benchmark equal and every problem equal, and the pairs whose order or significance changes ([How results are averaged](averaging.md#weighting-sensitivity-separate-analysis)) |
 | `--partial-types` | average runs that hold fewer than the four problem types over the types they hold; without it such runs are refused, since their averages would read as four-type averages. The report names the types it covers ([How results are averaged](averaging.md#why-problem-types)) |
@@ -135,18 +144,25 @@ srbf table --tree mymethod:1:results/evaluation/scaling/mymethod \
 
 | flag | meaning |
 |---|---|
-| `--tree` | `METHOD:DRAW:PATH`, the result files of one method and draw: `PATH/<catalog>/choices_<rung>.pkl`, shards included. Repeat the flag for more (required) |
+| `--tree` | `METHOD:DRAW:PATH`, the result files of one method and draw: `PATH/<catalog>/<budget>_<rung>.pkl`, shards included. `<budget>` is `choices`, `niter`, `evals`, `samples`, `restarts`, `generations`, `epochs`, `beam_width` or `candidates_per_bag`, after what the method's budget counts. Repeat the flag for more (required) |
 | `-o`, `--out` | the CSV to write (required) |
 | `--engine` | the SimpliPy engine the predictions are judged with; by default `acj-4-llm_0.15` |
 | `--workers` | processes that judge files in parallel; by default 4 |
-| `--cache` | a directory that keeps the rows of every judged file; a file is judged again only when it or the judge changed (the judge is the installed srbf source, the simplipy, sympy and numpy versions and the engine) |
+| `--cache` | a directory that keeps the rows of every judged file; a file is judged again only when it or the judge changed (the judge is the installed srbf source, the simplipy, sympy and numpy versions and the engine) or the environment did |
 | `--index-variables` | `METHOD=FIRST`: the method's result files spell the variables `x_<i>` by column index, counted from `FIRST` (E2E counts from 0, NeSymReS from 1). srbf renames them when it records a prediction, so only files written by older versions need it |
 | `--max-rung` | leave out the rungs above this one |
-| `--stall-timeout` | seconds without a finished file before the workers are stopped and the table is written with what was judged; the exit code is then 1 |
+| `--allow-infra` | judge result files that hold problems srbf itself failed (`error_class: infra`) and count those as misses; without it such files are refused and named, before anything is judged ([Results](results.md#problems-srbf-itself-failed)) |
+| `--allow-mixed` | judge the files of one catalog although they read different draws or ran under different protocol ids; without it they are refused and named, before anything is judged ([Results](results.md#one-table-for-every-problem)) |
+| `--allow-mixed-judges` | write the table although [candidates](adapters.md#candidates) stored beside its files were judged by another judge than this command's: other judging code or libraries of srbf, another SimpliPy, engine or rule set. Without it they are refused and named with what differs, before anything is judged; [`srbf rejudge`](#srbf-rejudge) judges them here. Candidates stored by an earlier version of srbf's judging code are another judge's, so a tree of older results is refused until it is judged again. An engine is compared by the checksum of its rules, so its name and its path are one engine |
+| `--one-environment` | refuse also candidates that this judge judged with another math library, Python or processor kernels, or that record no environment. Without it the command warns of them. The numeric metrics of a prediction rest on the values its run stored, on whichever computer that was ([Candidates](adapters.md#candidates)). Not together with `--allow-mixed-judges` |
+| `--allow-missing` | write a table in which problems are missing to `-o` all the same; without it such a table goes to `<out>.incomplete`. The exit code is 1 either way ([Results](results.md#one-table-for-every-problem)) |
+| `--stall-timeout` | seconds a part of a file (64 problems) may take (default: 1800). The problems of a part still running are then judged one by one, and one that does not finish alone either is left out |
 | `--progress` | a file that records every result file as it starts and finishes, so a stall names the files in flight |
 | `--catalog` | `NAME=PATH`: the catalog file of the result directories named `NAME`; it must have the sha256 their runs recorded. Repeat the flag for more |
 | `--catalog-dir` | a directory to look for a catalog in when the path its runs recorded is gone, as `<catalog>.npz` (or `.yaml`, `.yml`, `.json`), by sha256. Repeat the flag for more |
 | `--lenient-metadata` | write a catalog whose runs did not record it, whose benchmark and subsets cannot be read, or a problem without a type, with those cells empty instead of stopping (for local use) |
+
+`OUT.judge.json` beside the table names the table judge and the environment it judged in.
 
 A file that cannot be read, such as one that is still being written, is reported and left out. See
 [Results](results.md#one-table-for-every-problem) for the columns.
@@ -166,7 +182,8 @@ srbf rejudge results/evaluation/scaling/mymethod/fastsrb/niter_*.pkl
 
 Each result file judges the candidates of its own problems, from the strings in the store and the
 points the result file keeps; a shard's file judges its shard. The store's logs are rewritten in
-place, and every record then carries the fingerprint of this judge. The exit code is 1 when a file
+place, and every record then carries the fingerprint of this judge and the
+[environment](adapters.md#candidates) it judged in. The exit code is 1 when a file
 has no stored candidates.
 
 ## `srbf decontamination`

@@ -26,19 +26,18 @@
 #      glibc 2.39 sysroot whose libraries the linker of gcc 11.2 (binutils 2.36) cannot read ("unknown
 #      type [0x13] section .relr.dyn")                                                   [added]
 #
-# The script ends with a smoke fit and records the resolved packages (PREFIX/conda-explicit.txt) and the
+# The conda packages are the explicit list next to this script (gpgomea-conda-linux-64.txt), installed without
+# resolving anything. The script ends with a smoke fit and records the packages (PREFIX/conda-explicit.txt) and the
 # source commit (PREFIX/gpgomea-commit.txt).
 set -euo pipefail
 
 COMMIT=6a92cb671c2772002b60df621a513d8b4df57887
 REPO=${GPGOMEA_REPO:-https://github.com/marcovirgolin/GP-GOMEA}
 JOBS=${JOBS:-4}
-PACKAGES=(
-    python=3.8.20 pip
-    gcc=11.2.0 gxx=11.2.0 sysroot_linux-64=2.17 make=4.4.1 pkg-config=0.29.2
-    boost=1.74.0 armadillo=9.900.4
-    numpy=1.24.4 scipy=1.10.1 scikit-learn=0.24.1
-)
+HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+LOCK="$HERE/gpgomea-conda-linux-64.txt"   # python=3.8.20 gcc=11.2.0 gxx=11.2.0 sysroot_linux-64=2.17 make=4.4.1
+                                          # pkg-config=0.29.2 boost=1.74.0 armadillo=9.900.4 numpy=1.24.4
+                                          # scipy=1.10.1 scikit-learn=0.24.1 pip, and their dependencies
 
 if [ $# -lt 1 ] || [ $# -gt 2 ]; then
     sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'
@@ -59,7 +58,9 @@ if [ -z "$CONDA" ]; then
 fi
 
 echo ">>> creating the environment $PREFIX"
-"$CONDA" create -y -p "$PREFIX" -c conda-forge --override-channels "${PACKAGES[@]}"
+"$CONDA" create -y -p "$PREFIX" --file "$LOCK"
+# conda installs an explicit list as it stands; the check is that the environment holds that list and nothing else
+diff <(grep '^http' "$LOCK" | sed 's/#.*//' | sort) <("$CONDA" list -p "$PREFIX" --explicit | grep '^http' | sed 's/#.*//' | sort)
 
 echo ">>> cloning $REPO at $COMMIT into $SOURCE_DIR"
 if [ -e "$SOURCE_DIR" ]; then
@@ -88,6 +89,7 @@ cp dist/Python_Release/GNU-Linux/gpgomea pyGPGOMEA/gpgomea.so
 
 echo ">>> installing pyGPGOMEA"
 "$PREFIX/bin/python" -m pip install --no-deps --no-build-isolation --no-index "$SOURCE_DIR"
+"$PREFIX/bin/python" "$HERE/check_lock.py" /dev/null --source pyGPGOMEA --conda
 
 echo ">>> smoke fit"
 cd "$PREFIX"

@@ -53,7 +53,7 @@ build-backend = "setuptools.build_meta"
 where = ["src"]   # src/srbf/ ; the out-of-band nesymres clone tree is not under src/, so it stays out of the wheel
 
 [tool.setuptools.package-data]
-srbf = ["py.typed"]
+srbf = ["py.typed", "models.json"]
 
 [tool.mypy]
 # mypy: strict on definitions, lenient on third-party imports.

@@ -1,0 +1,84 @@
+{
+  "e2e/model1": {
+    "source": "https://dl.fbaipublicfiles.com/symbolicregression/model1.pt",
+    "revision": null,
+    "files": {
+      "model1.pt": "169569a0648ae1a4f1ac2bbb376fa5ebb70ebce4bfcf23d6666323596990ff91"
+    }
+  },
+  "nesymres/100M": {
+    "source": "https://github.com/SymposiumOrganization/NeuralSymbolicRegressionThatScales",
+    "revision": "92d7c46c0417aeb76ecebcac982b8ccf1a3f8860",
+    "files": {
+      "100M.ckpt": "62aedc41fdb67ecbe3679f5ef030e7ef2bf0f4471c461b68d8814358968b324f",
+      "config.yaml": "6ae38e801f22215698fda22aeeacd9c9e484a1294809102755ce617051556492",
+      "eq_setting.json": "e164ada5d58d3dfaa44b8e16f983502455232f36a3c0d1d5af289ae05fbb150b"
+    }
+  },
+  "psaegert/flash-ansr-v23.0-120M": {
+    "source": "https://huggingface.co/psaegert/flash-ansr-v23.0-120M",
+    "revision": "b14a0798ef6e113e8166abb9b65d8c37e42daf9a",
+    "files": {
+      "dataset_train.yaml": "6a1147059855e060f2976a5d6f487f5f5a60b2ccef28e091f20244b1beb2711b",
+      "dataset_val.yaml": "68402307fbd6f9f94e9f338fa5eab1dd2f2e58773cda49611c8bcabe71b0a212",
+      "model.yaml": "7097cd9dcf7718519bf79f26adf1ed76bff86929845187310a277c1b020d7ed3",
+      "skeleton_pool_train.yaml": "12cce941ba435983b2f7141029e2393cbed7a15ed63cabbaf6c816a7156bf4b4",
+      "state_dict.pt": "57525a13338614b60cb8a3ed9fd267f98b1de5bff2ab0eff9cdc2588d6576fac",
+      "tokenizer.yaml": "3639cbd976c697112d86b2d4591e840d186b16d7af6a8d7ab5397249cf4bab5c",
+      "train.yaml": "34d49efaa58f4f76184bca5818018f468ec835be57a2eaf1b92c1a613b7ddc9d"
+    }
+  },
+  "psaegert/flash-ansr-v25.0-T8-120M": {
+    "source": "https://huggingface.co/psaegert/flash-ansr-v25.0-T8-120M",
+    "revision": "4e181f36611dd58c484c13f13c0cd371e3c69c91",
+    "files": {
+      "catalog_train.yaml": "c302ec56c62f99243e2ab997fc1231d345ccb2b4d7868fc21ece03b1c9caf9c9",
+      "dataset_train.yaml": "fc240f1348c2928b43b1046cd982cdf81dcb8bc11c2e0d4285e0d05f3215bdee",
+      "dataset_val.yaml": "943c31e01417876a53339165476b8b0deabd89df611e33d8ae3d9fb854ff8fb6",
+      "model.safetensors": "f30a3e0de593cf9d71caaee4912bc11a27df326fa464cf27099cbad067153da4",
+      "model.yaml": "3e59cd56b46caf413d373cbf4cca66c38113d38e7cc7b985f049afb48880534f",
+      "tokenizer.yaml": "1696af4c85fab980fb3f910d746141fd2ee86dcc3f1817141650a39791c7ef65",
+      "train.yaml": "26518d9c2fd0f58a2c1eee117ac42cd65671f9bdd2746fff70bfe17d06fe8b18"
+    }
+  },
+  "psaegert/flash-ansr-v25.0-T8-20M": {
+    "source": "https://huggingface.co/psaegert/flash-ansr-v25.0-T8-20M",
+    "revision": "d4b45cf7190449a48b6e9b12ae0c4ee508903a07",
+    "files": {
+      "catalog_train.yaml": "c302ec56c62f99243e2ab997fc1231d345ccb2b4d7868fc21ece03b1c9caf9c9",
+      "dataset_train.yaml": "fc240f1348c2928b43b1046cd982cdf81dcb8bc11c2e0d4285e0d05f3215bdee",
+      "dataset_val.yaml": "943c31e01417876a53339165476b8b0deabd89df611e33d8ae3d9fb854ff8fb6",
+      "model.safetensors": "ae08ebf5db86921bab4d09a11908d08a9927f349ff2d86a79f20a70f8b08bc57",
+      "model.yaml": "fa9e4b058e5041624e0d1d30eb3da441ff9498544dea3cfd32e2ec064a92e74e",
+      "tokenizer.yaml": "1696af4c85fab980fb3f910d746141fd2ee86dcc3f1817141650a39791c7ef65",
+      "train.yaml": "26518d9c2fd0f58a2c1eee117ac42cd65671f9bdd2746fff70bfe17d06fe8b18"
+    }
+  },
+  "psaegert/flash-ansr-v25.0-T8-3M": {
+    "source": "https://huggingface.co/psaegert/flash-ansr-v25.0-T8-3M",
+    "revision": "d1324395d53191833e4b5927d3e5322aea902ade",
+    "files": {
+      "catalog_train.yaml": "c302ec56c62f99243e2ab997fc1231d345ccb2b4d7868fc21ece03b1c9caf9c9",
+      "dataset_train.yaml": "fc240f1348c2928b43b1046cd982cdf81dcb8bc11c2e0d4285e0d05f3215bdee",
+      "dataset_val.yaml": "943c31e01417876a53339165476b8b0deabd89df611e33d8ae3d9fb854ff8fb6",
+      "model.safetensors": "6e5a6c1c927f17bcd564701ad925e0568e9fbcdc30127fa8c8bd220f73185d2e",
+      "model.yaml": "0ff5eb2b29bff5615f806c325fa1a418b11a10dbd332c0da52fa27ff84b240ad",
+      "tokenizer.yaml": "1696af4c85fab980fb3f910d746141fd2ee86dcc3f1817141650a39791c7ef65",
+      "train.yaml": "b6832de673217293c5cd9ba020b6220bd8572963642e284f9d5c20f84703627a"
+    }
+  },
+  "psaegert/flash-ansr-v7.0": {
+    "source": "https://huggingface.co/psaegert/flash-ansr-v7.0",
+    "revision": "51c5a98c3f045de76607d782b39465f4dd65d5bf",
+    "files": {
+      "dataset_train.yaml": "376e14ec7344a9a10a485fff3b1706dc674f47c101f05b7fa257c79f7a6362d9",
+      "dataset_val.yaml": "a8d1fb8aa7527ab57e53d09d614091021d92bb813ac2693d3abb3d4626b26edf",
+      "expression_space.yaml": "d399b50e989a7f92fdaaac399ffa88265a0c47296884b95dee2b9366b42be41d",
+      "nsr.yaml": "2485d85aaa76ac7446c9ae997519603e2e1a9e03575382a05415efd342c7ba56",
+      "skeleton_pool_train.yaml": "bece524e9460eaa9cad2ae20f719db2d72208667791387e01a3eda5b2c1835cb",
+      "skeleton_pool_val.yaml": "314bb0783ec3b377f0cc85636f38b01b7e349fe4da281cd723bc7cbb08541eeb",
+      "state_dict.pt": "dacf21e455736251d16aceca41fc2462deb05413cc95b84ad2df198bee1429d1",
+      "train.yaml": "854dfed0fcbecdaf525edf69d81b8a77211836650e04b5c741c3901c6c5d0772"
+    }
+  }
+}

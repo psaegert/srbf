@@ -1,21 +1,25 @@
 """The DSO worker (srbf/worker/models/dso_worker.py) without DSO: a stand-in for the parts of DSO v3.0.0 it uses.
 
-The stand-in mirrors the real attributes: ``DeepSymbolicOptimizer(config)`` with ``setup()``, ``train_one_step()``,
-``trainer`` (``done``, ``nevals``, ``iteration``, ``p_r_best``), ``gp_controller.algorithm.logbook`` (records with
+The stand-in mirrors the real attributes: ``DeepSymbolicOptimizer(config)`` with ``setup()``, ``train_one_step()``
+(the iteration, ``checkpoint.update()`` and, once done, ``finish()``), ``trainer`` (``run_one_step()``, ``done``,
+``nevals``, ``iteration``, ``p_r_best``), ``gp_controller.algorithm.logbook`` (records with
 ``nevals`` and ``uncached_size``) and ``sess``; ``Program.cache`` and ``Program.clear_cache()``; programs with
 ``traversal``, ``r``, ``complexity``, ``invalid``, ``evaluate`` and ``execute(X)``; tokens with ``name``, ``arity``,
 ``input_var`` and, for constants, ``value`` (``poly``: ``exponents`` and ``coef``); ``gp.utils.Individual`` and
 ``task.regression.polyfit.inverse_function_map``.
 """
 import copy
+import itertools
 import os
 import signal
+import subprocess
 import sys
 import time
 import types
 
 import numpy as np
 import pytest
+from own_values_checks import check_the_score_does_not_depend_on_predict, own_values
 
 from srbf.worker.models import dso_worker as w
 
@@ -102,10 +106,22 @@ class Optimizer:
         self.sess = Session()
         gp = self.config["gp_meld"].get("run_gp_meld")
         self.gp_controller = types.SimpleNamespace(algorithm=types.SimpleNamespace(logbook=[])) if gp else None
-        self.trainer = types.SimpleNamespace(done=False, nevals=0, iteration=0, p_r_best=None, r_best=-np.inf)
+        self.trainer = types.SimpleNamespace(done=False, nevals=0, iteration=0, p_r_best=None, r_best=-np.inf,
+                                             run_one_step=self.iterate)
+        self.checkpoint = types.SimpleNamespace(update=lambda: None)
         self.batch = self.config["training"]["batch_size"]
 
     def train_one_step(self):
+        assert not self.trainer.done, "Training has already completed!"
+        self.trainer.run_one_step()
+        self.checkpoint.update()
+        if self.trainer.done:
+            return self.finish()
+
+    def finish(self):
+        return {"expression": "the answer as SymPy reads it"}
+
+    def iterate(self):
         trainer = self.trainer
         p = Optimizer.programs[trainer.iteration % len(Optimizer.programs)]
         p.evaluate["success"] = trainer.iteration == Optimizer.success_at
@@ -154,7 +170,21 @@ def _modules():
     return {"dso": types.SimpleNamespace(__file__="/nonexistent/dso/dso/__init__.py"),
             "DeepSymbolicOptimizer": Optimizer, "Program": Program,
             "gp_utils": types.SimpleNamespace(Individual=_individual_class()),
-            "polyfit": types.SimpleNamespace(inverse_function_map={"exp": np.log, "n2": np.sqrt})}
+            "polyfit": types.SimpleNamespace(inverse_function_map={"exp": np.log, "n2": np.sqrt}, PolyOptimizerData=PolyData,
+                                             DSOLeastSquaresData=least_squares_data)}
+
+
+class PolyData:
+    """polyfit.PolyOptimizerData: the monomials of ``X`` up to ``degree``, a column each."""
+    def __init__(self, X, degree):
+        exponents = [e for e in itertools.product(range(degree + 1), repeat=X.shape[1]) if sum(e) <= degree]
+        self.all_monomials_data = np.stack([np.prod(X ** np.asarray(e), axis=1) for e in exponents], axis=1)
+
+
+def least_squares_data(X, compute_inv=False):
+    """polyfit.DSOLeastSquaresData's check, with the rank in place of the condition number."""
+    if compute_inv and np.linalg.matrix_rank(X) < X.shape[1]:
+        raise AssertionError("X^t * X should always be invertible.")
 
 
 @pytest.fixture
@@ -166,6 +196,28 @@ def fake_dso(monkeypatch):
     monkeypatch.setattr(w, "run_in_child", lambda func, *args, timeout=None, **kwargs: func(*args, **kwargs))
     monkeypatch.setattr(w, "_cache_numba", lambda cache_dir=None: None)
     return modules
+
+
+@pytest.fixture
+def forked(monkeypatch):
+    """The process ids that ``os.fork`` has returned here. A test asks about its fit's process by number: this process can
+    have other children, from other tests."""
+    pids, fork = [], os.fork
+
+    def recorded():
+        pid = fork()
+        if pid:
+            pids.append(pid)
+        return pid
+
+    monkeypatch.setattr(os, "fork", recorded)
+    return pids
+
+
+def check_it_is_gone(pid):
+    """The child ``pid`` has ended and its exit status has been read."""
+    with pytest.raises(ChildProcessError):
+        os.waitpid(pid, os.WNOHANG)
 
 
 def _data(n=64, d=2):
@@ -182,13 +234,13 @@ P2 = Program([op("add"), op("sin"), var(1), Poly([(0, 0), (1, 1), (2, 0)], [-1.5
 
 def test_the_arms_run_the_published_configurations(fake_dso):
     X, y = _data()
-    dsr = w.build_config("dsr", X, y, n_samples=1000, seed=3)
+    dsr = w.build_config("dsr", X, y, n_samples=1000)
     assert dsr["training"]["batch_size"] == 1000 and dsr["training"]["epsilon"] == 0.05
     assert dsr["policy_optimizer"] == {"policy_optimizer_type": "pg", "learning_rate": 0.0005, "optimizer": "adam",
                                        "entropy_weight": 0.03, "entropy_gamma": 0.7}
     assert dsr["gp_meld"] == {"run_gp_meld": False}
     assert dsr["task"]["function_set"] == w.OPERATORS + ["const"]
-    udsr = w.build_config("udsr", X, y, n_samples=13000, seed=3)
+    udsr = w.build_config("udsr", X, y, n_samples=13000)
     po = udsr["policy_optimizer"]
     assert po["policy_optimizer_type"] == "pqt" and po["learning_rate"] == 0.0025 and po["pqt_k"] == 10
     assert po["entropy_weight"] == 0.03 and po["entropy_gamma"] == 0.7
@@ -200,13 +252,13 @@ def test_the_arms_run_the_published_configurations(fake_dso):
     assert udsr["task"]["function_set"] == w.OPERATORS + ["1.0", "const", "poly"]
     for config in (dsr, udsr):
         assert config["task"]["protected"] is False and config["task"]["threshold"] == 1e-12
-        assert config["training"]["n_cores_batch"] == 1 and config["experiment"] == {"logdir": None, "seed": 3}
+        assert config["training"]["n_cores_batch"] == 1 and config["experiment"] == {"logdir": None}   # no seed: DSO's own
         assert config["prior"]["length"] == {"min_": 4, "max_": 64, "on": True}
         assert config["prior"]["soft_length"]["on"] and not config["prior"]["domain_range"]["on"]
         assert isinstance(config["task"]["dataset"], tuple)   # a tuple: DSO's seed shift is fixed
     assert "controller" not in udsr                           # a key DSO v3.0.0 ignores
     with pytest.raises(ValueError, match="arm"):
-        w.build_config("gp", X, y, n_samples=1, seed=0)
+        w.build_config("gp", X, y, n_samples=1)
 
 
 def test_the_operators_are_the_benchmark_ones_dso_has():
@@ -239,13 +291,13 @@ def test_the_printer_writes_every_constant_at_full_precision_in_the_variable_nam
 def test_a_fit_runs_to_the_budget_and_returns_the_best_expression_with_its_record(fake_dso):
     Optimizer.programs = [P1, P2]
     X, y = _data()
-    state = w.load({"arm": "udsr", "n_samples": 26000, "seed": 1})
+    state = w.load({"arm": "udsr", "n_samples": 26000})
     out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=state)
     assert out["expression"] == "(sin(v2) + ((-1.5) + 0.30000000000000004 * v1 * v2 + 2.0 * v1**2))"
     assert "y_pred" not in out and out["fit_time"] >= 0      # srbf evaluates the string
     extra = out["extra"]
     assert extra["nevals"] == 26000 and extra["iterations"] == 2 and extra["n_samples"] == 26000
-    assert extra["reward"] == 0.9 and extra["arm"] == "udsr" and extra["seed"] == w.run_seed(X, y, 1)
+    assert extra["reward"] == 0.9 and extra["arm"] == "udsr" and "seed" not in extra
     assert not extra["early_stop"] and not extra["guard_hit"] and extra["string_deviation"] < 1e-15
     assert extra["gp_offspring"] == 2 * 25 * 500 and extra["gp_new_expressions"] == 2 * 25 * 180
     assert extra["linear_underdetermined"] is False and extra["unique_expressions"] == 2
@@ -259,6 +311,84 @@ def test_a_fit_runs_to_the_budget_and_returns_the_best_expression_with_its_recor
     assert extra["candidate_sets"] == ["both", "both"]
     assert "hall_of_fame_error" not in extra and "front_error" not in extra
     assert Program.cache == {} and Optimizer.instances[-1].sess.closed   # nothing left behind for the next fit
+
+
+@pytest.mark.parametrize("in_a_child", [False, True])
+def test_the_programs_own_values_are_those_of_execute_on_both_sets_of_points(fake_dso, monkeypatch, forked, in_a_child):
+    """The values on the new points come after the answer, from the fit's own process, which then ends."""
+    if in_a_child:
+        monkeypatch.setattr(w, "run_in_child", REAL_RUN_IN_CHILD)
+    Optimizer.programs = [P1, P2]
+    X, y = _data()
+    out = w.fit(X, y, x_val=(X[:5] + 1).tolist(), variables=["v1", "v2"], meta={}, options={},
+                state=w.load({"arm": "udsr", "n_samples": 26000, "warmup": False}))
+    values, values_val = own_values(out)
+    assert np.array_equal(values, execute(P2.traversal, X)) and np.array_equal(values_val, execute(P2.traversal, X[:5] + 1))
+    assert len(forked) == in_a_child
+    if in_a_child:
+        del out
+        check_it_is_gone(forked[0])
+
+
+@pytest.mark.parametrize("arm", ["dsr", "udsr"])
+def test_the_score_does_not_depend_on_the_programs_own_values(fake_dso, monkeypatch, arm):
+    """The call on the new points comes after the answer; the one on the fitting points is part of it."""
+    X, y = _data()
+    monkeypatch.setattr(w, "run_in_child", REAL_RUN_IN_CHILD)
+    state = w.load({"arm": arm, "n_samples": 26000, "warmup": False})
+    check_the_score_does_not_depend_on_predict(
+        lambda x, y, **rest: w.fit(x, y, **{**rest, "state": state}),
+        lambda call: monkeypatch.setattr(Program, "execute", lambda self, X: call(X)), X, y, about=("string_deviation",),
+        in_the_fit=True)
+
+
+def test_a_program_without_inputs_has_its_value_at_every_point(fake_dso, monkeypatch):
+    """DSO computes ``tanh(1.0)`` in single precision and returns it once, whatever the number of points."""
+    value = np.tanh(np.array([1.0], dtype=np.float32))
+    monkeypatch.setattr(Program, "execute", lambda self, X: value)
+    Optimizer.programs = [Program([op("tanh"), Token("1.0", value=1.0)], r=0.5, complexity=2)]
+    X, y = _data()
+    out = w.fit(X, y, x_val=X[:5], variables=["v1", "v2"], meta={}, options={},
+                state=w.load({"arm": "udsr", "n_samples": 13000}))
+    assert [values.tolist() for values in own_values(out)] == [[float(value[0])] * 64, [float(value[0])] * 5]
+    assert float(value[0]) != np.tanh(1.0)
+
+
+@pytest.mark.parametrize("shape", ["a column", "a table"])
+def test_the_values_of_a_program_with_a_polynomial_without_terms_are_one_per_point(fake_dso, monkeypatch, shape):
+    """library.py: such a polynomial is ``np.zeros((n, 1))``, and a program's values with it ``(n, 1)`` or ``(n, n)``."""
+    monkeypatch.setattr(Program, "execute", lambda self, X: execute(self.traversal, X).reshape(-1, 1) if shape == "a column"
+                        else np.zeros((len(X), 1)) + execute(self.traversal, X))
+    Optimizer.programs = [P1, P2]
+    X, y = _data()
+    out = w.fit(X, y, x_val=X[:5], variables=["v1", "v2"], meta={}, options={},
+                state=w.load({"arm": "udsr", "n_samples": 26000}))
+    assert [values.shape for values in own_values(out)] == [(64,), (5,)] and "error" not in out
+    assert np.array_equal(out["own_values"], execute(P2.traversal, X))
+
+
+@pytest.mark.parametrize("asked", [True, False])
+def test_an_execute_that_ends_or_holds_the_fits_process_costs_only_the_new_points(fake_dso, monkeypatch, forked, asked):
+    """A process that dies in the call is reported. One that is still in it goes with an answer nobody asks for more."""
+    def call(self, X):
+        if len(X) == 5:
+            time.sleep(60) if not asked else os.kill(os.getpid(), signal.SIGKILL)
+        return execute(self.traversal, X)
+
+    monkeypatch.setattr(w, "run_in_child", REAL_RUN_IN_CHILD)
+    monkeypatch.setattr(Program, "execute", call)
+    X, y = _data()
+    out = w.fit(X, y, x_val=X[:5], variables=["v1", "v2"], meta={}, options={},
+                state=w.load({"arm": "dsr", "n_samples": 2000, "warmup": False}))
+    assert "error" not in out and len(out["own_values"]) == 64
+    [pid] = forked
+    if asked:
+        with pytest.raises(w.FitProcessDied, match=r"the fit process died in execute \(killed by signal 9\)"):
+            out["own_values_val"]()
+    else:
+        assert os.waitpid(pid, os.WNOHANG) == (0, 0)         # it runs
+    del out
+    check_it_is_gone(pid)
 
 
 def test_an_exact_fit_stops_early_and_the_guard_returns_the_best_so_far(fake_dso):
@@ -276,6 +406,29 @@ def test_an_exact_fit_stops_early_and_the_guard_returns_the_best_so_far(fake_dso
     assert out["expression"] == "(0.12345678900000578 * v1)"
 
 
+def test_a_run_ends_without_dsos_summary_and_checkpoints(fake_dso, monkeypatch):
+    """Both are for DSO's log directory, which a worker has none of. The summary has SymPy read the answer, which can take
+    hours; a checkpoint raises without the directory, 23 hours into a fit."""
+    steps = []
+    setup = Optimizer.setup
+
+    def setup_that_watches_the_checkpoints(self):
+        setup(self)
+        self.checkpoint = types.SimpleNamespace(update=lambda: steps.append("checkpoint"))
+
+    monkeypatch.setattr(Optimizer, "setup", setup_that_watches_the_checkpoints)
+    monkeypatch.setattr(Optimizer, "finish", lambda self: steps.append("summary"))
+    X, y = _data()
+    out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=w.load({"arm": "dsr", "n_samples": 2000}))
+    assert out["extra"]["iterations"] == 2 and out["extra"]["nevals"] == 2000 and out["expression"]
+    assert steps == []
+    model = Optimizer(Optimizer.instances[-1].config)   # what DSO's own step does, so that the check above can fail
+    model.setup()
+    while not model.trainer.done:
+        model.train_one_step()
+    assert steps == ["checkpoint", "checkpoint", "summary"]
+
+
 def test_linear_is_flagged_when_its_basis_outgrows_the_data(fake_dso):
     Optimizer.programs = [P1]
     X, y = _data(n=16, d=2)                       # C(2 + 3, 3) = 10 monomials <= 16 rows
@@ -283,7 +436,22 @@ def test_linear_is_flagged_when_its_basis_outgrows_the_data(fake_dso):
     assert not w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=state)["extra"]["linear_underdetermined"]
     X, y = _data(n=16, d=3)                       # C(3 + 3, 3) = 20 > 16
     extra = w.fit(X, y, x_val=[], variables=["v1", "v2", "v3"], meta={}, options={}, state=state)["extra"]
-    assert extra["linear_underdetermined"]
+    assert extra["linear_underdetermined"] and extra["linear_refused"] == "fewer points than monomials"
+
+
+def test_a_row_says_why_dso_refuses_the_inputs_of_its_polynomial(fake_dso):
+    Optimizer.programs = [P1]
+    X, y = _data(n=64, d=2)
+    two_values, equal = X.copy(), X.copy()
+    two_values[:, 1] = np.arange(64) % 2
+    equal[:, 1] = X[:, 0]
+    reason = "AssertionError: X^t * X should always be invertible."
+    for arm, inputs, wanted in (("udsr", X, None), ("udsr", two_values, reason), ("udsr", equal, reason)):
+        extra = w.fit(inputs, y, x_val=[], variables=["v1", "v2"], meta={}, options={},
+                      state=w.load({"arm": arm, "n_samples": 1}))["extra"]
+        assert extra["linear_refused"] == wanted and not extra["linear_underdetermined"]
+    dsr = w.fit(two_values, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=w.load({"arm": "dsr", "n_samples": 1}))
+    assert "linear_refused" not in dsr["extra"]        # DSR has no polynomial
 
 
 def test_the_patches_restore_gp_meld_and_complete_linears_inverse_table(fake_dso):
@@ -306,14 +474,12 @@ def test_the_patches_restore_gp_meld_and_complete_linears_inverse_table(fake_dso
     assert "dso_commit" not in info                                     # not an editable checkout
 
 
-def test_a_problem_gets_one_seed_from_its_data_and_the_configured_seed(fake_dso):
+def test_srbf_passes_no_seed(fake_dso):
+    """srbf seeds no method: DSO's config carries no seed, so its own default (``experiment.seed`` 0) applies."""
     Optimizer.programs = [P1]
     X, y = _data()
-    assert w.run_seed(X, y, 0) == w.run_seed(X.copy(), y.copy(), 0)
-    assert w.run_seed(X, y, 0) != w.run_seed(X, y + 1e-9, 0)       # a fresh draw of the law: a different run
-    assert w.run_seed(X, y, 0) != w.run_seed(X, y, 1)
-    w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=w.load({"arm": "dsr", "seed": 1}))
-    assert Optimizer.instances[-1].config["experiment"]["seed"] == w.run_seed(X, y, 1)
+    out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=w.load({"arm": "dsr"}))
+    assert "seed" not in Optimizer.instances[-1].config["experiment"] and "seed" not in out["extra"]
 
 
 def test_a_side_experiment_replaces_settings_and_the_default_leaves_them(fake_dso):
@@ -345,6 +511,16 @@ def test_setup_warms_up_with_a_small_run_of_the_arm(fake_dso):
     (warmup,) = Optimizer.instances
     assert warmup.config["training"]["n_samples"] == 1 and warmup.config["training"]["batch_size"] == 20
     assert warmup.config["gp_meld"]["population_size"] == 20 and warmup.config["policy_optimizer"]["pqt_k"] == 10
+    assert w.info(state)["throwaway_fit_error"] is None
+
+
+def test_a_throwaway_fit_that_reports_an_error_is_named_in_the_info(fake_dso, monkeypatch):
+    options = {"arm": "udsr"}
+    state = w.load(options)
+    assert "throwaway_fit_error" not in w.info(state)
+    monkeypatch.setattr(w, "fit_in_child", lambda *args, **kwargs: {"error": "no program"})
+    w.setup(state, options, warmup=False)
+    assert w.info(state)["throwaway_fit_error"] == "no program"
 
 
 def test_setup_leaves_the_warm_up_to_srbfs_problem_or_to_nobody(fake_dso):
@@ -399,7 +575,7 @@ def test_the_hall_of_fame_puts_a_nan_reward_where_dso_puts_it_first():
 def test_a_hall_of_fame_or_front_that_fails_is_recorded_and_the_answer_stands(fake_dso, monkeypatch):
     Optimizer.programs = [P1, P2]
     X, y = _data()
-    state = w.load({"arm": "dsr", "n_samples": 26000, "seed": 1})
+    state = w.load({"arm": "dsr", "n_samples": 26000})
 
     def broken(*args, **kwargs):
         raise RuntimeError("no hall today")
@@ -421,7 +597,7 @@ def test_a_member_that_cannot_be_written_stays_with_its_reason_and_is_not_a_cand
     count is in extra (the same shape as Bingo and RASR)."""
     Optimizer.programs = [P1, P2]
     X, y = _data()
-    state = w.load({"arm": "dsr", "n_samples": 26000, "seed": 1})
+    state = w.load({"arm": "dsr", "n_samples": 26000})
     real = w.describe
     calls = []
 
@@ -460,7 +636,7 @@ def test_a_program_that_cannot_be_written_keeps_its_measures_and_its_reason():
 def test_writing_the_answer_and_the_candidates_as_text_is_not_timed(fake_dso, monkeypatch):
     Optimizer.programs = [P1, P2]
     X, y = _data()
-    state = w.load({"arm": "dsr", "n_samples": 26000, "seed": 1})
+    state = w.load({"arm": "dsr", "n_samples": 26000})
     delay, real = 0.2, w.infix
 
     def slow_infix(traversal, names):
@@ -482,16 +658,76 @@ def test_the_front_keeps_the_non_dominated_valid_expressions():
              Program([op("add"), var(0), var(1)], r=0.9, complexity=3)]
     front = w.pareto_front(progs, ["v1", "v2"])
     assert [(e["expression"], e["reward"]) for e in front] == [("v1", 0.2), ("(v1 + v2)", 0.9)]
-    assert list(w.pareto_mask(np.array([[1, 0], [0, 1], [1, 1], [0, 1]]))) == [True, True, False, True]
+    assert list(w.pareto_mask(np.array([[1, 0], [0, 1], [1, 1], [0, 1]]))) == [True, True, False, False]   # the first of a tie
+
+
+def is_pareto_efficient(costs):
+    """dso/utils.py in v3.0.0, line for line."""
+    is_efficient = np.arange(costs.shape[0])
+    n_points = costs.shape[0]
+    next_point_index = 0
+    while next_point_index < len(costs):
+        nondominated_point_mask = np.any(costs < costs[next_point_index], axis=1)
+        nondominated_point_mask[next_point_index] = True
+        is_efficient = is_efficient[nondominated_point_mask]
+        costs = costs[nondominated_point_mask]
+        next_point_index = np.sum(nondominated_point_mask[:next_point_index]) + 1
+    is_efficient_mask = np.zeros(n_points, dtype=bool)
+    is_efficient_mask[is_efficient] = True
+    return is_efficient_mask
+
+
+def test_the_front_is_the_one_dso_draws_ties_included():
+    rng = np.random.default_rng(0)
+    for n in (1, 5, 40, 300):
+        # few different complexities and rewards, so that many expressions tie
+        progs = [Program([op("sin")] * k + [var(0)], r=float(rng.integers(8)) / 8, complexity=int(rng.integers(1, 9)))
+                 for k in range(n)]
+        dsos = [p for keep, p in zip(is_pareto_efficient(np.array([(p.complexity, -p.r) for p in progs])), progs) if keep]
+        dsos.sort(key=lambda p: p.complexity)
+        assert w.front_programs(progs) == dsos
+
+
+def test_the_expressions_a_tie_drops_from_the_front_are_kept_beside_it_and_not_scored(fake_dso, monkeypatch):
+    # four expressions of complexity 3 and reward 0.5, one of them invalid, one of reward 0.4 and the answer; a hall of
+    # fame of two holds the answer and the last of the four
+    first, second, third = (Program([op(name), var(0)], r=0.5, complexity=3) for name in ("sin", "cos", "exp"))
+    broken = Program([op("log"), var(0)], r=0.5, complexity=3)
+    broken.invalid = True
+    worse = Program([var(1)], r=0.4, complexity=3)
+    Optimizer.programs = [first, second, broken, worse, third, P2]
+    whole = w.hall_of_fame_programs
+    monkeypatch.setattr(w, "hall_of_fame_programs", lambda programs: whole(programs, 2))
+    X, y = _data()
+    out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=w.load({"arm": "udsr", "n_samples": 6 * 13000}))
+    extra = out["extra"]
+    assert [e["expression"] for e in extra["front"]] == ["sin(v1)", out["expression"]]
+    assert [(e["expression"], e["complexity"], e["reward"]) for e in extra["front_ties"]] == [
+        ("cos(v1)", 3.0, 0.5), ("exp(v1)", 3.0, 0.5)]
+    assert out["candidates"] == [out["expression"], "exp(v1)", "sin(v1)"] and extra["candidate_sets"] == ["both", "hof", "front"]
+    assert "front_ties_error" not in extra
+
+
+def test_ties_that_cannot_be_listed_leave_the_front_and_the_answer(fake_dso, monkeypatch):
+    Optimizer.programs = [P1, P2]
+    X, y = _data()
+
+    def broken(*args):
+        raise RuntimeError("no list today")
+
+    monkeypatch.setattr(w, "front_ties", broken)
+    out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=w.load({"arm": "dsr", "n_samples": 26000}))
+    assert out["extra"]["front_ties_error"] == "RuntimeError: no list today" and "front_ties" not in out["extra"]
+    assert len(out["extra"]["front"]) == 2 and out["expression"] and out["candidates"]
 
 
 def test_threads_are_a_resource_default_one_and_all_means_every_cpu(fake_dso):
     import os
     X, y = _data()
     for arm in ("dsr", "udsr"):
-        one = w.build_config(arm, X, y, n_samples=1000, seed=0)
+        one = w.build_config(arm, X, y, n_samples=1000)
         assert one["training"]["n_cores_batch"] == 1 and not one["gp_meld"].get("parallel_eval", False)
-        four = w.build_config(arm, X, y, n_samples=1000, seed=0, threads=4)
+        four = w.build_config(arm, X, y, n_samples=1000, threads=4)
         assert four["training"]["n_cores_batch"] == 4
         assert not four["gp_meld"].get("parallel_eval", False)     # GP-meld's pool stays off (slower, measured)
         assert {k: v for k, v in four.items() if k not in ("training", "gp_meld", "task")} == \
@@ -504,6 +740,68 @@ def test_threads_are_a_resource_default_one_and_all_means_every_cpu(fake_dso):
     for bad in (0, -1, "many", 2.5, True):
         with pytest.raises(ValueError, match="threads"):
             w.load({"arm": "dsr", "threads": bad})
+
+
+def _blas_unset(monkeypatch):
+    """No BLAS variable in the environment, and each one as it was after the test."""
+    for variable in w.BLAS_VARIABLES:
+        monkeypatch.setenv(variable, "7")
+        monkeypatch.delenv(variable)
+
+
+def _openblas_threads(threadpoolctl):
+    return [i["num_threads"] for i in threadpoolctl.threadpool_info() if i.get("internal_api") == "openblas"]
+
+
+def test_blas_threads_by_default_leave_blas_and_its_environment_as_they_were(fake_dso, monkeypatch):
+    threadpoolctl = pytest.importorskip("threadpoolctl")
+    _blas_unset(monkeypatch)
+    before = _openblas_threads(threadpoolctl)
+    state = w.load({"arm": "udsr"})
+    assert state["blas_threads"] is None and not any(v in os.environ for v in w.BLAS_VARIABLES)
+    assert _openblas_threads(threadpoolctl) == before
+    X, y = _data()
+    out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=state)
+    assert out["extra"]["blas_threads"] is None
+    assert out["extra"]["blas_threads_in_use"] == w.blas_threads_in_use()
+    assert sorted(out["extra"]["blas_threads_in_use"].values()) == sorted(before)
+
+
+def test_blas_threads_set_blas_before_dso_loads_and_every_row_records_them(fake_dso, monkeypatch):
+    threadpoolctl = pytest.importorskip("threadpoolctl")
+    if not _openblas_threads(threadpoolctl):
+        pytest.skip("no OpenBLAS loaded in this interpreter")
+    _blas_unset(monkeypatch)
+    seen = {}
+    fake = w._require_dso
+
+    def require():
+        seen.update({v: os.environ.get(v) for v in w.BLAS_VARIABLES})
+        return fake()
+
+    monkeypatch.setattr(w, "_require_dso", require)
+    with threadpoolctl.threadpool_limits(limits=3, user_api="blas"):   # a count the option must change; restored after
+        assert set(_openblas_threads(threadpoolctl)) == {3}
+        state = w.load({"arm": "udsr", "blas_threads": 1})
+        assert seen == {v: "1" for v in w.BLAS_VARIABLES}        # in place when DSO's libraries load
+        assert set(_openblas_threads(threadpoolctl)) == {1}       # and the OpenBLAS numpy loaded before, at run time
+        X, y = _data()
+        out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=state)
+    assert out["extra"]["blas_threads"] == 1
+    assert out["extra"]["blas_threads_in_use"] and set(out["extra"]["blas_threads_in_use"].values()) == {1}
+    # and the kernels each OpenBLAS picked for this processor
+    assert set(out["extra"]["blas_architecture"]) == set(out["extra"]["blas_threads_in_use"])
+    assert all(isinstance(name, str) and name for name in out["extra"]["blas_architecture"].values())
+    assert w.info(state)["blas_architecture"] == out["extra"]["blas_architecture"]
+    assert w.info(state)["blas_threads"] == 1 and set(w.info(state)["blas_threads_in_use"].values()) == {1}
+
+
+def test_blas_threads_are_a_positive_int_or_null(fake_dso, monkeypatch):
+    _blas_unset(monkeypatch)
+    for bad in (0, -1, "all", "1", 2.5, True):
+        with pytest.raises(ValueError, match="blas_threads"):
+            w.load({"arm": "udsr", "blas_threads": bad})
+    assert not any(v in os.environ for v in w.BLAS_VARIABLES)
 
 
 def test_the_pools_are_stopped_after_a_fit():
@@ -543,21 +841,36 @@ def _die():
 
 
 def _sleep_with_a_grandchild(pid_file):
+    """The grandchild sleeps well past the child, so a kill that misses it leaves it asleep, not ended by its own."""
     grandchild = os.fork()
     if grandchild == 0:
-        time.sleep(120)
+        time.sleep(600)
         os._exit(0)
     with open(pid_file, "w") as f:
         f.write(str(grandchild))
     time.sleep(120)
 
 
-def _gone(pid):
-    try:
-        with open("/proc/%d/stat" % pid) as f:
-            return f.read().rsplit(")", 1)[1].split()[0] == "Z"   # a zombie waiting for init is gone too
-    except OSError:
-        return True
+def _fork_until_killed(pid_file):
+    """Starts a shell that forks a sleeping process every millisecond or so until it is killed, so that forks are in
+    flight whenever the kill runs. Each pid goes to ``pid_file`` in one write of a whole line."""
+    time.sleep(0.7)
+    loop = 'i=0; while [ $i -lt 5000 ]; do sleep 60 & echo $! >> "$1"; i=$((i+1)); done; wait'
+    subprocess.Popen(["sh", "-c", loop, "sh", pid_file]).wait()
+
+
+def _leave_an_orphan(pid_file):
+    """Forks an intermediate that forks a sleeping great-grandchild and exits: the great-grandchild is re-parented away
+    from this process's tree (to init or the nearest subreaper) before the kill."""
+    intermediate = os.fork()
+    if intermediate == 0:
+        if os.fork() == 0:
+            with open(pid_file, "w") as f:
+                f.write(str(os.getpid()))
+            time.sleep(60)
+        os._exit(0)
+    os.waitpid(intermediate, 0)
+    time.sleep(60)
 
 
 def test_a_fit_runs_in_a_child_process_and_its_answer_comes_back():
@@ -575,17 +888,85 @@ def test_a_child_that_dies_fails_the_fit_with_the_signal():
         REAL_RUN_IN_CHILD(_die, timeout=60)
 
 
-def test_a_child_past_its_time_is_killed_with_its_own_children(tmp_path):
+def test_a_fit_whose_child_is_killed_hands_srbf_the_exit_code_and_the_warmup_still_raises(fake_dso, monkeypatch):
+    """srbf reads from the exit code what the system says about the death (``worker_death``). A warm-up fit that dies
+    must stop the worker, not pass as an answer that is thrown away."""
+    X, y = _data()
+    state = w.load({"arm": "dsr", "n_samples": 2000, "warmup": False})
+    monkeypatch.setattr(w, "run_in_child", REAL_RUN_IN_CHILD)
+    monkeypatch.setattr(w, "fit_here", lambda *args, **kwargs: _die())
+    out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=state)
+    assert out == {"error": "the fit process died without an answer (killed by signal 9)", "exit_code": -9}
+    with pytest.raises(w.FitProcessDied, match="killed by signal 9"):
+        w.warmup_fit(state)
+
+
+def test_a_child_past_its_time_is_killed_with_its_own_children(tmp_path, not_killed):
+    """The grandchild is checked once, as run_in_child returns: killed, not merely gone within some time. A kill that
+    misses it fails the test however slow the machine; the grandchild outsleeps the child, so it cannot pass by ending
+    on its own."""
     pid_file = tmp_path / "grandchild.pid"
-    started = time.monotonic()
     with pytest.raises(RuntimeError, match="did not finish within 2 s"):
         REAL_RUN_IN_CHILD(_sleep_with_a_grandchild, str(pid_file), timeout=2)
-    assert time.monotonic() - started < 30
-    grandchild = int(pid_file.read_text())
-    deadline = time.monotonic() + 10
-    while not _gone(grandchild) and time.monotonic() < deadline:
-        time.sleep(0.1)
-    assert _gone(grandchild)
+    assert not not_killed([int(pid_file.read_text())]), "the grandchild outlived the kill"
+
+
+def test_the_killed_check_reads_a_kill_at_once(killed):
+    """The reap tests read ``killed`` once, without waiting, so it must be true of a process the moment SIGKILL reaches it
+    (pending, exiting, a zombie or gone, whatever the scheduler has run by then) and false of a live one."""
+    pid = os.fork()
+    if pid == 0:
+        time.sleep(600)
+        os._exit(0)
+    try:
+        assert not killed(pid)
+        os.kill(pid, signal.SIGKILL)
+        assert killed(pid)
+    finally:
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except OSError:
+            pass
+        os.waitpid(pid, 0)
+
+
+def _entry(state, flags=0, pending=0):
+    """A /proc reading of a process in ``state`` with ``flags`` and the signals ``pending`` (a mask)."""
+    return [state] + ["0"] * 5 + [str(flags)], {"SigPnd": "%016x" % pending, "ShdPnd": "0" * 16}
+
+
+@pytest.mark.parametrize("entry, dying", [
+    (None, True),                                                      # no entry: reaped
+    (_entry("Z"), True),                                               # a zombie waiting for its reaper
+    (_entry("X"), True),                                               # being reaped (CI 2026-12-18: read 'Z', then 'X')
+    (_entry("R", flags=0x4), True),                                    # PF_EXITING: its exit has begun
+    (_entry("S", pending=1 << (signal.SIGKILL - 1)), True),            # SIGKILL delivered, not yet run
+    (_entry("S"), False),                                              # asleep, nothing pending: the kill missed it
+    (_entry("R", pending=1 << (signal.SIGTERM - 1)), False),           # a pending SIGTERM is not a kill
+], ids=["gone", "zombie", "reaped", "exiting", "sigkill-pending", "sleeping", "sigterm-pending"])
+def test_the_killed_check_reads_each_state_of_a_dying_process(killed, entry, dying):
+    """Every state a SIGKILLed process passes through reads as killed; a process the kill missed does not."""
+    assert killed(999999, read=lambda pid: entry) is dying
+
+
+def test_nothing_a_child_forks_while_it_is_killed_survives_it(tmp_path, not_killed):
+    """The kill reaches the fit's process group, which a fork joins atomically: a child that forks right up to its time
+    cap leaves nothing running. (A list of descendants read from /proc while the child still runs, then killed, misses
+    whatever it forks between the read and the kill.)"""
+    pid_file = tmp_path / "grandchildren.pid"
+    with pytest.raises(RuntimeError, match="did not finish within 1 s"):
+        REAL_RUN_IN_CHILD(_fork_until_killed, str(pid_file), timeout=1)
+    pids = [int(line) for line in pid_file.read_text().splitlines(keepends=True) if line.endswith("\n")]
+    left = not_killed(pids)
+    assert pids and not left, "%d of %d grandchildren outlived the kill" % (len(left), len(pids))
+
+
+def test_the_orphan_of_an_exited_intermediate_is_killed_with_the_child(tmp_path, not_killed):
+    """A descendant whose parent has exited is re-parented out of the child's tree, but stays in its process group."""
+    pid_file = tmp_path / "orphan.pid"
+    with pytest.raises(RuntimeError, match="did not finish within 2 s"):
+        REAL_RUN_IN_CHILD(_leave_an_orphan, str(pid_file), timeout=2)
+    assert not not_killed([int(pid_file.read_text())]), "the orphan outlived the kill"
 
 
 def test_the_worker_forks_every_fit_and_returns_the_childs_answer(fake_dso, monkeypatch):
@@ -625,7 +1006,7 @@ def test_a_search_that_raises_still_stops_its_pools_and_closes_its_session(fake_
             calls.append("join")
 
     X, y = _data()
-    state = w.load({"arm": "udsr", "n_samples": 26000, "seed": 1})   # the warm-up runs before the search is broken
+    state = w.load({"arm": "udsr", "n_samples": 26000})   # the warm-up runs before the search is broken
     setup = Optimizer.setup
 
     def setup_with_a_pool(self):
@@ -636,7 +1017,7 @@ def test_a_search_that_raises_still_stops_its_pools_and_closes_its_session(fake_
         raise AttributeError("'NoneType' object has no attribute 'evaluate'")
 
     monkeypatch.setattr(Optimizer, "setup", setup_with_a_pool)
-    monkeypatch.setattr(Optimizer, "train_one_step", raises)
+    monkeypatch.setattr(Optimizer, "iterate", raises)
     with pytest.raises(AttributeError):
         w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=state)
     assert calls == ["terminate", "join"]

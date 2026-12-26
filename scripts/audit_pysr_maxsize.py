@@ -1,9 +1,10 @@
 """How many benchmark laws fit into PySR's default complexity budget?
 
 PySR's ``maxsize`` counts the nodes of an expression, one per operator, variable and constant, and bounds what
-the search can represent at all. A law that needs more nodes than ``maxsize`` in the operator vocabulary of the
-PySR adapter cannot be recovered symbolically, whatever the search does. Baselines run at their upstream
-defaults, so this script documents what the default implies on a catalog; it changes nothing.
+the search can represent at all. A law that its catalog writes with more nodes than ``maxsize``, in the operator
+vocabulary of the PySR adapter, can be recovered only in a shorter form, where it has one; this script does not look
+for one. Baselines run at their upstream defaults, so the script documents what the default implies on a catalog; it
+changes nothing.
 
     python scripts/audit_pysr_maxsize.py                       # fastsrb
     python scripts/audit_pysr_maxsize.py --catalogs feynman nguyen

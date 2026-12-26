@@ -29,7 +29,7 @@ def test_the_real_checkpoint_answers_in_its_own_interpreter():
     adapter = SubprocessAdapter(worker="flash_ansr", python=python,
                                 simplipy_engine=SimpliPyEngine.load("acj-4-llm_0.15", install=True),
                                 options={k: options[k] for k in ("model_path", "generation", "refine", "ranking", "compute",
-                                                                 "complexity", "device")} | {"seed": 0},
+                                                                 "complexity", "device")},
                                 env={"CUDA_VISIBLE_DEVICES": ""})
     adapter.prepare()
     try:

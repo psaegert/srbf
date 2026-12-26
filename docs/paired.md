@@ -30,8 +30,8 @@ bootstraps the expressions. It contains:
 
 | key | meaning |
 |---|---|
-| `delta_mean`, `ci_lower`, `ci_upper` | the mean of \(\Delta\), A minus B, with its percentile interval over expressions |
-| `p_value` | two-sided, from the same bootstrap |
+| `delta_mean`, `ci_lower`, `ci_upper` | the mean of \(\Delta\), A minus B (the median of its bootstrap values), with its percentile interval over expressions |
+| `p_value` | two-sided, from the [sign-flip test](#the-p-value) on the mean of \(\Delta\) |
 | `delta_median`, `median_ci_lower`, `median_ci_upper` | the same for the median |
 | `win_rate` | the numbers of expressions where A is better, where B is better, and where they tie: `a_better`, `b_better`, `tied` |
 | `prob_superiority` | the probability that A beats B on a random expression, a tie counting half |
@@ -40,8 +40,33 @@ bootstraps the expressions. It contains:
 | `n_pairs`, `n_only_a`, `n_only_b` | the expressions both methods have a value for, and those only one has |
 | `variance_decomposition` | how much of the variance of \(\Delta\) is between expressions and how much comes from the problems drawn within an expression |
 
-An exact fit has `log10_fvu_val` \(-\infty\), which makes a mean of differences infinite, and one
+`log10_fvu_val` is \(+\infty\) where a prediction gives no finite value, and one such expression makes a mean of
+differences infinite and leaves `p_value` empty (NaN). An exact fit does not: srbf floors its value at \(-15.65\). One
 diverging prediction decides a mean of `r2_val`. For these columns read `delta_median` and the ranks.
+
+### The p-value
+
+`p_value` asks whether the two methods could be equally good, each expression's difference being chance. If they are,
+A and B can be swapped on any expression, which only flips the sign of \(\Delta_k\). The test flips the signs in every
+possible way and counts how often the mean lies at least as far from 0 as the one observed. That share is the p-value
+(Fisher's randomization test). With more sign patterns than bootstrap draws (`n`, 10,000 unless you set it) it draws
+`n` random patterns instead. For hits and misses it is McNemar's exact test ([below](#exact-tests-for-rates)).
+
+- It is never above 1, and at a threshold of 0.05 it finds a difference between equally good methods at most 5 % of
+  the time, on any number of expressions.
+- Expressions where the methods tie say nothing about which one is better and leave the p-value as it is.
+- With \(d\) expressions that differ, the smallest possible p-value is \(2 / 2^d\): 0.0625 for five. Five
+  expressions can therefore never show a difference at 0.05.
+
+"Equally good" means here that on every expression either method could have had the other's result. If many small losses
+balance a few large wins, the mean difference is 0 but the differences are lopsided, and the test finds a difference
+a little too often: in a simulation with exponentially distributed differences 9 % of the time on 12 expressions and
+7 % on 30.
+
+The interval comes from the bootstrap and not from this test, so on few expressions the two can disagree. The
+percentile interval is too narrow there: in a simulation with normally distributed differences the 95 % interval held
+the true mean 84 % of the time on 5 expressions, 91 % on 12 and 94 % on 30. Below about 30 expressions trust the
+p-value, and read a `verdict` with care, because it uses the interval.
 
 ### What is paired
 

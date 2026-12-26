@@ -17,8 +17,9 @@ from simplipy import SimpliPyEngine
 
 from srbf.benchmark import Benchmark, check_warmup_setting
 from srbf.core import EvaluationResult, EvaluationSample
+from srbf.process_death import MethodUnavailable
 from srbf.store import ResultStore
-from srbf.subprocess_adapter import SubprocessAdapter
+from srbf.subprocess_adapter import SubprocessAdapter, error_line
 from srbf.warmup import WARMUP_EXPRESSION, WARMUP_ID, run_warmup, warmup_sample
 from srbf.worker import RUNNER_PATH
 
@@ -164,7 +165,7 @@ def test_the_timing_ladder_turns_the_warmup_on():
     run = {"data_source": {"catalog": "nguyen"}, "model_adapter": {"type": "subprocess"},
            "runner": {"output": "{{ROOT}}/x/nguyen.pkl"}}
     cfg = {"experiments": {"nguyen": run, "koza": {**run, "runner": {**run["runner"], "warmup": False}}}}
-    derived = rtl.timing_config(cfg, ["nguyen", "koza"], None, "m", None, None)
+    derived = rtl.timing_config(cfg, ["nguyen", "koza"], "m", None, None)
     assert derived["experiments"]["nguyen"]["runner"]["warmup"] is True
     assert derived["experiments"]["koza"]["runner"]["warmup"] is False      # a config that says otherwise is kept
 
@@ -215,6 +216,46 @@ def info(state):
 
 def fit(x, y, *, x_val, variables, meta, options, state):
     assert state["compiled"]
+    return {"expression": variables[0]}
+'''
+
+
+#: Texts of juliacall 0.9.36 (Julia 1.12), the frames shortened: the message first, then the stack.
+JULIA_ERROR = """JuliaError: UndefVarError: `no_such_name` not defined in `Main`
+Suggestion: check for spelling errors or missing imports.
+Stacktrace:
+ [1] top-level scope
+   @ none:1
+ [2] eval(m::Module, e::Any)
+   @ Core ./boot.jl:489"""
+JULIA_TASK_ERROR = """JuliaError: TaskFailedException
+Stacktrace:
+  [1] fetch(t::Task)
+    @ Base ./task.jl:525
+
+    nested task error: no population left
+    after 3 generations
+    Stacktrace:
+     [1] error(s::String)
+       @ Base ./error.jl:44"""
+TRACEBACK = """Traceback (most recent call last):
+  File "worker.py", line 9, in fit
+    raise JuliaError(x)
+"""
+
+
+THROWAWAY_WORKER = '''
+def load(options):
+    return dict(options)
+
+
+def info(state):
+    return {"throwaway_fit_error": state["reason"]} if "reason" in state else {}
+
+
+def fit(x, y, *, x_val, variables, meta, options, state):
+    if "fails_with" in options:
+        return {"error": options["fails_with"]}
     return {"expression": variables[0]}
 '''
 
@@ -337,6 +378,59 @@ def test_a_worker_with_the_setup_hook_records_its_time(engine, tmp_path):
         adapter.close()
 
 
+@pytest.mark.parametrize("text, line", [
+    ("", ""),
+    ("one line", "one line"),
+    (TRACEBACK + "ValueError: no", "ValueError: no"),
+    (JULIA_ERROR, "JuliaError: UndefVarError: `no_such_name` not defined in `Main`"),
+    (TRACEBACK + "juliacall." + JULIA_ERROR, "juliacall.JuliaError: UndefVarError: `no_such_name` not defined in `Main`"),
+    (JULIA_TASK_ERROR, "JuliaError: TaskFailedException; nested task error: no population left"),
+    # a Python error raised while a Julia error was handled is the one that ends the fit
+    (TRACEBACK + "juliacall." + JULIA_ERROR + "\n\nDuring handling of the above exception, another exception occurred:\n\n"
+     + TRACEBACK + "RuntimeError: the search failed", "RuntimeError: the search failed"),
+])
+def test_the_line_that_names_an_error(text, line):
+    assert error_line(text) == line
+
+
+def test_a_julia_error_is_recorded_by_its_message_with_the_whole_text_beside_it(engine, tmp_path, recwarn):
+    adapter = SubprocessAdapter(worker=_write(tmp_path, THROWAWAY_WORKER), simplipy_engine=engine,
+                                options={"reason": JULIA_ERROR, "fails_with": JULIA_TASK_ERROR})
+    adapter.prepare()
+    try:
+        adapter.warm_up(warmup_sample())
+        record = adapter.evaluate_sample(_sample()).to_mapping()
+        (event,) = adapter.setup_events
+    finally:
+        adapter.close()
+    message, nested = JULIA_ERROR.splitlines()[0], "JuliaError: TaskFailedException; nested task error: no population left"
+    assert (event["throwaway_fit_error"], event["throwaway_fit_error_detail"]) == (message, JULIA_ERROR)
+    assert (event["warmup_error"], event["warmup_error_detail"]) == (nested, JULIA_TASK_ERROR)
+    assert (record["error"], record["error_detail"], record["error_class"]) == (nested, JULIA_TASK_ERROR, "method")
+    warned = [str(w.message) for w in recwarn]
+    assert any("throwaway fit" in text and message in text for text in warned)
+    assert any("warm-up problem failed" in text and nested in text for text in warned)
+
+
+def test_a_workers_own_throwaway_fit_is_recorded_and_a_failure_warned_about(engine, tmp_path, recwarn):
+    worker = _write(tmp_path, THROWAWAY_WORKER)
+    for options, recorded in (({}, None), ({"reason": None}, {"throwaway_fit_error": None}),
+                              ({"reason": "Traceback ...\nNameError: name 'nan' is not defined"},
+                               {"throwaway_fit_error": "NameError: name 'nan' is not defined"})):
+        recwarn.clear()
+        adapter = SubprocessAdapter(worker=worker, simplipy_engine=engine, options=options)
+        adapter.prepare()
+        try:
+            (event,) = adapter.setup_events
+            assert {k: v for k, v in event.items() if k == "throwaway_fit_error"} == (recorded or {})
+            warned = [str(w.message) for w in recwarn if "throwaway fit" in str(w.message)]
+            assert len(warned) == (1 if recorded and recorded["throwaway_fit_error"] else 0)
+            assert all("name 'nan' is not defined" in text for text in warned)
+            assert adapter.evaluate_sample(_sample()).to_mapping()["prediction_success"] is True   # the run goes on
+        finally:
+            adapter.close()
+
+
 def test_the_worker_warmup_never_enters_fit_time(engine, tmp_path):
     adapter = SubprocessAdapter(worker=_write(tmp_path, COLD_WORKER), simplipy_engine=engine, options={"cold_s": 0.6})
     adapter.prepare()
@@ -388,8 +482,8 @@ def test_a_restart_after_a_timeout_and_after_a_hang_rewarms(engine, tmp_path):
         assert "warmup_time" in adapter.setup_events[-1]
     finally:
         adapter.close()
-    hung = SubprocessAdapter(worker=worker, simplipy_engine=engine, options={"cold_s": 0.3}, timeout=2.0,
-                             hang_overdue_factor=30.0)
+    hung = SubprocessAdapter(worker=worker, simplipy_engine=engine, options={"cold_s": 0.3},
+                             hang_after_idle_s=2.0, hang_idle_cpu_s=2.0 / 60.0)
     hung.prepare()
     try:
         hung.warm_up(warmup_sample())
@@ -421,10 +515,9 @@ def test_a_warmup_that_crashes_the_worker_spends_the_crash_budget_and_is_reporte
         with pytest.warns(RuntimeWarning, match="the warm-up problem failed"):
             adapter.warm_up(warmup_sample())
         assert [e["reason"] for e in adapter.setup_events] == ["start", "restart"]
-        assert all(e["warmup_error"].startswith("WorkerCrashed") for e in adapter.setup_events)
-        record = adapter.evaluate_sample(_sample()).to_mapping()      # the worker is gone: every problem says why
-        assert record["prediction_success"] is False
-        assert record["error"].startswith("worker unavailable: the warm-up problem took the worker down")
+        assert all(e["warmup_error"].startswith("WorkerCrashed") and e["warmup_error_detail"] for e in adapter.setup_events)
+        with pytest.raises(MethodUnavailable, match="worker unavailable: the warm-up problem took the worker down"):
+            adapter.evaluate_sample(_sample())                        # the worker is gone: no problem gets a record
     finally:
         adapter.close()
 

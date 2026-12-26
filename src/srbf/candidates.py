@@ -19,23 +19,24 @@ Who hands what over:
 The run takes the candidates out of the record after the method's call, so judging them is never part of ``fit_time``,
 and appends them, one record per problem, to the log of its result file in the run's store: ``choices_000064.pkl``
 writes ``choices_000064.candidates/choices_000064.log`` (:func:`candidate_store_path`; each shard of the run writes a
-log of its own into the same directory). :func:`iter_candidates` and :func:`load_candidates` read a run's judged
-candidates back as arrays, problem by problem; :func:`rejudge_candidates` judges a stored run again when the judge
-changes (another price, say), from the stored strings and the points the result file keeps.
+log of its own into the same directory). A problem is filed under its row, and in a run over the problems of many
+catalogs (the timing order) under its catalog and row (:data:`ProblemKey`). :func:`iter_candidates` and
+:func:`load_candidates` read a run's judged candidates back as arrays, problem by problem; :func:`rejudge_candidates`
+judges a stored run again when the judge changes (another price, say), from the stored strings and the points the result
+file keeps.
 """
 from __future__ import annotations
 
-import contextlib
+import functools
 import hashlib
 import importlib
 import json
 import math
+import operator
 import os
 import pickle
 import re
-import signal
 import struct
-import threading
 import time
 import warnings
 import zlib
@@ -48,6 +49,7 @@ import numpy as np
 from srbf.metrics.numeric import fvu
 from srbf.pricing import pricer
 from srbf.table import judge_dependencies
+from srbf.time_limit import available, run_within
 from srbf.variable_renaming import (
     rename_named_variables, rename_named_variables_in_infix, rename_prediction, skeleton_variable_names)
 
@@ -59,8 +61,9 @@ STORE_SUFFIX = ".candidates"
 JUDGE_VERSION = 1
 
 #: Seconds the judge spends on one candidate (reading, pricing and evaluating it) before it gives up on it: the
-#: candidate is unevaluable, with the reason, and the judge goes on with the next one (:func:`judge_candidates`).
-JUDGE_TIMEOUT_S = 10.0
+#: candidate is unevaluable, with the reason, and the judge goes on with the next one (:func:`judge_candidates`). A candidate
+#: usually takes half a millisecond, so the limit also holds on a slow or busy machine.
+JUDGE_TIMEOUT_S = 300.0
 
 STATUS_JUDGED = 0        # read, evaluated and priced
 STATUS_UNREADABLE = 1    # the judge's engine cannot read it (a function outside the vocabulary, a placeholder, ...)
@@ -142,24 +145,78 @@ def read_expression(engine: Any, expression: str, variables: Sequence[str]) -> l
     return read_spelled(engine, spell_expression(expression, variables), variables)
 
 
-def evaluate_prefix(engine: Any, prefix: Sequence[str], variables: Sequence[str], *arrays: np.ndarray) -> tuple[np.ndarray, ...]:
-    """Evaluate a prefix expression (numeric constants inlined) on each array of rows with the
-    engine's own operator realizations; one ``(n, 1)`` column per array, empty for empty input. A function the
-    engine's config defines (``sqrt``) is evaluated as its definition (``engine.to_realization``)."""
+#: The operators an engine's config may name by their Python symbol instead of a callable.
+_SYMBOL_OPERATORS: dict[str, Any] = {"+": operator.add, "-": operator.sub, "*": operator.mul, "/": operator.truediv,
+                                     "**": operator.pow}
+
+
+def _function_of(engine: Any, prefix: Sequence[str], variables: Sequence[str]) -> Any:
+    """``prefix`` as a Python function of ``variables``: the engine's operator realizations applied token by token, from
+    the last to the first, each to the values of its arguments.
+
+    These are the operations of the engine's compiled code, on the same numbers, so the values are its values bit for
+    bit. Compiled code is Python text in which every operator is a call, ``simplipy.operators.add(a, b)``, and Python's
+    parser refuses more than 200 nested brackets: a sum of 200 terms could not be evaluated. Here an expression may be
+    of any length and depth. A literal is read as its nearest float64, a whole number up to 2^53 as an integer, as
+    the engine's own compile entry reads it."""
     import simplipy
     import simplipy.operators  # noqa: F401 - operator realizations reference it by dotted name
-    from simplipy.utils import codify, safe_f
+    from simplipy.utils import evaluator_literal
 
-    realized = engine.to_realization(list(prefix))
-    code_string = engine.prefix_to_infix(realized, realization=True)
-    code = codify(code_string, list(variables))
     namespace: dict[str, Any] = {"np": np, "numpy": np, "math": math, "simplipy": simplipy}
     for root in getattr(engine, "_realization_roots", {}) or {}:
         try:
             namespace.setdefault(root, importlib.import_module(root))
         except Exception:  # noqa: BLE001 - an unimportable root surfaces as NameError below
             pass
-    function = eval(code, namespace)  # noqa: S307 - the engine's own realization code
+    arity = {str(realization): int(engine.operator_arity[name])
+             for name, realization in engine.operator_realizations.items() if name in engine.operator_arity}
+    column = {str(name): i for i, name in enumerate(variables)}
+    known: dict[str, Any] = {}
+
+    def value(source: str) -> Any:
+        if source not in known:
+            known[source] = (_SYMBOL_OPERATORS[source] if source in _SYMBOL_OPERATORS
+                             else eval(source, namespace))  # noqa: S307 - the engine's own realizations and literals
+        return known[source]
+
+    # each step: (a callable and its arity) or (None and a column's index) or (None, None and a number)
+    steps: list[tuple[Any, int | None, Any]] = []
+    waiting = 0
+    for token in reversed(engine.to_realization(list(prefix))):
+        n = arity.get(token, 0)
+        if waiting < n:
+            raise ValueError(f"{token} lacks an argument")
+        waiting += 1 - n
+        if n:
+            steps.append((value(token), n, None))
+        elif token in column:
+            steps.append((None, column[token], None))
+        else:
+            steps.append((None, None, value(evaluator_literal(token))))
+    if waiting != 1:
+        raise ValueError(f"{waiting} expressions where one belongs")
+
+    def function(*columns: Any) -> Any:
+        stack: list[Any] = []
+        for call, n, number in steps:
+            if call is not None:
+                stack.append(call(*[stack.pop() for _ in range(n or 0)]))
+            else:
+                stack.append(number if n is None else columns[n])
+        return stack[0]
+
+    return function
+
+
+def evaluate_prefix(engine: Any, prefix: Sequence[str], variables: Sequence[str], *arrays: np.ndarray) -> tuple[np.ndarray, ...]:
+    """Evaluate a prefix expression (numeric constants inlined) on each array of rows with the
+    engine's own operator realizations; one ``(n, 1)`` column per array, empty for empty input. A function the
+    engine's config defines (``sqrt``) is evaluated as its definition (``engine.to_realization``). An expression of any
+    length is evaluated (:func:`_function_of`)."""
+    from simplipy.utils import safe_f
+
+    function = _function_of(engine, prefix, variables)
     outputs = []
     for array in arrays:
         rows = np.asarray(array, dtype=float)
@@ -225,45 +282,6 @@ def _first_line(exc: BaseException) -> str:
     return (f"{type(exc).__name__}: {text.splitlines()[0]}" if text else type(exc).__name__)[:300]
 
 
-class _CandidateTimeout(BaseException):
-    """Raised into a candidate's judgement when its time is up. A BaseException, so that the ``except Exception`` of the
-    code it interrupts (the price's, the engine's, the evaluation's) cannot swallow it."""
-
-
-def _alarm(signum: int, frame: Any) -> None:
-    raise _CandidateTimeout
-
-
-@contextlib.contextmanager
-def _time_limit(seconds: float | None) -> Iterator[None]:
-    """Raise :class:`_CandidateTimeout` into the body once ``seconds`` have passed.
-
-    The interval timer of this process (``setitimer(ITIMER_REAL)``) and its ``SIGALRM``: nothing is started, so nothing
-    can be left running. A thread cannot be stopped from outside, so a judgement that hangs would keep its thread (and
-    the GIL) after a thread-based timeout; a process per candidate would cost more than the judgement and would have to
-    be reaped. The handler runs between two bytecodes of the main thread: a call into native code (numpy, a compiled
-    part of the engine) finishes before it takes effect. Off the main thread, or without ``setitimer``, the body runs
-    without a limit. The handler and an alarm someone else had set (a test runner's timeout) are put back, that alarm
-    less the time spent here."""
-    if (seconds is None or not hasattr(signal, "setitimer")
-            or threading.current_thread() is not threading.main_thread()):
-        yield
-        return
-    previous = signal.signal(signal.SIGALRM, _alarm)
-    started = time.monotonic()
-    outer = (0.0, 0.0)
-    try:
-        outer = signal.setitimer(signal.ITIMER_REAL, float(seconds))
-        try:
-            yield
-        finally:
-            signal.setitimer(signal.ITIMER_REAL, 0.0)    # the alarm fires once: if it came first, nothing is left
-    finally:
-        signal.signal(signal.SIGALRM, signal.SIG_DFL if previous is None else previous)
-        if outer[0] > 0.0:
-            signal.setitimer(signal.ITIMER_REAL, max(outer[0] - (time.monotonic() - started), 1e-6), outer[1])
-
-
 def _read_candidate(engine: Any, text: str, notation: str, variables: Sequence[str]) -> list[str]:
     """The prefix the judge prices and evaluates: read as written, in the ground truth's variable names, in the form the
     table stores and judges a prediction in (``normalize_expression``, then the engine's ``convert_expression``)."""
@@ -307,7 +325,7 @@ def judge_candidates(expressions: Sequence[str], *, engine: Any, variables: Sequ
 
     One candidate gets ``timeout`` seconds (None: no limit) for all of it: a candidate the judge has not finished by
     then is unevaluable, with the reason, its FVUs NaN, its price kept if it was priced, and the judge goes on with the
-    next one. The limit is the main thread's alarm (:func:`_time_limit`); a judgement in another thread has none."""
+    next one. The limit is :func:`srbf.time_limit.run_within`'s; a judgement outside the main thread has none."""
     n = len(expressions)
     X_fit = np.asarray(x_fit, dtype=float)
     if X_fit.ndim == 1:
@@ -353,11 +371,10 @@ def judge_candidates(expressions: Sequence[str], *, engine: Any, variables: Sequ
             status[i], reasons[i] = STATUS_UNPRICED, (f"the engine does not price it: {refusals[0]}"[:300] if refusals
                                                       else "the engine gives no finite price")
 
+    limit = timeout if available() else None
     for i, text in enumerate(expressions):
-        try:
-            with _time_limit(timeout):
-                judge(i, str(text))
-        except _CandidateTimeout:
+        done, _ = run_within(limit, functools.partial(judge, i, str(text)))
+        if not done:
             fvu_fit[i] = fvu_val[i] = np.nan
             status[i], reasons[i] = STATUS_UNEVALUABLE, f"judging it took longer than {timeout:g} s"
     return Judgement(prefixes, reasons, bits, fvu_fit, fvu_val, status)
@@ -400,9 +417,13 @@ def _fingerprint() -> str:
 def judge_identity(engine_name: str | None = None) -> dict[str, Any]:
     """What a store records about the judge that judged it: the candidate judge (``"judge": "candidates"``), whose
     fingerprint differs from the table judge's (:func:`srbf.table.judge_fingerprint`) by design: it covers the code
-    that evaluates and prices candidates, not the code that compares a prediction with its ground truth."""
+    that evaluates and prices candidates, not the code that compares a prediction with its ground truth. ``environment``
+    is what the numbers depend on besides that code (:mod:`srbf.judge_environment`)."""
+    from srbf.judge_environment import judge_environment
+
     identity: dict[str, Any] = {"judge": "candidates", "fingerprint": _fingerprint(), "engine": engine_name,
-                                "price": "srbf.pricing.price_bits", "fvu": "srbf.metrics.numeric.fvu"}
+                                "price": "srbf.pricing.price_bits", "fvu": "srbf.metrics.numeric.fvu",
+                                "environment": judge_environment(engine_name)}
     for package in ("srbf", "simplipy"):
         try:
             identity[package] = importlib.import_module(package).__version__
@@ -421,6 +442,18 @@ def judge_identity(engine_name: str | None = None) -> dict[str, Any]:
 LOG_MAGIC = b"SRBFCND1"
 _HEAD = struct.Struct("<8sIQI")      # magic, header length, body length, CRC-32 of header and body
 LOG_SUFFIX = ".log"
+#: What a store files a problem under: its row (``eval_row_index``), or its catalog and its row where one run holds the
+#: problems of many catalogs (:class:`srbf.data_sources.OrderSource`), whose row numbers repeat from catalog to catalog.
+ProblemKey = int | tuple[str, int]
+
+
+def problem_key(row: Any, catalog: Any = None) -> ProblemKey:
+    """The :data:`ProblemKey` of a problem with this ``eval_row_index``; ``catalog``: its record's, if it names one."""
+    return int(row) if catalog is None else (str(catalog), int(row))
+
+
+def _in_order(key: ProblemKey) -> tuple[str, int]:
+    return key if isinstance(key, tuple) else ("", key)
 
 
 def _pack(strings: Sequence[str]) -> tuple[np.ndarray, np.ndarray]:
@@ -508,11 +541,11 @@ class CandidateLog:
         self.path = self.store / f"{tag}{LOG_SUFFIX}"
         self.judge = dict(judge) if judge else None
         self.run_meta = dict(run_meta) if run_meta else None
-        self.rows: set[int] = set()
+        self.rows: set[ProblemKey] = set()
         end = 0
         if self.path.exists():
             for end, head, _body in _scan(self.path):
-                self.rows.add(int(head["row"]))
+                self.rows.add(problem_key(head["row"], head.get("catalog")))
             size = self.path.stat().st_size
             if size > end:      # the tail a killed writer left half-written
                 warnings.warn(f"{self.path}: cutting off {size - end} bytes of an unfinished record", RuntimeWarning)
@@ -525,8 +558,9 @@ class CandidateLog:
 
     def append(self, row: int, *, expressions: Sequence[str], judgement: Judgement, notation: str,
                variables: Sequence[str], prediction: int | None = None, meta: Mapping[str, Any] | None = None,
-               extras: Mapping[str, Sequence[Any]] | None = None) -> int:
-        """Append one problem's candidates and their judgement; returns the bytes written.
+               extras: Mapping[str, Sequence[Any]] | None = None, catalog: str | None = None) -> int:
+        """Append one problem's candidates and their judgement; returns the bytes written. ``catalog``: the problem's,
+        in a run over many catalogs.
 
         A write that fails (a full disk, a quota, an interrupt) is undone: the log is cut back to where the record began
         and the error raised, so the log never holds part of a record in front of whole ones (a reader stops at the
@@ -535,7 +569,7 @@ class CandidateLog:
             raise OSError(f"{self.path}: a failed write could not be undone ({self.broken}); no record is appended "
                           f"after it")
         record = _record(row, expressions=expressions, judgement=judgement, notation=notation, variables=variables,
-                         prediction=prediction, meta=meta, judge=(self.judge or {}).get("fingerprint"), extras=extras)
+                         prediction=prediction, meta=meta, judge=self.judge, extras=extras, catalog=catalog)
         start = os.fstat(self._fh.fileno()).st_size
         try:
             view = memoryview(record)
@@ -547,7 +581,7 @@ class CandidateLog:
             except OSError as undo:
                 self.broken = f"{type(exc).__name__}: {exc}; cutting back: {undo}"
             raise
-        self.rows.add(int(row))
+        self.rows.add(problem_key(row, catalog))
         return len(record)
 
     def update_run_meta(self, run_meta: Mapping[str, Any]) -> None:
@@ -580,8 +614,8 @@ def _json_value(value: Any) -> Any:
 
 
 def _record(row: int, *, expressions: Sequence[str], judgement: Judgement, notation: str, variables: Sequence[str],
-            prediction: int | None, meta: Mapping[str, Any] | None, judge: str | None,
-            extras: Mapping[str, Sequence[Any]] | None = None) -> bytes:
+            prediction: int | None, meta: Mapping[str, Any] | None, judge: Mapping[str, Any] | None,
+            extras: Mapping[str, Sequence[Any]] | None = None, catalog: str | None = None) -> bytes:
     n = len(expressions)
     if len(judgement) != n:
         raise ValueError(f"{len(judgement)} judgements for {n} candidates")
@@ -607,7 +641,10 @@ def _record(row: int, *, expressions: Sequence[str], judgement: Judgement, notat
         texts = [json.dumps(_json_value(v), allow_nan=True) for v in values]
         columns[f"extra/{name}"], columns[f"extra/{name}/offsets"] = _pack(texts)
     header = {"row": int(row), "time": time.time(), "n": n, "prediction": None if prediction is None else int(prediction),
-              "notation": notation, "variables": [str(v) for v in variables], "judge": judge, "meta": dict(meta or {})}
+              "notation": notation, "variables": [str(v) for v in variables], "judge": (judge or {}).get("fingerprint"),
+              "environment": (judge or {}).get("environment"), "meta": dict(meta or {})}
+    if catalog is not None:
+        header["catalog"] = str(catalog)
     if extras:
         header["extras"] = [str(name) for name in extras]
     return _encode(columns, header)
@@ -672,7 +709,7 @@ class CandidateRecorder:
                 # the frozen draws the problem's points were read from, when they were (pairs runs on the same data)
                 **{key: record[key] for key in ("draws_sha256", "draws_repeat") if record.get(key) is not None}}
         self.log.append(int(row), expressions=expressions, judgement=judgement, notation=notation, variables=variables,
-                        prediction=prediction, meta=meta, extras=extras)
+                        prediction=prediction, meta=meta, extras=extras, catalog=record.get("catalog"))
         record["n_candidates"] = len(expressions)
         record["candidates_judge_time"] = seconds
         return len(expressions)
@@ -701,6 +738,16 @@ class CandidateSet:
 
     def __len__(self) -> int:
         return int(self.status.shape[0])
+
+    @property
+    def catalog(self) -> str | None:
+        """The problem's catalog in a run over the problems of many catalogs, else None."""
+        return self.header.get("catalog")
+
+    @property
+    def key(self) -> ProblemKey:
+        """What the store files the problem under: its row, or its catalog and its row."""
+        return problem_key(self.row, self.catalog)
 
     @property
     def valid(self) -> np.ndarray:
@@ -769,35 +816,65 @@ def _logs(path: str | os.PathLike[str]) -> list[Path]:
     return sorted(candidate_store_path(path).glob(f"*{LOG_SUFFIX}"))
 
 
-def _newest(path: str | os.PathLike[str]) -> dict[int, tuple[float, Path, int]]:
-    """For every row in the store: (time, log, end offset) of its newest record."""
-    newest: dict[int, tuple[float, Path, int]] = {}
+def _newest(path: str | os.PathLike[str]) -> dict[ProblemKey, tuple[float, Path, int]]:
+    """For every problem in the store: (time, log, end offset) of its newest record."""
+    newest: dict[ProblemKey, tuple[float, Path, int]] = {}
     for log in _logs(path):
         for end, head, _body in _scan(log):
-            row, when = int(head["row"]), float(head.get("time") or 0.0)
-            if row not in newest or when >= newest[row][0]:
-                newest[row] = (when, log, end)
+            key, when = problem_key(head["row"], head.get("catalog")), float(head.get("time") or 0.0)
+            if key not in newest or when >= newest[key][0]:
+                newest[key] = (when, log, end)
     return newest
 
 
-def iter_candidates(path: str | os.PathLike[str], rows: Sequence[int] | None = None) -> Iterator[CandidateSet]:
+def _heads(path: Path) -> Iterator[dict[str, Any]]:
+    """The header of every whole record of a log, without reading the candidates (:func:`_scan` reads and checks them)."""
+    size = path.stat().st_size
+    with open(path, "rb") as fh:
+        while len(head := fh.read(_HEAD.size)) == _HEAD.size:
+            magic, head_len, body_len, _crc = _HEAD.unpack(head)
+            if magic != LOG_MAGIC or fh.tell() + head_len + body_len > size:
+                return
+            yield json.loads(fh.read(head_len))
+            fh.seek(body_len, os.SEEK_CUR)
+
+
+def judged_with(path: str | os.PathLike[str]) -> dict[tuple[str | None, str | None], int]:
+    """How the problems in a result file's candidate store were judged: {(the judge's fingerprint, its environment as
+    JSON text): number of problems}, None for what a record does not name. Of a problem stored more than once the newest
+    record counts."""
+    newest: dict[ProblemKey, tuple[float, tuple[str | None, str | None]]] = {}
+    for log in _logs(path):
+        for head in _heads(log):
+            key, when = problem_key(head["row"], head.get("catalog")), float(head.get("time") or 0.0)
+            if key not in newest or when >= newest[key][0]:
+                environment = head.get("environment")
+                newest[key] = when, (head.get("judge"), json.dumps(environment, sort_keys=True) if environment else None)
+    out: dict[tuple[str | None, str | None], int] = {}
+    for _when, how in newest.values():
+        out[how] = out.get(how, 0) + 1
+    return out
+
+
+def iter_candidates(path: str | os.PathLike[str], rows: Sequence[ProblemKey] | None = None) -> Iterator[CandidateSet]:
     """The judged candidates of a run, one problem at a time in the order they were stored: ``path`` is a result file
-    (whole or a shard: the run's store either way) or its store directory; ``rows`` keeps only those problems. Of a
+    (whole or a shard: the run's store either way) or its store directory; ``rows`` keeps only those problems, each named
+    by its :data:`ProblemKey`: the row, or (catalog, row) in a run over the problems of many catalogs. Of a
     problem stored more than once (a resumed run) the newest record counts. A store that a running job appends to is
     read as it was when this call began: records appended later are left out."""
-    wanted = None if rows is None else {int(r) for r in rows}
+    wanted = None if rows is None else {problem_key(r[1], r[0]) if isinstance(r, tuple) else problem_key(r) for r in rows}
     newest = _newest(path)
     for log in _logs(path):
         for end, head, body in _scan(log):
-            row = int(head["row"])
-            if (wanted is None or row in wanted) and newest.get(row, (None, None, None))[1:] == (log, end):
+            key = problem_key(head["row"], head.get("catalog"))
+            if (wanted is None or key in wanted) and newest.get(key, (None, None, None))[1:] == (log, end):
                 yield _candidate_set(head, body)
 
 
-def load_candidates(path: str | os.PathLike[str], rows: Sequence[int] | None = None) -> dict[int, CandidateSet]:
-    """:func:`iter_candidates` as a mapping from the problem's row (``eval_row_index``) to its candidates, in row
-    order."""
-    return dict(sorted((c.row, c) for c in iter_candidates(path, rows)))
+def load_candidates(path: str | os.PathLike[str], rows: Sequence[ProblemKey] | None = None) -> dict[Any, CandidateSet]:
+    """:func:`iter_candidates` as a mapping from the problem's :data:`ProblemKey` (its row, or its catalog and its row in
+    a run over the problems of many catalogs) to its candidates, in that order."""
+    return {c.key: c for c in sorted(iter_candidates(path, rows), key=lambda c: _in_order(c.key))}
 
 
 def read_manifests(path: str | os.PathLike[str]) -> dict[str, dict[str, Any]]:
@@ -819,41 +896,39 @@ def rejudge_candidates(result_file: str | os.PathLike[str], *, engine: Any, engi
     those of the result file's problems judged again. A shard's file judges that shard's problems."""
     with open(result_file, "rb") as fh:
         snapshot = pickle.load(fh)
-    points: dict[int, int] = {}
-    for i, row in enumerate(snapshot.get("eval_row_index") or []):
-        if row is not None:
-            points[int(row)] = i
 
     def column(key: str, i: int) -> Any:
         values = snapshot.get(key)
         return values[i] if values is not None and i < len(values) else None
 
+    points = {problem_key(row, column("catalog", i)): i for i, row in enumerate(snapshot.get("eval_row_index") or [])
+              if row is not None}
     identity = judge_identity(engine_name)
     newest = _newest(result_file)
     done = 0
     for log in _logs(result_file):
-        keep = {end: row for row, (_when, where, end) in newest.items() if where == log}
-        if not any(row in points for row in keep.values()):
+        keep = {end: key for key, (_when, where, end) in newest.items() if where == log}
+        if not any(key in points for key in keep.values()):
             continue
         tmp = log.with_name(f"{log.name}.{os.getpid()}.tmp")
         with open(tmp, "wb") as out:
             for end, head, body in _scan(log):
-                row = keep.get(end)
-                if row is None:
+                key = keep.get(end)
+                if key is None:
                     continue
-                if row not in points:
+                if key not in points:
                     out.write(_encode(_decode(head, body), {k: v for k, v in head.items() if k != "columns"}))
                     continue
                 stored = _candidate_set(head, body)
-                i = points[row]
+                i = points[key]
                 started = time.perf_counter()
                 judgement = judge_candidates(stored.expressions, engine=engine, variables=stored.variables,
                                              x_fit=np.asarray(column("x", i), dtype=float), y_fit=column("y", i),
                                              x_val=column("x_val", i), y_val=column("y_val", i), notation=stored.notation)
                 meta = dict(stored.meta, judge_time=time.perf_counter() - started)
-                out.write(_record(row, expressions=stored.expressions, judgement=judgement, notation=stored.notation,
+                out.write(_record(stored.row, expressions=stored.expressions, judgement=judgement, notation=stored.notation,
                                   variables=stored.variables, prediction=stored.predicted, meta=meta,
-                                  judge=identity["fingerprint"], extras=stored.extras))
+                                  judge=identity, extras=stored.extras, catalog=stored.catalog))
                 done += 1
         tmp.replace(log)
         sidecar = log.with_suffix(".json")
@@ -866,6 +941,6 @@ __all__ = [
     "CANDIDATE_FIELDS", "JUDGE_TIMEOUT_S", "NOTATIONS", "STATUS_JUDGED", "STATUS_NAMES",
     "STATUS_UNEVALUABLE", "STATUS_UNPRICED", "STATUS_UNREADABLE", "CandidateLog", "CandidateRecorder", "CandidateSet",
     "Judgement", "candidate_judge_fingerprint", "candidate_store_path", "evaluate_prefix", "iter_candidates",
-    "candidate_texts", "judge_candidates", "judge_identity", "load_candidates", "read_expression", "read_manifests",
-    "read_spelled", "rejudge_candidates", "spell_expression", "unknown_symbols",
+    "ProblemKey", "candidate_texts", "judge_candidates", "judge_identity", "judged_with", "load_candidates", "problem_key",
+    "read_expression", "read_manifests", "read_spelled", "rejudge_candidates", "spell_expression", "unknown_symbols",
 ]

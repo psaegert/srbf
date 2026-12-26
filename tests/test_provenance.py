@@ -187,3 +187,15 @@ def test_every_run_records_the_protocol_it_ran_under(monkeypatch):
     monkeypatch.setattr(releases, "PROTOCOLS", {public: PROTOCOL_DEV})
     prov = collect_provenance()
     assert prov["protocol"] == public and f"(Protocol {public})" in format_provenance(prov)
+
+
+def test_the_system_names_the_processor(tmp_path, monkeypatch):
+    from srbf.provenance import cpu_model, system_provenance
+
+    cpuinfo = tmp_path / "cpuinfo"
+    cpuinfo.write_text("processor\t: 0\nvendor_id\t: AuthenticAMD\nmodel name\t: AMD EPYC 7513 32-Core Processor\n\n"
+                       "processor\t: 1\nmodel name\t: AMD EPYC 7513 32-Core Processor\n")
+    assert cpu_model(str(cpuinfo)) == "AMD EPYC 7513 32-Core Processor"
+    monkeypatch.setattr("platform.processor", lambda: "")
+    assert cpu_model(str(tmp_path / "missing")) is None              # no /proc and no name: None, not a guess
+    assert "cpu_model" in system_provenance()

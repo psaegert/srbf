@@ -224,24 +224,143 @@ def test_every_row_names_its_catalogs_benchmark_and_the_cache_does_not_hold_it(t
 
 
 def test_every_row_names_its_problems_subset_and_the_cache_does_not_hold_it(tmp_path):
-    """The subset column sits next to the benchmark: each row's problem's subset from the subsets mapping (by its row),
-    the catalog's name for a catalog it does not name or a row beyond its problems, and an empty cell for a catalog
-    that could not be read. A changed mapping judges no file again."""
+    """The subset column sits next to the benchmark: each row's problem's subset from the subsets mapping (the problem
+    found by its eq_id), the catalog's name for a catalog it does not name, and an empty cell for a problem it does not
+    list (test_a_row_whose_eq_id_names_none_of_its_catalogs_problems_is_not_labelled) or a catalog that could not be
+    read. A changed mapping judges no file again."""
     for catalog in ("srsd", "nguyen", "gone"):
         _write(tmp_path, catalog, "choices_000001.pkl", _snapshot([["+", "x1", "x2"], ["*", "x1", "x2"], ["x1"]]))
     tree = ResultTree("m", 1, str(tmp_path / "tree"))
     cache, out = str(tmp_path / "cache"), str(tmp_path / "t.csv")
     build_table([tree], out, engine=ENGINE, workers=1, cache_dir=cache, log=None, benchmarks={"srsd": "srsd"},
-                subsets={"srsd": ["easy", "hard"], "gone": None})
+                subsets={"srsd": ["easy", "hard"], "gone": None}, problem_ids={"srsd": ["p0", "p1"], "gone": None})
     header, *rows = _read(out)
     assert header == COLUMNS and header[header.index("benchmark") + 1] == "subset"
     got = {(r[COLUMNS.index("catalog")], int(r[COLUMNS.index("row")])): r[COLUMNS.index("subset")] for r in rows}
-    assert got == {("srsd", 0): "easy", ("srsd", 1): "hard", ("srsd", 2): "srsd",
+    assert got == {("srsd", 0): "easy", ("srsd", 1): "hard", ("srsd", 2): "",
                    ("nguyen", 0): "nguyen", ("nguyen", 1): "nguyen", ("nguyen", 2): "nguyen",
                    ("gone", 0): "", ("gone", 1): "", ("gone", 2): ""}
     again = build_table([tree], out, engine=ENGINE, workers=1, cache_dir=cache, log=None)
     assert (again.judged, again.from_cache) == (0, 3)
     assert {r[COLUMNS.index("subset")] for r in _read(out)[1:]} == {"srsd", "nguyen", "gone"}
+
+
+def test_a_row_of_a_sampled_render_takes_the_subset_and_type_of_its_own_problem(tmp_path):
+    """A render may hold only some of its catalog's problems (erbench-oeis renders 1,024 of 10,497), each at a render
+    row (the run's eval_row_index) other than its catalog row (the render record's ``row``). Every table row takes the
+    subset and the type of its own problem, found by the eq_id its run recorded, never those of the catalog's problem
+    at its render row: here render rows 0, 1 and 2 hold catalog rows 3, 2 and 0 of a catalog with two subsets and two
+    types, read end to end by srbf table from the catalog file the run recorded."""
+    import yaml
+
+    from srbf import __main__ as cli
+
+    labels = [("easy", "synthetic"), ("easy", "synthetic"), ("hard", "scientific"), ("hard", "scientific")]
+    catalog = tmp_path / "catalogs" / "srsd.yaml"
+    catalog.parent.mkdir()
+    catalog.write_text(yaml.safe_dump({"metadata": {"name": "srsd", "benchmark": "srsd"}, "expressions": {
+        f"P{k}": {"raw": "x1 + x2", "prepared": "v1 + v2", "subset": u, "problem_type": t} for k, (u, t) in enumerate(labels)}}))
+    records = [{"row": 3, "eq_id": "P3"}, {"row": 2, "eq_id": "P2"}, {"row": 0, "eq_id": "P0"}]   # the render's records
+    snapshot = _snapshot([["+", "x1", "x2"], ["x1"], ["*", "x1", "x2"]])
+    snapshot["benchmark_eq_id"] = [r["eq_id"] for r in records]                  # eval_row_index stays 0, 1, 2
+    _write(tmp_path, "srsd", "choices_000001.pkl", _read_by(catalog, snapshot))
+    out = tmp_path / "t.csv"
+    cli.main(["table", "--tree", f"m:1:{tmp_path / 'tree'}", "-o", str(out), "--engine", ENGINE, "--workers", "1"])
+    header, *rows = _read(str(out))
+    got = {int(r[header.index("row")]): (r[header.index("subset")], r[header.index("problem_type")]) for r in rows}
+    assert got == {k: labels[r["row"]] for k, r in enumerate(records)}      # each its record's catalog row's labels
+    assert all(got[k] != labels[k] for k in got)               # the labels at its render row are another problem's
+    assert [r[header.index("eq_id")] for r in rows] == [r["eq_id"] for r in records]
+
+
+def test_a_row_whose_eq_id_names_none_of_its_catalogs_problems_is_not_labelled(tmp_path):
+    """In a catalog labelled problem by problem, a row whose recorded eq_id is empty or names none of the catalog's
+    problems gets no subset and no type, never the catalog's name in their place: build_table counts such rows per
+    catalog and logs one line for each, and the site export refuses the table as it refuses a catalog that was not
+    read. A catalog labelled as a whole keeps the subset named after itself and its one type."""
+    import importlib.util
+    import shutil
+
+    snapshot = _snapshot([["+", "x1", "x2"], ["x1"], ["*", "x1", "x2"]])
+    snapshot["benchmark_eq_id"] = ["p1", "p9", ""]          # p9 is no problem of the catalog, "" names none
+    for catalog in ("srsd", "nguyen"):
+        _write(tmp_path, catalog, "choices_000001.pkl", snapshot)
+    tree, out, said = ResultTree("m", 1, str(tmp_path / "tree")), str(tmp_path / "t.csv"), []
+    report = build_table([tree], out, engine=ENGINE, workers=1, log=said.append,
+                         benchmarks={"srsd": "srsd", "nguyen": "nguyen"}, subsets={"srsd": ["easy", "hard"]},
+                         types={"srsd": ["synthetic", "scientific"], "nguyen": "handcrafted"},
+                         problem_ids={"srsd": ["p0", "p1"]})
+    header, *rows = _read(out)
+    at = header.index
+    got = {(r[at("catalog")], int(r[at("row")])): (r[at("subset")], r[at("problem_type")]) for r in rows}
+    assert got == {("srsd", 0): ("hard", "scientific"), ("srsd", 1): ("", ""), ("srsd", 2): ("", ""),
+                   ("nguyen", 0): ("nguyen", "handcrafted"), ("nguyen", 1): ("nguyen", "handcrafted"),
+                   ("nguyen", 2): ("nguyen", "handcrafted")}
+    assert report.unmatched == {"srsd": 2}
+    assert [line for line in said if line.startswith("UNMATCHED")] == [
+        "UNMATCHED srsd: 2 row(s) whose eq_id is empty or not among the catalog's problems; their subset and type are "
+        "left empty, which the site export refuses"]
+    spec = importlib.util.spec_from_file_location(
+        "site_export_v2", os.path.join(os.path.dirname(__file__), "..", "..", "scripts", "site_export_v2.py"))
+    export = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(export)
+    root = tmp_path / "root"
+    root.mkdir()
+    shutil.copy(out, root / "rows_full_all.csv")
+    refused = r"1 catalog\(s\) name no benchmark, subset or problem type: srsd \(no problem_type and no subset\)\. "
+    with pytest.raises(ValueError, match=refused):
+        export.load_rows(str(root), benchmarks={}, subsets={}, types={}, strict=True)
+
+
+def test_a_generative_catalog_keeps_the_subset_named_after_it_and_its_one_type(tmp_path):
+    """A generative catalog lists no problems: its subsets are an empty list and its type one string (or an empty list
+    of types), and it has no ids. None of its rows is unmatched: each is in the subset named after the catalog, with the
+    catalog's type, whatever eq_id the run recorded."""
+    snapshot = _snapshot([["+", "x1", "x2"], ["x1"], ["*", "x1", "x2"]])
+    snapshot["benchmark_eq_id"] = ["g0", "", "g2"]
+    for catalog in ("gen", "gen_untyped"):
+        _write(tmp_path, catalog, "choices_000001.pkl", snapshot)
+    tree, out, said = ResultTree("m", 1, str(tmp_path / "tree")), str(tmp_path / "t.csv"), []
+    report = build_table([tree], out, engine=ENGINE, workers=1, log=said.append,
+                         benchmarks={"gen": "gen", "gen_untyped": "gen_untyped"},
+                         subsets={"gen": [], "gen_untyped": []}, types={"gen": "synthetic", "gen_untyped": []},
+                         problem_ids={})
+    header, *rows = _read(out)
+    at = header.index
+    got = {(r[at("catalog")], int(r[at("row")])): (r[at("subset")], r[at("problem_type")]) for r in rows}
+    assert got == {("gen", i): ("gen", "synthetic") for i in range(3)} | {("gen_untyped", i): ("gen_untyped", "")
+                                                                          for i in range(3)}
+    assert report.unmatched == {}
+    assert not [line for line in said if line.startswith("UNMATCHED")]
+
+
+def test_a_numeric_eq_id_finds_its_problem_as_the_string_it_is_written_as(tmp_path):
+    """Both sides of the match are str(): an eq_id a run recorded as a number (an integer key of a declarative
+    catalog, numpy's int64) finds the problem the catalog lists under the same digits. One recorded as a float (5.0)
+    is another string and finds none, so its row is left unlabelled and refused, never relabelled."""
+    snapshot = _snapshot([["+", "x1", "x2"], ["x1"], ["x1"]])
+    snapshot["benchmark_eq_id"] = [5, np.int64(7), 5.0]
+    _write(tmp_path, "srsd", "choices_000001.pkl", snapshot)
+    tree, out = ResultTree("m", 1, str(tmp_path / "tree")), str(tmp_path / "t.csv")
+    report = build_table([tree], out, engine=ENGINE, workers=1, log=None, subsets={"srsd": ["a", "b"]},
+                         problem_ids={"srsd": ["5", "7"]})
+    header, *rows = _read(out)
+    assert [(r[header.index("eq_id")], r[header.index("subset")]) for r in rows] == [("5", "a"), ("7", "b"), ("5.0", "")]
+    assert report.unmatched == {"srsd": 1}
+
+
+def test_a_catalog_labelled_per_problem_needs_the_ids_its_rows_find_them_by(tmp_path):
+    """build_table refuses a catalog whose subsets or types are given for each problem without its problems' eq_ids
+    (or with another count of them): its rows could not find their labels. One type for every row needs none."""
+    _write(tmp_path, "srsd", "choices_000001.pkl", _snapshot([["+", "x1", "x2"]]))
+    tree, out = ResultTree("m", 1, str(tmp_path / "tree")), str(tmp_path / "t.csv")
+    with pytest.raises(ValueError, match=r"'srsd' \(no ids for 2 labels\)"):
+        build_table([tree], out, engine=ENGINE, workers=1, log=None, subsets={"srsd": ["easy", "hard"]})
+    with pytest.raises(ValueError, match=r"'srsd' \(1 ids for 2 labels\)"):
+        build_table([tree], out, engine=ENGINE, workers=1, log=None, types={"srsd": ["synthetic", "measured"]},
+                    problem_ids={"srsd": ["p0"]})
+    build_table([tree], out, engine=ENGINE, workers=1, log=None, types={"srsd": "measured"})
+    assert [r[COLUMNS.index("problem_type")] for r in _read(out)[1:]] == ["measured"]
 
 
 def test_srbf_table_refuses_a_catalog_it_cannot_read_unless_told_to_leave_its_cells_empty(tmp_path, monkeypatch):
@@ -260,7 +379,8 @@ def test_srbf_table_refuses_a_catalog_it_cannot_read_unless_told_to_leave_its_ce
     def read(ref):
         if os.path.basename(ref) == "gone.npz":
             raise ValueError("not a catalog")
-        return types.MappingProxyType({"benchmark": "srsd-benchmark"}), ("easy", "hard"), ("scientific", "synthetic")
+        return (types.MappingProxyType({"benchmark": "srsd-benchmark"}), ("easy", "hard"), ("scientific", "synthetic"),
+                ("p0", "p1"))
     monkeypatch.setattr(suites, "_read_catalog", read)
     out = tmp_path / "t.csv"
     argv = ["table", "--tree", f"m:1:{tmp_path / 'tree'}", "-o", str(out), "--engine", ENGINE, "--workers", "1"]
@@ -285,7 +405,8 @@ def test_srbf_table_refuses_a_problem_without_a_type_unless_told_to_leave_its_ce
 
     _write(tmp_path, "srsd", "choices_000001.pkl",
            _read_by(_catalog_file(tmp_path, "srsd"), _snapshot([["+", "x1", "x2"], ["*", "x1", "x2"]])))
-    monkeypatch.setattr(suites, "_read_catalog", lambda ref: (types.MappingProxyType({}), ("easy", "hard"), ("measured", None)))
+    monkeypatch.setattr(suites, "_read_catalog", lambda ref: (types.MappingProxyType({}), ("easy", "hard"), ("measured", None),
+                                                              ("p0", "p1")))
     out = tmp_path / "t.csv"
     argv = ["table", "--tree", f"m:1:{tmp_path / 'tree'}", "-o", str(out), "--engine", ENGINE, "--workers", "1"]
     with pytest.raises(SystemExit) as stop:
@@ -309,7 +430,7 @@ def test_srbf_table_reads_the_catalog_each_run_recorded_and_refuses_one_it_canno
 
     read = []
     monkeypatch.setattr(suites, "_read_catalog", lambda ref: read.append(ref) or (
-        types.MappingProxyType({"benchmark": "bench"}), ("s", "s"), ("synthetic", "synthetic")))
+        types.MappingProxyType({"benchmark": "bench"}), ("s", "s"), ("synthetic", "synthetic"), ("p0", "p1")))
     run_read = _catalog_file(tmp_path, "srsd")
     _write(tmp_path, "srsd", "choices_000001.pkl", _read_by(run_read, _snapshot([["+", "x1", "x2"], ["x1"]])))
     tree = ResultTree("m", 1, str(tmp_path / "tree"))
@@ -410,6 +531,10 @@ def test_a_cache_entry_that_cannot_be_read_is_judged_again_and_stored(tmp_path):
     assert isinstance(pickle.loads(entries[0].read_bytes()), list)   # stored again
     third = build_table([tree], out, engine=ENGINE, workers=1, cache_dir=cache, log=None)
     assert (third.judged, third.from_cache) == (0, 3)
+    # rows judged for other columns (an entry carried across a column change) are a miss too
+    entries[1].write_bytes(pickle.dumps([row[:-1] for row in pickle.loads(entries[1].read_bytes())]))
+    fourth = build_table([tree], out, engine=ENGINE, workers=1, cache_dir=cache, log=None)
+    assert (fourth.judged, fourth.from_cache) == (1, 2) and _read(out) == rows_first
 
 
 def test_a_ladder_counting_evaluations_samples_epochs_or_generations_is_read_like_any_other(tmp_path):

@@ -211,14 +211,17 @@ PARAM_LABEL = {"candidates per bag": "budget: candidate formulas", "beam width":
                # DSO counts its budget in expressions and stops only after whole iterations: the ladders double those
                "batches": "budget: formulas tried, in batches of 1,000",
                "dso iterations": "budget: formulas tried, in iterations of 13,000"}
-E2E_DEFAULT_MAX_RUNG = 256   # E2E is reported at its default settings only
+# E2E's largest published budget, the end of the release's ladder: a larger one buys no more computation, it only shortens
+# the formulas E2E may write (docs/running.md, The board's ladders).
+E2E_MAX_RUNG = 512
 # Where a method's ladder ends. Every method's budgets double up to about LADDER_TOP_S seconds per problem on the
 # reference machine, where the time axis ends; the ladder has reached its end at the doubling nearest that on a log
 # scale, i.e. once a measured time is at least LADDER_TOP_S / sqrt(2) (the next doubling would land further from it).
 # A method that cannot run a larger budget ends earlier, for the reason given here. Until its ladder has ended, a
 # method stays in progress even when every run planned so far is in.
 LADDER_TOP_S = 1000.0
-LADDER_END = {"e2e": "E2E runs at its default settings, which allow at most 256 candidates per bag."}
+LADDER_END = {"e2e": "Above 512 candidates per bag, a larger budget buys E2E no more computation: it only shortens the formulas E2E may "
+                     "write."}
 # A budget that ran out of memory on the reference machine is a DNF, and the last budget below it is the method's last
 # achievable one (owner 2026-10-07). The timing queue records the first such budget per method; the board copies it to
 # <root>/dnf.json ({method: {"rung": budget, ...}}), and main() fills DNF from it: that budget and every larger one are
@@ -1752,9 +1755,9 @@ def write_pair_values(out_dir: str, rel: str, data: dict[str, dict[tuple[str, in
 
 def usable(key: str, r: int) -> bool:
     """Whether the release publishes method ``key`` at budget ``r``: any budget it was run at -- a method's ladder is in
-    its own unit (DSO samples in batches of 1,000 expressions, so its ladder doubles from 1,000) -- E2E only up to its
-    default, and no method at or above a budget that ran out of memory on the reference machine (DNF)."""
-    return r >= 1 and not (key == "e2e" and r > E2E_DEFAULT_MAX_RUNG) and not (key in DNF and r >= DNF[key])
+    its own unit (DSO samples in batches of 1,000 expressions, so its ladder doubles from 1,000) -- E2E only up to
+    E2E_MAX_RUNG, and no method at or above a budget that ran out of memory on the reference machine (DNF)."""
+    return r >= 1 and not (key == "e2e" and r > E2E_MAX_RUNG) and not (key in DNF and r >= DNF[key])
 
 
 def published_rungs(rungs: Any) -> list[int]:
@@ -1813,10 +1816,11 @@ def ladder_end(key: str, timing: dict[str, Any]) -> tuple[str | None, str | None
     return ("reached", None) if seconds and max(seconds) >= LADDER_TOP_S / math.sqrt(2) else (None, None)
 
 
-def progress_summary(methods: list[dict[str, Any]], status: dict[str, list[int | None]], timing: dict[str, Any]) -> dict[str, Any]:
+def progress_summary(methods: list[dict[str, Any]], status: dict[str, list[int | None]], timing: dict[str, Any],
+                     labels: Mapping[str, Mapping[str, str]] | None = None) -> dict[str, Any]:
     """Which methods are finished, in progress and scheduled: the one rule the Results page's progress line and the
-    Progress page both show. Finished: every planned run has its results, every budget of the plan a measured time, and
-    the ladder has reached its end (ladder_end). In progress: every other published method; `more_budgets` names those
+    Progress page both show. Finished: every planned run has its results, every budget of the plan a measured time
+    (or, in ``labels``, the reason it has none), and the ladder has reached its end (ladder_end). In progress: every other published method; `more_budgets` names those
     whose planned runs and times are all in but whose ladder goes on. Scheduled: SCHEDULED's methods the release does
     not carry yet. In progress runs from the least advanced method to the most: by its largest measured time per problem
     (none first), so the Progress page shows the methods furthest from the end first."""
@@ -1825,7 +1829,8 @@ def progress_summary(methods: list[dict[str, Any]], status: dict[str, list[int |
     more: list[str] = []
     ends: dict[str, dict[str, Any]] = {}
     for m in methods:
-        st, budgets, timed = status.get(m["key"]), m.get("budgets") or [], timing.get(m["key"]) or {}
+        st, budgets = status.get(m["key"]), m.get("budgets") or []
+        timed = {*(timing.get(m["key"]) or {}), *((labels or {}).get(m["key"]) or {})}
         if st is None:
             continue
         planned_in = st[1] is not None and (st[0] or 0) >= st[1] and bool(budgets) and all(str(b) in timed for b in budgets)
@@ -1852,7 +1857,7 @@ def summary_payload(payload: dict[str, Any]) -> dict[str, Any]:
             "problem_sets": len(payload["catalogs"]), "problems": sum(c["laws"] for c in payload["catalogs"]),
             "methods": [{k: m[k] for k in keep if k in m} for m in payload["methods"]],
             "status": payload["status"], "progress": payload["progress"], "timing": payload["timing"],
-            "summary": payload["summary"]}
+            "timing_labels": payload.get("timing_labels", {}), "summary": payload["summary"]}
 
 
 def inputs_unread(inputs: Mapping[tuple[str, str, int], list[int]], keys: Iterable[str],
@@ -2015,6 +2020,7 @@ def main() -> None:
             progress[key] = progress_of(published, sizes, plans[key])
         unread = inputs_unread(inputs_read, [m[0] for m in methods], usable)
         timing: dict[str, Any] = {}
+        timing_labels: dict[str, dict[str, str]] = {}      # what the page says beside a budget's time (site_timing.py)
         timing_note = ""
         tpath = os.path.join(a.root, "timing.json")
         if os.path.exists(tpath):
@@ -2022,6 +2028,7 @@ def main() -> None:
             timing = {k: v for k, v in t.items() if k in keys and isinstance(v, dict)}
             # a DNF budget has no time either, even if the reference machine finished it before a fit's memory error
             timing = {k: {r: x for r, x in v.items() if not str(r).isdigit() or usable(k, int(r))} for k, v in timing.items()}
+            timing_labels = {k: {r: x for r, x in v.items() if usable(k, int(r))} for k, v in t.get("__labels__", {}).items() if k in keys}
             timing_note = t.get("note", "")
         listed = listed_metrics(cells)
         payload: dict[str, Any]
@@ -2039,9 +2046,9 @@ def main() -> None:
                                 # the budgets its run plan holds (None without a plan): a budget outside them is never run
                                 "budgets": sorted({r for _, _, r in plan}) if (plan := plans.get(k)) else None, **METHOD_STYLE.get(k, {})}
                                for k, l, p, col, g, prov, _, sel in methods],
-                   "cells": cells, "status": status, "progress": progress, "timing": timing, "timing_note": timing_note,
+                   "cells": cells, "status": status, "progress": progress, "timing": timing, "timing_labels": timing_labels, "timing_note": timing_note,
                    "inputs_unread": unread}
-        payload["summary"] = progress_summary(payload["methods"], status, timing)
+        payload["summary"] = progress_summary(payload["methods"], status, timing, timing_labels)
         return payload, hists
 
     def write_set(payload: dict[str, Any], hists: dict[str, Any], cells: tuple[dict[str, Any], dict[str, Any]], out_js: str, out_dir: str, var: str, note: str | None) -> None:

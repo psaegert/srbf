@@ -13,9 +13,11 @@ Arms (``options.arm``):
 * ``udsr``: uDSR* (Landajuela et al., NeurIPS 2022) as far as it was publicly released: DSR, GP-meld (Mundhenk et
   al., NeurIPS 2021) and the polynomial token (LINEAR, ``poly``), with ``const`` and ``1.0``, in the configuration of
   the uDSR paper's Table 3: priority queue training (queue 10, learning rate 0.0025), batch and GP population 500,
-  epsilon 0.02, entropy weight 0.03 with gamma 0.7 (Table 3 prints 0.3; the paper it cites and every released
-  config use 0.03), 25 GP generations per iteration, LINEAR of degree 3 with at most 10 terms. The paper's AI
-  Feynman step and pre-training were never released, hence the asterisk.
+  epsilon 0.02, entropy weight 0.03 with gamma 0.7 (Table 3 prints 0.3; the paper it cites and both regression
+  configs of DSO v3.0.0 use 0.03), 25 GP generations per iteration, LINEAR of degree 3 limited to 10 terms (DSO keeps
+  rounding rests of the others where they are at least 1e-6). The paper's AI Feynman step, its pre-training, its
+  constraint that an expression uses every input variable and its ban on parts made only of the literal 1 were never
+  released, hence the asterisk.
 
 Both arms search over the benchmark's operators as far as DSO has them: ``+ - * /``, ``neg abs inv sin cos tan tanh
 exp log``, ``pow`` as the squares, cubes and fourth powers (``n2 n3 n4``) and ``rootn`` as ``sqrt``. DSO has no
@@ -47,7 +49,6 @@ Three patches to DSO v3.0.0 are applied in :func:`load`, each the smallest chang
   It counts the expressions the RNN samples and GP-meld breeds, repeats included. DSO checks it after each
   iteration (1,000 expressions for DSR, 500 + 25 x 500 = 13,000 for uDSR*), so it is rounded up to whole
   iterations. A run stops early once an expression fits the training data to a normalized MSE below 1e-12.
-* ``seed`` (int, 0): mixed with a hash of the problem's data into the run's seed.
 * ``threads`` (int or ``"all"``, 1): DSO's reward pool (``training.n_cores_batch``: processes that compute the
   rewards of each batch's new expressions, their constant fits included), a resource, not a search setting. 1 is
   DSO's default, no pool; ``"all"`` is every CPU this process may run on (the benchmark's runs, owner 2026-09-30:
@@ -56,8 +57,18 @@ Three patches to DSO v3.0.0 are applied in :func:`load`, each the smallest chang
   is left as it is. GP-meld's own evaluation pool (``gp_meld.parallel_eval``, sized by DSO at every CPU) stays off:
   it sends every new expression through the pool and back, and made uDSR* fits slower in every run we timed; a
   config can switch it on, and the worker stops that pool too.
-* ``max_seconds`` (float, 3600): a wall-clock guard checked after each iteration, set far above any budget of the
-  ladders. When it passes, the best expression so far is returned and ``guard_hit`` is set.
+* ``blas_threads`` (int or null, null): the threads of BLAS and OpenMP in the worker and in every fit (OpenBLAS:
+  numpy's and scipy's, and every OpenMP library DSO loads). uDSR*'s LINEAR token fits its coefficients by least
+  squares, whose sums BLAS splits by thread, so the thread count changes uDSR*'s answers (DSR has no LINEAR, and its
+  answers do not change). An int sets the thread count: ``OMP_NUM_THREADS`` (read by every OpenMP library, not only
+  BLAS), ``OPENBLAS_NUM_THREADS`` and ``MKL_NUM_THREADS`` before DSO loads, for the libraries it loads, and the
+  OpenBLAS numpy loaded before the options arrive, at run time. null leaves BLAS and OpenMP as the worker's
+  environment set them (they read ``OMP_NUM_THREADS`` when they load, and start a thread per CPU without it).
+  srbf's uDSR* configs set 1. Every row records the setting (``extra["blas_threads"]``), the threads each loaded
+  OpenBLAS had when the fit started (``extra["blas_threads_in_use"]``) and the kernels each one picked for the
+  processor (``extra["blas_architecture"]``: OpenBLAS chooses them when it loads, and they can round differently).
+* ``max_seconds`` (float, 86400): a wall-clock limit of 24 hours, checked after each iteration, so that no fit is ended for
+  being slow. When it passes, the best expression so far is returned and ``guard_hit`` is set.
 * ``warmup`` (bool, true): run a small throwaway fit in :func:`setup`, before the clock, so that the one-time
   compilation of DSO's numba functions is not part of the first problem's time. It is skipped when srbf's own warm-up
   problem follows (``runner.warmup: true``): that is a fit of the run's own configuration, in a child like every fit,
@@ -80,15 +91,27 @@ one that dies or exceeds ``max_seconds`` plus 15 minutes fails its problem, with
 chosen its hall of fame and front (as its own programs); writing them out as text follows, untimed (owner ruling
 2026-12-06).
 
+**The end of a run.** The worker calls DSO's iteration itself (``trainer.run_one_step``), until DSO says that the run is
+done. ``DeepSymbolicOptimizer.train_one_step`` wraps the iteration in two steps for DSO's log directory, which a worker
+has none of. One saves a checkpoint every 23 hours, and raises without that directory. The other, ``finish``, follows the
+last iteration and builds the log's summary, for which SymPy reads the answer. SymPy multiplies powers of sums out while
+it reads, which can take hours and many gigabytes for a short expression. srbf's answer is the token sequence and needs
+neither step.
+
 The prediction is DSO's own answer, the expression with the highest reward (inverse normalized RMSE on the
 training data) of the whole run, printed from its token sequence at full precision (DSO prints LINEAR's
 coefficients to six digits) in the variable names srbf handed over. DSO evaluates in float64 without protected
 operators, so the string computes what DSO scored, up to one detail: DSO stores the literal ``1.0`` in float32 and
-computes a subexpression made of it alone, such as ``tanh(1.0)``, in float32 (about 1e-8 apart from the string's
-value). srbf evaluates the string. ``extra`` records the samples and iterations used, the reward, the token
+computes a subexpression made of it alone in float32 (``exp(exp(1.0))`` is 1.5e-7 of its size apart from the string's
+value). srbf evaluates the string and scores it. ``own_values`` and ``own_values_val`` are the program's own values
+(``Program.execute``), whose error srbf records: those on the fitting points come with the answer, for
+``string_deviation``, and the child computes those on the validation points after it has sent it. ``predict`` of DSO's
+scikit-learn class returns the same values, but that class switches GP-meld off, so a user of uDSR* calls ``execute``.
+``extra`` records the samples and iterations used, the reward, the token
 sequence, DSO's complexity and length of the answer, how many GP offspring were new expressions, the largest
 deviation of the string from DSO's own values on the data (``string_deviation``), and the Pareto front of
-complexity and reward over every expression evaluated (``front``).
+complexity and reward over every expression evaluated (``front``). Of several expressions with one complexity and one
+reward DSO's front holds the first its run found; the others are kept beside it, unscored (``front_ties``).
 
 The candidates srbf judges are DSO's two curated sets, each printed as the answer is: its hall of fame, the 100
 expressions of highest reward over the run, best first, selected as DSO's logger selects them (``hof`` in
@@ -108,11 +131,11 @@ import atexit  # noqa: E402
 import copy  # noqa: E402
 import ctypes  # noqa: E402
 import gc  # noqa: E402
-import hashlib  # noqa: E402
 import pickle  # noqa: E402
 import select  # noqa: E402
 import shutil  # noqa: E402
 import signal  # noqa: E402
+import struct  # noqa: E402
 import sys  # noqa: E402
 import tempfile  # noqa: E402
 import time  # noqa: E402
@@ -188,6 +211,86 @@ ARM_CONFIGS = {
     },
 }
 
+# BLAS and OpenMP (the ``blas_threads`` option; OMP_NUM_THREADS caps every OpenMP library, not only BLAS). OpenBLAS
+# reads its thread count from these variables once, when it loads; its setter and getter go by these names in the
+# builds numpy and scipy ship (plain, with the 64-bit integer suffix, and scipy-openblas's).
+BLAS_VARIABLES = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")
+_OPENBLAS_NAMES = ("openblas_%s_num_threads", "openblas_%s_num_threads64_", "scipy_openblas_%s_num_threads64_",
+                   "scipy_openblas_%s_num_threads")
+_OPENBLAS_CORENAMES = ("openblas_%s", "openblas_%s64_", "scipy_openblas_%s64_", "scipy_openblas_%s")
+
+
+def resolve_blas_threads(value):
+    """The ``blas_threads`` option: None (BLAS as the environment set it) or an int >= 1."""
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+        raise ValueError("blas_threads must be an int >= 1 or null, got %r" % (value,))
+    return value
+
+
+def _openblas_libraries():
+    """The paths of the OpenBLAS libraries this process has loaded (numpy and scipy each ship their own)."""
+    paths = []
+    try:
+        with open("/proc/self/maps") as maps:
+            for line in maps:
+                fields = line.split()
+                if len(fields) >= 6 and "openblas" in os.path.basename(fields[-1]).lower() and fields[-1] not in paths:
+                    paths.append(fields[-1])
+    except OSError:   # no /proc: no library is found, and the row's blas_threads_in_use is empty
+        pass
+    return paths
+
+
+def _openblas_function(path, verb, names=None):
+    library = ctypes.CDLL(path)   # already loaded: the same handle
+    for name in names or _OPENBLAS_NAMES:
+        function = getattr(library, name % verb, None)
+        if function is not None:
+            return function
+    return None
+
+
+def blas_architecture():
+    """The kernel family every loaded OpenBLAS picked for this processor (``Haswell``, ``Zen``, ``SkylakeX``, ...), by
+    file name (None for a build without ``get_corename``)."""
+    out = {}
+    for path in _openblas_libraries():
+        corename = _openblas_function(path, "get_corename", _OPENBLAS_CORENAMES)
+        if corename is not None:
+            corename.restype = ctypes.c_char_p
+        value = None if corename is None else corename()
+        out[os.path.basename(path)] = value.decode() if isinstance(value, bytes) else value
+    return out
+
+
+def blas_threads_in_use():
+    """The thread count of every loaded OpenBLAS, by file name (None for a build without the getter)."""
+    out = {}
+    for path in _openblas_libraries():
+        get = _openblas_function(path, "get")
+        out[os.path.basename(path)] = None if get is None else int(get())
+    return out
+
+
+def set_blas_variables(n):
+    """BLAS and OpenMP on ``n`` threads in libraries loaded from now on, and in processes started from now on."""
+    for variable in BLAS_VARIABLES:
+        os.environ[variable] = str(n)
+
+
+def set_blas_threads(n):
+    """BLAS on ``n`` threads in this process: the variables (:func:`set_blas_variables`) and every OpenBLAS already
+    loaded, which read them before. Returns :func:`blas_threads_in_use`."""
+    set_blas_variables(n)
+    for path in _openblas_libraries():
+        set_threads = _openblas_function(path, "set")
+        if set_threads is not None:
+            set_threads(ctypes.c_int(n))
+    return blas_threads_in_use()
+
+
 PATCHES = ("gp_meld_evaluates_bred_trees", "linear_inverts_neg_and_n4", "gp_meld_clone_shares_primitive_set")
 
 
@@ -262,28 +365,20 @@ def resolve_threads(value):
     return value
 
 
-def build_config(arm, X, y, *, n_samples, seed, overrides=None, threads=1):
+def build_config(arm, X, y, *, n_samples, overrides=None, threads=1):
     """The DeepSymbolicOptimizer config of one fit: the arm's configuration, the operators, the data (a tuple, so
-    DSO names the task ``regression`` and its seed shift is fixed), the budget, the seed and the reward pool (``threads``)."""
+    DSO names the task ``regression`` and its seed shift is fixed), the budget and the reward pool (``threads``). It
+    sets no seed: DSO's own default applies (``experiment.seed`` 0)."""
     if arm not in ARMS:
         raise ValueError("options.arm must be one of %s, got %r" % (", ".join(ARMS), arm))
     config = merge(ARM_CONFIGS[arm], {
-        "experiment": {"logdir": None, "seed": int(seed)},
+        "experiment": {"logdir": None},
         "task": {"function_set": OPERATORS + TERMINALS[arm]},
         "training": {"n_samples": int(n_samples), "n_cores_batch": int(threads)},
     })
     config = merge(config, overrides)
     config["task"]["dataset"] = (X, y)
     return config
-
-
-def run_seed(x, y, seed=0):
-    """A problem's seed: its data's hash mixed with the configured seed, in [0, 2**31)."""
-    h = hashlib.sha256()
-    h.update(np.ascontiguousarray(x, dtype=np.float64).tobytes())
-    h.update(np.ascontiguousarray(y, dtype=np.float64).tobytes())
-    h.update(str(int(seed)).encode())
-    return int.from_bytes(h.digest()[:4], "little") & 0x7FFFFFFF
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -357,8 +452,9 @@ _NAMESPACE = {"neg": np.negative, "abs": np.abs, "inv": lambda a: 1.0 / a, "sin"
 
 
 def string_deviation(expression, names, X, reference):
-    """The largest deviation of the printed expression from DSO's own values on X, relative to the values' scale,
-    or None when it cannot be evaluated here (a variable name that is no Python identifier, say)."""
+    """The largest deviation of the printed expression from DSO's own values on X, relative to the largest size of
+    these values, or to 1 where that is smaller; None when it cannot be evaluated here (a variable name that is no Python
+    identifier, say)."""
     try:
         namespace = dict(_NAMESPACE)
         namespace.update({name: X[:, i] for i, name in enumerate(names)})
@@ -440,25 +536,37 @@ def candidate_union(hof, front):
 
 
 def pareto_mask(costs):
-    """Rows of ``costs`` (lower is better in every column) that no other row dominates."""
+    """The rows of ``costs`` (lower is better in every column) on the Pareto front as DSO draws it (``is_pareto_efficient`` in
+    dso/utils.py): a row stays when every other row is worse in at least one column, and of equal rows the first stays."""
     costs = np.asarray(costs, dtype=np.float64)
     keep = np.ones(costs.shape[0], dtype=bool)
     for i in range(costs.shape[0]):
         if keep[i]:
-            dominated = np.all(costs[i] <= costs, axis=1) & np.any(costs[i] < costs, axis=1)
-            keep[dominated] = False
+            beaten = np.all(costs[i] <= costs, axis=1)
+            beaten[i] = False
+            keep[beaten] = False
     return keep
 
 
 def front_programs(programs):
-    """DSO's own front (complexity against reward) over every valid expression it evaluated, by complexity."""
+    """DSO's own front (complexity against reward) over every valid expression it evaluated, by complexity. ``programs`` come
+    in the order the run evaluated them: of several with one complexity and one reward, DSO keeps the first."""
     programs = [p for p in programs if not getattr(p, "invalid", False) and np.isfinite(p.r)]
     if not programs:
         return []
     costs = np.array([(float(p.complexity), -float(p.r)) for p in programs])
-    order = np.lexsort((costs[:, 1], costs[:, 0]))
+    order = np.lexsort((costs[:, 1], costs[:, 0]))   # stable: ties stay in the run's order
     costs, programs = costs[order], [programs[i] for i in order]
     return [p for keep, p in zip(pareto_mask(costs), programs) if keep]
+
+
+def front_ties(programs, front):
+    """The valid expressions that tie with a member of ``front`` (:func:`front_programs` of ``programs``) in complexity and
+    reward and that DSO's front therefore leaves out, by complexity, ties in the run's order."""
+    members, places = {id(p) for p in front}, {(float(p.complexity), float(p.r)) for p in front}
+    ties = [p for p in programs if not getattr(p, "invalid", False) and np.isfinite(p.r) and id(p) not in members
+            and (float(p.complexity), float(p.r)) in places]
+    return sorted(ties, key=lambda p: float(p.complexity))
 
 
 def pareto_front(programs, names):
@@ -480,44 +588,59 @@ def _die_with_parent():
         pass
 
 
-def _descendants(pid):
-    """Every live descendant of ``pid``, from /proc (children before grandchildren)."""
-    children = {}
-    for entry in os.listdir("/proc"):
-        if not entry.isdigit():
-            continue
-        try:
-            with open("/proc/%s/stat" % entry) as f:
-                ppid = int(f.read().rsplit(")", 1)[1].split()[1])
-        except (OSError, IndexError, ValueError):
-            continue
-        children.setdefault(ppid, []).append(int(entry))
-    out, stack = [], [pid]
-    while stack:
-        for child in children.get(stack.pop(), []):
-            out.append(child)
-            stack.append(child)
-    return out
+def _kill_group(pid):
+    """SIGKILL the fit child's process group: the child and everything it forked, at once. A fork joins its parent's
+    group atomically, so a process forked while the kill runs is killed with the rest, and a process whose parent has
+    exited (re-parented to init) is still in the group. Only a process that leaves the group itself (setsid, setpgid)
+    would escape; nothing in DSO's stack (DSO, TensorFlow, numba, numpy, scipy, sympy, multiprocessing) makes either
+    call."""
+    try:
+        os.killpg(pid, signal.SIGKILL)
+    except OSError:   # the group is empty: nothing is left to kill
+        pass
 
 
-def _kill_tree(pid):
-    for victim in [pid] + _descendants(pid):
-        try:
-            os.kill(victim, signal.SIGKILL)
-        except OSError:
-            pass
+class FitProcessDied(RuntimeError):
+    """A fit's process ended without a whole answer. ``exit_code`` is its exit code, negative for a signal."""
+
+    def __init__(self, what, status):
+        self.exit_code = -os.WTERMSIG(status) if os.WIFSIGNALED(status) else os.WEXITSTATUS(status)
+        how = "killed by signal %d" if os.WIFSIGNALED(status) else "exit status %d"
+        super().__init__("%s (%s)" % (what, how % abs(self.exit_code)))
 
 
-def _describe(status):
-    if os.WIFSIGNALED(status):
-        return "killed by signal %d" % os.WTERMSIG(status)
-    return "exit status %d" % os.WEXITSTATUS(status)
+_SIZE = struct.Struct("<Q?")   # before each payload in the pipe: its length, and whether another one follows it
+
+
+def _write_payload(fd, payload, more=False):
+    data = pickle.dumps(payload, protocol=pickle.HIGHEST_PROTOCOL)
+    view = memoryview(_SIZE.pack(len(data), more) + data)
+    while view:
+        view = view[os.write(fd, view):]
+
+
+def _read(fd, size, deadline):
+    """``size`` bytes from the pipe, fewer where it closes first. TimeoutError once ``deadline`` has passed."""
+    chunks = []
+    while size:
+        ready, _, _ = select.select([fd], [], [], None if deadline is None else max(0.0, deadline - time.monotonic()))
+        if not ready:
+            raise TimeoutError
+        chunk = os.read(fd, min(size, 1 << 20))
+        if not chunk:
+            break
+        chunks.append(chunk)
+        size -= len(chunk)
+    return b"".join(chunks)
 
 
 def run_in_child(func, *args, timeout=None, **kwargs):
     """``func(*args, **kwargs)`` in a forked child process; its return value comes back pickled through a pipe. An
-    exception in the child, a child that dies without an answer, or one that runs past ``timeout`` seconds (killed,
-    with its descendants) raises RuntimeError here, with the reason."""
+    exception in the child, a child that dies without an answer (:class:`FitProcessDied`), or one that runs past
+    ``timeout`` seconds (killed, with its process group) raises RuntimeError here, with the reason.
+
+    A function under ``own_values_val`` in the value is called in the child once the value is on its way. The value here has
+    a function in its place that waits for what the call gave, or raises RuntimeError. The child ends with that function."""
     for stream in (sys.stdout, sys.stderr):   # nothing buffered here may be written twice, once by the child
         try:
             stream.flush()
@@ -528,16 +651,24 @@ def run_in_child(func, *args, timeout=None, **kwargs):
     if pid == 0:   # the child: never returns
         status = 1
         try:
+            os.setpgid(0, 0)   # a process group of its own, which everything it forks joins: see _kill_group
             os.close(read_fd)
             _die_with_parent()
+            after = None
             try:
-                payload = ("ok", func(*args, **kwargs))
+                value = func(*args, **kwargs)
+                if isinstance(value, dict) and callable(value.get("own_values_val")):
+                    after = value.pop("own_values_val")
+                payload = ("ok", value)
             except BaseException:  # noqa: BLE001 - the parent reports it
                 payload = ("error", traceback.format_exc(limit=12))
-            data = pickle.dumps(payload, protocol=pickle.HIGHEST_PROTOCOL)
-            view = memoryview(data)
-            while view:
-                view = view[os.write(write_fd, view):]
+            _write_payload(write_fd, payload, more=after is not None)
+            if after is not None:
+                try:
+                    payload = ("ok", after())
+                except Exception as exc:  # noqa: BLE001 - the parent reports it
+                    payload = ("error", "%s: %s" % (type(exc).__name__, exc))
+                _write_payload(write_fd, payload)
             status = 0
         finally:
             for stream in (sys.stdout, sys.stderr):
@@ -546,40 +677,46 @@ def run_in_child(func, *args, timeout=None, **kwargs):
                 except Exception:  # noqa: BLE001
                     pass
             os._exit(status)
-    os.close(write_fd)
-    chunks, timed_out = [], False
-    deadline = None if timeout is None else time.monotonic() + float(timeout)
     try:
-        while True:
-            wait = None if deadline is None else max(0.0, deadline - time.monotonic())
-            ready, _, _ = select.select([read_fd], [], [], wait)
-            if not ready:
-                timed_out = True
-                break
-            chunk = os.read(read_fd, 1 << 20)
-            if not chunk:
-                break
-            chunks.append(chunk)
-    except BaseException:   # interrupted while waiting: the child and its pool go too
-        _kill_tree(pid)
-        os.waitpid(pid, 0)
-        raise
+        os.setpgid(pid, pid)   # here too, so the group exists before this process can kill it, whichever runs first
+    except OSError:   # the child has already exited
+        pass
+    os.close(write_fd)
+    answers = _answers(pid, read_fd, timeout)
+    value, more = next(answers)
+    # a new dict: the generator keeps the first one, and it must not hold a function that holds the generator
+    return {**value, "own_values_val": lambda: next(answers)[0]} if more else value
+
+
+def _answers(pid, read_fd, timeout):
+    """What the fit's child ``pid`` sends, each with whether more follows: the value within ``timeout`` seconds, then what
+    the call after it gave. The child ends with this generator, and what it forked goes with a child that is killed."""
+    deadline = None if timeout is None else time.monotonic() + float(timeout)
+    exited, more, died, failed = None, True, "without an answer", "the fit process failed:\n"
+    try:
+        while more:
+            try:
+                head = _read(read_fd, _SIZE.size, deadline)
+                size, more = _SIZE.unpack(head) if len(head) == _SIZE.size else (0, False)
+                data = _read(read_fd, size, deadline)
+            except TimeoutError:
+                raise RuntimeError("the fit process did not finish within %.0f s and was killed" % float(timeout)) from None
+            if not more or len(data) < size:
+                _, exited = os.waitpid(pid, 0)
+            if not head:
+                raise FitProcessDied("the fit process died " + died, exited)
+            if len(head) < _SIZE.size or len(data) < size:       # a child killed while it wrote its answer
+                raise FitProcessDied("the fit process died while it wrote its answer", exited)
+            kind, value = pickle.loads(data)
+            if kind == "error":
+                raise RuntimeError(failed + value)
+            yield value, more
+            deadline, died, failed = None, "in execute", "execute raised "   # the call after it: srbf's own limit holds
     finally:
         os.close(read_fd)
-    if timed_out:
-        _kill_tree(pid)
-        os.waitpid(pid, 0)
-        raise RuntimeError("the fit process did not finish within %.0f s and was killed" % float(timeout))
-    _, status = os.waitpid(pid, 0)
-    if not chunks:
-        raise RuntimeError("the fit process died without an answer (%s)" % _describe(status))
-    try:
-        kind, value = pickle.loads(b"".join(chunks))
-    except Exception:  # noqa: BLE001 - a child killed while it wrote its answer
-        raise RuntimeError("the fit process died while it wrote its answer (%s)" % _describe(status))
-    if kind == "error":
-        raise RuntimeError("the fit process failed:\n" + value)
-    return value
+        if exited is None:
+            _kill_group(pid)
+            os.waitpid(pid, 0)
 
 
 def _cache_numba(cache_dir=None):
@@ -613,20 +750,24 @@ def load(options):
     arm = options.get("arm")
     if arm not in ARMS:
         raise ValueError("options.arm must be one of %s, got %r" % (", ".join(ARMS), arm))
+    blas_threads = resolve_blas_threads(options.get("blas_threads"))
+    if blas_threads is not None:
+        set_blas_variables(blas_threads)   # before DSO loads scipy, TensorFlow and numba, which read them as they load
     modules = _require_dso()
+    blas = set_blas_threads(blas_threads) if blas_threads is not None else blas_threads_in_use()
     patches = apply_patches(modules)
     numba_cache = _cache_numba()
-    state = {"arm": arm, "n_samples": int(options.get("n_samples", 2_000_000)), "seed": int(options.get("seed", 0)),
-             "max_seconds": float(options.get("max_seconds", 3600.0)), "config": dict(options.get("config") or {}),
+    state = {"arm": arm, "n_samples": int(options.get("n_samples", 2_000_000)),
+             "max_seconds": float(options.get("max_seconds", 86400.0)), "config": dict(options.get("config") or {}),
              "threads": resolve_threads(options.get("threads", 1)), "modules": modules, "patches": patches,
-             "numba_cache": numba_cache}
+             "numba_cache": numba_cache, "blas_threads": blas_threads, "blas": blas}
     return state
 
 
 def setup(state, options, *, warmup):
     """Before the clock: the throwaway fit (``options.warmup``), unless srbf's warm-up problem follows (``warmup``)."""
     if options.get("warmup", True) and not warmup:
-        warmup_fit(state)
+        state["throwaway_fit_error"] = warmup_fit(state)
 
 
 # A run small enough to take a second or two that still calls every compiled function of the real runs.
@@ -635,11 +776,13 @@ WARMUP = {"training": {"n_samples": 1, "batch_size": 20}, "gp_meld": {"populatio
 
 def warmup_fit(state):
     """One small throwaway fit with the arm's configuration, outside any timed fit. It runs in a child like every fit,
-    so it leaves the worker without TensorFlow or OpenMP threads, and it stores numba's compiled functions."""
+    so it leaves the worker without TensorFlow or OpenMP threads, and it stores numba's compiled functions. Returns the
+    error it reports, or None."""
     rng = np.random.RandomState(0)
     X = rng.uniform(1.0, 2.0, size=(32, 2))
     small = dict(state, config=merge(state["config"], WARMUP), max_seconds=float("inf"))
-    fit(X, X[:, 0] * X[:, 1] + 1.0, x_val=[], variables=["a", "b"], meta={}, options={}, state=small)
+    out = fit_in_child(X, X[:, 0] * X[:, 1] + 1.0, x_val=[], variables=["a", "b"], meta={}, options={}, state=small)
+    return out.get("error")
 
 
 def _source_commit(dso_module):
@@ -657,7 +800,11 @@ def _source_commit(dso_module):
 
 
 def info(state):
-    out = {"worker": "dso", "arm": state["arm"], "patches": list(state["patches"])}
+    out = {"worker": "dso", "arm": state["arm"], "patches": list(state["patches"]),
+           "blas_threads": state.get("blas_threads"), "blas_threads_in_use": state.get("blas"),
+           "blas_architecture": blas_architecture()}
+    if "throwaway_fit_error" in state:
+        out["throwaway_fit_error"] = state["throwaway_fit_error"]
     try:
         import tensorflow as tf
         out["tensorflow"] = tf.__version__
@@ -670,20 +817,31 @@ def info(state):
 
 
 def fit(x, y, *, x_val, variables, meta, options, state):
-    """One fit, in a child process of its own (see "One process per fit" above)."""
+    """One fit, in a child process of its own. A child that died is this problem's error, with the exit code from which
+    srbf records what the system says about the death."""
+    try:
+        return fit_in_child(x, y, x_val=x_val, variables=variables, meta=meta, options=options, state=state)
+    except FitProcessDied as exc:
+        return {"error": str(exc), "exit_code": exc.exit_code}
+
+
+def fit_in_child(x, y, *, x_val, variables, meta, options, state):
+    """:func:`fit_here` in a child process of its own (see "One process per fit" above)."""
     guard = float(state["max_seconds"])   # infinite for the warm-up
     return run_in_child(fit_here, x, y, x_val=x_val, variables=variables, meta=meta, options=options, state=state,
                         timeout=guard + FIT_TIMEOUT_MARGIN_S if np.isfinite(guard) else None)
 
 
 def fit_here(x, y, *, x_val, variables, meta, options, state):
-    """One fit in this process (the child's side of :func:`fit`)."""
+    """One fit in this process (the child's side of :func:`fit_in_child`)."""
+    blas = blas_threads_in_use()   # what this fit's BLAS runs on, before it starts
+    blas_kernels = blas_architecture()
     X = np.asarray(x, dtype=np.float64)
+    X_val = np.asarray(x_val, dtype=np.float64).reshape(-1, X.shape[1])
     Y = np.asarray(y, dtype=np.float64).ravel()
     names = list(variables)
-    seed = run_seed(X, Y, state["seed"])
     threads = state.get("threads", 1)
-    config = build_config(state["arm"], X, Y, n_samples=state["n_samples"], seed=seed, overrides=state["config"],
+    config = build_config(state["arm"], X, Y, n_samples=state["n_samples"], overrides=state["config"],
                           threads=threads)
     modules = state["modules"]
     Program = modules["Program"]
@@ -695,7 +853,7 @@ def fit_here(x, y, *, x_val, variables, meta, options, state):
         trainer = model.trainer
         guard_hit = False
         while not trainer.done:
-            model.train_one_step()
+            trainer.run_one_step()   # without train_one_step's checkpoint and SymPy summary ("The end of a run" above)
             if not trainer.done and time.perf_counter() - started > state["max_seconds"]:
                 guard_hit = True
                 break
@@ -718,15 +876,17 @@ def fit_here(x, y, *, x_val, variables, meta, options, state):
         hof, front = written.get("hall_of_fame"), written.get("front")
         candidates, candidate_sets = (None, None) if hof is None and front is None else candidate_union(hof, front)
 
-        extra = {"arm": state["arm"], "seed": seed, "n_samples": state["n_samples"], "threads": threads,
-                 "nevals": int(trainer.nevals),
+        extra = {"arm": state["arm"], "n_samples": state["n_samples"], "threads": threads,
+                 "blas_threads": state.get("blas_threads"), "blas_threads_in_use": blas,
+                 "blas_architecture": blas_kernels, "nevals": int(trainer.nevals),
                  "iterations": int(trainer.iteration), "reward": float(best.r), "traversal": token_sequence(best.traversal, names),
                  "model_complexity": float(best.complexity), "model_length": len(best.traversal),
                  "early_stop": bool((best.evaluate or {}).get("success")), "guard_hit": guard_hit,
                  "unique_expressions": len(Program.cache)}
         nmse = (best.evaluate or {}).get("nmse_test")
         extra["nmse_train"] = None if nmse is None else float(nmse)
-        extra["string_deviation"] = string_deviation(expression, names, X, best.execute(X))
+        values = best.execute(X)
+        extra["string_deviation"] = string_deviation(expression, names, X, values)
         gp = getattr(model, "gp_controller", None)
         if gp is not None:
             log = list(gp.algorithm.logbook)
@@ -736,16 +896,26 @@ def fit_here(x, y, *, x_val, variables, meta, options, state):
             degree = int(config["task"]["poly_optimizer_params"]["degree"])
             # DSO's least squares needs a row per monomial; with fewer rows LINEAR is the constant 1
             extra["linear_underdetermined"] = _comb(X.shape[1] + degree, degree) > X.shape[0]
+            extra["linear_refused"] = ("fewer points than monomials" if extra["linear_underdetermined"] else
+                                       linear_refused(modules["polyfit"], X, config["task"]["poly_optimizer_params"]))
         if hof is not None:
             extra["hall_of_fame"] = hof
         if front is not None:
             extra["front"] = front
+            try:
+                extra["front_ties"] = written_members(front_ties(programs, chosen["front"]), names)
+            except Exception as exc:  # noqa: BLE001 - a record beside the front, which stands without it
+                extra["front_ties_error"] = f"{type(exc).__name__}: {exc}"
         if candidates is not None:
             extra["candidate_sets"] = candidate_sets
         extra.update(unwritten)
         extra.update(failures)
 
-        return {"expression": expression, "candidates": candidates, "fit_time": fit_time, "extra": extra}
+        answer = {"expression": expression, "candidates": candidates, "fit_time": fit_time, "extra": extra,
+                  "own_values": at_every_point(values, X)}
+        if len(X_val):
+            answer["own_values_val"] = lambda: at_every_point(best.execute(X_val), X_val)
+        return answer
     finally:
         # Whatever the search raises, its processes and session go with it: a pool left behind outlives the fit, one per
         # failed problem, and its children keep the worker's socket open if the worker dies.
@@ -756,6 +926,31 @@ def fit_here(x, y, *, x_val, variables, meta, options, state):
             sess.close()
         del model
         gc.collect()
+
+
+def at_every_point(values, X):
+    """``Program.execute``'s values, one for each row of ``X``. A program without inputs gives a single value. To DSO a
+    polynomial that has lost all its terms is a column of zeros (``Polynomial.eval_poly``): the program's values are then a
+    column as well, or, with other inputs, a table in which every row holds them all, as DSO's own reward reads it."""
+    values = np.asarray(values, dtype=np.float64)
+    if values.ndim == 2:
+        values = values[0] if values.shape[1] == len(X) else values[:, 0]
+    return np.full(len(X), values.ravel()[0]) if values.size == 1 else values
+
+
+def linear_refused(polyfit, X, options):
+    """Why DSO fits no polynomial on the inputs ``X``, in the words of its own check (``DSOLeastSquaresData``), or None when
+    it does. DSO needs the Gram matrix of the monomials to be invertible where it limits their number; a column of two
+    values, two equal columns or columns of very different sizes make it singular. LINEAR is then the constant 1 in every
+    formula of the run."""
+    regressor = options["regressor_params"]
+    try:
+        with np.errstate(all="ignore"):
+            monomials = polyfit.PolyOptimizerData(X, int(options["degree"])).all_monomials_data
+            polyfit.DSOLeastSquaresData(monomials, regressor["cutoff_p_value"] < 1.0 or regressor["n_max_terms"] is not None)
+    except Exception as exc:  # noqa: BLE001 - DSO's fit catches everything here and takes the constant 1
+        return f"{type(exc).__name__}: {exc}"
+    return None
 
 
 def close_pools(model):

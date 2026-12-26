@@ -109,7 +109,9 @@ test('the Progress page: the finished names, a tile per method in progress, the 
     document.querySelectorAll('#progress-root .v2tile').forEach((t) => {
       const m = S.methods.find((x) => x.key === t.dataset.m);
       out.push({ key: m.key, budgets: (m.budgets || []).length, perKnown: Object.keys(S.progress[m.key] || {}).length > 0,
-        timed: (m.budgets || []).filter((b) => (S.timing[m.key] || {})[String(b)] != null).length,
+        // a budget too few of whose fits have an answer was measured too: it has a label and no time
+        timed: (m.budgets || []).filter((b) => (S.timing[m.key] || {})[String(b)] != null ||
+          ((S.timing_labels || {})[m.key] || {})[String(b)] != null).length,
         rows: [...t.querySelectorAll('.v2segs')].map((r) => r.children.length), nums: [...t.querySelectorAll('.v2pnum')].map((n) => n.textContent),
         labels: [...t.querySelectorAll('.v2plab')].map((l) => l.textContent), status: S.status[m.key] });
     });

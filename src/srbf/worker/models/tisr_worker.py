@@ -12,13 +12,18 @@ residuals weighted by 1/|y|, constants fitted on half of the islands, recently s
 probability 0.9, the hall of fame on (weighted squared error, weighted node count), one thread. srbf sets only what it
 sets for every method:
 
-* the operators: the benchmark's 23 (``+ - * / ^ rootn`` and ``neg abs inv sin cos tan asin acos atan sinh cosh
-  tanh asinh acosh atanh exp log``). TiSR takes any Julia function as an operator; its evaluator guards log, sqrt,
-  division and powers itself and stops the whole search when any other function throws, so the worker gives it
-  ``asin acos acosh atanh`` as total functions (NaN outside their domain, as the benchmark evaluates them),
-  ``neg`` as ``-x`` and ``rootn`` with the benchmark's semantics (an integer index, NaN otherwise);
-* the budget, a count of generations (``n_gens``);
-* the seed.
+* the operators: every operator of the families that cover the benchmarks (``srbf_worker_operators.py``, the one list,
+  with the rule): ``+ - * / ^ rootn max min besselj bessely besseli besselk`` and ``neg inv abs exp log sin cos tan
+  asin acos atan sinh cosh tanh erf erfc harmonic``. TiSR takes any Julia function as an operator; its evaluator guards
+  log, sqrt, division and powers itself and stops the whole search when any other function throws, so the worker gives
+  it ``asin acos`` as total functions (NaN outside their domain, as the benchmark evaluates them), ``neg`` as ``-x``,
+  ``rootn`` with the benchmark's semantics (an integer index, NaN otherwise), and ``harmonic`` and the Bessel functions
+  (order first) as ``srbf_worker_operators.JULIA_MODULE`` defines them, NaN where they have no real value;
+* the derivatives those five need in TiSR's Levenberg-Marquardt fit, which differentiates with ForwardDiff: the exact
+  ones in the argument, and a central difference in a Bessel function's order. ForwardDiff's own rule returns NaN for
+  the order, and one NaN ends the fit of every constant of the expression; with the difference, an order that is a
+  constant is fitted like any other constant;
+* the budget, a count of generations (``n_gens``).
 
 Output only: TiSR's progress printing and hall-of-fame display are off.
 
@@ -44,26 +49,31 @@ tables by the fit objective (src/save_results.jl: ``sort_by=:ms_processed_e``), 
 as a success when any hall-of-fame member matches an acceptable form (FastSRB-paper-repo src/tisr.jl and FastSRB
 example/TiSR.jl: the callback's loop over the hall of fame). So the worker returns the whole hall of fame as the
 problem's ``candidates`` and picks none: srbf picks one only when the config sets ``selection`` (``{mode: mdl}``, the
-two-part code srbf ranks Flash-ANSR's candidates with), and records the problem as failed otherwise. The record also
+shortest two-part code), and records the problem as failed otherwise. The record also
 carries the hall of fame in ``hall_of_fame``, in TiSR's export order (lowest ``ms_processed_e`` first), each member with
 its expression, TiSR's measures and its ``string_deviation``.
 
-TiSR's runs are not reproducible from the seed: two fits of the same data with the same seed can return different
-halls of fame. TiSR picks parents by rank and crowding (src/selection.jl, ``parent_selection``), and an expression
-that has not been through a population selection yet, as all of an island's first ones, carries rank and crowding
-values that were never set (src/individual.jl, ``Individual(node::Node) = new(node)``), so the search reads whatever
-that memory held. TiSR is used as it is; the worker does not patch it.
+srbf passes no seed: Julia's generator starts from fresh entropy in every process. A seed would not make TiSR repeat
+either: two fits of the same data from the same seed can return different halls of fame. TiSR picks parents by rank and
+crowding (src/selection.jl, ``parent_selection``), and an expression that has not been through a population selection
+yet, as all of an island's first ones, carries rank and crowding values that were never set (src/individual.jl,
+``Individual(node::Node) = new(node)``), so the search reads whatever that memory held. TiSR is used as it is; the
+worker does not patch it.
 
 ``options`` (from the config's ``model_adapter`` block):
 
 * ``generations`` (int, 512): the budget, TiSR's ``n_gens``, the compute axis of the scaling sweeps. A generation
   breeds, fits and evaluates about 50 new expressions on each of the 20 islands.
-* ``seed`` (int, 0): mixed with a hash of the problem's data into the seed TiSR's random number generator starts
-  from (it does not make a run reproducible, see above).
-* ``time_guard`` (float, 3,600): TiSR's ``t_lim`` in seconds, the guard.
-* ``warmup`` (bool, true): a small throwaway fit in :func:`setup`, before the clock, so that compiling TiSR is no
-  part of the first problem's time. It is skipped when srbf's own warm-up problem follows (``runner.warmup: true``):
-  that is a fit with the run's own settings, which compiles the same code.
+* ``time_guard`` (float, 86,400): TiSR's ``t_lim`` in seconds, 24 hours, so that no fit is ended for being slow.
+* ``warmup`` (bool, true): compile TiSR in :func:`setup`, before the clock, so that no problem's time contains it. TiSR
+  evaluates a tree operator by operator, and its constant fit differentiates with one number type per number of
+  constants (ForwardDiff, 1 to 12), so Julia compiles every operator once per number of constants, each when a search
+  first meets it. Which ones a single search meets is chance: a warm-up search, srbf's warm-up problem included, would
+  leave some of them to the timed fits, where compiling takes seconds. So ``compile_fits`` runs the constant fit once
+  for every operator and every number of constants a tree can hold, and one short search compiles the rest, with the
+  steps TiSR takes only every 100 to 1,000 generations brought forward. It runs whether or not srbf's own warm-up
+  problem follows (``runner.warmup``). Nothing of it depends on a problem: the number of variables and of points are no
+  types in TiSR.
 * ``threads`` (int or ``"all"``, 1): the threads Julia starts with -- a resource, not a setting of the method. With
   more than one, the worker switches on TiSR's own parallelism (``multithreading``, off by default: the islands of a
   generation are bred and fitted in parallel, ``Threads.@threads`` in src/main_loop.jl), as TiSR documents it: Julia
@@ -81,12 +91,12 @@ that memory held. TiSR is used as it is; the worker does not patch it.
 
 Each member is written from TiSR's expression tree in the benchmark's syntax and the names srbf handed over, every
 constant at full precision (TiSR's own printer rounds to 15 digits), and its string is evaluated against TiSR's own
-values of the member on the data (``string_deviation``, relative to the values' scale). ``extra`` also records the
-seed, the budget and the generations run, why TiSR stopped, the generation TiSR had reached at its progress
+values of the member on the data (``string_deviation``, relative to the largest size of these values, or to 1 where that
+is smaller). ``extra`` also records the
+budget and the generations run, why TiSR stopped, the generation TiSR had reached at its progress
 checkpoints (about every 5 s: ``progress``) and the worker's CPU time for the search (``cpu_seconds``; on a busy
 machine it is closer than the wall clock to what an idle one takes); ``fit_time`` is TiSR's own time for the search.
 """
-import hashlib
 import math
 import os
 import sys
@@ -97,6 +107,9 @@ for _variable in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
 
 import numpy as np  # noqa: E402
 
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # srbf_worker_operators.py
+import srbf_worker_operators as operators  # noqa: E402
+
 COMMIT = "9e628e68ee0b0e05b3736b3f25321e502ea03d6f"   # TiSR main, 2026-01-08
 #: The most input columns TiSR can be handed: it indexes variables with an ``Int8`` (``node_n_eval_n_utilities.jl:8,13``),
 #: and its first draw of variable 128 raises ``InexactError`` (``genetic_ops.jl:18``). TiSR has no rule of its own for
@@ -106,33 +119,65 @@ TREE = "d7f805458ee067ff63405c655490de0870ac17fe"     # the git tree of COMMIT, 
 TISR_UUID = "e1088136-a916-4db6-8e31-3a049800401f"
 JULIA_VERSION = "1.12.7"
 
-BINARY_OPERATORS = ("+", "-", "*", "/", "^", "rootn")
-UNARY_OPERATORS = ("neg", "abs", "inv", "sin", "cos", "tan", "asin", "acos", "atan", "sinh", "cosh", "tanh",
-                   "asinh", "acosh", "atanh", "exp", "log")
+BINARY_OPERATORS = tuple({"pow": "^"}.get(name, name) for name in operators.BINARY_OPERATORS)
+UNARY_OPERATORS = operators.UNARY_OPERATORS
 
 # Every operator the worker can hand TiSR: (arity, how the benchmark writes it). The Julia functions behind the names
 # are Base's, except for those JULIA_OPERATORS defines. sqrt, pow2 and pow3 are not among the benchmark's operators;
 # they are here for published protocols that use them (TiSR's paper), and are written in the benchmark's syntax.
-OPERATORS = {
-    "+": (2, "({} + {})"), "-": (2, "({} - {})"), "*": (2, "({}*{})"), "/": (2, "({}/{})"),
-    "^": (2, "(({})**({}))"), "rootn": (2, "rootn({}, {})"),
-    "pow2": (1, "(({})**2)"), "pow3": (1, "(({})**3)"),
-}
+OPERATORS = {name: (2, name + "({}, {})") for name in BINARY_OPERATORS}
 OPERATORS.update({name: (1, name + "({})") for name in UNARY_OPERATORS + ("sqrt",)})
+OPERATORS.update({
+    "+": (2, "({} + {})"), "-": (2, "({} - {})"), "*": (2, "({}*{})"), "/": (2, "({}/{})"), "^": (2, "(({})**({}))"),
+    "pow2": (1, "(({})**2)"), "pow3": (1, "(({})**3)"),
+})
 
 # TiSR's evaluator refuses log and sqrt below zero, division by zero and powers of negative bases before it calls
 # them (eval_equation); a function that throws on any other argument would stop the whole search. The benchmark
 # evaluates these in NumPy, which returns NaN outside the domain; so do these (TiSR then drops the expression, as it
 # drops every expression that is not finite on the data). They take ForwardDiff's dual numbers, which TiSR's
 # Levenberg-Marquardt step passes, and mixed argument types (a variable's column next to a fitted constant).
+#
+# harmonic and the Bessel functions come from srbf_worker_operators.JULIA_MODULE, which defines them on floats; here
+# they get their values and derivatives on dual numbers. A partial derivative is computed only where the argument has
+# one, so an order that is data costs nothing and its missing derivative reaches no fit.
 JULIA_OPERATORS = r"""
+using .SrbfOperators
+import .SrbfOperators: harmonic, besselj, bessely, besseli, besselk
+using TiSR.ForwardDiff: Dual, value, partials
+const erf = SrbfOperators.SpecialFunctions.erf
+const erfc = SrbfOperators.SpecialFunctions.erfc
+
+harmonic(x::Dual{T}) where {T} =
+    Dual{T}(harmonic(value(x)), partials(x) * SrbfOperators.SpecialFunctions.trigamma(value(x) + 1))
+
+besselj_slope(n, x) = (besselj(n - 1, x) - besselj(n + 1, x)) / 2
+bessely_slope(n, x) = (bessely(n - 1, x) - bessely(n + 1, x)) / 2
+besseli_slope(n, x) = (besseli(n - 1, x) + besseli(n + 1, x)) / 2
+besselk_slope(n, x) = -(besselk(n - 1, x) + besselk(n + 1, x)) / 2
+
+function order_slope(bessel, n, x)
+    h = cbrt(eps(Float64)) * max(1.0, abs(n))
+    return (bessel(n + h, x) - bessel(n - h, x)) / ((n + h) - (n - h))
+end
+
+for (bessel, slope) in ((:besselj, :besselj_slope), (:bessely, :bessely_slope), (:besseli, :besseli_slope),
+                        (:besselk, :besselk_slope))
+    @eval function $bessel(n::Dual{T,V,N}, x::Dual{T,V,N}) where {T,V,N}
+        a, b = value(n), value(x)
+        change = zero(partials(x))
+        iszero(partials(x)) || (change += partials(x) * $slope(a, b))
+        iszero(partials(n)) || (change += partials(n) * order_slope($bessel, a, b))
+        return Dual{T}($bessel(a, b), change)
+    end
+    @eval $bessel(n::Real, x::Real) = $bessel(promote(n, x)...)
+end
+
 neg(x) = -x
 pow2(x) = x^2
 pow3(x) = x^3
 asin(x) = abs(x) <= one(x) ? Base.asin(x) : oftype(x, NaN)
 acos(x) = abs(x) <= one(x) ? Base.acos(x) : oftype(x, NaN)
-acosh(x) = x >= one(x) ? Base.acosh(x) : oftype(x, NaN)
-atanh(x) = abs(x) <= one(x) ? Base.atanh(x) : oftype(x, NaN)
 rootn(x::Real, n::Real) = _rootn(promote(x, n)...)
 function _rootn(x::T, n::T) where {T}
     k = TiSR.ForwardDiff.value(n)
@@ -145,12 +190,12 @@ end
 JULIA_MODULE = r"""
 module SrbfTiSR
 using TiSR
-using Random
 using LinearAlgebra
 using PythonCall
 import Pkg
 
 BLAS.set_num_threads(1)
+%(functions)s
 %(operators)s
 
 tisr_tree() = string(Pkg.dependencies()[Base.UUID("%(uuid)s")].tree_hash)
@@ -168,12 +213,52 @@ function _tokens!(out, node)
     return out
 end
 
-# One search: the data matrix with y as its last column, TiSR's Options from `make` (with the problem's own values of
-# any per-problem settings), the seed, the loop. The hall of fame comes back in TiSR's export order (convert_to_dict's
-# default: sortperm by :ms_processed_e, which is stable), each member with TiSR's own values of it on the data.
-function run(X, y, make, n_gens, t_lim, seed, values...)
+# Compile the constant fits: every operator with 1 to 15 constants (the most a tree of TiSR's default 30 nodes holds),
+# in trees of constants, and once with variables as operands, which reach the operators as views. A few iterations each,
+# on whatever small data it is given. A fit that throws (a value outside an operator's domain) has compiled its code by
+# then. Returns the numbers of fits run and of fits that threw.
+function compile_fits(X, y, make, values...)
     data_matr = hcat(Matrix{Float64}(X), Vector{Float64}(y))
-    Random.seed!(seed)
+    ops, data = make(data_matr, 1, Inf, values...)
+    N = TiSR.Node
+    plus = findfirst(==(+), ops.binops)
+    constants(k, total) = foldl((a, b) -> N(plus, a, b), [N(total / k) for _ in 1:k])
+    trees = Any[]
+    for k in 1:min(div(ops.grammar.max_compl + 1, 2), 24)
+        for (i, op) in enumerate(ops.unaops)
+            push!(trees, N(i, constants(k, op === acosh ? 1.5 : 0.5)))
+        end
+        for i in eachindex(ops.binops)          # 2.0 on the right: an index rootn takes
+            push!(trees, N(i, k == 1 ? N(1) : constants(k - 1, 0.5), N(2.0)))
+        end
+    end
+    plain = length(ops.unaops) + length(ops.binops)          # the trees with one constant
+    shifted() = N(plus, N(1), N(0.5))
+    append!(trees, [N(plus, N(i, N(1)), N(0.5)) for i in eachindex(ops.unaops)])
+    append!(trees, [N(plus, N(i, l(), r()), N(0.5)) for i in eachindex(ops.binops)
+                    for (l, r) in ((() -> N(1), () -> N(1)), (() -> N(1), shifted), (shifted, () -> N(1)))])
+    failed = 0
+    fit_one(tree, fitter) = try
+        fitter(tree, TiSR.list_of_param_nodes(tree))
+        TiSR.eval_equation(tree, data, ops)
+    catch
+        failed += 1
+    end
+    for (j, tree) in enumerate(trees)
+        fit_one(tree, (node, params) -> TiSR.fitting_LM!(node, data, ops, params, 6))
+        j <= plain && fit_one(tree, (node, params) -> TiSR.fitting_Optim!(node, data, ops, params, 6, TiSR.Optim.NelderMead()))
+    end
+    # TiSR shows the reasons when an island loses all its expressions, which few searches meet
+    precompile(show, (typeof(stdout), MIME"text/plain", Dict{String, Int}))
+    return length(trees), failed
+end
+
+# One search: the data matrix with y as its last column, TiSR's Options from `make` (with the problem's own values of
+# any per-problem settings), the loop. The hall of fame comes back in TiSR's export order (convert_to_dict's
+# default: sortperm by :ms_processed_e, which is stable), each member with TiSR's own values of it on the data.
+# Compiled once for every `make`, so that the warm-up's constructor and the run's share it.
+function run(X, y, @nospecialize(make), n_gens, t_lim, values...)
+    data_matr = hcat(Matrix{Float64}(X), Vector{Float64}(y))
     started = time()
     ops, data = make(data_matr, n_gens, Float64(t_lim), values...)
     hall_of_fame, population, prog_dict, stop_msg = generational_loop(data, ops)
@@ -205,10 +290,14 @@ SET_BY_WORKER = {"n_gens": "n_gens", "t_lim": "t_lim", "multithreading": "false"
 # Settings that could end a search, or a fit, before its budget: left at TiSR's defaults, which never do.
 NO_STOPS = {"general": ("callback",), "fitting": ("early_stop_iter",)}
 
-# The budget if a config gives none (the top of the FastSRB ladder), and the fit a started worker runs once to compile
-# TiSR outside any timing.
+# The budget if a config gives none (the top of the FastSRB ladder).
 DEFAULT_GENERATIONS = 512
-WARMUP_GENERATIONS = 3
+# The search a started worker runs once, after compile_fits, to compile the rest of TiSR outside any timing: long enough
+# for the islands to fill and every mutation to occur, with the steps TiSR takes every 100 generations (the logs of seen
+# expressions), 200 and 500 (migration) and 1,000 (an island's extinction) brought forward.
+WARMUP_GENERATIONS = 30
+WARMUP_INTERVALS = {"seen_merge_interval": 10, "seen_forget_interval": 10, "migration_interval": 10,
+                    "hall_of_fame_migration_interval": 10, "island_extinction_interval": 20}
 
 
 def _julia_value(value):
@@ -297,15 +386,6 @@ def options_source(config, keys=(), threads=1):
             % ("".join(", " + arguments[key] for key in keys), ", ".join(binops), ", ".join(unaops), ", ".join(sections)))
 
 
-def run_seed(x, y, seed=0):
-    """A problem's seed: its data's hash mixed with the configured seed, in [0, 2**31)."""
-    h = hashlib.sha256()
-    h.update(np.ascontiguousarray(x, dtype=np.float64).tobytes())
-    h.update(np.ascontiguousarray(y, dtype=np.float64).tobytes())
-    h.update(str(int(seed)).encode())
-    return int.from_bytes(h.digest()[:4], "little") & 0x7FFFFFFF
-
-
 # -- writing TiSR's tree in the benchmark's syntax ----------------------------------------------------------------
 
 def _number(text):
@@ -361,15 +441,18 @@ def _rootn(x, n):
 
 _NAMESPACE = {"neg": np.negative, "abs": np.abs, "inv": lambda a: 1.0 / a, "sin": np.sin, "cos": np.cos, "tan": np.tan,
               "asin": np.arcsin, "acos": np.arccos, "atan": np.arctan, "sinh": np.sinh, "cosh": np.cosh,
-              "tanh": np.tanh, "asinh": np.arcsinh, "acosh": np.arccosh, "atanh": np.arctanh, "exp": np.exp,
-              "log": np.log, "sqrt": np.sqrt, "rootn": _rootn}
+              "tanh": np.tanh, "exp": np.exp, "log": np.log, "sqrt": np.sqrt, "rootn": _rootn, "max": np.maximum,
+              "min": np.minimum}
+# The operators NumPy lacks: string_deviation evaluates them with the Julia functions (load, state["functions"]).
+JULIA_ONLY = ("erf", "erfc") + operators.JULIA_OPERATORS
 
 
-def string_deviation(expression, names, X, reference):
-    """The largest deviation of the written expression from TiSR's own values on X, relative to the values' scale,
-    or None when it cannot be evaluated here (a variable name that is no Python identifier, say)."""
+def string_deviation(expression, names, X, reference, functions):
+    """The largest deviation of the written expression from TiSR's own values on X, relative to the largest size of
+    these values, or to 1 where that is smaller; None when it cannot be evaluated here (a variable name that is no Python
+    identifier, say). ``functions`` are the operators NumPy lacks (:data:`JULIA_ONLY`)."""
     try:
-        namespace = dict(_NAMESPACE)
+        namespace = {**_NAMESPACE, **functions}
         namespace.update({name: X[:, i] for i, name in enumerate(names)})
         with np.errstate(all="ignore"):
             values = np.broadcast_to(np.asarray(eval(expression, {"__builtins__": {}}, namespace), dtype=np.float64),
@@ -430,20 +513,19 @@ def _require_julia(threads=1):
         raise ImportError("juliacall and TiSR are required in the worker's environment: build it with "
                           "scripts/envs/build_tisr_env.sh") from exc
     jl.seval("import TiSR")
-    jl.seval(JULIA_MODULE % {"operators": JULIA_OPERATORS, "uuid": TISR_UUID})
+    jl.seval(JULIA_MODULE % {"functions": operators.JULIA_MODULE, "operators": JULIA_OPERATORS, "uuid": TISR_UUID})
     return jl
 
 
 def load(options):
-    state = {"generations": int(options.get("generations", DEFAULT_GENERATIONS)), "seed": int(options.get("seed", 0)),
-             "time_guard": float(options.get("time_guard", 3600.0)), "config": dict(options.get("config") or {}),
+    state = {"generations": int(options.get("generations", DEFAULT_GENERATIONS)),
+             "time_guard": float(options.get("time_guard", 86400.0)), "config": dict(options.get("config") or {}),
              "config_by_problem": {str(k): dict(v) for k, v in (options.get("config_by_problem") or {}).items()},
              "threads": resolve_threads(options.get("threads", 1))}
     if state["generations"] < 1:
         raise ValueError("generations must be at least 1, got %r" % state["generations"])
     state["binops"], state["unaops"] = check_config(state["config"])      # a bad option fails at start, not per problem
     state["keys"] = per_problem_keys(state["config"], state["config_by_problem"])
-    source = options_source(state["config"], state["keys"], state["threads"])
     jl = _require_julia(state["threads"])
     tree = str(jl.SrbfTiSR.tisr_tree())
     if tree != TREE:
@@ -453,26 +535,41 @@ def load(options):
         raise RuntimeError("Julia started with %d threads, not %d: juliacall was imported before the worker set "
                            "its threads" % (int(jl.seval("Threads.nthreads()")), state["threads"]))
     state.update(jl=jl, run=jl.SrbfTiSR.run, julia=str(jl.seval("string(VERSION)")),
-                 make=jl.seval("source -> SrbfTiSR.eval(Meta.parse(source))")(source))
+                 functions={name: operators.julia_function(jl, "SrbfTiSR." + name) for name in JULIA_ONLY},
+                 make=_make(jl, state["config"], state["keys"], state["threads"]))
     return state
 
 
-def setup(state, options, *, warmup):
-    """Before the clock: the throwaway fit (``options.warmup``), unless srbf's warm-up problem follows (``warmup``)."""
-    if bool(options.get("warmup", True)) and not warmup:
-        warmup_fit(state)
+def _make(jl, config, keys, threads):
+    """The Julia function that builds TiSR's Options for a config (:func:`options_source`)."""
+    return jl.seval("source -> SrbfTiSR.eval(Meta.parse(source))")(options_source(config, keys, threads))
+
+
+def setup(state, options):
+    """Before the clock: compile TiSR (``options.warmup``), also when srbf's warm-up problem follows: that problem is one
+    search, which leaves operators and numbers of constants uncompiled that it did not happen to meet."""
+    if bool(options.get("warmup", True)):
+        state["throwaway_fit_error"] = warmup_fit(state)
 
 
 def warmup_fit(state):
-    """A throwaway fit with the configured TiSR settings, outside any timed fit."""
+    """The constant fits (``compile_fits``), then a throwaway search, both with the configured TiSR settings and outside
+    any timed fit. Returns the error the search reports, or None."""
     rng = np.random.RandomState(0)
     X = rng.uniform(1.0, 2.0, size=(64, 2))
-    small = dict(state, generations=WARMUP_GENERATIONS)
-    fit(X, X[:, 0] * X[:, 1] + 1.0, x_val=[], variables=["a", "b"], meta={}, options={}, state=small)
+    y = X[:, 0] * X[:, 1] + 1.0
+    values = problem_values(state["config"], state["config_by_problem"], state["keys"], None)
+    state["jl"].SrbfTiSR.compile_fits(X, y, state["make"], *values)
+    config = dict(state["config"], general=dict(state["config"].get("general") or {}, **WARMUP_INTERVALS))
+    small = dict(state, generations=WARMUP_GENERATIONS, make=_make(state["jl"], config, state["keys"], state["threads"]))
+    out = fit(X, y, x_val=[], variables=["a", "b"], meta={}, options={}, state=small)
+    return out.get("error")
 
 
 def info(state):
     out = {"worker": "tisr", "tisr_commit": COMMIT, "julia": state.get("julia"), "threads": state.get("threads")}
+    if "throwaway_fit_error" in state:
+        out["throwaway_fit_error"] = state["throwaway_fit_error"]
     try:
         from importlib.metadata import version as _version
         out["juliacall"] = _version("juliacall")
@@ -490,14 +587,13 @@ def fit(x, y, *, x_val, variables, meta, options, state):
         cut = {"inputs_used": list(range(MAX_INPUTS)), "inputs_cut_by": "srbf"}
     X = np.ascontiguousarray(X)
     Y = np.ascontiguousarray(np.asarray(y, dtype=np.float64).ravel())
-    seed = run_seed(X, Y, state["seed"])
     values = problem_values(state["config"], state["config_by_problem"], state["keys"], str((meta or {}).get("benchmark_eq_id")))
-    extra = {"seed": seed, "generations": state["generations"], "threads": state.get("threads", 1), **cut}
+    extra = {"generations": state["generations"], "threads": state.get("threads", 1), **cut}
     if state["keys"]:
         extra["problem_settings"] = {"%s.%s" % key: value for key, value in zip(state["keys"], values)}
 
     cpu = time.process_time()
-    report = state["run"](X, Y, state["make"], state["generations"], state["time_guard"], seed, *values)
+    report = state["run"](X, Y, state["make"], state["generations"], state["time_guard"], *values)
     extra["cpu_seconds"] = time.process_time() - cpu
     members = list(report["members"])
     extra.update(generations_run=int(report["generations"]), stop=str(report["stop"]),
@@ -513,7 +609,8 @@ def fit(x, y, *, x_val, variables, meta, options, state):
         try:
             entry["expression"] = infix([str(t) for t in member["tokens"]], names, state["binops"], state["unaops"])
             entry["string_deviation"] = string_deviation(entry["expression"], names, X,
-                                                         np.asarray(list(member["values"]), dtype=np.float64))
+                                                         np.asarray(list(member["values"]), dtype=np.float64),
+                                                         state["functions"])
         except ValueError as exc:
             entry["expression"] = None
             entry["error"] = str(exc)

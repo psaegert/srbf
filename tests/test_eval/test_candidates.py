@@ -115,9 +115,60 @@ class TestJudgement:
         assert plain.prefixes[0] == "rootn x1 2" and plain.bits[0] == pytest.approx(14.585)
         assert plain.status[1] == STATUS_UNREADABLE and "does not read cot" in plain.reasons[1]
 
+    def test_a_long_sum_and_a_deep_nesting_are_evaluated(self, engine):
+        """Python's parser refuses more than 200 nested brackets, which the engine's code of a sum of 200 terms has
+        (every operator is a call). The judge evaluates token by token: no length and no depth is refused."""
+        sample = _toy()
+        x = sample.x_support[:, 0]
+        for terms in (199, 201, 2000):
+            j = _judge(engine, [" + ".join(["v1"] * terms)], sample)
+            assert list(j.status) == [STATUS_JUDGED] and j.reasons == [""]
+            assert j.fvu_fit[0] == pytest.approx(fvu(sample.y_support, terms * x), rel=1e-9)
+        deep = _judge(engine, [" ".join(["sin"] * 2000 + ["x1"])], sample, notation="prefix")
+        value = x
+        for _ in range(2000):
+            value = np.sin(value)
+        assert list(deep.status) == [STATUS_JUDGED] and deep.fvu_fit[0] == fvu(sample.y_support, value)
+
+    @pytest.mark.parametrize("text", [
+        "2.0*v1 - 0.5*v2 + 1.0", "(v1 - v2)/(v1*v2) - 3", "sqrt(Abs(v1))**3 - (v1/7)**2", "exp(-v1**2/2)*sin(3*v2 + 1/3)",
+        "Abs(v1)**(1/3) + 2**v2 + 7*pi", "-(-v1) - -2.5*tanh(v2)", "v2*0 + 4"])
+    def test_the_values_are_those_of_the_engines_compiled_code(self, engine, text):
+        """Bit for bit: the same operations on the same numbers in the same order."""
+        rows = _toy().x_support
+        prefix = cand._read_candidate(engine, text, "infix", ["v1", "v2"])
+        with np.errstate(all="ignore"):
+            compiled = engine.as_callable(prefix, ["x1", "x2"])(*rows.T)
+        (values,) = cand.evaluate_prefix(engine, prefix, ["x1", "x2"], rows)
+        assert values.tobytes() == np.broadcast_to(np.asarray(compiled, dtype=float), (len(rows),)).reshape(-1, 1).tobytes()
+
+    def test_a_whole_number_beyond_64_bits_is_read_as_its_float(self, engine):
+        """NumPy has no cosine of a Python integer beyond 64 bits; the engine's compile entry reads such a number as its
+        nearest float64, and so does the judge."""
+        (values,) = cand.evaluate_prefix(engine, ["*", "x1", "cos", str(10 ** 30)], ["x1"], np.ones((2, 1)))
+        assert list(values.ravel()) == [np.cos(1e30)] * 2
+
+    def test_a_malformed_prefix_is_refused(self, engine):
+        for prefix in (["+", "x1"], ["x1", "x1"], []):
+            with pytest.raises(ValueError):
+                cand.evaluate_prefix(engine, prefix, ["x1"], np.ones((2, 1)))
+
     def test_a_placeholder_is_unreadable_candidates_carry_their_constants(self, engine):
         j = _judge(engine, ["* <constant> x1"], notation="prefix")
         assert j.status[0] == STATUS_UNREADABLE and "placeholder" in j.reasons[0]
+
+    def test_a_written_non_finite_number_is_unreadable_and_named(self, engine):
+        """What the workers' renderer writes for a non-finite number (a constant that overflowed) is judged: unreadable,
+        the token named, never priced or evaluated."""
+        from srbf.worker import srbf_worker_helpers as helpers
+
+        names = {"x1": "v1", "x2": "v2"}
+        texts = [helpers.prefix_to_infix(tokens, names) for tokens in
+                 (["*", 'float("inf")', "x1"], ["*", 'float("-inf")', "x2"], ["+", 'float("nan")', "x1"])]
+        j = _judge(engine, texts)
+        assert list(j.status) == [STATUS_UNREADABLE] * 3 and np.isnan(j.bits).all() and np.isnan(j.fvu_fit).all()
+        assert ['does not read float("inf")' in r for r in j.reasons] == [True, True, False]
+        assert 'does not read float("nan")' in j.reasons[2]
 
     def test_a_non_finite_value_is_judged_at_an_infinite_fvu(self, engine):
         sample = _toy()
@@ -201,6 +252,27 @@ class TestJudgeTimeout:
         assert time.monotonic() - started < 5.0
         assert j.status[0] == STATUS_UNEVALUABLE and np.isnan(j.bits[0]) and "longer than 0.2 s" in j.reasons[0]
 
+    @pytest.mark.parametrize("lost", [0, 1, 2])
+    def test_the_reason_is_the_same_whichever_alarm_takes_effect(self, engine, monkeypatch, lost):
+        """The candidate's code swallows the first alarms, as a failing ``int()`` or a bare ``except`` can."""
+        import srbf.time_limit as tl
+        monkeypatch.setattr(tl, "AGAIN_S", 0.02)
+        swallowed = []
+
+        def price(prefix, refusals=None):
+            while True:
+                try:
+                    time.sleep(60)
+                except tl.TimeIsUp:
+                    if len(swallowed) == lost:
+                        raise
+                    swallowed.append(True)
+        monkeypatch.setattr(cand, "pricer", lambda e: price)
+        j = _judge_with_timeout(engine, ["v1"], 0.2)
+        assert len(swallowed) == lost
+        assert (j.status[0], j.reasons[0]) == (STATUS_UNEVALUABLE, "judging it took longer than 0.2 s")
+        assert np.isnan(j.bits[0]) and np.isnan(j.fvu_fit[0]) and np.isnan(j.fvu_val[0])
+
     def test_an_alarm_set_before_survives_the_judgement(self, engine, monkeypatch):
         self._spinning_evaluation(monkeypatch)
         fired = []
@@ -226,7 +298,7 @@ class TestJudgeTimeout:
 
     def test_the_run_judges_with_the_default_limit(self):
         import inspect
-        assert inspect.signature(judge_candidates).parameters["timeout"].default == cand.JUDGE_TIMEOUT_S == 10.0
+        assert inspect.signature(judge_candidates).parameters["timeout"].default == cand.JUDGE_TIMEOUT_S == 300.0
 
 
 def _judge_with_timeout(engine, expressions, timeout):
@@ -324,6 +396,38 @@ class TestStore:
         assert everything[1].predicted is None and not everything[1].prediction.any()
         assert list(load_candidates(tmp_path / "s.candidates", rows=[3])) == [3]
         assert [c.row for c in iter_candidates(tmp_path / "s.candidates")] == [1, 3]   # superseded records are skipped
+
+    def test_problems_of_different_catalogs_share_a_row_number_and_keep_their_own_candidates(self, engine, tmp_path):
+        """A run over the problems of many catalogs (the timing order): row 0 of one catalog is not row 0 of the next, for
+        the readers, for a second judging and for a problem that a later run leaves without candidates."""
+        def problem(seed, catalog):
+            sample = _toy(seed)
+            sample.metadata.update(catalog=catalog, eval_row_index=0 if seed < 2 else 1)
+            return sample
+
+        def run(problems, adapter):
+            Benchmark(_ListSource(problems), adapter).run(
+                output_path=str(tmp_path / "r.pkl"), progress=False, verbose=False, summary_interval=None)
+
+        run([problem(0, "a"), problem(1, "b"), problem(2, "b")], _HandingAdapter(engine))
+        stored = load_candidates(tmp_path / "r.pkl")
+        assert list(stored) == [("a", 0), ("b", 0), ("b", 1)]
+        assert [(c.catalog, c.row, c.meta["benchmark_eq_id"]) for c in iter_candidates(tmp_path / "r.pkl")] == \
+            [("a", 0, "toy-0"), ("b", 0, "toy-1"), ("b", 1, "toy-2")]
+        assert list(load_candidates(tmp_path / "r.pkl", rows=[("b", 0)])) == [("b", 0)]
+        assert not load_candidates(tmp_path / "r.pkl", rows=[0])                    # a bare row names none of them
+
+        first = {key: list(c.fvu_val) for key, c in stored.items()}
+        assert rejudge_candidates(tmp_path / "r.pkl", engine=engine) == 3           # each on its own points
+        assert {key: list(c.fvu_val) for key, c in load_candidates(tmp_path / "r.pkl").items()} == first
+
+        class Failing(_HandingAdapter):
+            def evaluate_sample(self, sample):
+                return EvaluationResult({**sample.clone_metadata(), "prediction_success": False, "error": "no answer"})
+
+        run([problem(1, "b")], Failing(engine))                                     # takes back its own, no other's
+        assert {key: len(c) for key, c in load_candidates(tmp_path / "r.pkl").items()} == \
+            {("a", 0): 2, ("b", 0): 0, ("b", 1): 2}
 
     def test_a_store_its_run_appends_to_is_read_as_it_was_when_reading_began(self, engine, tmp_path):
         store = tmp_path / "s.candidates"
@@ -655,6 +759,39 @@ class TestRun:
         (c,) = load_candidates(out).values()
         assert c.expressions == ["v2", "v1 + v2"] and c.predicted == 1
 
+    @pytest.mark.parametrize("sharded", [False, True])          # the earlier run's log is this run's, or another one
+    def test_a_problem_that_a_new_run_leaves_without_candidates_loses_those_of_the_earlier_run(
+            self, engine, tmp_path, monkeypatch, sharded):
+        """The result file is run again from scratch and its store is still there. The method fails problem 1, so the
+        candidates it had for it in the earlier run are not this run's; nothing is written for problem 5, which the
+        store never held."""
+
+        class Failing(_HandingAdapter):
+            def evaluate_sample(self, sample):
+                if sample.metadata["eval_row_index"] == 0:
+                    return super().evaluate_sample(sample)
+                return EvaluationResult({**sample.clone_metadata(), "prediction_success": False, "error": "no answer"})
+
+        def run(name, seeds, adapter):
+            return Benchmark(_ListSource([_toy(seed) for seed in seeds]), adapter).run(
+                output_path=str(tmp_path / name), progress=False, verbose=False, summary_interval=None)
+
+        run("r.shard-0-of-2.pkl" if sharded else "r.pkl", [0, 1, 2], _HandingAdapter(engine))
+        run("r.pkl", [0, 1, 5], Failing(engine))
+        stored = load_candidates(tmp_path / "r.pkl")
+        assert {row: len(c) for row, c in stored.items()} == {0: 2, 1: 0, 2: 2}    # problem 2 was not run again
+        assert stored[1].predicted is None and stored[1].meta["prediction_success"] is False
+        assert stored[1].expressions == [] and not stored[1].valid.any()
+        assert rejudge_candidates(tmp_path / "r.pkl", engine=engine) == 2          # an empty record is judged again too
+        assert len(load_candidates(tmp_path / "r.pkl")[1]) == 0
+        run("r.pkl", [0, 1], _HandingAdapter(engine))                              # and a later run stores its own
+        assert len(load_candidates(tmp_path / "r.pkl")[1]) == 2
+
+        monkeypatch.setattr(cand, "judge_candidates", lambda *a, **k: 1 / 0)       # nor are they, when storing failed
+        with pytest.warns(RuntimeWarning, match="not stored"):
+            run("r.pkl", [0], _HandingAdapter(engine))
+        assert {row: len(c) for row, c in load_candidates(tmp_path / "r.pkl").items()} == {0: 0, 1: 2, 2: 2}
+
     @staticmethod
     def _kept(snap, expressions=("2.0*v1", EXACT)):
         """The row kept the candidates as the adapter handed them over, and nothing of a store."""
@@ -907,6 +1044,8 @@ def test_the_judge_fingerprint_names_the_candidate_judge_and_not_the_table():
     table_sources = {p.name for p in judge_dependencies(root)[0]}
     candidate_sources = {p.name for p in judge_dependencies(root, entry="srbf.candidates")[0]}
     assert "candidates.py" not in table_sources and {"candidates.py", "pricing.py", "numeric.py"} <= candidate_sources
+    # nor do the averages, the index and its times: a change of the statistics over the rows judges no row again
+    assert not {"aggregate.py", "headline.py", "timing_order.py"} & (table_sources | candidate_sources)
     assert len(cand.candidate_judge_fingerprint()) == 16
     json.dumps(cand.judge_identity("acj-4-llm_0.15"))
 

@@ -6,6 +6,7 @@ import socket
 import subprocess
 import sys
 import textwrap
+import threading
 import time
 from pathlib import Path
 
@@ -14,6 +15,7 @@ import pytest
 from simplipy import SimpliPyEngine
 
 from srbf.core import EvaluationSample
+from srbf.process_death import MethodUnavailable
 from srbf.subprocess_adapter import BUILTIN_WORKERS, SubprocessAdapter, evaluate_prefix, resolve_worker
 from srbf.worker import RUNNER_PATH, srbf_worker_helpers as helpers
 
@@ -124,6 +126,27 @@ class TestAdapterEndToEnd:
             adapter.close()
         assert adapter._process is None
 
+    def test_a_rows_own_errors_are_against_the_clean_targets(self, engine) -> None:
+        """The worker is given the noisy targets, and an error is measured against the clean ones, as in every metric."""
+        from dataclasses import replace
+
+        from srbf.metrics.numeric import fvu
+
+        clean = _sample()
+        noise = np.random.default_rng(1).normal(0.0, 0.1, (len(clean.y_support) + len(clean.y_validation), 1))
+        noisy = replace(clean, y_support_noisy=clean.y_support + noise[:len(clean.y_support)],
+                        y_validation_noisy=clean.y_validation + noise[len(clean.y_support):])
+        adapter = SubprocessAdapter(worker="example", simplipy_engine=engine, options={"ridge": 0.0})
+        adapter.prepare()
+        try:
+            record = adapter.evaluate_sample(noisy).to_mapping()
+        finally:
+            adapter.close()
+        assert record["prediction_success"], record.get("error")
+        assert not np.allclose(record["y_pred"], clean.y_support, atol=1e-6)            # the fit read the noise
+        assert record["support_fvu"] == fvu(clean.y_support, record["y_pred"])
+        assert record["validation_fvu"] == fvu(clean.y_validation, record["y_pred_val"])
+
     def test_worker_powers_arrive_in_the_engine_grammar(self, engine, tmp_path) -> None:
         # A worker speaks infix ('^', '**', a negative literal); the record must carry the engine's own
         # grammar ('pow', signed literals), never the raw reader tokens, or simplify/complexity refuse it.
@@ -202,6 +225,56 @@ class TestAdapterEndToEnd:
 
 
 class TestFailureHandling:
+    def test_only_the_runner_says_a_failure_is_srbfs(self, engine, tmp_path) -> None:
+        """A worker whose method answered but whose answer it cannot write down raises ``Unwritable``: the runner
+        records srbf's failure (``error_class: infra``) with the time and ``extra`` the exception carries. A class a
+        worker writes into the dict it returns is not read, whatever it says: the method's error stays the method's."""
+        worker = _write_worker(tmp_path, '''
+            from srbf_worker_helpers import Unwritable
+            def fit(x, y, *, x_val, variables, meta, options, state):
+                if meta["eq_id"] == "unwritable":
+                    raise Unwritable("cannot write it", fit_time=1.5, extra={"n_candidates_unwritable": 1})
+                return {"error": "no beam converged", "error_class": meta["eq_id"]}
+        ''')
+        adapter = SubprocessAdapter(worker=worker, simplipy_engine=engine, drop_unused_variables=False)
+        adapter.prepare()
+        try:
+            infra = adapter.evaluate_sample(_sample(eq_id="unwritable")).to_mapping()
+            assert infra["prediction_success"] is False and infra["error_class"] == "infra"
+            assert infra["error"] == "srbf_worker_helpers.Unwritable: cannot write it"
+            assert infra["fit_time"] == 1.5 and infra["n_candidates_unwritable"] == 1
+            for named in ("infra", "timeout"):
+                other = adapter.evaluate_sample(_sample(eq_id=named)).to_mapping()
+                assert other["error"] == "no beam converged" and other["error_class"] == "method"
+        finally:
+            adapter.close()
+
+    def test_an_answer_with_a_non_finite_number_is_the_methods_failure_not_srbfs(self, engine, tmp_path) -> None:
+        """A worker writes its answer as the Flash-ANSR workers do (``prefix_to_infix``, ``Unwritable`` where that
+        fails). An answer whose fitted constant overflowed is written and reaches the judge, which does not read it:
+        the method's failure (``error_class: method``), never srbf's (``infra``, which asks for the unit's rerun)."""
+        from srbf.benchmark import record_error_class
+
+        worker = _write_worker(tmp_path, '''
+            from srbf_worker_helpers import Unwritable, prefix_to_infix
+            def fit(x, y, *, x_val, variables, meta, options, state):
+                names = {"x%d" % (i + 1): name for i, name in enumerate(variables)}
+                try:
+                    return {"expression": prefix_to_infix(["*", 'float("inf")', "x1"], names), "fit_time": 0.5}
+                except ValueError as exc:
+                    raise Unwritable(str(exc), fit_time=0.5)
+        ''')
+        adapter = SubprocessAdapter(worker=worker, simplipy_engine=engine, drop_unused_variables=False)
+        adapter.prepare()
+        try:
+            record = adapter.evaluate_sample(_sample()).to_mapping()
+        finally:
+            adapter.close()
+        assert record["prediction_success"] is False and record["predicted_expression"] == "(inf * x1)"
+        assert record["error"].startswith('Failed to parse worker expression: the judge does not read float("inf")')
+        record_error_class(record)
+        assert record["error_class"] == "method"
+
     WORKER = '''
         import os, time
         def fit(x, y, *, x_val, variables, meta, options, state):
@@ -239,11 +312,18 @@ class TestFailureHandling:
             second = adapter.evaluate_sample(_sample(eq_id="slow")).to_mapping()
             assert second["prediction_success"] is False
             assert adapter._process is None                                        # two in a row: budget exhausted
-            dead = adapter.evaluate_sample(_sample(eq_id="fine")).to_mapping()
-            assert dead["prediction_success"] is False and dead["error"].startswith("worker unavailable")
-            assert dead["error_class"] == "infra" and dead["error_detail"]
+            with pytest.raises(MethodUnavailable, match=r"worker unavailable: given up after 2 crashes or timeouts in a row "
+                                                        r"\(max_restarts 1\), the last: "):
+                adapter.evaluate_sample(_sample(eq_id="fine"))                     # never tried, so no record
         finally:
             adapter.close()
+
+    def test_a_config_that_sets_no_budget_gets_the_shipped_configs_one(self, engine, tmp_path) -> None:
+        from srbf.config import build_model_adapter
+
+        worker = _write_worker(tmp_path, self.WORKER)
+        built = build_model_adapter({"type": "subprocess", "worker": str(worker), "simplipy_engine": "acj-4-llm_0.15"})
+        assert built.max_restarts == 100 == SubprocessAdapter(worker=worker, simplipy_engine=engine).max_restarts
 
     def test_failures_apart_do_not_exhaust_the_budget(self, engine, tmp_path) -> None:
         """The budget counts failures in a row. A worker that times out on two problems of a catalog, with answered
@@ -357,10 +437,32 @@ class TestConfig:
             run_config.build_model_adapter({"type": "subprocess", "simplipy_engine": "unused"})
 
 
+#: A child that burns 0.3 CPU s, counted on CPU and not on wall: the same work however loaded the machine is.
+_BURN_CPU = "import time\nend = time.process_time() + 0.3\nwhile time.process_time() < end:\n    pass\n"
+
+
+@pytest.mark.skipif(not os.path.isdir("/proc"), reason="needs /proc")
+def test_the_tree_keeps_the_cpu_of_the_children_it_reaped() -> None:
+    """A child's CPU stays in its parent's count once the parent has reaped it (cutime, cstime), so a worker whose
+    pool ends inside a hang window keeps the pool's work in that window. Checked on CPU alone, without a window: a
+    machine's load cannot fail it, and dropping the reaped children's CPU fails it by the child's whole 0.3 CPU s."""
+    from srbf.subprocess_adapter import tree_cpu_seconds
+
+    before = tree_cpu_seconds(os.getpid())
+    subprocess.run([sys.executable, "-c", _BURN_CPU], check=True)       # waits for the child, so it is reaped
+    assert tree_cpu_seconds(os.getpid()) - before >= 0.25
+
+
 class TestHangPolicy:
-    """A worker that shows no CPU activity for a minute while a problem is in flight is hung;
+    """A worker that shows no CPU activity for ten minutes while a problem is in flight is hung;
     the problem is retried once in a fresh worker, a second hang fails it, and every hang is logged apart for
-    statistics. The window is 2 s here instead of 60 s; everything else is the production path."""
+    statistics. The window is 2 s here instead of 600 s, and the CPU a window must hold shrinks with it, to 1 CPU s per
+    60 s, which is stricter than srbf's 1 CPU s per 600 s. Everything else is the production path. (1 CPU s in a 2 s window would ask a busy tree for half a core,
+    which a test process does not get on a loaded machine: a busy tree was called hung there.) An idle worker reads
+    0.0 CPU s a window, and the pool test's worker whose children's CPU went uncounted 0.00-0.02 CPU s, the clock's
+    tick; test_the_tree_keeps_the_cpu_of_the_children_it_reaped checks that count on CPU alone."""
+
+    IDLE_CPU_S = 2.0 / 60.0
 
     WORKER = '''
         import os, time
@@ -390,13 +492,21 @@ class TestHangPolicy:
                 end = time.time() + 5.0
                 while time.time() < end:
                     pass
+            if eq == "works-until-mark":             # working hard until the mark is there, however loaded the machine is
+                end = time.time() + 120.0
+                while time.time() < end and not os.path.exists(MARK):
+                    pass
+            if eq == "stalls-busy":                  # busy for far longer than any limit here; it leaves a mark if it
+                _burn(60.0)                          # ever gets to its end
+                open(MARK, "w").close()
             return {{"expression": "2*x1 - 0.5*x2 + 1"}}
     '''
 
     def _adapter(self, engine, tmp_path):
         worker = _write_worker(tmp_path, self.WORKER.format(mark=str(tmp_path / "hung-once")))
         return SubprocessAdapter(worker=worker, simplipy_engine=engine, drop_unused_variables=False, timeout=600,
-                                 hang_after_idle_s=2.0, hang_log=str(tmp_path / "hangs.jsonl"))
+                                 hang_after_idle_s=2.0, hang_idle_cpu_s=self.IDLE_CPU_S,
+                                 hang_log=str(tmp_path / "hangs.jsonl"))
 
     def _log(self, tmp_path):
         path = tmp_path / "hangs.jsonl"
@@ -412,7 +522,7 @@ class TestHangPolicy:
             assert row["worker_hangs"] == 2 and "WorkerHang" in row["error"]
             events = self._log(tmp_path)
             assert [e["outcome"] for e in events] == ["retry", "failed"] and all(e["kind"] == "idle" for e in events)
-            assert all(e["eq_id"] == "sleeps" and e["window_cpu_s"] < 1.0 for e in events)
+            assert all(e["eq_id"] == "sleeps" and e["window_cpu_s"] < self.IDLE_CPU_S for e in events)
             assert adapter._restarts == 0                                   # hangs never spend the crash budget
             after = adapter.evaluate_sample(_sample(eq_id="fine")).to_mapping()
             assert after["prediction_success"] is True and after["worker_hangs"] == 0
@@ -429,35 +539,82 @@ class TestHangPolicy:
         finally:
             adapter.close()
 
-    def test_a_problem_that_runs_far_longer_than_the_ones_before_it_is_overdue(self, engine, tmp_path) -> None:
-        """A stall can be BUSY (one thread, after the search, exporting a pathological result), so no CPU
-        measure tells it from a healthy fit. Time does: the limit is a multiple of the median
-        answered request of the run, with a floor, once there is a history."""
-        worker = _write_worker(tmp_path, self.WORKER.format(mark=str(tmp_path / "hung-once")))
-        adapter = SubprocessAdapter(worker=worker, simplipy_engine=engine, drop_unused_variables=False, timeout=600,
+    def test_a_slow_fit_that_computes_is_reported_and_goes_on(self, engine, tmp_path) -> None:
+        """A fit that takes far longer than the ones before it may be stuck or just slow, and no measure tells the two
+        apart. It is reported, with a warning and in the log, and it goes on to its answer. This one works until the
+        report is in the log."""
+        worker = _write_worker(tmp_path, self.WORKER.format(mark=str(tmp_path / "hangs.jsonl")))
+        adapter = SubprocessAdapter(worker=worker, simplipy_engine=engine, drop_unused_variables=False,
                                     hang_overdue_factor=20, hang_overdue_floor_s=2.0, hang_overdue_min_history=3,
                                     hang_log=str(tmp_path / "hangs.jsonl"))
         adapter.prepare()
         try:
-            first = adapter.evaluate_sample(_sample(eq_id="spins")).to_mapping()      # 5 s, busy, no history yet:
-            assert first["prediction_success"] is True and first["worker_hangs"] == 0   # nothing to call it overdue by
-            adapter._answered_s.clear()
-            for _ in range(3):
-                assert adapter.evaluate_sample(_sample(eq_id="fine")).to_mapping()["prediction_success"] is True
-            assert adapter._overdue_limit() == 2.0                                     # 20 x a few ms, held up by the floor
-            row = adapter.evaluate_sample(_sample(eq_id="spins")).to_mapping()         # busy for 5 s: overdue at 2 s, twice
-            assert row["prediction_success"] is False and row["worker_hangs"] == 2 and "overdue" in row["error"]
-            events = self._log(tmp_path)
-            assert [e["kind"] for e in events] == ["overdue", "overdue"] and [e["outcome"] for e in events] == ["retry", "failed"]
-            assert all(e["limit_s"] == 2.0 and 2.0 <= e["seconds"] < 5.0 for e in events)
-            assert adapter.evaluate_sample(_sample(eq_id="fine")).to_mapping()["prediction_success"] is True
-            assert adapter._restarts == 0
+            adapter._answered_s[:] = [0.01, 0.01, 0.01]
+            assert adapter._overdue_limit() == 2.0
+            with pytest.warns(RuntimeWarning, match=r"the fit of problem works-until-mark has run for \d+ s, the median of this run's 3 fits "
+                                                    r"is 0\.01 s; it goes on"):
+                row = adapter.evaluate_sample(_sample(eq_id="works-until-mark")).to_mapping()
+            assert row["prediction_success"] is True and row["worker_hangs"] == 0 and row.get("error") is None
+            assert [(e["kind"], e["outcome"], e["limit_s"]) for e in self._log(tmp_path)] == [("overdue", "goes on", 2.0)]
+        finally:
+            adapter.close()
+
+    def test_a_fit_at_the_limit_is_not_tried_again(self, engine, tmp_path) -> None:
+        """It computed all the time, so a second try would take as long. An idle one is tried again."""
+        adapter = self._adapter(engine, tmp_path)
+        adapter.timeout = 5.0
+        adapter.prepare()
+        try:
+            row = adapter.evaluate_sample(_sample(eq_id="stalls-busy")).to_mapping()
+            assert row["error"].startswith("WorkerTimeout: no reply within 5 s") and row["error_class"] == "timeout"
+            assert row["worker_hangs"] == 0
+            assert [(e["kind"], e["outcome"]) for e in self._log(tmp_path)] == [("timeout", "failed")]
+        finally:
+            adapter.close()
+
+    def test_a_config_without_limits_gets_srbfs_own(self, engine, tmp_path, monkeypatch) -> None:
+        """25 hours, above the 24 hours at which a method stops itself, and 10 minutes without work. null takes one away."""
+        import srbf.config
+        from srbf.subprocess_adapter import IDLE_S
+
+        worker = str(_write_worker(tmp_path, self.WORKER.format(mark=str(tmp_path / "mark"))))
+        config = {"type": "subprocess", "worker": worker, "simplipy_engine": "acj-4-llm_0.15"}
+        for built in (srbf.config.build_model_adapter(config), SubprocessAdapter(worker=worker, simplipy_engine=engine)):
+            assert (built.timeout, built.hang_after_idle_s, built.hang_idle_cpu_s) == (25 * 3600, 600, 1)
+            assert (built.hang_overdue_factor, built.hang_overdue_floor_s) == (100, 4 * 3600)
+        without = srbf.config.build_model_adapter({**config, "timeout": None, "hang_after_idle_s": None, "hang_overdue_factor": None})
+        assert (without.timeout, without.hang_after_idle_s, without.hang_overdue_factor) == (None, None, None)
+
+        assert IDLE_S == 600
+        monkeypatch.setattr(srbf.config, "IDLE_S", 2.0)                  # the same rule with a shorter window
+        adapter = srbf.config.build_model_adapter({**config, "hang_idle_cpu_s": self.IDLE_CPU_S, "timeout": 60})
+        adapter.prepare()
+        try:
+            row = adapter.evaluate_sample(_sample(eq_id="sleeps")).to_mapping()
+            assert row["error"].startswith("hung twice (WorkerHang: no CPU activity") and row["error_class"] == "timeout"
+        finally:
+            adapter.close()
+
+    def test_a_job_that_stood_still_is_not_a_hang(self, engine, tmp_path, monkeypatch) -> None:
+        """A suspended job stops srbf and the worker alike: the next look comes late, and the window starts over. Here
+        every look counts as late, so the worker that sleeps is never called idle and runs into the limit."""
+        from srbf import subprocess_adapter as sa
+
+        assert sa._STOOD_STILL_S > 10 * sa._POLL_S
+        monkeypatch.setattr(sa, "_STOOD_STILL_S", 0.5)
+        adapter = self._adapter(engine, tmp_path)
+        adapter.timeout = 9.0
+        adapter.prepare()
+        try:
+            row = adapter.evaluate_sample(_sample(eq_id="sleeps")).to_mapping()
+            assert row["error"].startswith("WorkerTimeout") and row["worker_hangs"] == 0
         finally:
             adapter.close()
 
     def test_work_done_in_processes_that_end_is_not_a_hang(self, engine, tmp_path) -> None:
         """A fit whose work runs in processes that start and end inside one window, the worker waiting for them: they
-        are reaped, their CPU moves into the worker's count, and the window holds it (2.4 CPU s), so it is not idle."""
+        are reaped, their CPU moves into the worker's count, and the window holds it (2.4 CPU s on a free core), so it
+        is not idle; uncounted, the window would read the worker's own 0.00-0.02 CPU s and call it hung."""
         adapter = self._adapter(engine, tmp_path)
         adapter.prepare()
         try:
@@ -517,6 +674,20 @@ class TestWorkerDescendants:
                     fh.write(f"{{child}}\\n")
                 if eq == "orphans":
                     os._exit(5)                      # the worker dies; its child lives on
+            if eq == "group-child":                  # a child in a process group of its own, as a DSO fit runs
+                child = os.fork()
+                if child == 0:
+                    os.setpgid(0, 0)
+                    grandchild = os.fork()
+                    if grandchild == 0:
+                        time.sleep(3600)
+                        os._exit(0)
+                    with open(PIDS, "a") as fh:
+                        fh.write(f"{{os.getpid()}}\\n{{grandchild}}\\n")
+                    time.sleep(3600)
+                    os._exit(0)
+                while not os.path.exists(PIDS) or len(open(PIDS).read().split()) < 2:
+                    time.sleep(0.01)
             return {{"expression": "2*x1 - 0.5*x2 + 1"}}
     '''
 
@@ -529,47 +700,83 @@ class TestWorkerDescendants:
         return [int(line) for line in (tmp_path / "pids").read_text().split()]
 
     @staticmethod
-    def _gone(pid: int, within: float = 10.0) -> bool:
-        """Dead or a zombie waiting for whoever adopted it to reap it."""
-        end = time.monotonic() + within
-        while time.monotonic() < end:
-            try:
-                with open(f"/proc/{pid}/stat") as fh:
-                    if fh.read().rsplit(")", 1)[1].split()[0] == "Z":
-                        return True
-            except (FileNotFoundError, ProcessLookupError):
-                return True
-            except OSError:
-                try:
-                    os.kill(pid, 0)
-                except ProcessLookupError:
-                    return True
-            time.sleep(0.1)
-        return False
+    def _returned(seconds, failure, call, *args):
+        """``call(*args)``, waited for up to ``seconds`` on a daemon thread: a kill that missed leaves a survivor
+        holding the worker's socket, and the call then waits for it forever instead of failing."""
+        done = []
 
-    def test_a_dead_worker_whose_children_hold_the_socket_is_a_crash(self, engine, tmp_path) -> None:
+        def run():
+            try:
+                done.append((True, call(*args)))
+            except BaseException as error:                             # re-raised below, in the test's thread
+                done.append((False, error))
+
+        thread = threading.Thread(target=run, daemon=True)
+        thread.start()
+        thread.join(seconds)
+        assert done, failure
+        returned, value = done[0]
+        if not returned:
+            raise value
+        return value
+
+    @staticmethod
+    def _kill(pids) -> None:
+        """No sleeper outlives a failed run."""
+        for pid in pids:
+            try:
+                os.kill(pid, 9)
+            except ProcessLookupError:
+                pass
+
+    def test_a_dead_worker_whose_children_hold_the_socket_is_a_crash(self, engine, tmp_path, not_killed) -> None:
         adapter = self._adapter(engine, tmp_path, timeout=60, max_restarts=1)
         adapter.prepare()
         try:
             started = time.monotonic()
-            row = adapter.evaluate_sample(_sample(eq_id="orphans")).to_mapping()
+            row = self._returned(30, "the crash was never read: the worker's children outlived it",
+                                 adapter.evaluate_sample, _sample(eq_id="orphans")).to_mapping()
             assert time.monotonic() - started < 20                     # not the 60 s timeout, and not forever
             assert row["prediction_success"] is False
             assert row["error"].startswith("WorkerCrashed") and "returncode 5" in row["error"]
-            assert all(self._gone(pid) for pid in self._children(tmp_path))
+            assert not not_killed(self._children(tmp_path))             # killed as the crash was read: no wait
             assert adapter.evaluate_sample(_sample(eq_id="fine")).to_mapping()["prediction_success"] is True
+        except BaseException:
+            self._kill(self._children(tmp_path))
+            raise
         finally:
             adapter.close()
 
-    def test_close_takes_what_the_worker_started_along(self, engine, tmp_path) -> None:
+    def test_close_takes_what_the_worker_started_along(self, engine, tmp_path, killed, not_killed) -> None:
         adapter = self._adapter(engine, tmp_path)
         adapter.prepare()
         row = adapter.evaluate_sample(_sample(eq_id="leaves-child")).to_mapping()
         assert row["prediction_success"] is True
         (child,) = self._children(tmp_path)
-        assert not self._gone(child, within=0.5)                       # still running after the answer
-        adapter.close()
-        assert self._gone(child)
+        assert not killed(child)                                       # still running after the answer
+        try:
+            self._returned(30, "close() did not return: the worker's child outlived it", adapter.close)
+            assert not not_killed([child])                             # killed as close() returned: no wait
+        except BaseException:
+            self._kill([child])
+            raise
+
+    def test_close_takes_along_what_runs_in_a_group_of_its_own(self, engine, tmp_path, not_killed) -> None:
+        """A DSO fit runs in a process group of its own, so that it can be killed without its worker; closing the
+        worker still takes the fit and what it forked along. (A survivor holds the worker's socket open, and closing
+        the socket's reader then waits for it forever.)"""
+        adapter = self._adapter(engine, tmp_path)
+        adapter.prepare()
+        row = adapter.evaluate_sample(_sample(eq_id="group-child")).to_mapping()
+        assert row["prediction_success"] is True
+        child, grandchild = self._children(tmp_path)
+        try:
+            assert os.getpgid(grandchild) == child                   # the child's group, not the worker's
+            self._returned(30, "close() did not return: the child's group outlived the worker", adapter.close)
+            assert not not_killed([child, grandchild])
+        except BaseException:                                          # no sleeper outlives a failed run
+            os.killpg(child, 9)
+            raise
 
 
 class TestWhatAWorkerSees:

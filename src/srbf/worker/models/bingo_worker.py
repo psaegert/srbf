@@ -9,19 +9,18 @@ selection and Levenberg-Marquardt fitting of every individual's constants. The c
 authors ship for benchmarking and submitted to SRBench (``bingo.symbolic_regression.srbench_interface.est``, the
 same settings as their SRBench 2024/25 submission): population 500, stack size 24, simplification on, crossover
 0.3, mutation 0.45, mean squared error, Levenberg-Marquardt with tolerance 1e-5, the age-fitness EA; everything
-else at the library's defaults (fitness threshold 1e-16, no generation limit). srbf sets only what it sets for
-every method: the operators (the benchmark's operators as far as Bingo has them), the budget (a count of fitness
-evaluations) and the seed. The authors' own wall-clock limit (350 s) is replaced by a guard of 3,500 s, the limit
-SRBench 2.0 ran Bingo with (Bingo stops at 97 % of it), which the ladder does not reach: the budget is a count. See
-docs/models.md.
+else at the library's defaults (fitness threshold 1e-16, no generation limit). srbf sets only what it sets for every
+method: the operators (the benchmark's operators as far as Bingo has them) and the budget (a count of fitness
+evaluations). srbf passes no seed: Bingo seeds numpy's and Python's generators only from a given ``random_state``, so
+without one it draws from them as the process seeded them, from fresh entropy. The authors' own wall-clock limit (350 s)
+is replaced by a guard of 3,500 s, the limit SRBench 2.0 ran Bingo with (Bingo stops at 97 % of it), which the ladder
+does not reach: the budget is a count. See docs/models.md.
 
 ``options`` (from the config's ``model_adapter`` block):
 
 * ``max_evals`` (int, 1,000,000): the budget, the compute axis of the scaling sweeps. Bingo counts every evaluation
   of an individual's residuals and of their Jacobian, those of the constant fitting included. It checks the count
   after its initial population and then every 10 generations, so a run overshoots it by up to 10 generations.
-* ``seed`` (int, 0): mixed with a hash of the problem's data into the run's seed, so a problem's fit is
-  reproducible and two draws of a law (fresh data) get different seeds.
 * ``config`` (dict, none): settings that replace the author configuration's, ``operators`` included. For side
   experiments only, such as reproducing a published configuration; a config that sets it is ``harness_tuned``, and
   published results never set it.
@@ -38,10 +37,15 @@ out. ``extra`` keeps the largest deviation of the string from Bingo's own values
 Bingo's own printed equation, the evaluations and generations used, and the Pareto front. The Pareto front of the
 refitted equations (``get_pareto_front``, on which the answer lies) is returned as ``candidates``, each member written
 like the answer, which srbf judges and stores. ``extra["hall_of_fame"]`` keeps the hall of fame the search itself kept
-(``archipelago.hall_of_fame``, the Pareto front of complexity against fitness before the refit), written the same way
-and not judged. A member that cannot be written keeps its reason (``error``) and is counted (``front_unwritten``,
-``hall_of_fame_unwritten``); a front or hall of fame that cannot be read is named in ``front_error`` or ``hall_of_fame_error``, and the answer stands. ``fit_time`` ends once Bingo holds its answer and its front;
-writing them as text is not timed.
+(``archipelago.hall_of_fame``, the Pareto front of complexity against fitness; Bingo refits its members in place, so
+they carry the refitted constants), written the same way and not judged. A member that cannot be written keeps its
+reason (``error``) and is counted (``front_unwritten``, ``hall_of_fame_unwritten``); a front or hall of fame that
+cannot be read is named in ``front_error`` or ``hall_of_fame_error``, and the answer stands. ``fit_time`` ends once
+Bingo holds its answer and its front; writing them as text is not timed.
+
+srbf evaluates the string and scores it. ``own_values`` and ``own_values_val`` call the fitted regressor's ``predict``:
+srbf records the error of what it gives. ``predict`` hands out 0 where the equation is undefined and 1e100 or -1e100 where
+it is infinite (``numpy.nan_to_num``); the columns ``predict_replaced`` and ``predict_replaced_val`` count these points.
 
 Nothing in Bingo is patched. Three settings of its surroundings are fixed, none of which the search sees:
 
@@ -66,7 +70,6 @@ os.environ.setdefault("FI_PROVIDER", "shm")
 
 import ast  # noqa: E402
 import contextlib  # noqa: E402
-import hashlib  # noqa: E402
 import math  # noqa: E402
 import time  # noqa: E402
 import warnings  # noqa: E402
@@ -81,7 +84,7 @@ OPERATORS = ("+", "-", "*", "/", "sin", "cos", "sinh", "cosh", "exp", "log", "po
 # The authors' benchmark configuration (bingo-nasa 0.5.7, bingo/symbolic_regression/srbench_interface.py, the same
 # settings as their SRBench 2024/25 submission in cavalab/srbench), with the library defaults it relies on written
 # out, so that no changed default can change the method silently. Their operator list was
-# + - * / sin cos exp log sqrt; srbf's replaces it (OPERATORS). The budget and the seed are set per fit.
+# + - * / sin cos exp log sqrt; srbf's replaces it (OPERATORS). The budget is set per fit.
 AUTHOR_CONFIG = {
     "population_size": 500,
     "stack_size": 24,
@@ -98,7 +101,7 @@ AUTHOR_CONFIG = {
     "clo_threshold": 1.0e-5,
     "scale_max_evals": False,
 }
-SET_PER_FIT = ("max_evals", "random_state")
+SET_PER_FIT = ("max_evals",)
 
 # Bingo's operator codes (bingo/symbolic_regression/agraph/operator_definitions.py) and what each computes, written
 # in the benchmark's notation. The codes are checked against the installed package by srbf's tests.
@@ -138,18 +141,9 @@ def _require_bingo():
     return SymbolicRegressor
 
 
-def run_seed(x, y, seed=0):
-    """A problem's seed: its data's hash mixed with the configured seed, in [0, 2**31)."""
-    h = hashlib.sha256()
-    h.update(np.ascontiguousarray(x, dtype=np.float64).tobytes())
-    h.update(np.ascontiguousarray(y, dtype=np.float64).tobytes())
-    h.update(str(int(seed)).encode())
-    return int.from_bytes(h.digest()[:4], "little") & 0x7FFFFFFF
-
-
-def build_params(max_evals, seed, config=None):
-    """The SymbolicRegressor arguments of one fit: the author configuration, a side experiment's replacements, the
-    budget and the seed."""
+def build_params(max_evals, config=None):
+    """The SymbolicRegressor arguments of one fit: the author configuration, a side experiment's replacements and the
+    budget."""
     config = dict(config or {})
     unknown = sorted(set(config) - set(AUTHOR_CONFIG))
     fixed = sorted(set(config) & set(SET_PER_FIT))
@@ -157,7 +151,7 @@ def build_params(max_evals, seed, config=None):
         raise ValueError("config may replace %s; not %s" % (", ".join(sorted(AUTHOR_CONFIG)), ", ".join(unknown + fixed)))
     if not 0 < int(max_evals):
         raise ValueError("max_evals must be positive, got %r" % max_evals)
-    params = {**AUTHOR_CONFIG, **config, "max_evals": int(max_evals), "random_state": int(seed)}
+    params = {**AUTHOR_CONFIG, **config, "max_evals": int(max_evals)}
     params["operators"] = list(params["operators"])
     return params
 
@@ -248,8 +242,9 @@ def evaluate(expression, names, X):
 
 
 def string_deviation(expression, names, X, reference):
-    """The largest deviation of the written expression from Bingo's own values on X, relative to the values' scale:
-    ``inf`` when the two are not finite at the same points, ``None`` when the string cannot be evaluated here."""
+    """The largest deviation of the written expression from Bingo's own values on X, relative to the largest size of
+    these values, or to 1 where that is smaller: ``inf`` when the two are not finite at the same points, ``None`` when
+    the string cannot be evaluated here."""
     try:
         values = evaluate(expression, names, X)
     except Exception:  # noqa: BLE001 - a diagnostic, never a failure
@@ -281,15 +276,15 @@ def serial_evaluation():
 
 
 def load(options):
-    state = {"max_evals": int(options.get("max_evals", 1_000_000)), "seed": int(options.get("seed", 0)),
+    state = {"max_evals": int(options.get("max_evals", 1_000_000)),
              "config": dict(options.get("config") or {})}
-    build_params(state["max_evals"], 0, state["config"])      # a bad option fails at start, not per problem
+    build_params(state["max_evals"], state["config"])      # a bad option fails at start, not per problem
     state["SymbolicRegressor"] = _require_bingo()
     return state
 
 
 def info(state):
-    out = {"worker": "bingo", "operators": build_params(1, 0, state["config"])["operators"]}
+    out = {"worker": "bingo", "operators": build_params(1, state["config"])["operators"]}
     try:
         from importlib.metadata import version as _version
         out["bingo-nasa"] = _version("bingo-nasa")
@@ -322,12 +317,22 @@ def written(members, names, equation, complexity):
     return out
 
 
+def own_values(model, equation, X, column):
+    """What the regressor's ``predict`` gives on ``X``, and in ``column`` at how many rows the ``equation`` it evaluates has no
+    finite value, for which ``predict`` hands out a number. Where the evaluation raises, Bingo gives NaN in the shape of
+    ``X``, several in a row."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        return {"values": model.predict(X),
+                "extra": {column: int(np.sum(~np.isfinite(equation.evaluate_equation_at(X)).all(axis=1)))}}
+
+
 def fit(x, y, *, x_val, variables, meta, options, state):
     X = np.asarray(x, dtype=np.float64)
+    X_val = np.asarray(x_val, dtype=np.float64).reshape(-1, X.shape[1])
     Y = np.asarray(y, dtype=np.float64).ravel()
     names = list(variables)
-    seed = run_seed(X, Y, state["seed"])
-    params = build_params(state["max_evals"], seed, state["config"])
+    params = build_params(state["max_evals"], state["config"])
     model = state["SymbolicRegressor"](**params)
 
     started = time.perf_counter()
@@ -341,7 +346,8 @@ def fit(x, y, *, x_val, variables, meta, options, state):
             members = list(model.get_pareto_front())
         except Exception as exc:  # noqa: BLE001 - recorded, and the answer stands
             members, failures["front_error"] = None, "%s: %s" % (type(exc).__name__, exc)
-        # kept beside them: the hall of fame the search itself kept (the archipelago's Pareto front, before the refit)
+        # kept beside them: the hall of fame the search itself kept (the archipelago's Pareto front, whose members Bingo
+        # refitted in place)
         archipelago = getattr(model, "archipelago", None)
         try:
             kept = list(archipelago.hall_of_fame)
@@ -356,7 +362,7 @@ def fit(x, y, *, x_val, variables, meta, options, state):
         front = None if members is None else written(members, names, lambda m: m.equation, lambda m: m.complexity)
         hall_of_fame = None if kept is None else written(kept, names, lambda m: m, lambda m: m.get_complexity())
 
-    extra = {"seed": seed, "max_evals": state["max_evals"], "bingo_string": str(best),
+    extra = {"max_evals": state["max_evals"], "bingo_string": str(best),
              "fitness": float(best.fitness), "model_complexity": int(best.complexity), **failures}
     if archipelago is not None:
         extra["evaluations"] = int(archipelago.get_fitness_evaluation_count())
@@ -374,4 +380,6 @@ def fit(x, y, *, x_val, variables, meta, options, state):
         extra["hall_of_fame_unwritten"] = sum(member["expression"] is None for member in hall_of_fame)
     # a member that cannot be written stays in extra["front"] with its reason, and is not a candidate
     candidates = None if front is None else [member["expression"] for member in front if member["expression"]]
-    return {"expression": expression, "candidates": candidates, "fit_time": fit_time, "extra": extra}
+    return {"expression": expression, "candidates": candidates, "fit_time": fit_time, "extra": extra,
+            "own_values": lambda: own_values(model, best.equation, X, "predict_replaced"),
+            "own_values_val": lambda: own_values(model, best.equation, X_val, "predict_replaced_val")}

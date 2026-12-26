@@ -1,7 +1,8 @@
 """The Bingo worker (srbf/worker/models/bingo_worker.py) without Bingo: a stand-in for the parts of bingo-nasa 0.5.7
 it uses.
 
-The stand-in mirrors the real attributes: ``SymbolicRegressor(**params)`` with ``fit(X, y)``,
+The stand-in mirrors the real attributes: ``SymbolicRegressor(**params)`` with ``fit(X, y)``, ``predict(X)`` (an ``(n, 1)``
+array, 0 for NaN and +-1e100 for an infinity),
 ``get_best_individual()``, ``get_pareto_front()`` and ``archipelago`` (``get_fitness_evaluation_count()``,
 ``generational_age``); the returned ``EquationRegressor`` with ``equation``, ``fitness``, ``complexity`` and
 ``__str__``; its ``AGraph`` with ``_simplified_command_array`` (rows ``node, param1, param2``), ``constants``,
@@ -14,6 +15,7 @@ import time
 
 import numpy as np
 import pytest
+from own_values_checks import check_the_score_does_not_depend_on_predict, own_values, row
 
 from srbf.worker.models import bingo_worker as w
 
@@ -114,6 +116,9 @@ class _Regressor:
     def get_pareto_front(self):
         return list(self.front)
 
+    def predict(self, X):                   # equation_regressor.py: EquationRegressor.predict of the best individual
+        return np.nan_to_num(self.best.equation.evaluate_equation_at(X), posinf=1e100, neginf=-1e100)
+
 
 @pytest.fixture
 def fake_bingo(monkeypatch):
@@ -169,6 +174,38 @@ def test_the_answer_is_bingo_s_equation_at_full_precision_in_srbf_s_names(fake_b
     assert out["candidates"] == ["v1", out["expression"]]     # Bingo's hall of fame, the answer on it
 
 
+def test_bingo_s_own_values_are_those_of_predict_and_the_row_counts_the_replaced_points(fake_bingo):
+    """Where the equation is undefined or infinite ``predict`` gives a number."""
+    X, y = _data()
+    new = np.array([[1.5, 1.5], [0.0, 1.0], [2.0, 0.0], [1.0, 0.0]])          # a value, log(0), 1/0, 0/0
+    out = w.fit(X.tolist(), y.tolist(), x_val=new.tolist(), variables=["v1", "v2"], meta={}, options={}, state=w.load({}))
+    fitting, after = own_values(out)
+    assert np.array_equal(fitting["values"], bingo_evaluate(*BEST, X)) and fitting["extra"] == {"predict_replaced": 0}
+    assert after["values"].ravel().tolist() == [bingo_evaluate(*BEST, new)[0, 0], -1e100, 1e100, 0.0]
+    assert after["extra"] == {"predict_replaced_val": 3}
+    found = row(lambda x, y, **rest: w.fit(x, y, **{**rest, "state": w.load({})}), X, y, new, [1.0, 2.0, 3.0, 4.0], ["v1", "v2"])
+    assert found["predict_replaced"] == 0 and found["predict_replaced_val"] == 3 and "worker_extra" not in found
+
+
+def test_a_point_counts_once_where_bingo_s_evaluation_raises(fake_bingo, monkeypatch):
+    """Bingo then gives NaN in the shape of the inputs (agraph.py: ``np.full(x.shape, np.nan)``), here two for each point."""
+    X, y = _data()
+    evaluate, new = _AGraph.evaluate_equation_at, X[:5]
+    monkeypatch.setattr(_AGraph, "evaluate_equation_at",
+                        lambda self, X: np.full(X.shape, np.nan) if len(X) == len(new) else evaluate(self, X))
+    found = row(lambda x, y, **rest: w.fit(x, y, **{**rest, "state": w.load({})}), X, y, new, y[:5], ["v1", "v2"])
+    assert found["predict_replaced"] == 0 and found["predict_replaced_val"] == 5 and found["prediction_success"] is True
+    assert found["own_values_error"] == "ValueError: 10 values for 5 points" and "own_fvu_val" not in found
+
+
+def test_the_score_does_not_depend_on_bingo_s_own_values(fake_bingo, monkeypatch):
+    X, y = _data()
+    check_the_score_does_not_depend_on_predict(
+        lambda x, y, **rest: w.fit(x, y, **{**rest, "state": w.load({})}),
+        lambda call: monkeypatch.setattr(_Regressor, "predict", lambda self, X: call(X)), X, y,
+        about=("predict_replaced", "predict_replaced_val"))
+
+
 def test_every_operator_is_written_as_what_bingo_computes():
     rng = np.random.default_rng(1)
     X = np.concatenate([rng.uniform(-3, 3, size=(200, 2)), [[0.0, 0.0], [-2.0, 0.5], [2.0, -1.0]]])
@@ -218,13 +255,10 @@ def test_what_cannot_be_written_is_an_error():
         w.infix([[0, 1, 1]], (), ["x"])
 
 
-def test_a_problem_gets_one_seed_from_its_data_and_the_configured_seed(fake_bingo):
-    X, y = _data()
-    assert w.run_seed(X, y, 0) == w.run_seed(X.copy(), y.copy(), 0)
-    assert w.run_seed(X, y, 0) != w.run_seed(X, y + 1e-9, 0)       # a fresh draw of the law: a different run
-    assert w.run_seed(X, y, 0) != w.run_seed(X, y, 1)
-    _fit(w.load({"seed": 1}))
-    assert fake_bingo.instances[-1].params["random_state"] == w.run_seed(X, y, 1)
+def test_srbf_passes_no_seed(fake_bingo):
+    """srbf seeds no method: Bingo gets no ``random_state`` and leaves the generators as the process seeded them."""
+    out = _fit(w.load({}))
+    assert "random_state" not in fake_bingo.instances[-1].params and "seed" not in out["extra"]
 
 
 def test_a_side_experiment_replaces_settings_and_the_default_leaves_them(fake_bingo):

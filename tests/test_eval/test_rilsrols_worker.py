@@ -3,11 +3,14 @@ constructor and the fitted surface of rils-rols 1.6.7's RILSROLSRegressor (fit; 
 model; model_string(), its sympy simplification; fit_calls, total_time, best_time; predict). Every fit runs in a
 forked child, so the stand-in reports what it was given through a file."""
 import json
+import multiprocessing
 import os
+import time
 import re
 
 import numpy as np
 import pytest
+from own_values_checks import check_the_score_does_not_depend_on_predict, own_values
 
 from srbf.worker.models import rilsrols_worker as w
 
@@ -88,13 +91,13 @@ def _fit(X, y, state):
     return w.fit(X.tolist(), y.tolist(), x_val=[], variables=["v1", "v2"], meta={}, options={}, state=state)
 
 
-def test_the_author_configuration_the_budget_and_the_seed_reach_the_regressor(fake_rilsrols):
+def test_the_author_configuration_and_the_budget_reach_the_regressor(fake_rilsrols):
     X, y = _data()
     out = _fit(X, y, w.load({"max_fit_calls": 65536}))
     params = _params()
     assert params["max_complexity"] == 50 and params["sample_size"] == 0 and params["complexity_penalty"] == 0.001
-    assert params["verbose"] is False and params["max_time"] == w.TIME_GUARD == 3600
-    assert params["max_fit_calls"] == 65536 and params["random_state"] == w.run_seed(X, y, 0) == out["extra"]["seed"]
+    assert params["verbose"] is False and params["max_time"] == w.TIME_GUARD == 3600 < w.PROCESS_LIMIT == 24.5 * 3600
+    assert params["max_fit_calls"] == 65536 and params["random_state"] == 0 and "seed" not in out["extra"]
     extra = out["extra"]
     assert extra["fit_calls"] == 65537 and extra["max_fit_calls"] == 65536 and extra["hit_time_guard"] is False
     assert extra["total_time"] == 1.5 and extra["best_time"] == 0.5 and out["fit_time"] >= 0
@@ -130,6 +133,50 @@ def test_the_answer_carries_every_digit_and_the_benchmark_s_variable_names(fake_
     assert "y_pred" not in out
     values = eval(out["expression"], {"sin": np.sin, "v1": X[:, 0], "v2": X[:, 1]})
     assert np.allclose(values, y, rtol=1e-12, atol=0)
+
+
+def test_rilsrols_own_values_are_those_of_the_model_before_the_simplification(fake_rilsrols, monkeypatch):
+    """``predict`` evaluates the model as fitted, whatever the written formula computes."""
+    state = w.load({})
+    monkeypatch.setattr(_Regressor, "simplified", "x0*sin(x1)/8")       # what sympy made of 0.1234...*x0*sin(x1)
+    X, y = _data()
+    new = np.array([[3.0, 0.5], [0.25, 4.0]])
+    out = w.fit(X.tolist(), y.tolist(), x_val=new.tolist(), variables=["v1", "v2"], meta={}, options={}, state=state)
+    values, values_val = own_values(out)
+    assert np.allclose(values, y, rtol=1e-12, atol=0) and out["extra"]["string_deviation"] > 1e-3
+    assert np.allclose(values_val, A * new[:, 0] * np.sin(new[:, 1]) + B, rtol=1e-12, atol=0)
+
+
+def test_the_score_does_not_depend_on_rils_rol_s_own_values(fake_rilsrols, monkeypatch):
+    """The call on the new points comes after the answer; the one on the fitting points is part of it."""
+    X, y = _data()
+    state = w.load({})
+    check_the_score_does_not_depend_on_predict(
+        lambda x, y, **rest: w.fit(x, y, **{**rest, "state": state}),
+        lambda call: monkeypatch.setattr(_Regressor, "predict", lambda self, X: call(X)), X, y, about=("string_deviation",),
+        in_the_fit=True)
+
+
+def test_a_predict_that_ends_the_fits_process_on_the_new_points_costs_only_these_values(fake_rilsrols, monkeypatch):
+    predict = _Regressor.predict
+    monkeypatch.setattr(_Regressor, "predict", lambda self, X: os._exit(1) if len(X) == 2 else predict(self, X))
+    X, y = _data()
+    out = w.fit(X.tolist(), y.tolist(), x_val=X[:2].tolist(), variables=["v1", "v2"], meta={}, options={}, state=w.load({}))
+    assert "error" not in out and len(out["own_values"]) == 64
+    with pytest.raises(RuntimeError, match=r"RILS-ROLS's process ended in predict \(exit code 1\)"):
+        out["own_values_val"]()
+
+
+def test_the_fits_process_ends_with_the_answer_when_nobody_asks_for_the_new_points(fake_rilsrols, monkeypatch):
+    """srbf's warm-up problem and a fit that failed call no function: a predict that is still running goes with the answer."""
+    predict = _Regressor.predict
+    monkeypatch.setattr(_Regressor, "predict", lambda self, X: time.sleep(60) if len(X) == 2 else predict(self, X))
+    X, y = _data()
+    others = multiprocessing.active_children()               # from other tests
+    out = w.fit(X.tolist(), y.tolist(), x_val=X[:2].tolist(), variables=["v1", "v2"], meta={}, options={}, state=w.load({}))
+    [child] = [c for c in multiprocessing.active_children() if c not in others]
+    del out
+    assert child not in multiprocessing.active_children()
 
 
 def test_an_environment_without_the_precision_patch_is_refused(fake_rilsrols, monkeypatch):
@@ -182,13 +229,14 @@ def test_a_string_the_method_did_not_compute_shows_in_the_deviation():
     assert w.string_deviation("2e-30*v1", ["v1"], X, tiny) == pytest.approx(1.0)
 
 
-def test_a_problem_gets_one_seed_from_its_data_and_the_configured_seed(fake_rilsrols):
+def test_srbf_passes_no_seed_and_the_package_default_is_zero(fake_rilsrols):
+    """srbf seeds no method: RILS-ROLS runs on its own default, ``random_state=0``, the same in every fit."""
     X, y = _data()
-    assert w.run_seed(X, y, 0) == w.run_seed(X.copy(), y.copy(), 0)
-    assert w.run_seed(X, y, 0) != w.run_seed(X, y + 1e-9, 0)       # a fresh draw of the law: a different run
-    assert w.run_seed(X, y, 0) != w.run_seed(X, y, 1)
-    _fit(X, y, w.load({"seed": 1}))
-    assert _params()["random_state"] == w.run_seed(X, y, 1)
+    _fit(X, y, w.load({}))
+    assert _params()["random_state"] == 0 and "random_state" not in w.build_params(1000)
+    rils_rols = pytest.importorskip("rils_rols.rils_rols")
+    import inspect
+    assert inspect.signature(rils_rols.RILSROLSRegressor).parameters["random_state"].default == 0
 
 
 def test_a_side_experiment_replaces_settings_and_the_default_leaves_them(fake_rilsrols):
@@ -208,7 +256,7 @@ def test_a_crash_of_the_method_costs_one_problem_and_the_next_fit_runs(fake_rils
     state = w.load({})
     monkeypatch.setattr(_Regressor, "crash", True)
     out = _fit(X, y, state)
-    assert "without a result" in out["error"] and "exit code 3" in out["error"]
+    assert "without a result" in out["error"] and "exit code 3" in out["error"] and out["exit_code"] == 3
     monkeypatch.setattr(_Regressor, "crash", False)
     assert "expression" in _fit(X, y, state)
 

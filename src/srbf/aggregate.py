@@ -45,6 +45,37 @@ SPLIT_RULES = ("total", "part")
 SPLIT_DEFAULT = "total"
 
 
+class IncompleteTypes(ValueError):
+    """An average that counts the four problem types equally, asked of problems that lack one of the types.
+
+    srbf weighs each type present the same (docs/averaging.md), so on such problems the average counts the types they
+    hold and still reads as the four-type average. Release 2026-12's formula render alone held no measured problem, and
+    an average over runs on it covered three types without a word. Pass ``partial=True`` to average over the types the
+    problems hold; the outputs name them."""
+
+
+def type_counts(types: Mapping[str, Sequence[str | None]]) -> dict[str, int]:
+    """The problems of each type in ``types`` ({catalog: [type of each problem]}), the problems without a type under
+    :data:`UNTYPED`."""
+    counts: dict[str, int] = {}
+    for kinds in types.values():
+        for kind in kinds:
+            counts[kind or UNTYPED] = counts.get(kind or UNTYPED, 0) + 1
+    return counts
+
+
+def check_types(counts: Mapping[str, int], partial: bool = False) -> None:
+    """Refuse (:class:`IncompleteTypes`) a four-type average over problems that are typed and lack a type, unless
+    ``partial``; ``counts`` the problems of each type (:func:`type_counts`)."""
+    held = [t for t in PROBLEM_TYPES if counts.get(t)]
+    missing = [t for t in PROBLEM_TYPES if not counts.get(t)]
+    if held and missing and not partial:
+        raise IncompleteTypes(
+            f"the runs hold {', '.join(f'{counts[t]:,} {t}' for t in held)} problems and no {' and no '.join(missing)} "
+            f"problems; an average that counts the four problem types equally is not defined on them. Run the missing "
+            f"types, or pass partial=True (srbf analyze --partial-types) to average over the {len(held)} types they hold")
+
+
 # ---- the t distribution: regularised incomplete beta by its continued fraction ----------------------------------------
 def _betacf(a: float, b: float, x: float) -> float:
     qab, qap, qam = a + b, a + 1.0, a - 1.0
@@ -458,7 +489,9 @@ KINDS = ("mean", "rate", "ratio", "median")
 class Average:
     """An average over benchmarks: the value and its 95 % interval over these benchmarks, the problems, benchmarks and
     subsets behind it, each benchmark's share of the weight and each subset's ({benchmark: {subset: share}}, summing
-    to its benchmark's), the weights' power ``q``, and with problem types each type's share (None without)."""
+    to its benchmark's), the weights' power ``q``, and with problem types each type's share (None without). ``se`` and
+    ``df`` are the standard error and the degrees of freedom behind the interval, on the scale the average is taken on
+    (log2 for a ratio); None for a median, whose interval is read off the weighted distribution."""
     value: float
     lo: float
     hi: float
@@ -469,6 +502,8 @@ class Average:
     subset_weights: dict[str, dict[str, float]] = field(default_factory=dict)
     q: float = Q_DESIGN
     type_shares: dict[str, float] | None = None
+    se: float | None = None
+    df: float | None = None
 
 
 def _number(v: object) -> float | None:
@@ -704,7 +739,7 @@ def _average_typed(typed: Mapping[str, Mapping[tuple[str, str], Sequence[Sequenc
         for sub, wv in zip([s for s, st in zip(subs, g) if st.n > 0], ws):
             sub_w.setdefault(b, {})[sub] = sub_w.get(b, {}).get(sub, 0.0) + wv
     return Average(back(c.mu), back(c.lo), back(c.hi), int(c.n), len(kept), {b: w for (b, _, _), w in zip(kept, c.weights)},
-                   c.U, sub_w, q, c.type_shares)
+                   c.U, sub_w, q, c.type_shares, c.se, c.df)
 
 
 def _average_nested(nested: Mapping[str, Mapping[str, Sequence[Sequence[object]]]], kind: str, q: float) -> Average | None:
@@ -719,4 +754,55 @@ def _average_nested(nested: Mapping[str, Mapping[str, Sequence[Sequence[object]]
     back = (lambda x: 2.0 ** x) if kind == "ratio" else (lambda x: x)
     return Average(back(c.mu), back(c.lo), back(c.hi), int(sum(s.n for g in groups for s in g)), len(groups),
                    {b: w for (b, _), w in zip(names, c.weights)}, sum(len(g) for g in groups),
-                   {b: dict(zip(subs, ws)) for (b, subs), ws in zip(names, c.subset_weights)}, q)
+                   {b: dict(zip(subs, ws)) for (b, subs), ws in zip(names, c.subset_weights)}, q, se=c.se, df=c.df)
+
+
+def problem_weights(problems: Mapping[str, Sequence[Sequence[object]]], *, benchmarks: Mapping[str, str] | None = None,
+                    subsets: Mapping[str, Sequence[str | None]] | None = None, q: float = Q_DESIGN,
+                    types: Mapping[str, Sequence[str | None]] | None = None,
+                    split: str = SPLIT_DEFAULT) -> dict[str, list[float]]:
+    """Each problem's weight in :func:`average` of kind ``"mean"`` over the same arguments: {catalog: [weight of each
+    problem]}, 0 for a problem without a value, so that the average's value is sum weight * value (the problems' values
+    by :func:`problem_value`). The weights are the average's own, step for step: a benchmark weighs
+    :func:`design_weights` of its problems with a run (with two or more problem types, a unit (benchmark, type)
+    :func:`type_weights`), only benchmarks (units) with a value count, and their problems with a value share the
+    weight equally. For estimators built on top of the average, such as the headline index's linearised interval
+    (:mod:`srbf.headline`), which need to know how much each problem counts."""
+    tagged = {c: [(c, i, runs) for i, runs in enumerate(values)] for c, values in problems.items()}
+    out = {c: [0.0] * len(values) for c, values in problems.items()}
+
+    def valued(rows: Iterable[tuple[str, int, Sequence[object]]]) -> list[tuple[str, int, Sequence[object]]]:
+        return [r for r in rows if len(r[2]) and problem_value(r[2], "mean") is not None]
+
+    if types is not None:
+        typed = nest_typed(tagged, benchmarks, subsets, types)
+        if len({t for parts in typed.values() for (_, t), rows in parts.items() if any(len(r[2]) for r in rows)}) > 1:
+            size: dict[tuple[str, str], float] = {}
+            members: dict[tuple[str, str], list[tuple[str, int, Sequence[object]]]] = {}
+            total: dict[str, float] = {}
+            for bench, parts in typed.items():
+                for (_, t), rows in parts.items():
+                    z = float(sum(1 for r in rows if len(r[2])))
+                    size[(bench, t)] = size.get((bench, t), 0.0) + z
+                    members.setdefault((bench, t), []).extend(valued(rows))
+                    total[bench] = total.get(bench, 0.0) + z
+            kept = [key for key in size if members[key]]
+            for (bench, t), wu in zip(kept, type_weights([(b, t, size[(b, t)], total[b]) for b, t in kept], q, split)):
+                for c, i, _ in members[(bench, t)]:
+                    out[c][i] = wu / len(members[(bench, t)])
+            return out
+        nested = _untyped(typed)
+    else:
+        nested = nest(tagged, benchmarks, subsets)
+    sizes: list[float] = []
+    groups: list[list[tuple[str, int, Sequence[object]]]] = []
+    for subs in nested.values():
+        rows = [r for part in subs.values() for r in part]
+        vals = valued(rows)
+        if vals:
+            sizes.append(float(sum(1 for r in rows if len(r[2]))))
+            groups.append(vals)
+    for vals, wb in zip(groups, design_weights(sizes, q) if sizes else []):
+        for c, i, _ in vals:
+            out[c][i] = wb / len(vals)
+    return out

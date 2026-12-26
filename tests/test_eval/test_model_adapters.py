@@ -1,7 +1,11 @@
 
+from pathlib import Path
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 
+from e2e_nesymres_standins import E2ERegressor, nesymres_output
 from srbf.core import EvaluationResult, EvaluationSample
 from srbf import model_adapters
 from srbf import variable_renaming
@@ -40,7 +44,7 @@ def test_nesymres_adapter_handles_missing_predictions(monkeypatch):
     monkeypatch.setattr(model_adapters, "_HAVE_NESYMRES", True)
 
     def failing_fitfunc(X_support, y_fit):  # noqa: D401 - simple stub
-        return {"best_bfgs_preds": [], "best_bfgs_consts": []}
+        return nesymres_output([], [])
 
     adapter = model_adapters.NeSymReSAdapter(
         model=_DummyModel(),
@@ -124,6 +128,7 @@ def _patch_pysr_factory(monkeypatch):
         return model
 
     monkeypatch.setattr(pysr_worker, "create_model", fake_create)
+    monkeypatch.setattr(pysr_worker, "start_julia", lambda threads: threads)   # no Julia here
     return created
 
 
@@ -147,6 +152,24 @@ def test_pysr_worker_setup_runs_a_warmup_fit_by_default(monkeypatch):
     assert warmup.maxsize is None
 
 
+def test_pysr_worker_reports_a_throwaway_fit_that_failed(monkeypatch):
+    """The worker names the error in its info and goes on."""
+    from srbf.worker.models import pysr_worker
+    _patch_pysr_factory(monkeypatch)
+    options = {"timeout_in_seconds": 10, "niterations": 5}
+    state = pysr_worker.load(options)
+    assert "throwaway_fit_error" not in pysr_worker.info(state)       # none was made yet
+    pysr_worker.setup(state, options, warmup=False)
+    assert pysr_worker.info(state)["throwaway_fit_error"] is None     # made, and it went well
+
+    def broken(self, X, y, variable_names=None):
+        raise NameError("name 'nan' is not defined")
+
+    monkeypatch.setattr(_FakePySRModel, "fit", broken)
+    pysr_worker.setup(state, options, warmup=False)                   # the worker goes on
+    assert pysr_worker.info(state)["throwaway_fit_error"] == "NameError: name 'nan' is not defined"
+
+
 def test_pysr_worker_warmup_can_be_disabled_and_leaves_it_to_srbfs_warmup_problem(monkeypatch):
     from srbf.worker.models import pysr_worker
     created = _patch_pysr_factory(monkeypatch)
@@ -156,6 +179,78 @@ def test_pysr_worker_warmup_can_be_disabled_and_leaves_it_to_srbfs_warmup_proble
     pysr_worker.setup(pysr_worker.load(on), on, warmup=True)          # srbf's warm-up problem compiles the same code
 
     assert len(created) == 2 and all(model.n_fits == 0 for model in created)   # two timed models, no warmup fit
+
+
+def test_pysr_workers_julia_threads_are_the_cpus_it_may_run_on(monkeypatch):
+    """``threads: "all"`` (the default) is the affinity mask's CPUs, not the machine's: a job's allocation or a lane's
+    taskset, so one config gives a whole machine its cores and a packed lane its own. Every row records the count."""
+    import numpy as np
+    from srbf.worker.models import pysr_worker
+    started = []
+    monkeypatch.setattr(pysr_worker, "create_model", lambda **kwargs: _FittedPySRModel())
+    monkeypatch.setattr(pysr_worker, "start_julia", lambda threads: started.append(threads) or threads)
+    monkeypatch.setattr(pysr_worker.os, "sched_getaffinity", lambda pid: {3, 4, 5}, raising=False)
+    state = pysr_worker.load({"niterations": 1})
+    assert started == [3] and state["julia_threads"] == 3
+    X = np.arange(12.0).reshape(-1, 2)
+    out = pysr_worker.fit(X.tolist(), list(X[:, 0]), x_val=[], variables=["v1", "v2"], meta={}, options={}, state=state)
+    assert out["extra"]["julia_threads"] == 3
+    assert pysr_worker.load({"threads": 2})["julia_threads"] == 2 and started[-1] == 2
+    for bad in (0, -1, True, "auto", 2.0):
+        with pytest.raises(ValueError, match="threads must be"):
+            pysr_worker.resolve_threads(bad)
+
+
+def _fake_pysr(monkeypatch, julia_threads):
+    """``pysr`` as the worker imports it: ``PySRRegressor`` and ``pysr.julia_import.jl``, whose ``seval`` answers Julia's
+    ``Threads.nthreads()`` with an int."""
+    import sys
+    import types
+    package, julia_import = types.ModuleType("pysr"), types.ModuleType("pysr.julia_import")
+    package.PySRRegressor = object
+    package.julia_import = julia_import
+    julia_import.jl = types.SimpleNamespace(seval=lambda code: julia_threads if code == "Threads.nthreads()" else None)
+    monkeypatch.setitem(sys.modules, "pysr", package)
+    monkeypatch.setitem(sys.modules, "pysr.julia_import", julia_import)
+    monkeypatch.delitem(sys.modules, "juliacall", raising=False)
+    for key in ("PYTHON_JULIACALL_THREADS", "JULIA_NUM_THREADS"):
+        monkeypatch.delenv(key, raising=False)
+
+
+def test_pysr_worker_sets_julias_threads_before_juliacall_and_checks_them(monkeypatch):
+    import os
+    import sys
+    from srbf.worker.models import pysr_worker
+    _fake_pysr(monkeypatch, 6)
+    assert pysr_worker.start_julia(6) == 6
+    assert os.environ["PYTHON_JULIACALL_THREADS"] == "6" and os.environ["JULIA_NUM_THREADS"] == "6"
+    _fake_pysr(monkeypatch, 64)                       # Julia took the machine's count, not the worker's
+    with pytest.raises(RuntimeError, match="Julia started with 64 threads, not 6"):
+        pysr_worker.start_julia(6)
+    _fake_pysr(monkeypatch, 6)
+    monkeypatch.setenv("PYTHON_JULIACALL_THREADS", "6")        # a preset that agrees is kept
+    assert pysr_worker.start_julia(6) == 6
+    monkeypatch.setenv("JULIA_NUM_THREADS", "16")             # one that does not is refused, never overridden
+    with pytest.raises(ValueError, match="JULIA_NUM_THREADS=16 in the worker's environment, but its threads option gives 6"):
+        pysr_worker.start_julia(6)
+    _fake_pysr(monkeypatch, 6)
+    monkeypatch.setitem(sys.modules, "juliacall", object())   # too late to set the threads
+    with pytest.raises(RuntimeError, match="juliacall was imported before"):
+        pysr_worker.start_julia(6)
+
+
+def test_pysr_gets_rootn_by_name_and_it_is_defined_once_when_julia_starts(monkeypatch):
+    """PySR evaluates an operator given as a definition in every fit; the worker defines it once."""
+    import sys
+    from srbf.worker.models import pysr_worker
+    assert not any("(" in name for name in pysr_worker.UNARY_OPERATORS + pysr_worker.BINARY_OPERATORS)
+    assert "rootn" in pysr_worker.BINARY_OPERATORS
+    _fake_pysr(monkeypatch, 2)
+    evaluated = []
+    answer = sys.modules["pysr.julia_import"].jl.seval
+    monkeypatch.setattr(sys.modules["pysr.julia_import"].jl, "seval", lambda code: evaluated.append(code) or answer(code))
+    pysr_worker.start_julia(2)
+    assert evaluated.count(pysr_worker.ROOTN_JULIA) == 1
 
 
 class _FittedPySRModel:
@@ -187,7 +282,8 @@ def test_pysr_worker_returns_the_hall_of_fame_as_candidates():
     model = _FittedPySRModel()
     X = np.arange(12.0).reshape(-1, 2)
     out = pysr_worker.fit(X.tolist(), list(2.0 * X[:, 0] - 0.5 * X[:, 1] + 1.0), x_val=[[1.0, 2.0]], variables=["v1", "v2"],
-                          meta={}, options={}, state={"model": model})
+                          meta={}, options={}, state={"model": model, "julia_threads": 4})
+    assert out["extra"]["julia_threads"] == 4
     assert out["expression"] == "((v1 * 2.0) - (v2 * 0.5)) + 1.0" and model.variable_names == ["v1", "v2"]
     assert out["candidates"] == list(model.equations_["equation"]) and out["expression"] in out["candidates"]
     assert [e["equation"] for e in out["extra"]["equations"]] == out["candidates"]
@@ -211,29 +307,99 @@ def test_pysr_config_builds_a_worker_backed_adapter(monkeypatch):
 
 
 class TestEmissionConfig:
-    """The promptable emission format is a sampling POLICY (flash-ansr 0.17): the builder puts the
-    adapter config's `emission` into the softmax generation config the worker hands flash-ansr, 'fittable' by default."""
+    """The emission format (a sampling option of flash-ansr 0.17 to 0.20's decoder) reaches the worker only when the
+    block names it: a block without the key leaves the installed flash-ansr's own default in force ('fittable' in 0.17
+    to 0.20), and a flash-ansr that has no such option is never handed one."""
 
     @staticmethod
-    def _generation_kwargs(monkeypatch, config_extra: dict) -> dict:
+    def _generation(monkeypatch, config_extra: dict, method: str = "softmax_sampling", kwargs=None) -> dict:
         import srbf.config as cfg_mod
         monkeypatch.setattr(cfg_mod, "resolve_simplipy_engine", lambda cfg, adapter_name: object())
         config = {"type": "flash_ansr_worker", "python": "/env/bin/python", "model_path": "/nowhere", "evaluation_config": {
             "n_restarts": 2, "refiner_p0_noise": "normal", "ranking": {"mode": "mdl"},
-            "generation_config": {"method": "softmax_sampling", "kwargs": {"draws": 4}}}}
+            "generation_config": {"method": method, "kwargs": dict(kwargs or {"draws": 4})}}}
         config.update(config_extra)
-        return cfg_mod.build_model_adapter(config).options["generation"]["kwargs"]
+        return cfg_mod.build_model_adapter(config).options["generation"]
 
-    def test_emission_default_is_the_application_mode(self, monkeypatch) -> None:
-        # The default: the model predicts the typed literals, the refiner fits
-        # the placeholders -- <mask_fittable> is the default emission.
-        assert self._generation_kwargs(monkeypatch, {})["emission"] == "fittable"
+    def test_a_block_naming_emission_fittable_sends_exactly_the_kwargs_it_sent_before(self, monkeypatch) -> None:
+        assert self._generation(monkeypatch, {"emission": "fittable"}) == {
+            "method": "softmax_sampling", "kwargs": {"draws": 4, "emission": "fittable"}}
+
+    def test_a_block_without_emission_sends_no_emission_key(self, monkeypatch) -> None:
+        assert self._generation(monkeypatch, {}) == {"method": "softmax_sampling", "kwargs": {"draws": 4}}
+
+    def test_a_block_with_emission_null_sends_no_emission_key(self, monkeypatch) -> None:
+        # `emission: null` names no format: nothing is sent, never the string 'None' (which flash-ansr would refuse)
+        assert self._generation(monkeypatch, {"emission": None}) == {"method": "softmax_sampling", "kwargs": {"draws": 4}}
 
     def test_emission_constants_is_still_selectable(self, monkeypatch) -> None:
-        assert self._generation_kwargs(monkeypatch, {"emission": "constants"})["emission"] == "constants"
+        assert self._generation(monkeypatch, {"emission": "constants"})["kwargs"]["emission"] == "constants"
 
     def test_emission_skeleton_is_stored(self, monkeypatch) -> None:
-        assert self._generation_kwargs(monkeypatch, {"emission": "skeleton"})["emission"] == "skeleton"
+        assert self._generation(monkeypatch, {"emission": "skeleton"})["kwargs"]["emission"] == "skeleton"
+
+    def test_an_emission_in_the_sampling_kwargs_is_passed_as_written(self, monkeypatch) -> None:
+        # the generation config's own key is the config's word, with or without the block's
+        kwargs = {"draws": 4, "emission": "constants"}
+        assert self._generation(monkeypatch, {}, kwargs=kwargs)["kwargs"] == kwargs
+        assert self._generation(monkeypatch, {"emission": "fittable"}, kwargs=kwargs)["kwargs"] == kwargs
+
+    def test_prior_sampling_is_never_handed_an_emission(self, monkeypatch) -> None:
+        assert self._generation(monkeypatch, {"emission": "fittable"}, method="prior_sampling") == {
+            "method": "prior_sampling", "kwargs": {"draws": 4}}
+
+
+def _shipped_flash_ansr_worker_blocks():
+    """Every flash_ansr_worker block of the shipped configs, each run of each experiment resolved (sweeps expanded)."""
+    import yaml
+
+    from srbf.config import select_experiment
+    from srbf.sweep import resolve_sweeps
+
+    blocks = []
+    for path in sorted((Path(__file__).resolve().parents[2] / "configs").glob("**/*.yaml")):
+        text = path.read_text(encoding="utf-8")
+        if "flash_ansr_worker" not in text:
+            continue
+        config = yaml.load(text, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader)) or {}
+        names = list(config.get("experiments") or [None])
+        for name in names:
+            for resolved, labels in resolve_sweeps(select_experiment(config, name) if name else config):
+                block = resolved.get("run", resolved).get("model_adapter") or {}
+                if block.get("type") == "flash_ansr_worker":
+                    blocks.append((f"{path.name}:{name}:{labels}", block))
+    return blocks
+
+
+def test_every_shipped_sampling_block_names_its_emission_so_its_kwargs_are_unchanged():
+    """Before, a softmax block without the key was handed emission='fittable'; now it is handed none. Every shipped
+    block names its emission, so every shipped run sends the kwargs it sent before."""
+    from srbf.config import flash_ansr_settings
+
+    blocks = _shipped_flash_ansr_worker_blocks()
+    assert blocks, "no shipped flash_ansr_worker block found"
+    sampling = 0
+    for where, block in blocks:
+        generation = flash_ansr_settings(block)["generation"]
+        if generation["method"] != "softmax_sampling":
+            assert "emission" not in generation["kwargs"], where
+            continue
+        sampling += 1
+        assert "emission" in block, f"{where}: a softmax block without emission now sends none"
+        assert generation["kwargs"]["emission"] == str(block["emission"]), where
+    assert sampling > 0
+
+
+def test_no_shipped_block_names_a_refine_mapping_so_its_refine_is_unchanged():
+    """A block's `refine:` mapping is merged over the refiner fields srbf's keys set. No shipped block names one, so every
+    shipped run's refine settings come from srbf's keys alone, as they did before the mapping existed."""
+    from srbf.config import _FLASH_ANSR_REFINE_KEYS, flash_ansr_settings
+
+    blocks = _shipped_flash_ansr_worker_blocks()
+    assert blocks, "no shipped flash_ansr_worker block found"
+    for where, block in blocks:
+        assert "refine" not in block, f"{where}: names a refine mapping"
+        assert set(flash_ansr_settings(block)["refine"]) <= set(_FLASH_ANSR_REFINE_KEYS.values()), where
 
 
 class TestRefineScopeConfig:
@@ -308,7 +474,7 @@ class TestBaselineVariableDialect:
         monkeypatch.setattr(model_adapters, "_HAVE_NESYMRES", True)
 
         def fitfunc(X_support, y_fit):  # noqa: D401 - simple stub
-            return {"best_bfgs_preds": ["+ x_1 x_2"], "best_bfgs_consts": [[]]}
+            return nesymres_output(["+ x_1 x_2"], [0.0])
 
         adapter = model_adapters.NeSymReSAdapter(
             model=_DummyModel(), fitfunc=fitfunc, simplipy_engine=_SplitEngine(), remove_padding=False)
@@ -352,7 +518,7 @@ class TestBaselineVariableDialect:
         monkeypatch.setattr(sympy, "lambdify", lambda symbols, expr, module: lambda *cols: cols[0] + 1j * (cols[0] - 1))
         adapter = model_adapters.NeSymReSAdapter(
             model=_DummyModel(), simplipy_engine=_SplitEngine(), remove_padding=False,
-            fitfunc=lambda X, y: {"best_bfgs_preds": ["+ x_1 x_2"], "best_bfgs_consts": [[]]})
+            fitfunc=lambda X, y: nesymres_output(["+ x_1 x_2"], [0.0]))
         row = adapter.evaluate_sample(sample).to_mapping()
         assert row["prediction_success"] and "error" not in row and not row.get("error_class")
         np.testing.assert_array_equal(np.asarray(row["y_pred"]).ravel(), [1.0, np.nan])
@@ -374,7 +540,7 @@ class TestBaselineVariableDialect:
                             lambda symbols, expr, module: lambda *cols: np.array([object()] * len(cols[0]), dtype=object))
         adapter = model_adapters.NeSymReSAdapter(
             model=_DummyModel(), simplipy_engine=_SplitEngine(), remove_padding=False,
-            fitfunc=lambda X, y: {"best_bfgs_preds": ["+ x_1 x_2"], "best_bfgs_consts": [[]]})
+            fitfunc=lambda X, y: nesymres_output(["+ x_1 x_2"], [0.0]))
         row = adapter.evaluate_sample(sample).to_mapping()
         assert not row["prediction_success"]
         assert row["error"].startswith("Failed to evaluate NeSymReS expression")
@@ -384,22 +550,8 @@ class TestBaselineVariableDialect:
         assert row["error_class"] == "method"
 
     def test_e2e_adapter_maps_its_prediction_onto_the_ground_truth_names(self) -> None:
-        class _Tree:
-            def infix(self):  # noqa: D401 - simple stub
-                return "x_0 + x_1"
-
-        class _Estimator:
-            def fit(self, X, y, verbose=False):  # noqa: D401 - simple stub
-                return None
-
-            def predict(self, X):  # noqa: D401 - simple stub
-                return np.zeros(X.shape[0])
-
-            def retrieve_tree(self, with_infos=True):  # noqa: D401 - simple stub
-                return {"predicted_tree": _Tree()}
-
         adapter = model_adapters.E2EAdapter(model_path="unused", simplipy_engine=_SplitEngine())
-        adapter._estimator = _Estimator()
+        adapter._estimator = E2ERegressor([("NoRef", "add x_0 x_1")])
         sample = EvaluationSample(
             x_support=np.ones((2, 2), dtype=float),
             y_support=np.zeros((2, 1), dtype=float),
@@ -411,30 +563,16 @@ class TestBaselineVariableDialect:
         mapping = adapter.evaluate_sample(sample).to_mapping()
 
         # the engine stub tokenises without reordering, so this is E2E's own infix, mapped
-        assert mapping["predicted_skeleton_prefix"] == ["x1", "+", "x2"]
+        assert mapping["predicted_skeleton_prefix"] == ["(", "x1", "+", "x2", ")"]
 
     def test_e2e_adapter_stores_the_expression_e2e_wrote(self) -> None:
         """E2E writes its operators as words; srbf translates the notation and nothing else, so the stored answer is the
         one E2E wrote and the judge prices it as written: (x_0 add x_0) mul 1.0 is not collected to 2.0*x1."""
         from simplipy import SimpliPyEngine
 
-        class _Tree:
-            def infix(self):  # noqa: D401 - simple stub
-                return "((x_0 add x_0) mul 1.0)"
-
-        class _Estimator:
-            def fit(self, X, y, verbose=False):  # noqa: D401 - simple stub
-                return None
-
-            def predict(self, X):  # noqa: D401 - simple stub
-                return 2.0 * X[:, 0]
-
-            def retrieve_tree(self, with_infos=True):  # noqa: D401 - simple stub
-                return {"predicted_tree": _Tree()}
-
         engine = SimpliPyEngine.load("acj-4-llm_0.15", install=True)
         adapter = model_adapters.E2EAdapter(model_path="unused", simplipy_engine=engine)
-        adapter._estimator = _Estimator()
+        adapter._estimator = E2ERegressor([("NoRef", "mul add x_0 x_0 1.0")])
         sample = EvaluationSample(
             x_support=np.ones((2, 1), dtype=float),
             y_support=np.full((2, 1), 2.0),
@@ -447,35 +585,24 @@ class TestBaselineVariableDialect:
 
         assert mapping["predicted_expression"] == "( ( x1 + x1 ) * 1.0 )"
         assert mapping["predicted_expression_prefix"] == ["*", "+", "x1", "x1", "1.0"]
-        assert "inputs_used" not in mapping          # an estimator that names no selection read every column
+        assert mapping["inputs_used"] == [0]
 
     def test_e2e_adapter_records_the_columns_e2e_selected(self) -> None:
-        from simplipy import SimpliPyEngine
-
-        class _Tree:
-            def infix(self):  # noqa: D401 - simple stub
-                return "x_0"
-
-        class _Estimator:
-            def fit(self, X, y, verbose=False):  # noqa: D401 - E2E's fit keeps the columns it selected, per dataset
-                self.top_k_features = [[4, 0]]
-
-            def predict(self, X):  # noqa: D401 - simple stub
-                return np.zeros(X.shape[0])
-
-            def retrieve_tree(self, with_infos=True):  # noqa: D401 - simple stub
-                return {"predicted_tree": _Tree()}
-
-        engine = SimpliPyEngine.load("acj-4-llm_0.15", install=True)
-        adapter = model_adapters.E2EAdapter(model_path="unused", simplipy_engine=engine)
-        adapter._estimator = _Estimator()
+        """Above ten columns E2E reads the ten most correlated with the target, and the row names them."""
+        x = np.random.default_rng(0).normal(size=(512, 12))
+        names = [f"v{i + 1}" for i in range(12)]
         sample = EvaluationSample(
-            x_support=np.ones((2, 5), dtype=float), y_support=np.zeros((2, 1)),
-            x_validation=np.zeros((0, 5), dtype=float), y_validation=np.zeros((0, 1)),
-            metadata={"variables": ["v1", "v2", "v3", "v4", "v5"], "skeleton": ["x1"]},
+            x_support=x, y_support=x @ np.array([[5.0], [0.0], [3.0], [3.0], [3.0], [0.0]] + [[3.0]] * 6),
+            x_validation=np.zeros((0, 12), dtype=float), y_validation=np.zeros((0, 1)),
+            metadata={"variables": names, "skeleton": ["x1"]},
         )
+        adapter = model_adapters.E2EAdapter(model_path="unused", simplipy_engine=_SplitEngine())
+        adapter._estimator = E2ERegressor([("NoRef", "x_0")])
 
-        assert adapter.evaluate_sample(sample).to_mapping()["inputs_used"] == [0, 4]
+        mapping = adapter.evaluate_sample(sample).to_mapping()
+
+        assert adapter._estimator.top_k_features[0][0] == 0                       # x1 first, by its weight
+        assert mapping["inputs_used"] == [0, 2, 3, 4, 6, 7, 8, 9, 10, 11]
 
 
 class TestWorkerVariableDialect:
@@ -563,6 +690,7 @@ def test_pysr_worker_times_the_search_and_not_the_predictions(monkeypatch):
 
     from srbf.worker.models import pysr_worker
     monkeypatch.setattr(pysr_worker, "create_model", lambda **kwargs: _SlowPredictPySRModel(1, 10))
+    monkeypatch.setattr(pysr_worker, "start_julia", lambda threads: threads)
     options = {"niterations": 1}
     state = pysr_worker.load(options)
     X = np.random.default_rng(0).uniform(size=(16, 2))
@@ -571,3 +699,24 @@ def test_pysr_worker_times_the_search_and_not_the_predictions(monkeypatch):
     elapsed = time.perf_counter() - started
     assert out["expression"] == "x1" and len(out["y_pred_val"]) == 16
     assert elapsed - out["fit_time"] >= 2 * _SlowPredictPySRModel.delay
+
+
+@pytest.mark.parametrize("device, variables, asked", [
+    ("cuda", {}, ["expandable_segments:True"]), ("cuda:1", {}, ["expandable_segments:True"]), ("cpu", {}, []),
+    ("cuda", {"PYTORCH_CUDA_ALLOC_CONF": "max_split_size_mb:128"}, []), ("cuda", {"PYTORCH_ALLOC_CONF": "backend:native"}, [])])
+def test_e2e_lets_torch_grow_its_blocks_of_gpu_memory(monkeypatch, device, variables, asked) -> None:
+    """On a GPU, unless the user has said how torch is to allocate: with torch's default, 512 candidates per bag reserve
+    more than a card of 24 GiB has."""
+    for name in model_adapters.ALLOCATOR_VARIABLES:
+        monkeypatch.delenv(name, raising=False)
+    for name, value in variables.items():
+        monkeypatch.setenv(name, value)
+    calls: list[str] = []
+    torch_mod = SimpleNamespace(cuda=SimpleNamespace(memory=SimpleNamespace(_set_allocator_settings=calls.append)))
+    model_adapters._grow_memory_segments(torch_mod, device)
+    assert calls == asked
+
+
+def test_torch_has_the_call_for_growing_blocks() -> None:
+    torch = pytest.importorskip("torch")
+    assert callable(torch.cuda.memory._set_allocator_settings)

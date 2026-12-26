@@ -5,6 +5,7 @@ model load. This is the 0.5.0 replacement for the old run_config.build_evaluatio
 old `type: skeleton_dataset`/`type: fastsrb`/skeleton-pin behaviours are gone (the data source is a
 `symbolic_data` catalog now), so only the still-relevant behaviours are ported.
 """
+import hashlib
 import pickle
 from types import SimpleNamespace
 from typing import Any
@@ -13,11 +14,13 @@ import pytest
 import yaml
 
 from srbf.benchmark import Benchmark
+from srbf.provenance import run_record, run_settings
+from srbf.result_checks import OtherRun
 from srbf import config as run_config
 
 
-def _write_results(path, length: int) -> None:
-    payload = {"expression": list(range(length)), "y_pred": list(range(length))}
+def _write_results(path, length: int, **payload: Any) -> None:
+    payload.update(expression=list(range(length)), y_pred=list(range(length)))
     with path.open("wb") as handle:
         pickle.dump(payload, handle)
 
@@ -166,17 +169,26 @@ def test_from_config_completed_when_size_hint_exhausted(tmp_path, monkeypatch):
 
 
 def test_completed_benchmark_run_is_a_noop(tmp_path, monkeypatch):
+    from srbf.subprocess_adapter import BUILTIN_WORKERS
+
     results_path = tmp_path / "existing.pkl"
-    _write_results(results_path, length=3)
+    worker = hashlib.sha256(BUILTIN_WORKERS["flash_ansr"].read_bytes()).hexdigest()
+    run = {"data_source": {"catalog": "v23-val"}, "model_adapter": {"type": "flash_ansr_worker"},
+           "runner": {"limit": 3, "output": str(results_path), "resume": True}}
+    meta = {"worker": {"worker_sha256": worker}, "run": run_record(run_settings(run))}      # this config's worker and run
+    _write_results(results_path, length=3, __meta__=meta)
     monkeypatch.setattr(run_config, "build_catalog_source", lambda *a, **k: object())
     monkeypatch.setattr(run_config, "build_model_adapter", lambda *a, **k: object())
 
-    bench = Benchmark.from_config(
-        {"run": {"data_source": {"catalog": "v23-val"}, "model_adapter": {"type": "flash_ansr_worker"},
-                 "runner": {"limit": 3, "output": str(results_path), "resume": True}}}
-    )
-    snapshot = bench.run(verbose=False, progress=False)
+    snapshot = Benchmark.from_config({"run": run}).run(verbose=False, progress=False)
     assert snapshot["expression"] == list(range(3))  # the loaded results, unchanged
+
+    del meta["run"]                                  # a file that does not say which run wrote it is nobody's result
+    _write_results(results_path, length=3, __meta__=meta)
+    with pytest.raises(OtherRun, match="--allow-differing run.sha256"):
+        Benchmark.from_config({"run": run}).run(verbose=False, progress=False)
+    allowed = Benchmark.from_config({"run": run}, allow_differing=["run.sha256"]).run(verbose=False, progress=False)
+    assert allowed["expression"] == list(range(3))
 
 
 # --- experiment selection ----------------------------------------------------------------
@@ -213,6 +225,28 @@ def test_from_config_selects_named_experiment(monkeypatch):
     assert captured["adapter_cfg"]["alpha"] == 1
 
 
+def test_every_shard_writes_its_own_logs(tmp_path, monkeypatch):
+    """Shards run at the same time, often on different nodes: a worker or hang log they shared would be written by all."""
+    built: list[dict[str, Any]] = []
+    monkeypatch.setattr(run_config, "build_catalog_source", lambda *args, **kwargs: object())
+    monkeypatch.setattr(run_config, "build_model_adapter", lambda config: built.append(dict(config)) or object())
+    block = {"type": "flash_ansr_worker", "worker_log": "logs/choices_8.worker.log", "hang_log": "logs/choices_8.hangs.jsonl"}
+    config = {"run": {"data_source": {"catalog": "v23-val", "target_size": 9}, "model_adapter": block,
+                      "runner": {"output": str(tmp_path / "choices_8.pkl")}}}
+
+    runs = [Benchmark.from_config(config, shard=shard) for shard in ((0, 2), (1, 2), None)]
+    first, second, unsharded = built
+    assert first == {**block, "worker_log": "logs/choices_8.worker.shard-0-of-2.log",
+                     "hang_log": "logs/choices_8.hangs.shard-0-of-2.jsonl"}
+    assert not {first["worker_log"], first["hang_log"]} & {second["worker_log"], second["hang_log"]}
+    assert unsharded == block
+    # what the shards record of their configuration stays the run's own, so that they merge as one run
+    assert all(run.run_section["model_adapter"] == block for run in runs)
+
+    Benchmark.from_config({"run": {**config["run"], "model_adapter": {"type": "flash_ansr_worker", "worker_log": None}}}, shard=(0, 2))
+    assert built[-1] == {"type": "flash_ansr_worker", "worker_log": None}      # a log that is off stays off
+
+
 def test_from_config_requires_experiment_name():
     with pytest.raises(ValueError):
         Benchmark.from_config(
@@ -244,23 +278,29 @@ def test_build_flash_ansr_worker_generation_overrides(tmp_path, monkeypatch):
     adapter = _worker(monkeypatch, model_path=str(tmp_path), evaluation_config=str(eval_path),
                       generation_overrides={"kwargs": {"draws": 2}})
 
-    assert adapter.options["generation"] == {"method": "softmax_sampling",
-                                             "kwargs": {"draws": 2, "max_len": 16, "emission": "fittable"}}
+    # the block names no emission, so none is sent (the worker's flash-ansr keeps its own default)
+    assert adapter.options["generation"] == {"method": "softmax_sampling", "kwargs": {"draws": 2, "max_len": 16}}
     # the ranking block reaches the worker as written; the worker's flash-ansr resolves it when it loads the model
     assert adapter.options["ranking"] == {"mode": "weighted", "weights": {"n_nodes": 0.2, "n_constants": 0.01}}
 
 
-def test_build_flash_ansr_worker_passes_its_seed(monkeypatch):
-    """A block's `seed:` reaches the worker as the in-process adapter used it, from either place it may be given."""
+def test_a_block_that_would_seed_its_method_is_refused(monkeypatch):
+    """srbf seeds no method: a seed key anywhere in a block (the block, its options, a side experiment's config) is
+    refused, for every adapter type but the two that name why they take one."""
     inline_cfg = {"n_restarts": 2, "refiner_method": "curve_fit_lm", "refiner_p0_noise": "normal",
                   "ranking": {"mode": "mdl"}, "generation_config": {"method": "softmax_sampling", "kwargs": {"draws": 4}}}
     block = {"model_path": "./m", "evaluation_config": inline_cfg}
-    assert _worker(monkeypatch, **block, seed="5").options["seed"] == 5
-    assert _worker(monkeypatch, **block, options={"seed": 5}).options["seed"] == 5
-    assert _worker(monkeypatch, **block, seed=5, options={"seed": 5}).options["seed"] == 5
     assert "seed" not in _worker(monkeypatch, **block).options
-    with pytest.raises(ValueError, match="disagree"):
-        _worker(monkeypatch, **block, seed=5, options={"seed": 6})
+    for extra, where in (({"seed": 5}, "model_adapter.seed"), ({"options": {"seed": 5}}, "model_adapter.options.seed"),
+                         ({"options": {"config": {"random_state": 1}}}, "model_adapter.options.config.random_state")):
+        with pytest.raises(ValueError, match=f"srbf seeds no method.*remove {where}$"):
+            _worker(monkeypatch, **block, **extra)
+    for kind in ("subprocess", "pysr", "e2e", "nesymres"):
+        with pytest.raises(ValueError, match="srbf seeds no method"):
+            run_config.build_model_adapter({"type": kind, "options": {"random_seed": 3}})
+    from srbf.config import SEEDED_ADAPTER_TYPES, seed_key_paths
+    assert set(SEEDED_ADAPTER_TYPES) == {"oracle", "lample_charton"}
+    assert seed_key_paths({"a": [{"seed": 1}], "random_state": 0}) == ["model_adapter.a[0].seed", "model_adapter.random_state"]
 
 
 def test_build_flash_ansr_worker_inline_evaluation_config(monkeypatch):
@@ -285,6 +325,19 @@ def _inline_eval_cfg(**extra):
            "generation_config": {"method": "softmax_sampling", "kwargs": {"draws": 4, "max_len": 16}}}
     cfg.update(extra)
     return cfg
+
+
+def test_a_settings_file_that_would_seed_its_method_is_refused(monkeypatch, tmp_path):
+    """``evaluation_config`` may be a file, whose keys are read as the block's own are."""
+    settings = {"n_restarts": 2, "refiner_method": "curve_fit_lm", "refiner_p0_noise": "normal", "ranking": {"mode": "mdl"},
+                "generation_config": {"method": "softmax_sampling", "kwargs": {"draws": 4}}}
+    path = tmp_path / "settings.yaml"
+    path.write_text(yaml.safe_dump(settings))
+    assert _worker(monkeypatch, model_path="./m", evaluation_config=str(path)).options["generation"]["kwargs"]["draws"] == 4
+    settings["generation_config"]["kwargs"]["seed"] = 7
+    path.write_text(yaml.safe_dump(settings))
+    with pytest.raises(ValueError, match="settings.yaml: srbf seeds no method.*generation_config.kwargs.seed$"):
+        _worker(monkeypatch, model_path="./m", evaluation_config=str(path))
 
 
 def test_flash_ansr_ranking_block_is_required(monkeypatch):
@@ -539,9 +592,16 @@ def test_runs_from_config_expands_named_sweep(monkeypatch):
     assert len(benches) == 2                                  # zipped on "L", not a 2x2 grid
     assert [c["problems_per_expression"] for c in captured] == [10, 5]   # matched to the rung
 
-    # --sweep-filter selects one rung (label value = first-declared member of the axis)
-    one = Benchmark.runs_from_config(cfg, sweep_filter={"L": 5})
-    assert len(one) == 1 and one[0].label == {"L": 5}
+    # --sweep-filter selects one rung, named by its budget (draws), not by the first-declared member of the axis
+    one = Benchmark.runs_from_config(cfg, sweep_filter={"L": 256})
+    assert len(one) == 1 and one[0].label == {"L": 256}
+    # a filter that matches no rung is an error naming the rungs, never zero runs
+    from srbf.sweep import SweepFilterError
+    with pytest.raises(SweepFilterError, match=r"--sweep-filter L=5 matches no rung; the rungs are L=16, 256"):
+        Benchmark.runs_from_config(cfg, sweep_filter={"L": 5})
+    with pytest.raises(SweepFilterError, match="ladder=16 matches no rung"):
+        Benchmark.runs_from_config(cfg, sweep_filter={"ladder": 16})       # an axis the config does not have
+    assert len(Benchmark.runs_from_config(cfg, sweep_filter=None)) == 2   # no filter: every rung
 
 
 def test_runs_from_config_expands_experiments(monkeypatch):
@@ -562,10 +622,11 @@ def test_runs_from_config_expands_experiments(monkeypatch):
 
 
 def test_build_flash_ansr_worker_defaults_follow_the_doctrine(monkeypatch):
-    # The default: fittable emission + fittable refine scope unless a config says otherwise.
+    # The default: fittable refine scope unless a config says otherwise; the emission format is the installed
+    # flash-ansr's own default unless the block names one, so none is sent.
     adapter = _worker(monkeypatch, model_path="/nowhere", evaluation_config={
         "n_restarts": 1, "refiner_p0_noise": "normal", "ranking": {"mode": "mdl"},
         "generation_config": {"method": "softmax_sampling", "kwargs": {}}})
-    assert adapter.options["generation"]["kwargs"]["emission"] == "fittable"
+    assert "emission" not in adapter.options["generation"]["kwargs"]
     assert adapter.options["ranking"] == {"mode": "mdl"}       # flash-ansr's two-part code (mdl without a fixed weight)
     assert adapter.options["refine"]["scope"] == "fittable"

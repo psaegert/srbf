@@ -8,6 +8,356 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **One table, one judging environment.** Every judged problem of a candidate store records what its values depend on
+  besides srbf's code: the math library, the versions of Python, NumPy and SimpliPy, NumPy's processor kernels, a
+  checksum of what the math functions return at fixed points, the engine and the SHA-256 of its rules
+  (`srbf.judge_environment`). `srbf table` compares the candidates stored beside its files with its own judge and
+  environment and names what differs. It refuses those of another judge (srbf's judging code, its libraries, SimpliPy,
+  the engine or its rules) unless `--allow-mixed-judges` is given, and warns of those from another math library, Python
+  or processor kernels, and of those that record no environment; `--one-environment` refuses these too. **Candidates
+  stored by an earlier version of srbf are another judge's: `srbf table` refuses them until `srbf rejudge` has judged
+  them again.** An engine is compared by the checksum of its rules, whether a run named it or gave its path. The cache
+  of `srbf table` keeps the rows of different environments apart, and `OUT.judge.json` beside a table names its judge
+  and environment. No answer and no score changes; the fingerprints of both judges move, and the answer-path
+  fingerprint of every method, because its run writes the store.
+- **The error of a method's own numbers is stored.** Most methods have a prediction call of their own. The row holds the FVU
+  of what it returned on the fitting and the new points (`own_fvu_fit`, `own_fvu_val`), with the same meaning for every
+  method, and `own_values_error` says why values are missing. The scored values are the method's own for PySR and E2E, where
+  the two errors are one number, and those of the formula for the others. A worker hands the call over as a function
+  (`own_values`, `own_values_val`), which runs once srbf has the whole answer. A call that raises, ends the process, does
+  not return within 60 seconds or gives what cannot be read costs these values and never the answer. After a call that cost
+  the worker, the next problem starts a new one, with its setup and warm-up before the clock and outside `max_restarts`; a
+  start that fails is tried three more times, after 5, 30 and 60 seconds, before the run stops. srbf warns of the first such
+  call. After three such calls in a row it makes the call no more in this run, and `own_values_error` says so in every later
+  row it would have been made for. No fit time contains the call, and it counts towards no limit of a fit.
+  GP-GOMEA, RILS-ROLS, DSR and uDSR\* predict on the fitting points within the fit, and QLattice on both sets, because they
+  compare the written formula with these values: a problem on which that fails has failed. A worker that hands over no
+  function sends one message per problem, and srbf waits for no other. No answer and no score changes. The answer-path
+  fingerprints of E2E and of every method that runs in a worker move; those of the other methods and the judges' do not.
+  - PySR: `predict`, whose values are scored. Where it raises, the problem has failed, as every problem without scored values.
+  - E2E: `predict`, whose values are scored, likewise.
+  - Operon: `predict`, in single precision like its search.
+  - GP-GOMEA: `predict`, with its protected division, logarithm and square root.
+  - DSR and uDSR\*: `program.execute`, the call behind DSO's `predict`. The class that has `predict` switches GP-meld off,
+    a part of uDSR\*.
+  - QLattice: the model's `predict`.
+  - RILS-ROLS: `predict`, which evaluates its model before SymPy's simplification.
+  - Bingo: `predict`, which gives 0 where the equation is undefined and 1e100 or -1e100 where it is infinite. The columns
+    `predict_replaced` and `predict_replaced_val` count these points.
+  - Flash-ANSR: `predict`, which takes a variable the problem does not have as 0, as the fit does.
+  - Flash-ANSR v23 and v7: `predict`, likewise.
+- **A row of uDSR\* says why DSO fits no polynomial (`linear_refused`).** DSO's check refuses inputs with too few points, a
+  column of two values, two equal columns, or columns of very different sizes, and the polynomial token is then the
+  constant 1 in the whole run. The reason is in DSO's words. No answer changes; the answer-path fingerprints of DSR and
+  uDSR\* move.
+- **A failed throwaway fit is recorded (`throwaway_fit_error`).** The PySR, TiSR and DSO workers make a small fit of their
+  own before the clock, unless srbf's warm-up problem follows. srbf warns when that fit fails and writes the reason into
+  `__meta__['setup']['events']`, at the worker's start it belongs to: the line that names the error, and the whole text
+  in `throwaway_fit_error_detail`. When srbf's own warm-up problem fails in a worker, `warmup_error_detail` holds its
+  whole text likewise. No answer and no label changes; the answer-path fingerprint of every method that runs in a worker
+  moves.
+- **The short text of a Julia error names the error.** `error`, `warmup_error` and `throwaway_fit_error` hold one line of
+  what a worker reports. For an error raised in Julia that line is its message; the error of a failed Julia task is
+  added. `error_detail` holds the whole text.
+- **A report of every result file.** `srbf run` prints, as each run ends, how many problems have an answer, how many
+  have none by `error_class`, and each distinct error text with its count (a long list says how much it leaves out);
+  `srbf status` prints it for every run that holds problems without an answer, and puts the unanswered share of every
+  budget of a ladder side by side. Until now both said only that a run was done. In Python:
+  `srbf.result_report.report_rows`.
+- **What killed a method's process (`worker_death`).** A process that used more memory than its job may hold and one
+  that a person stopped both end with signal 9. When a method's process dies on a problem, its row now records the exit
+  code, the signal, how many processes the system killed for memory in the run's control group during the fit
+  (`oom_kill`, versions 1 and 2 of Linux's control groups) and the memory limit; the report counts "killed by the system
+  for memory", "killed by signal 9, cause unknown" and the out-of-memory errors the method raised itself. A worker that
+  runs its fits in processes of its own (DSO, GP-GOMEA, RILS-ROLS) hands srbf the exit code (`exit_code` beside
+  `error`), so that every death is recorded in one place. `error_class` stays `method`. The answer-path fingerprint of
+  every method that runs in a worker moves; the judges' do not.
+- **A run that srbf itself failed is not done.** A problem with `error_class: infra` is no result of the method, and
+  until now a file that held some was called done and entered every table as misses. Now `srbf run` exits non-zero when
+  a run it was given holds any, `srbf status` calls the run `to be run again` and exits non-zero,
+  `scripts/run_timing_ladder.py` does not mark such a unit done, and `srbf merge`, `srbf analyze` and `srbf table`
+  refuse the file, name it and count the rows. `--allow-infra` makes these three go on; the rows then count as misses.
+  A file written before srbf recorded `error_class` is read as before.
+- **`srbf merge` refuses a shard that was not finished.** A shard's file is there from its first save on, so a shard
+  that a time limit stopped was merged as if it were whole. A shard now records how many problems it has
+  (`__meta__['shard']['problems']`), and the merge refuses one with fewer rows, naming it, its rows and its problems.
+  Shards are also measured against each other, which finds an unfinished shard among files that record no number.
+  `--allow-partial` merges what is there, for unfinished shards as for missing ones, and marks the merged file as
+  partial: `srbf status` calls it a `partial merge`, `srbf analyze` says so, and `srbf run` no longer continues such a
+  file, whose rows are not the first problems of the run. The answer-path fingerprint of every method moves (the runner
+  records the number); the judges' do not.
+- **A finished result file is compared with the run before `srbf run` calls it completed.** A partial file was already
+  refused when another srbf, config, worker, checkpoint, protocol or other draws had written it; a full one counted as
+  done whatever had written it, unless its draws or its selection differed. It is now compared in the same entries,
+  before anything is fitted, and `--allow-differing KEY` lets an entry differ as it does for a partial file. No model
+  is loaded for it (`srbf.finished`). `srbf status`, `analyze` and `table` read every file as before. The two ladder
+  scripts passed over a finished unit because it had a marker, whatever had written it. A marker now names what the unit
+  was measured with (code, settings, catalog, checkpoint, worker), and after a change of any of them the unit goes
+  through `srbf run` again, which compares the file and fits nothing; a unit that differs keeps its marker, whose seconds
+  count towards the budget. Both scripts have the option `--allow-differing KEY` and never use it by themselves, and
+  `scripts/run_calibrated_ladder.py` now ends with exit code 1 when a unit failed.
+- **A run is known by what it asks for, not by its config file.** Files and shards were compared by the config file's
+  hash. That was too strict: a comment or one more rung made every finished run of a config another run. And it was too
+  loose: two rungs of one config share the hash, so a file that belonged to another rung passed, and so did shards of
+  two rungs. A result file now records the run itself (`__meta__['run']`: its resolved settings, its values on the
+  sweeps, and their hash), and that is compared as `run.sha256`; the message names the settings that differ with both
+  values. The content of a local catalog is compared too (`inputs.catalog.sha256`), so a catalog replaced under its
+  old path is found. Files written before this are compared by their config file's hash: to continue one, or to call it
+  finished, pass `--allow-differing run.sha256`. The entry `config_sha` can no longer be named there. The answer-path
+  fingerprint of every method moves (the runner records the run); the judges' do not.
+- **Two runs with one result file are refused.** Where a swept config named one `output` for several runs, the second
+  run took the first one's file for its own. `srbf run` and `srbf status` now name such runs and stop.
+- **A run says what stopped it, for every file at once.** Files read with other draws or another selection, and partial
+  merges, ended `srbf run` with a traceback at the first of them. They are now collected and listed as the other
+  differences are. A started file that holds a problem srbf itself failed is no longer continued: its rows would have to
+  be run again anyway. The advice for such a file is to move it aside, since `--no-resume` overwrites the answers it
+  does hold.
+- **Smaller checks of result files.** `srbf merge --allow-partial` does not replace a file that holds more rows; `srbf
+  merge` says when shards do not record how many problems they have, so that their end could not be checked; `srbf
+  table` warns of files that do not hold every problem of their run; `srbf analyze` names the shard that holds a problem
+  srbf itself failed; and the report of a result file names processes ended by SIGTERM, SIGINT, SIGHUP and SIGXCPU.
+- **The candidate store tells the problems of different catalogs apart.** A run over the timing order holds problems of
+  many catalogs, whose row numbers repeat. The store files each of its problems under its catalog and its row:
+  `load_candidates` maps `(catalog, eval_row_index)` to the candidates for such a run, `rows=` takes the same pairs,
+  `CandidateSet.catalog` and `CandidateSet.key` name the problem, and `srbf.candidates.rejudge_candidates` judges each one
+  on its own points. A run over one catalog is stored and read by `eval_row_index`.
+- **A problem run again without candidates no longer keeps those of the earlier run.** A result file that is run again
+  from scratch keeps its candidate store, in which the newest record of a problem counts. A problem that the method
+  failed the second time wrote no record, so the first run's candidates stood beside the new row. The run now writes an
+  empty record there (`srbf.benchmark.RunRecorder.drop`), and `iter_candidates` gives the problem with no candidates.
+- **Draws and protocol must belong together.** A config that still named the draws of an earlier release ran, and its
+  results were labelled with the current protocol id. `srbf run` now refuses to start when the draws belong to a release
+  of another protocol than the one it would record, and `srbf check` reports it (`srbf run --allow-other-release` runs
+  them anyway). `srbf table` put files of one catalog side by side whatever draws and protocol each had. It now refuses
+  a catalog whose files differ in either and names them; `--allow-mixed` goes on with a warning. Two renders of one
+  catalog that hold the same points, as those of measured data do, count as the same draws.
+
+- **A check that PySR, TiSR and Operon compute what the judge reads (`scripts/check_operator_parity.py`).** It evaluates
+  every operator with the method's own evaluator on ordinary, edge and out-of-domain arguments, writes it as the
+  method's answers are written, and compares the values with the judge's reading of that text and with NumPy or SciPy.
+  It needs the method's environment (`scripts/envs/`).
+- **The timing order (`srbf.timing_order`, `scripts/build_timing_order.py`).** The order of the suite's problems
+  whose prefixes a budget is timed on, drawn once per release from a recorded seed of the order (it seeds no
+  method). Per problem type, every problem gets the key U / w, U uniform on (0, 1] and w its weight in the srbf
+  average (`srbf.aggregate.problem_weights`), and the type's order sorts the keys: sequential Poisson sampling
+  (Ohlsson 1998), whose first m problems are a sample with inclusion probabilities lambda(m) = min(1, c w), capped
+  iteratively to sum to m (`inclusion`). The four types take turns in alphabetical order, a type that runs out
+  leaving its turns to the others, so the prefixes 40, 128, 1,024 and 8,192 hold 10, 32, 256 and 2,048 problems of
+  each type until the small types are exhausted, and every prefix contains every smaller one. The manifest records
+  per type each problem's catalog, row, subset, weight, key and lambda at every prefix, the counts per prefix and
+  each catalog's benchmark and size. `check_order` is its gate: it refuses a manifest that is not exactly the
+  order of its problems and seed (each check named: the format, every problem once, every type present, each type's
+  count in every prefix, the keys, the lambdas, the weights and, given the metadata, the weights against
+  `problem_weights`). The script reads the catalogs of a run config strictly (an unreadable catalog or an untyped
+  problem is refused), never overwrites an existing manifest and checks one with `--check`. A problem's row is the
+  run's (`eval_row_index`); a render that samples its catalog (erbench-oeis, erbench-syneq) holds its problems at
+  other rows than the catalog's, so each problem takes the subset and type of the catalog row its render record names
+  (`labels_of_rows`). A problem without an index, whose targets have the same value on every point it is scored on, is
+  left out and named in the manifest (`without_index` per catalog): no method has an index there, so its time would
+  enter no average, while the ladder would count its fit towards the 4 a type needs. Its benchmark's weight still
+  counts it, as the index's does. The script reads the targets from the frozen draws and refuses a config without them.
+  The keys are U / w, not Rosén's Pareto keys: those depend on the sample size and would break the nesting. The seed is
+  fixed before the first build by a stated rule, never chosen by looking at orders: the first 4 bytes, big-endian, of
+  the SHA-256 of "srbf timing order " followed by the release's name (below 2^53, so every JSON reader reads it
+  exactly). Release 2026-12's seed is 3717154459. The order is built once and never redrawn; a rebuild with another
+  seed is a new release of the order, with its reason stated here.
+- **The timing ladder times a budget on the timing order (`scripts/run_timing_ladder.py --order FILE`).** A slow budget
+  is timed on few problems and a fast one on many. `srbf.timing_order.next_step` is the rule: a budget starts on the
+  first 40 problems of the order and moves on to 128, 1,024, 8,192 and all problems while its time is below 64 s, 8 s,
+  1 s and 1/8 s; in each prefix a type with fewer than 4 answered fits goes on along its own order, one problem at a
+  time, until it has 4 or has run its part of the next prefix. The time is the mean of the types' mean log10 times
+  (weights w / lambda within a type, the types' weights between them) over the types with 4 answered fits; a type left
+  out is named by the label "timed on k of 4 types", and a budget without any such type has no time. The rule is a
+  function of the recorded fits alone, so an interrupted ladder takes the same decisions again from its result file and
+  no state is kept beside it. `--at-least RUNG=N` and `--at-least RUNG=TYPE:N` add problems named beforehand, the order's
+  first N or a type's first N, where the rule has stopped; all of them make the budget's time, each with its chance of being
+  in the larger sample, and later calls keep them. `--leave-out FILE` does not time the problems a CSV file lists (columns
+  `catalog`, `row`, `eq_id`; row and eq_id must name the same problem): they keep their place in the order, count like
+  problems without an answer, and are named in the budget's mark (`left_out`). `--save-every N` is handed to `srbf run`: a fast budget with
+  thousands of problems is done sooner when its result file is written less often. All catalogs of a budget run in one process: starting a method costs seconds each time (a
+  median of 8 to 13 s in the result files of two models), and one start per catalog would cost a fast budget more time
+  than its fits. The new `data_source.timing_order` reads the frozen draws of many catalogs in the order's sequence
+  (`srbf.data_sources.OrderSource`); each row is the one its catalog's own run reads, with the same `eval_row_index`,
+  and names its `catalog`. A budget's result file only grows, and a run continues it only when its rows are the run's
+  own first rows, read from the same draws; `__meta__['timing_order']` records the order's file, SHA-256 and seed, the
+  parts of it that were run and the draws of every catalog. The ladder refuses a config whose catalogs are not the
+  order's or do not share one adapter and runner, a file measured on another order or by another srbf, run, worker or
+  checkpoint (unless `--allow-differing` names the entry), draws of another protocol's release, and a budget with a row that failed outside the method (`error_class`
+  infra). The judges' fingerprints do not move; the answer-path fingerprint of every method does, since every method's
+  answer path reaches the data source.
+- **The site's times come from the timing order.** `scripts/site_timing.py --order FILE --timed KEY=DIR` reads the
+  ladder's result files with the ladder's own rule, so the time on the page is the time the ladder measured: the
+  geometric mean over the problems, no longer the arithmetic mean over a fixed sample of 262. A budget the ladder has
+  not finished is left out and named, and a file measured on another order is refused. The label of a budget timed on
+  fewer than four types travels with its time (`timing_labels` in the release's data) into the tables, the tooltips and
+  a line under every chart that has a time axis; a budget without a time shows its label in the time's place. The
+  frozen sample's tools are gone: `scripts/freeze_timing_subset.py`, `scripts/timing_readout.py`,
+  `configs/timing/timing_subset.json` and the `--data-dir` mode of `scripts/run_timing_ladder.py`. Release 2026-09's
+  times were measured with them and keep their note; srbf 0.22 has the scripts. docs/fairness.md describes the order.
+- **A Flash-ANSR block's `refine:` mapping.** `refine:` names refiner settings in flash-ansr's own spelling (the
+  fields of its `RefineConfig`) and is passed to the worker as written, merged over the fields srbf's keys set
+  (`n_restarts`, `refiner_method`, `refine_scope`, ...), so a refiner option srbf has no key for reaches the worker.
+  A field named both ways is refused by name, and so is a `refine:` in the evaluation config; a name the
+  environment's flash-ansr does not know is refused by that flash-ansr when the worker loads the checkpoint. The
+  worker's run record now also keeps the refiner and generation settings as its flash-ansr resolved them
+  (`worker.refine`, `worker.generation`, defaults filled in), beside the configuration as written. A block without
+  `refine:` sends the refine settings it sent before; no shipped config names one. The judges' fingerprints do not
+  move. Of the 19 answer-path fingerprints, the two that reach the Flash-ANSR worker move (`flash_ansr_worker`, and
+  `subprocess:flash_ansr`, the same worker under the `subprocess` type: both reach the worker's `info`); the other
+  17 do not.
+- **`data_source.select`: some problems of a render.** With `draws`, `select: {file, sha256}` reads only the problems a
+  CSV file names (columns `catalog`, `catalog_version`, `eq_id`, and an optional `row` that is checked), found by their
+  `eq_id`: a render of a capped catalog holds its problems at other positions than their catalog rows, so a row number
+  is never read as a position. A run keeps the file's lines of its own catalog and version and reads them in render
+  order; shards, `target_size` and resume count positions in the selection, and each row keeps its render
+  `eval_row_index`. `__meta__['select']` records the file, its SHA-256, the catalog and version, the number of problems
+  and the SHA-256 of their `eq_id` values; `select.sha256` joins the run identity (`srbf.shards.RUN_IDENTITY`), so a
+  result file is continued and shards are merged only under the same selection, and a run that would continue a file
+  of another selection, or of none, is refused before its first problem. Every refusal names what it found: a missing
+  or altered file, a missing column, no `draws`, no line of the run's catalog, another version, an empty, repeated,
+  absent or ambiguous `eq_id`, a `row` that differs from the render's. A run without `select` reads and records as
+  before. The judges' fingerprints do not move (no module either judge reaches changed); the answer-path fingerprint of
+  every method moves, since every method's answer path reaches the data source.
+- **The best known front: a reference for the headline index.** `srbf.headline.best_known_front(members, l_lo=,
+  l_hi=, y_validation=, y_fit=)` builds a pseudo method on one problem from the methods' runs there
+  (`Run(budget, time, bits, fvu_val, fvu_fit)`, the oracle's among them where the problem has a true formula). It has a
+  measurement at every time at which a method has one, and its candidates at that time are the union of every method's
+  last measurement by then; it returns those times and the union's front area at each. `best_known_index` is its time
+  index, computed as a method's. It is relative, the best the methods have found together, and at every measurement of a
+  method at least as high as the method. `difference_over_problems(a, b)` averages paired per-problem differences,
+  paired by problem key, with the 95 % interval of `average_over_problems`; a method's gap to the best known front is
+  `difference_over_problems(best_known, method)`. The docs page "The headline index" gains "The best known front" and
+  "Reading the index": 1 is the corner of the box, and a method is read against other methods and the best known
+  front.
+- **Draw acceptance can run its longest problems first.** `scripts/accept_frozen_draws.py --longest-first JOURNAL...`
+  (`accept_draws(..., longest_first=journal_seconds(journals))`) orders the plan by each problem's journaled oracle
+  seconds in an earlier run, longest first (problems without a time lead, then catalog order), before it is cut into
+  shards, so the long chains start at once instead of ending a run. The order is named in each shard's journal header
+  (`plan_order: longest-first:<digest>`); a resume under another order, or none, is refused, and the merge reads shards
+  of any order. The layout changes no verdict: an attempt draws from its problem's own seed and a restart from
+  (seed, restart), never from a shard, worker or position, so a plain run and a sorted run in two shards judge every
+  attempt alike (a test runs the real oracle both ways). The 1000-CPU-second cap is the one exception, as before: an
+  attempt that reaches it stops at whatever restart the machine's CPU seconds allow, so any two runs may stop it at
+  different restarts (docs/benchmarks.md).
+- **Flash-ANSR runs record whether the QK-norms ran fused.** The Flash-ANSR worker records
+  `inference_fused_qk_norm` in its `info` and in every row, next to `inference_precision`: flash-ansr's
+  `fused_qk_norm` as the model ran (`True`, `False`; `None` for a model without QK-norm or a flash-ansr without the
+  switch, such as the T8 environment's 0.19.1). bf16 draws differ across the switch, as across the precision, so
+  rows with different values are never compared as one run. srbf has no check that keeps precisions apart in a
+  table or an aggregate; a merge requires the shards' flash-ansr version, weights and config to agree.
+- **Flash-ANSR v23 and v7 ship as workers.** `worker: flash_ansr_v23` runs the ICML 2026 paper's model
+  (`psaegert/flash-ansr-v23.0-120M`) on the paper's stack, flash-ansr 0.4.5 with SimpliPy 0.2.12 and the
+  checkpoint's engine; `worker: flash_ansr_v7` runs the master's thesis's model (`psaegert/flash-ansr-v7.0`) on
+  the thesis's code. Each comes with an environment recipe and build script under `scripts/envs/`, a pinned
+  checkpoint in `src/srbf/models.json`, a FastSRB scaling config and a release config. v23's constant fits run in
+  one process per CPU the worker may run on (`refiner_workers: all`), v7's torch on every such CPU
+  (`threads: all`), each with BLAS on one thread; every row records the processes and threads
+  ([Flash-ANSR v23](docs/models.md#flash-ansr-v23), [Flash-ANSR v7](docs/models.md#flash-ansr-v7)). Neither
+  worker sets a seed (docs/models.md, Repeatability: neither repeats unseeded). The worker used for v7's run on
+  2026-12-07 seeded Python's, numpy's and torch's generators once before loading the model;
+  the shipped worker seeds nothing, so its fits start from fresh entropy where that run started from a fixed seed.
+- **A release's board runs from configs in the repository.** `scripts/make_scaling_configs.py --draws DIR` writes
+  `configs/evaluation/release-2026-12/<method>.yaml` for every shipped method: one experiment per catalog of both renders
+  of Release 2026-12 (13,196 formula problems in 88 catalogs, 1,065 data problems in 91), each reading its render's
+  frozen draws, pinned by the manifest's SHA-256 (the script refuses a manifest the release does not pin), with the
+  method's scaling config as its ladder and options and the board's keys (PySR's launcher, TiSR's library path and
+  start-up timeout, PySR's `threads: all`). A method has one config for every placement: each multi-threaded method
+  runs with `threads: all`, the CPUs its fit may run on, which every row records, so the timing machine gives a fit all
+  32 and a packed lane on a cluster node its own CPUs from the same file. Every path is under `{{ROOT}}`, so a cluster
+  job and the timing machine run the same bytes and lay out only their root. tests/test_release_configs.py fails when a config differs from what the script writes, reads another render or
+  names a path outside the root; the schema gate of the shipped configs (tests/test_eval/test_scaling_configs.py) takes a
+  release config's catalogs as source files under the root, read with draws a release pins. A new render is a pin change in `srbf.releases` and a rerun of the script. The request
+  replay (`srbf.request_replay.worker_blocks`) reads the newest release's board configs first, then every other config
+  by path, so each method is replayed with the block its board runs, not with an older panel config's (Bingo, PySR,
+  TiSR).
+- **YAML configs load with libyaml where PyYAML has it.** `!sweep` is registered on `yaml.CSafeLoader` too, and the
+  frozen set reads configs with it: the same objects as `yaml.safe_load`, ten times faster on the release configs.
+
+- **A protocol freezes what its results depend on, and a test holds it.** `srbf.answer_path` fingerprints each shipped
+  method's answer path: the runner, the adapter of its `model_adapter.type` with that type's registry entry, and the
+  worker with its runner, followed definition by definition through srbf's modules. Adding a method moves no other
+  method's fingerprint (tests/test_answer_path.py shows it on a dummy adapter), and editing a method's adapter, builder
+  or worker moves that method alone. The run's labels (provenance, the judge's identity record) are left out, so a
+  version bump moves nothing. `scripts/freeze_paths.py` writes a dev id's frozen set into `srbf.frozen_paths`: every
+  method's fingerprint, both judges' sources, the draw pins of every release, and the locks, configs and
+  timing-ladder scripts of the checkout. A config is frozen by its rungs (each fully resolved run): an added rung passes,
+  a changed or dropped rung or any other changed key does not. tests/test_frozen_paths.py fails when anything moves under
+  the current dev id, and when a release from 0.23.0 on or a published protocol has no frozen set; a new method, lock or
+  rung is new, not moved. The script refuses to write a set without the runner's and the in-process methods' locks, or
+  while a shipped config names a method no fingerprint covers. The set also holds each worker method's request replay
+  (`srbf.request_replay`): the method's adapter, built from its first shipped rung, runs three fixed problems against a
+  recording worker, and the digest covers the requests the worker received, the records srbf stored from its fixed
+  answer, and the candidates as the run's judge stored them. The answer has a fraction, powers, a unary inside a unary,
+  a division and a negative constant, so a library that changes how srbf hands over a problem or reads, prices or
+  judges an answer moves the methods it touches. Every version from 0.23.0 on that is not a `.devN` (a post release, a release candidate) needs its frozen
+  set. Nothing is frozen yet: the first set is written when 0.23.0 is tagged.
+
+- **The answer replay runs the methods themselves on a fixed few problems.** `scripts/answer_replay.py config` turns a
+  release's run configs into replay configs (the release's committed subset of experiments,
+  `configs/answer_replay/2026-12.txt`: 15 formula and 15 data catalogs picked by `pick`'s rule, each at its first
+  rung on its first four problems, with the release's draws, environments and options; results and logs redirected); `collect` reads each row's answer (as written, as
+  read, whether there is one, its error class) with the processors and GPUs it ran on; `probe` turns two runs of the
+  same code into the frozen set's `answers` group (a digest per method, or `unrepeatable`), which
+  `scripts/freeze_paths.py --answers` writes, naming the unrepeatable methods in the set
+  (`srbf.frozen_paths.UNREPEATABLE`) and on its output, since only the fingerprint and the request replay hold them; `check` fails when a later candidate's answers moved or a frozen method
+  is missing, and names the rows that moved (`srbf.answer_replay`, [Benchmarks](docs/benchmarks.md)).
+
+- **Every checkpoint a shipped config loads is pinned, file by file.** `src/srbf/models.json` gives each checkpoint's
+  source, the commit to download it at, and the SHA-256 of each of its files: the T8 checkpoints (3M, 20M, 120M), two
+  earlier Flash-ANSR checkpoints, NeSymReS's 100M and E2E's `model1.pt`. A `model_adapter` block names its checkpoint as `model` (a
+  pin of the table, or an inline `{files: {<file>: <sha256>}}`); the adapter checks every pinned file before the model
+  loads (before the worker starts, before NeSymReS is imported, before E2E's file is unpickled) and stops the run when
+  one is missing or differs (`srbf.model_pins`). NeSymReS and E2E default to their published checkpoint; every
+  shipped config names its pin, `scripts/freeze_paths.py` refuses one that does not, and a run records the pin and the
+  hashes it read in `__meta__["checkpoint"]`. The frozen set holds the table as its `models` group, so a pin changed
+  after a release fails the gate and a checkpoint added is new. The table is data, so pinning another checkpoint moves
+  no method's fingerprint ([Pinned checkpoints](docs/models.md#pinned-checkpoints)).
+
+- **srbf's own environments are built from locks too: the runner, and the runner with E2E or with NeSymReS.**
+  `scripts/envs/build_runner_env.sh PREFIX [runner|e2e|nesymres]` installs `srbf-runner-requirements.txt`,
+  `e2e-requirements.txt` or `nesymres-requirements.txt` without resolving anything, srbf from the checkout, and E2E's or
+  NeSymReS's code from its repository at its commit, patched and installed without its dependencies (E2E also the
+  authors' `sympytorch` fork at `cb4cd0f`). It then runs pip check, `check_lock.py` and an import of the method, and
+  stops at any step that fails. The three locks share the Flash-ANSR lock's torch build (torch 2.14.1, its CUDA 13.0
+  wheel from PyPI), so every GPU environment runs one torch. docs/models.md installs E2E and NeSymReS with the script;
+  `scripts/freeze_paths.py` requires the three locks. `scripts/envs/freeze_lock.py` pins setuptools and wheel like any
+  package when they are installed and leaves out pip alone: torch requires setuptools, which a virtual environment of
+  Python 3.12 or newer lacks, so a lock without it fails the build's pip check.
+
+- **Every method environment is built from a lock, and the build checks that it got the lock.** Each build script
+  installs an exact package list without resolving anything and then compares the environment with it
+  (`scripts/envs/check_lock.py`: a package missing, one extra, or one at another version fails the build).
+  - New locks: Operon (`operon-requirements.txt`, Python 3.12, pyoperon 0.6.1; `build_operon_env.sh`) and PySR
+    (`pysr-requirements.txt`, Python 3.13, pysr 2.3.0, with the Julia project `scripts/envs/pysr/`: Julia 1.12.7,
+    SymbolicRegression.jl 2.4.0 and every Julia package at the version its Manifest records; `build_pysr_env.sh`,
+    which also checks that the Manifest is unchanged after juliacall's first import). docs/models.md installs both
+    with their build scripts; a PySR config names `envs/pysr/python`.
+  - GP-GOMEA's conda packages come from an explicit list (`gpgomea-conda-linux-64.txt`, the 77 packages of the
+    2026-12 board's environment, each with its md5). The build resolved them from top-level pins, so two builds
+    could differ in every package the pins leave open.
+  - The conda builds (Bingo, DSO, GP-GOMEA) compare the environment's conda packages with their explicit list; the
+    pip builds (Flash-ANSR, QLattice, RILS-ROLS, TiSR, and the pip part of Bingo and DSO) run the lock check. TiSR
+    installs its seven pins with `--no-deps`.
+  - E2E and NeSymReS are cloned at a commit (E2E `c4144c9`, 2022-11-13; NeSymReS `92d7c46`, 2021-08-08), and
+    `patch_symbolicregression.py` installs the authors' `sympytorch` fork at commit `cb4cd0f` instead of its newest
+    commit. A test checks that every clone in docs/models.md and in the build scripts names a full commit.
+
+- **uDSR\* sets its BLAS and OpenMP threads itself.** The DSO worker's option `blas_threads` (an int, or null for
+  BLAS and OpenMP as the environment set them, the default) sets the threads of numpy's and scipy's OpenBLAS, and of
+  every OpenMP library DSO loads, in the worker and every fit: `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS` and
+  `MKL_NUM_THREADS` before DSO loads its libraries, and the OpenBLAS numpy loaded before the options arrive, at run
+  time. uDSR\*'s LINEAR token fits by least squares, whose sums BLAS splits by thread, so the thread count changed
+  uDSR\*'s answers from one machine to another; its config sets 1. DSR's answers do not depend on it. Every row
+  records the setting and the threads each OpenBLAS had when the fit started (`blas_threads`, `blas_threads_in_use`
+  in `extra`).
+
+- **A result file names the processor it ran on.** The libraries a method calls can pick their kernels by processor
+  (OpenBLAS does), so a method's answers can depend on it. `__meta__.system.cpu_model` is the processor's model name
+  (Linux's `/proc/cpuinfo`, else `platform.processor()`, else null). The DSO worker also records, per row and in its
+  info, the kernel family each OpenBLAS it loaded picked for the processor (`blas_architecture` in `extra`, from
+  OpenBLAS's `get_corename`, such as `Haswell` or `Zen`). Both are labels: a run's identity leaves them out, so a file
+  continues on another processor.
+
 - **Why a problem has no answer, and the whole message.** Every row carries `error_class`: `method` (the method
   failed the problem: its own error, its worker's crash or out-of-memory, an answer srbf could not read), `timeout`
   (out of time, or hung twice), `infra` (the method never got to answer: a worker that could not be started again, a
@@ -27,7 +377,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   checkpoint's three, TiSR the first 127 (its variable index is an 8-bit integer), and their rows say
   `inputs_cut_by: srbf`, also when the fit then fails. A worker reports its columns in `extra` (`inputs_used` and
   `inputs_cut_by`); one that chooses its columns without naming them reports only `n_inputs_used`, and its row
-  leaves `inputs_used` empty (RILS-ROLS keeps 200 of a wider problem's columns by their R^2). One that reports
+  leaves `inputs_used` empty (RILS-ROLS keeps 200 of a wider problem's columns). One that reports
   nothing on a problem it answered had every column read. A report naming columns the problem lacks, a cut by srbf
   with only a count, or an unknown `inputs_cut_by`, raises (owner ruling 2026-12-06).
 - **What a method knows about each candidate is stored with it.** A worker may return `candidate_extras` beside
@@ -39,28 +389,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   another length) fail the problem with the reason, as `infra` (the worker's code, not the method), in the runner and
   in the subprocess adapter alike. This replaces 0.22's opt-in ledger of the in-process Flash-ANSR
   adapter (`candidate_store_dir`) for every method.
-- **`srbf.fit`: srbf's own constant fitter**, a port of flash-ansr 0.20.1's candidate path (tag `v0.20.1`): which
-  literals a fit may move, the restart search (seven optimizers, four kinds of starting-value noise), the canonical form
-  and the refit of a merged one, the MDL price, the score and the two-part code's order, the constant ladder and the
-  typed-span duplicate. It reproduces flash-ansr 0.20.1 fit by fit: `tests/test_fit_fixtures.py` checks it against
-  golden fixtures recorded from flash-ansr 0.20.1 itself (`scripts/make_fitter_fixtures.py`, Release 2026-12 formula
-  problems): the same draws bit for bit, the same results to 1e-12. Each seeded stage draws from its own
-  `numpy.random.RandomState`, seeded as flash-ansr seeds numpy's global stream, so a seeded fit no longer touches the
-  global stream. One check is added: a starting-value noise that is neither a known name nor None raises
-  `ValueError` (flash-ansr 0.20.1 fitted from an unperturbed start instead); it changes no valid fit. The fitter ranks
-  the spellings of a fit by SimpliPy's certified price of their canonical form, through
-  `srbf.pricing.fitter_ranking_price`; the judge's price stays `srbf.pricing.price_bits`. Below the fitter's own
-  floor the fixtures compare values as equal (an FVU at most float64's epsilon; a loss at most epsilon times the
-  target's variance, with its covariance): the fitter reads none of them, and they differ between CPUs.
+- **`srbf.fit`: srbf's own constant fitter**, after flash-ansr 0.20.1's candidate path (tag `v0.20.1`): which literals a
+  fit may move, the restart search (seven optimizers, four kinds of starting-value noise), the canonical form and the
+  refit of a merged one, the MDL price, the score and the two-part code's order, the constant ladder and the typed-span
+  duplicate. Where the two differ is listed in docs/models.md (section on the oracle) and under "Changed" below.
+  `tests/test_fit_fixtures.py` checks the fitter against recorded fits of Release 2026-12's formula problems
+  (`scripts/make_fitter_fixtures.py`): the same draws bit for bit, the same results to 1e-12. A change that moves an
+  answer fails there and is recorded anew on purpose. Each seeded stage draws from its own `numpy.random.RandomState`,
+  seeded as flash-ansr seeds numpy's global stream, so a seeded fit no longer touches the global stream. A
+  starting-value noise that is neither a known name nor None raises `ValueError`. The fitter ranks the spellings of a
+  fit by SimpliPy's certified price of their canonical form, through `srbf.pricing.fitter_ranking_price`; the judge's
+  price stays `srbf.pricing.price_bits`. Below the fitter's own floor the fixtures compare values as equal (an FVU at
+  most float64's epsilon; a loss at most epsilon times the target's variance, with its covariance): the fitter reads
+  none of them, and they differ between CPUs.
 - **The Flash-ANSR worker environment, pinned and checked.** `scripts/envs/flash-ansr-0.19.1-requirements.txt` pins
-  the environment the T8 checkpoints were trained with (flash-ansr 0.19.1, torch 2.14.1, Python 3.13; SimpliPy 0.14.8,
-  the security release of the 0.14.7 they were trained with), every package at its exact version; `scripts/envs/build_flash_ansr_env.sh PREFIX [VERSION]` installs a recipe
+  the environment srbf runs the T8 checkpoints in (flash-ansr 0.19.1, torch 2.14.1, Python 3.13; SimpliPy 0.14.8,
+  the security release of the 0.14 line), every package at its exact version; `scripts/envs/build_flash_ansr_env.sh PREFIX [VERSION]` installs a recipe
   without resolving anything and checks it. `scripts/smoke_worker_env.sh PREFIX` is the manual smoke of the worker and
   its environment: it builds the environment, fetches T8-3M at a pinned revision and checks its weights' SHA-256, runs
   the worker's tests inside the environment and the checkpoint through srbf's subprocess adapter. No CI job builds a
   worker environment (docs/adapters.md). docs/models.md lists the T8 checkpoints with their pinned revisions.
-- `model_adapter.seed` on a `flash_ansr_worker` block seeds every fit of the worker, as `options: {seed: N}` does;
-  given in both places, the two must agree. It was dropped before; no shipped config sets it.
 - **Release 2026-12 holds its data problems: the data part** (`srbf.releases.Part`, under the release's protocol 2026-12.dev_1). The
   release was published with the draws of its 88 formula catalogs alone (13,196 problems): its 1,065 data, stored and
   pinned-point problems in 91 catalogs had no frozen draws, all 314 of its measured problems among them, so a run on
@@ -100,12 +448,232 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **A time limit's signal repeats until the limit has taken effect** (`srbf.time_limit.run_within`). The judge's 300 s
+  for one candidate and the 1,000 CPU seconds of an acceptance attempt end the work with an exception that a signal
+  handler raises. Python can lose such an exception, CPython 3.12 and 3.13 for instance one that arrives while an
+  `int("x")` fails. The signal comes again every second until the call has been left, however many were lost, and the
+  reason stored (`judging it took longer than 300 s`, the kind `time`) does not depend on which one it was. Limits can
+  lie inside one another: each ends its own call only. The length of both limits stands. The QLattice worker's
+  `max_time` repeats its signal in the same way. The candidate judge's fingerprint and the answer-path fingerprint of
+  every method move; the table's judge does not.
+- **A DSR or uDSR\* fit ends with its search.** The worker calls DSO's iteration itself and leaves out the two steps that DSO's
+  `train_one_step` adds for its log directory, which a worker has none of: a checkpoint every 23 hours, which raises
+  without that directory, and the summary at the end, for which SymPy reads the answer. SymPy can take hours and many
+  gigabytes to read a short expression. The answer srbf records is DSO's token sequence and needs neither step, and
+  `fit_time` covers the search and the choice of the candidates. The answer-path fingerprints of DSR and uDSR\* move.
+- **The tree edit distance of long formulas takes seconds.** srbf computes `zss_edit_distance` itself (`srbf.metrics.zss`):
+  Zhang and Shasha's recurrence for many subtrees at a time, with the costs of the `zss` package, and every value is that
+  package's. Two formulas of 90 tokens take 0.1 s on one processor, and Release 2026-12's longest formula (2,871 tokens)
+  against another of its length about 8 s. Both judges' fingerprints move; no value does.
+- **`srbf table` judges a result file in parts of 64 problems.** `--stall-timeout` counts from the start of a part, so a file
+  may take as long as it needs while its problems get done. A part that does not finish in time, or whose worker dies, is
+  judged again problem by problem. A problem that does not finish alone either, or that raises an error, is left out alone,
+  and the command names its file, row and eq_id. Each finished part is stored, for its file and judge, and the next call
+  with the same `--cache` judges what is missing. The table judge's fingerprint moves; no value does.
+- **`srbf table` ends with exit code 1 when anything is missing from the table,** a file that cannot be read included. Its last
+  lines say how many problems are missing, for which reason and for which method.
+- **A table that lacks problems does not get the name asked for.** `srbf table -o table.csv` writes it to
+  `table.csv.incomplete`, so nothing that reads `table.csv` averages over fewer problems unnoticed. A `table.csv` from an
+  earlier call stays as it is, and the last line names it with its date. `--allow-missing` writes the table to `table.csv` all
+  the same; the exit code stays 1.
+- **No fit is ended for being slow.** Every limit of time per fit that srbf sets is now 24 hours: PySR's, Operon's
+  (which had none), TiSR's, DSR's and uDSR\*'s own limits, where the method returns its best formula so far. srbf's
+  `timeout` lies an hour above them and is the default for every worker. A fit ends earlier for one reason only: its
+  processes do less than 1 CPU second of work in 10 minutes. It is then tried once more. This rule holds for every
+  worker. A fit that takes far longer than the run's other fits is reported with a warning and goes on. The configs
+  don't set `timeout`, `hang_after_idle_s`, `hang_overdue_factor` and `hang_overdue_floor_s`, and `null` takes a limit
+  away. Four methods have a shorter limit of their own: GP-GOMEA (7,200 s), QLattice and RILS-ROLS (3,600 s) and Bingo
+  (3,500 s). PySR's `timeout_in_seconds` defaults to 24 hours instead of 60 seconds. A fit that a limit would have ended
+  can now have an answer; every other fit's answer is the same. The answer-path fingerprint of every method that runs in
+  a worker moves.
+- **The judge spends up to 5 minutes on one candidate, instead of 10 seconds.** A candidate usually takes half a millisecond;
+  the limit is there for one that would never finish, and a slow machine must not decide it. The fingerprint of the judge
+  of candidates moves, and with it the answer-path fingerprint of every method; the table judge's does not.
+- **A problem the method has not worked on gets no row.** When a worker cannot be started again, or has crashed or timed out
+  more than `max_restarts` times in a row, the run stops with an error, saves its rows and leaves the other problems open;
+  the same command continues with them. The run also stops when someone outside asks the method's process to stop
+  (SIGTERM, SIGINT, SIGHUP) while srbf goes on, and that problem stays open too. In Python these are
+  `srbf.process_death.MethodUnavailable` and `WorkerStopped`. No answer and no label changes; the answer-path fingerprint
+  of every method moves, no judge fingerprint does.
+- **Each shard writes its own worker log and hang log.** With `--shard K/N` the paths of `worker_log` and `hang_log` carry
+  the shard in their names, as the result file does (`choices_8.worker.shard-0-of-4.log`), so that no two shards write into
+  one file. What a run records of its configuration, and with it the merge, does not change.
+- **A change of the averages or the index judges no result again.** The table judge took one short function from
+  `srbf.headline` (`front_area_split`, the points a front area is measured on), and with it the whole module, the averages
+  and the timing order became part of both judges. A change to an interval therefore moved both judges' fingerprints, and
+  every result file and candidate store counted as judged by another judge. The function now stands in
+  `srbf.metrics.numeric` beside the FVU; `srbf.headline` still offers it. Both judges' fingerprints move once with this
+  change, and what they compute stays. No answer-path fingerprint moves.
+- **`max_restarts` is 100 unless a config sets it (before: 1).** It is the number of crashes or timeouts in a row after
+  which a run gives the worker up and records every remaining problem as `error_class: infra`, and with it the run as to
+  be run again. With 1, two hard problems next to each other were enough. The shipped release and scaling configs already
+  set 100, so nothing changes for them; a config that sets nothing now tries every problem. A method that crashes often
+  can therefore take longer before it is given up: up to 101 crashes in a row, each followed by a new start of the
+  worker. Set `max_restarts` lower for a method whose start is slow, or `runner.check_failures: true`, which stops the
+  run after three failures in a row when the method fails its warm-up problem too. The error of a problem that was not
+  tried now says that the worker was given up, after how many crashes, and names the setting.
+- **PySR, TiSR and Operon search over the operators of the families that cover the benchmarks.** srbf groups its
+  judge's operators into families (`src/srbf/worker/srbf_worker_operators.py`; docs/models.md, "The operators a method
+  searches over"). PySR and TiSR, which take any function as an operator, gain `max min erf erfc harmonic besselj
+  bessely besseli besselk` and lose `asinh acosh atanh`, a family no formula of the suite uses. Operon, whose operators
+  are chosen from a built-in list, gains its maximum, minimum, square and `log(x + 1)` and loses none. `harmonic` and
+  the Bessel functions are defined in Julia as the judge evaluates them and return NaN outside their domain, since an
+  error would end a search. They call the library SpecialFunctions.jl loads, which both environments hold already: no
+  lock changes. TiSR's constant fits get their derivatives, a Bessel function's order included. The answer-path
+  fingerprints of `pysr`, `subprocess:pysr`, `subprocess:tisr` and `subprocess:operon` move; the other methods' and the
+  judges' do not.
+- **The headline index is weighted as every srbf average, and its interval counts the budget times' error** (ruled
+  2026-12-21). `srbf.headline.average_over_problems` and `difference_over_problems` take each problem's benchmark,
+  subset and problem type (`benchmarks=`, `subsets=`, `types=`, required keywords; `q=` and `split=` as in
+  `srbf.aggregate.average`) and average through `srbf.aggregate.average`: each benchmark weighs the square root of its
+  number of problems, the four problem types a quarter each, a benchmark split across types in proportion. Before,
+  every catalog was a benchmark of its own and the types were ignored. `difference_over_problems` takes its metadata
+  keyed by problem (`{catalog: {problem: label}}`).
+  - **The budget time is read off the timing order.** `Measurements(budgets, areas, timing, order, method)` holds one
+    `Timed(fits, sample)` per budget: the seconds of the problems it was timed on and the sample they are, as the timing
+    ladder records it (`srbf.timing_order.BudgetTime`). `budget_times(measurements, ...)` gives each budget's time: the
+    mean of the types' times at the types' weights, a type's time the mean log10 time of its answered fits weighted by
+    v / lambda, the problem's weight in the average over its inclusion probability. It is recomputed from the fits and
+    must be a sample of the order: a fit outside the sample, a missing one or a problem the order does not know is
+    refused. `budget_time(times, weights)` is the weighted geometric mean of given times (the weights are required). A
+    problem whose index is undefined does not enter the time.
+  - **Failed fits leave the budget time.** This corrects docs/headline.md, which since 2026-11-26 said "failed runs
+    included". That sentence contradicted the rule srbf's times have followed since 2026-09-18, that failures do not
+    count towards the time (docs/fairness.md, "How time is measured"). The page and `budget_times` now follow the rule;
+    it is a correction, not a new rule.
+  - **The interval.** `index_over_problems(measurements, ...)` averages a method's time indices and counts the error of
+    its budget times by two-phase linearisation: each problem's index is replaced by the pseudo-value
+    z_p = I_p + sum_b G_b (W_t / W_b) a_bt (log10 t_pb - mu_bt) / (lambda_p D_bt), over the budgets the problem was timed
+    on and answered. G_b is the average's derivative with respect to budget b's log10 time (`time_index_gradient`, exact
+    for the piecewise-linear curve), mu_bt the type's time, D_bt the sum of v / lambda over its k answered fits, W_t and
+    W_b the weights of the type and of the types that count, and a_bt = sqrt(k (N_t - 1) / ((k - 1) N_t)), 1 where all N_t
+    problems of the type were timed. The order samples within the types, so the types are the only fixed centres. The
+    pseudo-values go through the same average, strata and degrees of freedom. The corrections sum to 0, so the index does
+    not move. On 100 problems with one budget, area 60 % and a run time of 0.1 s or 10 s, an interval without the times'
+    error has width 0 and covers the true 30 % in 7.96 % of samples; this one covers it in 94.3 %, with the delta method's
+    half-width exactly. A simulation of suites drawn anew guards the coverage (`tests/test_eval/test_index_coverage.py`).
+    `index_difference(a, b, ...)` pairs two methods' pseudo-values, each with its own times. Which budgets count is
+    held fixed; the best known front's interval does not count the time error yet, so a method's gap to it counts no
+    time error on either side. `srbf.aggregate.problem_weights` gives each problem its weight in
+    `average(kind="mean")`, and an `Average` carries its standard error and degrees of freedom (`se`, `df`).
+  - **A budget that is hard to time says so.** A type with fewer than 4 answered fits at a budget is left out of its
+    time, and the time and the index carry the note "timed on k of 4 types" (`Index.label`). A budget where no type has
+    4 has no time, and the method then has an `IncompleteIndex` ("incomplete: budget b could not be timed, too few
+    answered fits"), which holds no number.
+  - **Typed problems lacking one of the four types are refused** by every headline average, as `srbf analyze` refuses
+    them (`IncompleteTypes`, now defined in `srbf.aggregate` and still importable from `srbf.analysis`), unless
+    `partial=True`.
+  - Both judges' fingerprints move: they reach `srbf.headline` and, through it, `srbf.aggregate`. Stored results are
+    re-judged when read. No answer path moves.
+
+- **The docs give the square root its own argument and a test of it.** docs/averaging.md (Why the square root) derives
+  the power 1/2. With weights \(n_b^q\) a benchmark adds a share \(n_b^{2q-1}\sigma_b^2\) of the average's variance,
+  and that share is the same for every benchmark of equal spread only at \(q = 1/2\). On the public 2026-09 results the
+  equal-share power is 0.46 (median over 383 fits). A test fixed before it was run (`scripts/averaging_power_sweep.py`,
+  seed 20261217, 21 powers on 210 cells each) found that the four-type average narrowly misses one of its three
+  criteria at 1/2: 2 of 210 cells fall below the floor by more than two Monte Carlo standard errors, at 92.80 % and
+  92.85 %, where 92.87 % would pass. The average without types passes. srbf keeps 1/2 (ruled on 2026-12-19); choosing
+  the power the test passes would choose by the test. The page no longer says that the square root is "the most even
+  weighting whose intervals hold" or the standard power allocation of survey design: by its own table the earlier
+  sweep's 0.5 fell short of that sweep's criterion (a), and Bankier (1988) leaves the power open. No average changes.
+- **A canonical form keeps its fitted values adjustable.** srbf's fitter (`srbf.fit`) wrote the fitted values of a form
+  fitted under `refine_scope='placeholders'` as fixed numbers when the form simplified after the fit: every literal of
+  the realized form is a number, so no `<constant>` was left to keep. Every re-spelling of the constant ladder is fitted
+  under that scope, so its canonical form could come out with fitted values frozen. Under `'placeholders'` the canonical
+  form now keeps as a slot every fittable literal that holds a fitted value, alone or merged with a value the expression
+  wrote. A value the expression or the ladder wrote stays written, also where the canonical form spells it otherwise:
+  its negative, reciprocal or negative reciprocal within 1e-12 is read as written (`* 0.5 x1` becomes `/ x1 2`, `+ x1
+  -3` becomes `- x1 3`). The rule has two limits, both documented and tested: a fitted value that equals one of those
+  four values of a written one is read as written, and a literal merged from written values only matches none of them
+  and is read as fitted (on SimpliPy 0.15 a fraction is two literals, so a fraction the ladder wrote can fold into such
+  a literal; on SimpliPy 0.16 it is one token). The realized expression, the FVU, the price, the constant count, the
+  score and the order of the candidates do not change; a candidate's `expression` holds the slots and its `constants`
+  their values. The judges' fingerprints do not move; of the 19 answer-path fingerprints, the `oracle` one moves and the
+  other 18 do not.
+
+- **A Flash-ANSR worker is handed an `emission` only when its block names one.** The `flash_ansr_worker` adapter
+  used to add `emission: fittable` to the sampling options of every softmax block without the key; it now forwards
+  the key only when the block names it, and a block without it leaves the installed flash-ansr's own default in
+  force, which is `fittable` in flash-ansr 0.17 to 0.20, so a run on those versions samples as before. A
+  flash-ansr that no longer has the option, and refuses it by name, now loads. `emission: null` names no format
+  either: it sends nothing (it used to send the string `'None'`). Every shipped config names its
+  emission, so every shipped run sends the options it sent before (a test checks each). The judges' fingerprints
+  do not move; of the 19 answer-path fingerprints, the `flash_ansr_worker` one moves (its path reaches
+  `srbf.config.flash_ansr_settings`) and the other 18 do not.
+- **A release after Release 2026-12 is tagged by its dev id.** `srbf.releases` keys and tags a release by the dev id
+  its draws were accepted and rendered under (`RELEASES["2026-12.dev_2"]`, tag `2026-12.dev_2`) and names it by that
+  id until it is published; a published release's name carries its public id (`PROTOCOLS`) and its folders are
+  `draws/<public id>` (a part's `draws/<public id>-<part>`). Before publication the record names no folder, and
+  `scripts/publish_frozen_draws.py` refuses a release without its public id, release day and folders, which
+  are set together (for a part, its own folders). Two releases never
+  share a dev id, so the suffix for a second release in one month (`2026-12b`) is gone. Release 2026-12, published
+  before dev ids, keeps its month tag (`releases.MONTH_TAGGED`) and its record's bytes. `releases.check_releases`,
+  run when the module loads, refuses a registry where a release is keyed by anything but its tag, two releases
+  share a dev id, or one render (a release's first, or a part) belongs to two releases, so `release_of` has one
+  answer. A render is its manifest, which records the versions it was rendered with: a re-render under other
+  versions is another render even where every array is identical. No fingerprint moves.
+- **The board's ladders step by 8.** Every method's ladder multiplies its budget by 8 from one rung to the next and
+  ends at the first rung whose time on the reference machine passes 100 s per problem (its place on the results site's
+  time axis: the mean fit time over the problems answered, the problem sets weighted); where a step of 8
+  would land short of 100 s and a step of 16 reaches it, the last step is 16 ([The board's
+  ladders](docs/running.md#the-boards-ladders)). Each step is decided on the time at the budget it would add, measured
+  or extrapolated in proportion to the budget from the nearest one below. The scaling configs, and with them the release
+  configs, carry the new ladders: PySR 1 to 4,096 iterations (was 1 to 16,384), TiSR 1 to 4,096 generations (to 2,048),
+  QLattice 1 to 512 epochs (to 256), DSR 1,000 to 64,000 expressions (to 32,000), uDSR\* 13,000 to 832,000 (to
+  208,000), RILS-ROLS 2^6 to 2^22 fitness evaluations, GP-GOMEA 2^14, 2^17 and 2^21 evaluations (was 2^14 to 2^22 with
+  quarter and sixteenth steps between 2^16 and 2^18), Operon 2^10 to 2^28 evaluations (to 2^27), Bingo 2^14, 2^17 and
+  2^21 evaluations (to 2^20), NeSymReS beam widths 1, 8 and 64 (was 1 to 512), the T8 models 1 to 32,768 draws and
+  their training prior 1 to 4,096 (both to 65,536). E2E stops at 512 candidates per bag (was 32,768): it
+  takes at most 100,000 for the candidates times the longest formula it may write, in tokens, so a larger budget only
+  shortens the formulas (195 tokens at 512 against the default 200, 3 at 32,768). The oracle takes 1, 8, 64 and 512
+  restarts (was 1 to 1,024). Flash-ANSR v23 (1 to 32,768 choices) and v7 (beam widths 1 to 4,096) already stepped by
+  8. tests/test_release_configs.py fails when a board ladder takes another step, and when a rung's result file is
+  named so that `srbf table` would not read it. The quickstart runs T8-3M at 64 draws, a rung of its ladder.
+- **The Flash-ANSR worker sizes the refiner pool itself.** `refiner_workers` (the constant fits' processes) is `all`
+  unless the config names a number: the CPUs the worker may run on, read from its affinity mask, which the worker
+  passes to flash-ansr as `compute.workers`. It was left to flash-ansr, whose 0.19 sizes the pool by every core of
+  the node (`os.cpu_count()`, not the cores a cluster job was given) and 0.20 by the process's, so T8 (0.19.1)
+  and newer checkpoints (0.20) ran different pools on the same cluster job; on the timing machine both come to
+  its 32 CPUs. Every row and the run's `info` record the count (`refiner_workers`). The other workers already set
+  every pool their library sizes by the machine (PySR's Julia threads, QLattice's threads, DSO's reward pool,
+  GP-GOMEA's OpenMP team, Operon's and TiSR's threads; DSO's GP-meld pool stays off).
+- **srbf seeds no method.** Every method runs on its library's own default, as a user of the library gets it.
+  Bingo, DSO (DSR and uDSR\*), GP-GOMEA, Operon, QLattice, RILS-ROLS and TiSR each took a seed that the worker derived
+  from a hash of the problem's data and `options.seed`; the workers pass none and their rows record none. The GP-GOMEA
+  worker no longer resets the C library's `rand()` in each fit, and Operon's noise estimate is an unseeded random forest,
+  as in its first author's wrapper. `options.seed` goes from every worker and from the `flash_ansr_worker` block. A
+  `model_adapter` block that holds `seed`, `random_state` or `random_seed` anywhere is refused
+  (`srbf.config.refuse_seed_keys`); the oracle's block may hold one, because the acceptance of the frozen draws fits the
+  ground truth from seeded starting values to check the data, and no protocol config gives it one. Without a seed, DSO
+  runs on its default (`experiment.seed` 0) and RILS-ROLS on its own (`random_state=0`) in every fit; GP-GOMEA seeds
+  itself from the clock; the others seed from fresh entropy. docs/models.md, Repeatability, gives per method what its
+  library does without a seed, whether two runs on the same hardware give the same answers, and the evidence or the
+  cause. tests/test_eval/test_repeatability.py fails when a worker or an adapter seeds its method (a call that seeds a
+  generator, a seed passed or taken by name, a seed key, code in a string that seeds), when a protocol config holds a
+  seed key in any rung, when the table lacks a method a protocol runs, and when the frozen set's unrepeatable methods
+  are not the table's. Every row a method wrote before carries a `seed` that a rerun on this version does not
+  reproduce.
+
+- **PySR's Julia threads are the CPUs its worker may run on, set by the worker.** The PySR worker takes
+  `options.threads` (an int, or `all`, the default: the worker's affinity mask, which a job's allocation or a lane's
+  `taskset` sets) and starts Julia with that many threads before PySR loads it, checks the count Julia started with,
+  and records it in every row (`extra["julia_threads"]`) and in the worker's info. With PySR's own default the count was
+  Julia's reading of the machine, which no row recorded. A `PYTHON_JULIACALL_THREADS` or `JULIA_NUM_THREADS` in the
+  worker's environment that disagrees with the option is refused, not overridden. In the default parallelism
+  (multithreading) PySR ignores `procs`, so the machine's CPU count reaches no part of the search. TiSR's worker already
+  sets, checks and records its threads the same way (`extra["threads"]`).
+
+- **Flash-ANSR runs in bf16, set explicitly.** The Flash-ANSR scaling configs (T8-120M, T8-20M, T8-3M; generated by
+  `scripts/make_scaling_configs.py`) set `precision: bf16` where they set `auto`. On a GPU with native bf16 the two
+  agree; on one without it, `auto` ran the model in fp32, and `bf16` stops the run with an error. Every row records
+  the precision in force as `inference_precision`. The prior reference runs on the CPU and sets no precision.
+
 - **Bingo keeps its hall of fame.** `extra["hall_of_fame"]` holds the hall of fame Bingo's search kept
-  (`archipelago.hall_of_fame`, before the refit), written like the answer with Bingo's complexity and fitness; the
-  scored candidates stay the refitted front (`get_pareto_front`). Nothing is dropped without a record: a member that
-  cannot be written stays in `front` or `hall_of_fame` with its reason (`error`), is counted in `front_unwritten` or
-  `hall_of_fame_unwritten` (as for DSO), and is not a candidate, and a front
-  or hall of fame that cannot be read is named in `front_error` or `hall_of_fame_error` (each a silent skip before).
+  (`archipelago.hall_of_fame`, whose members Bingo refits in place), written like the answer with Bingo's complexity
+  and fitness; the scored candidates stay the refitted front (`get_pareto_front`). Nothing is dropped without a
+  record: a member that cannot be written stays in `front` or `hall_of_fame` with its reason (`error`), is counted in
+  `front_unwritten` or `hall_of_fame_unwritten` (as for DSO), and is not a candidate, and a front or hall of fame that
+  cannot be read is named in `front_error` or `hall_of_fame_error` (each a silent skip before).
 - **`fit_time` ends once the method holds its answer and its candidates.** Writing them as text is not timed,
   whether the method's own printer or srbf's rewrite into the benchmark's operators does it, and neither are the
   predictions a worker asks of the method for srbf; choosing them (a hall of fame, a front, their refit) stays
@@ -124,13 +692,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
   A time from an earlier version includes these parts: compare times across this change with these sizes in mind.
 - **The oracle and the refining baselines (`lample_charton`, `brute_force`) fit with `srbf.fit`** and no longer need
-  flash-ansr. `tests/test_fit_fixtures.py` runs `srbf.oracle.refit_formula` on the 300 recorded oracle fits and gets
-  every candidate flash-ansr 0.20.1 gave (expression, constants, FVU, price, score, order, spelling). The oracle orders
-  its candidates by the two-part code only: its `ranking` block says `{mode: mdl}`; any other mode, or a fixed
-  `mdl_strength`, now raises where flash-ansr would have ranked by it (every shipped oracle config says `mode: mdl`).
-  The run records the same ranking as before, `{mode: mdl, mdl_strength: null}`.
-- **Flash-ANSR runs only as a worker**, in an environment of its own with the flash-ansr and SimpliPy its checkpoint
-  was trained with. The four T8 configs (`flash-ansr-v25.0-T8-{3M,20M,120M,prior}_srbf.yaml`) are
+  flash-ansr. The oracle orders its candidates by the two-part code only: its `ranking` block says `{mode: mdl}`; any
+  other mode, or a fixed `mdl_strength`, now raises where flash-ansr would have ranked by it (every shipped oracle
+  config says `mode: mdl`). The run records the same ranking as before, `{mode: mdl, mdl_strength: null}`.
+- **The oracle and the refining baselines fit with exact derivatives.** The Levenberg-Marquardt search of `srbf.fit`
+  gets the derivatives with respect to all constants from the formula, in one pass (`srbf.fit.derivatives`). A
+  derivative counts as zero where a small step of its constant (a relative 1.5e-8) changes no prediction. At a point
+  where the rules of differentiation give no number although the formula has a value (`sqrt(c x)` at `x = 0`), a
+  numerical difference takes its place. A formula with an operator that has no derivative there, such as a Bessel
+  function, is fitted with numerical differences throughout.
+- **That search ends when the constants stop moving** (by a relative 1.5e-8): its `ftol` is float64's epsilon, so a
+  step that brings little does not end it. With k constants it may spend 200 (k + 1) evaluations, a set of derivatives
+  counting as k and each numerical difference beside them as one more; when they are used up it returns the best
+  constants it has seen.
+- **The constant ladder leaves a short constant as it is.** Where it spells one constant shorter it fits the others
+  again, except those that have at most eight digits already.
+- **The fitter squares errors in a unit of the targets' size**, the power of two above the largest |y|, so the oracle
+  and the refining baselines can fit targets beyond 1e154, whose squares overflow. `srbf.fit.scoring.target_variance` is
+  the variance in that unit.
+- **The oracle and the refining baselines can fit a formula with more constants than points.** The search is then scipy's
+  trust-region one (`least_squares`, `trf`), with the same derivatives, tolerances and limit; the constants are not
+  determined, and the covariance is empty. In Release 2026-12 this concerns seven formulas of
+  `friedman-random-function-generator-instances`, with 586 to 938 constants and 512 points.
+- **The recorded fits of the fitter's tests are srbf's own** and recorded anew for the four changes above. The oracle's
+  first answer moves in 47 of 295 recorded cases, `brute_force`'s in 2 of 38 results and `lample_charton`'s in none of
+  4. The answer-path fingerprints of these three methods move; the judges' do not.
+- **Flash-ANSR runs only as a worker**, in an environment of its own with a flash-ansr and a SimpliPy that load its
+  checkpoint. The four T8 configs (`flash-ansr-v25.0-T8-{3M,20M,120M,prior}_srbf.yaml`) are
   `type: flash_ansr_worker` with `python: {{ROOT}}/envs/flash-ansr-0.19.1/bin/python`;
   `flash-ansr-v25.0-T8-3M-worker_srbf.yaml`, the same block with another environment path, is folded into
   `flash-ansr-v25.0-T8-3M_srbf.yaml`. srbf's tests run without flash-ansr only, and the CI matrix has no flash-ansr leg.
@@ -164,6 +752,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   word, and the other set is the candidates. A member that cannot be written out stays in its set with `expression` None and its reason
   (`error`), is not a candidate, and is counted (`hall_of_fame_unwritten`, `front_unwritten`); the rest of its set
   stands, as for Bingo's hall of fame and front.
+- **E2E and NeSymReS hand in every candidate they return, not only their answer.** The run stored one candidate per
+  problem for both, so their front area rested on one formula, although both libraries return the others too. E2E's
+  adapter now hands over the list E2E returns for all its trees (`retrieve_tree(all_trees=True, with_infos=True)`):
+  every form it decoded with its constants as decoded, and its ten best also refined; NeSymReS's adapter hands over
+  every fitted hypothesis of the beam (`all_bfgs_preds`). What each method knows about a candidate is stored beside it
+  (`refinement_type` for E2E, `bfgs_loss` for NeSymReS). srbf fits, refines and drops nothing itself. This changes no
+  answer and no `fit_time`: E2E's trees are written as text after the clock, NeSymReS writes its strings inside its own
+  fit. A problem on which NeSymReS finds no finite fit still has no answer, and its hypotheses are now stored. The
+  judges' fingerprints do not move; the answer-path fingerprints of `e2e` and `nesymres` do. Results from earlier
+  versions hold the answer alone: rerun them to compare front areas ([Candidates](docs/adapters.md#candidates)).
 - **The worker protocol states which candidates a method returns.** A method that keeps a hall of fame returns its
   hall of fame (both, if it keeps two such sets, as DSO keeps its front); one without returns the final pool it picks its answer from (its front, its final population, the
   samples or beams it fitted); a method that ends with one model returns none (`srbf/worker/runner.py`,
@@ -171,13 +769,245 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The docs, the config comments and the scripts' texts say what the code does.** Among other things they give both
+  reasons why PySR's `predict` can differ from its formula, when a Bingo run stops before its budget, how RILS-ROLS sets
+  its constants and picks 200 of more columns, the limits of uDSR\*'s polynomial token, where E2E's settings come from,
+  the versions the T8 checkpoints were trained with, and that Recovery can depend on the machine where a limit in
+  seconds ends a fit. No setting changes. The comments of five scaling configs change, and with them these files' hash
+  (`config_sha`). The docstrings and comments in `src/srbf` agree with the docs. With them the answer-path fingerprints
+  of the oracle and of every method that runs as a worker move, and both judges'; what they compute stays.
+- **TiSR's times contain no compiling.** Julia compiles TiSR's constant fit once per operator and number of constants,
+  each when a search first meets the pair. The worker's `setup` runs the constant fit for every operator with every
+  number of constants, then one short search, whether or not srbf's warm-up problem follows, and a test in the real
+  environment holds that the fits of a started worker compile nothing. The setup takes one and a half to two minutes of
+  CPU time. No setting of a search changes; TiSR's answer-path fingerprint moves.
+- **The site's export publishes every budget of E2E's release ladder**, up to 512 candidates per bag (`E2E_MAX_RUNG`),
+  and gives the reason why the ladder ends there.
+- **The front of DSR and uDSR\* is the one DSO draws, ties included.** Of several formulas with the same complexity and the
+  same reward DSO keeps the first one its run found, and so do the stored front and the front's part of the candidates.
+  The others are stored in the `front_ties` column with their rewards and are not scored; one of them is a candidate only
+  where DSO's hall of fame holds it. The answer is the formula of the highest reward. The answer-path
+  fingerprints of DSR and uDSR\* move.
+- **Operon's times contain no loading of libraries.** The worker imports pyoperon and scikit-learn's random forest in
+  `load`, before any fit's clock. Operon's answer-path fingerprint moves.
+- **The T8 prior runs again, and holds out what it held out in training.** The training prior beside the T8 checkpoints
+  names the benchmarks it holds out without a version, which reads the newest one. In December 2026 the benchmarks got new
+  versions with laws that the T8 models' environment (flash-ansr 0.19.1, symbolic-data 0.18.0) cannot read, and the prior's
+  worker stopped at its start. `generation_config.holdout_pools` names each held-out benchmark with its version
+  (`name@version`), and both configs of the prior name the versions the models were trained with. The worker refuses a list
+  that is not exactly the prior's own benchmarks, each with a version.
+- **PySR gets `rootn` by its name.** Julia has no `rootn`, so the worker defines it. It now does so once, when Julia
+  starts, and names it in PySR's list of operators. Before, the list held the definition itself, which PySR evaluates
+  in every fit. The search and the predictions are computed as before.
+- **PySR's release config has the guard against stalled fits again, and a worker that fails twice in a row no longer
+  ends its run.** The config generated for the release had lost PySR's hang policy: a fit whose search had ended but
+  whose worker still ran had no limit. It is back with the values of the earlier suite config (hung after 60 seconds
+  without CPU or past 30 times the run's median fit, never under a minute, retried once), a `timeout` 10 minutes past
+  PySR's own limit, and a log of every hang. Every scaling and release config of a worker sets `max_restarts: 100`. The
+  default of 1 gave up a run at the second crash or timeout in a row and recorded every later problem as failed
+  without trying it. The time limits of the other methods stay as they were.
+- **A broken machine stops a run and is no longer recorded as the method's failures** (`runner.check_failures`, on in
+  every shipped scaling and release config, off by default). A method on a lost GPU fails every problem, and each
+  failure counted against it. After three problems in a row without an answer the run now sends the method srbf's
+  warm-up problem. If the method answers it, the failures are its own. If it does not, the run stops and keeps none of
+  the rows since the last confirmed one ([Running](docs/running.md#when-a-run-stops-itself)).
+
+- **A long suite no longer overwrites a result file that another job finished meanwhile.** `srbf run` reads the result
+  files of all its runs at the start. A file that another job had finished after that was written over with fewer rows
+  when the suite reached it. Each file is now looked at again when its run begins, and a run replaces only the version
+  of the file it has read or written itself: if another job writes to the same output at the same time, the run stops at
+  its next save and leaves the file as it is. The answer-path fingerprint of every method moves (the runner does this);
+  the judges' do not.
+- **A paired report's p-value is exact.** `paired_report` and `paired_report_at_time` took it from the bootstrap of the
+  interval. Where expressions tied it could exceed 1 (2 for two identical columns), and on few expressions it found a
+  difference between equally good methods too often (16 % of the time on 5 expressions at a threshold of 5 %). It now
+  comes from Fisher's sign-flip test on the mean difference, which for hits and misses is McNemar's exact test. With
+  five or fewer expressions that differ it can no longer fall below 0.05. The other numbers of the report keep their
+  values for a given `rng`; `p_value` is NaN where a difference is infinite. No published number used it.
+- **`scripts/envs/build_tisr_env.sh` takes a relative prefix**, as the docs write it. Its last step changed into
+  the environment's folder and then looked for the relative path there.
+- **The docs say what the code does.** The commands for a report of a single catalog or of `suite: srbf` carry
+  `--partial-types`, without which `srbf analyze` refuses them. docs/benchmarks.md counts the catalogs at the version
+  their names load, has the commands that download a release's draws and catalogs, and says which test data contradict
+  their fitting data (`ffx-cmos-ota`). docs/averaging.md says how high average numeric recovery can get.
+  docs/models.md and the other pages had outdated ladders, versions, credits and descriptions of the methods.
+- **A sum of 200 terms or more is evaluated.** srbf evaluated a formula by compiling the engine's code for it, in
+  which every operator is a call, so each further term of a sum nested one bracket deeper. Python's parser refuses more
+  than 200 nested brackets, and such an answer counted as failed ("too many nested parentheses"). `evaluate_prefix` now
+  applies the engine's operators token by token: the same operations on the same numbers, equal bit for bit, for a
+  formula of any length and depth. A whole number beyond 2^53 is read as its nearest float64, as the engine's own
+  compile entry reads it (`cos` of an integer beyond 64 bits raised an error).
+- **Above ten input columns, E2E's expressions name the columns E2E fitted them on.** E2E reads the ten columns most
+  correlated with the target and numbers them x_0 to x_9 in that order. It also offers its trees in the problem's own
+  columns, but renames them one name after another in one tree: with x_0 to x_7 and then x_7 to x_12, two columns end
+  up as x_12. The adapter read these trees, so the stored answer could be another function than the one E2E fitted and
+  predicts with, and its price, its symbolic recovery and its candidate's FVU were those of the wrong formula; the
+  row's own FVU, from E2E's predictions, was right. The adapter now takes the trees E2E predicts with and names their
+  columns from E2E's selection (`top_k_features`), all at once, for the answer and every candidate. 1,102 of the
+  14,261 problems of Release 2026-12 have more than ten columns; with ten or fewer every text is the one it was. The
+  judges' fingerprints do not move; of the answer-path fingerprints, `e2e` does.
+- **E2E at 512 candidates per bag no longer fills a GPU of 24 GiB.** E2E decodes ever longer sequences, and PyTorch's
+  default keeps the blocks of memory of every length it has seen: it reserved 31 GiB while at most 11 were in use. The
+  adapter now lets PyTorch grow the blocks it holds (`expandable_segments`), with which it reserved 12 GiB on the same
+  problems, and 14.5 GiB on problems with ten or more columns. No computation changes. A setting in `PYTORCH_CUDA_ALLOC_CONF` or `PYTORCH_ALLOC_CONF` is kept as it is.
+- **The Bingo worker starts again.** Its start call still passed an argument that had been removed from the function it
+  calls, so every Bingo run stopped before its first problem, with that error. No released version is affected. A new
+  test starts every shipped worker through srbf's runner with a stand-in for the method's library
+  (`tests/test_eval/test_worker_start.py`); a worker without a stand-in fails it.
+
+- **The CPU cap of a draw's acceptance stops an attempt at the cap, not before it.** The cap's signal comes from the
+  profiling timer, which counts whole scheduler ticks and runs ahead of the CPU time spent when the core is shared: a
+  3 s cap stopped at 2.87 to 2.92 s on a machine with three times more work than cores. The signal now reads the exact
+  CPU time and sets the timer again for what is left (3.001 to 3.002 s there). The release's attempts are not affected
+  in any way that matters: of its 30,689 attempts stopped at the 1,000 s cap, on cores of their own, the earliest
+  stopped at 998.8 s. Verdicts already recorded stay as they are.
+
+- **The timing ladder finds the budgets of a config whose log files sweep with them.** `scripts/run_timing_ladder.py`
+  took the first sweep named `ladder` under `model_adapter` as the budgets. In five release configs (DSR and the four
+  Flash-ANSR v25.0 ones) that is a per-rung log file, and the ladder stopped with "invalid literal for int()" before
+  its first unit, in every mode. It now takes the budgets as `srbf run --sweep-filter ladder=N` names them
+  (`srbf.sweep.resolve_sweeps`), and a test derives the ladder of every release config.
+- **The NeSymReS weights download from the authors' Hugging Face repository.** docs/models.md said the authors'
+  download link was unavailable as of 2026-12. The link that failed is the one in the README at the commit srbf pins
+  (2021); the authors have since published the weights on Hugging Face, and the current upstream README links there.
+  Their `100M.ckpt` is the file srbf pins (same SHA-256, 317,003,151 bytes). The install steps now download it from
+  that repository at a fixed revision; the pin and its check are unchanged.
+
+- **`srbf table` no longer leaves out a file whose worker is still loading its engine, and names every file a stalled
+  pool leaves out.** A file counted as in flight only once its worker had loaded the SimpliPy engine. When one
+  worker's file finished while another worker was still loading, nothing was in flight; after `stall_timeout` the pool
+  counted as stalled and the files not yet judged were left out. They were counted in the log (`STALLED after j/n
+  files`) but not named in the report's `errors`. A worker now marks a file as taken before it loads the engine. The
+  file stays in flight while the engine loads, for up to `POOL_START_GRACE` (60 s, or `stall_timeout` if longer), and
+  its own time still starts once the engine is loaded. A pool that stalls names each file it leaves out in `errors`
+  (`<file>: not judged: the pool stalled ...`). With the default `stall_timeout` of 1800 s a load is unlikely to
+  outlast it; a test with a 3 s timeout did, at load 12. The table judge's and the candidate judge's fingerprints
+  move (both judges reach `srbf/table.py`), so cached table rows and judged candidate stores are judged again once;
+  no judgement changes. The 19 answer-path fingerprints do not move.
+- **`srbf table` does not count a pool as stalled while a finished file's answer is on its way.** A worker marks a
+  file done before its answer reaches the pool, and on a busy machine the answer can take a while. In between, the
+  file was neither loading nor being judged; when the last answer had come more than `stall_timeout` earlier, the
+  pool counted as stalled and the finished file was left out (a CI run with a 3 s `stall_timeout` did this 15 s after
+  the other file's answer). A done mark now counts as a finish, as an answer does. A file whose answer never comes
+  still stalls the pool `stall_timeout` after its done mark. The table judge's and the candidate judge's fingerprints
+  move (both judges reach `srbf/table.py`), so cached table rows and judged candidate stores are judged again once; no
+  judgement changes. The 19 answer-path fingerprints do not move.
+- **`srbf table` labels each row with its own problem's subset and type.** A run's rows are those of the problems it
+  read (`eval_row_index`), and a render that samples its catalog holds them at other rows than the catalog's:
+  erbench-oeis renders 1,024 of its 10,497 problems, erbench-syneq 1,024 of 15,903. The table took a row's subset and
+  problem type from the catalog's problem at the row's position, which for a sampled catalog with more than one
+  subset or type is another problem's. A row now finds its problem by the eq_id its run recorded (`benchmark_eq_id`),
+  in a new `eq_id` column after `row`, among the catalog's problems (`srbf.suites.catalog_problem_ids`); both sides are
+  compared as strings. A row whose eq_id is empty or names none of its catalog's problems, in a catalog labelled problem
+  by problem, is left without a subset and a type, where the catalog's name used to stand in for its subset:
+  `build_table` counts such rows per catalog (`TableReport.unmatched`) and logs one `UNMATCHED` line for each, and the
+  site export refuses the table, as for a catalog that was not read. A generative catalog lists no problems and keeps
+  the subset named after it and its one type. On the result and timing trees at hand (two methods on the formula part:
+  1,759 files, 133,496 rows) every recorded eq_id is a string, and none is empty or missing from its catalog. In Release
+  2026-12's config no problem was mislabelled: only erbench-oeis and erbench-syneq sample, each with one type and one
+  subset (179 renders, 14,261 rows: 0 subsets and 0 types differ between the two ways of reading them).
+  `build_table` takes the ids as `problem_ids` and refuses a catalog labelled per problem without them;
+  `srbf.suites.catalog_problem_ids` refuses a catalog that lists an eq_id twice. The cached rows gain the column
+  (`TABLE_VERSION` 4), and a cache entry whose rows are not the judged columns wide is a miss, so a cache carried
+  across this change with `scripts/rekey_table_cache.py` is judged again rather than read. The table judge's and the
+  candidate judge's fingerprints move (both reach `srbf/table.py`); the 19 answer-path fingerprints do not.
+- **Worker answers with a fraction over a decimal are written.** Since SimpliPy 0.16 an exact fraction's denominator
+  may be a decimal numeral, read as one number: `1/2e35` is 1/(2*10**35), `1/1.01` and `7/.5` are numbers too. The
+  workers' renderer (`srbf_worker_helpers`) took only an integer over an integer for a fraction, so a candidate with
+  such a number was unwritable and dropped (counted under `candidates_unwritable_reasons`). It now reads exactly
+  SimpliPy's fraction numeral, a signed integer over an unsigned decimal numeral with a nonzero digit, and writes it
+  bracketed like every fraction; a zero or signed denominator or a decimal numerator (`1/0`, `1/-3`, `0.5/3`) is
+  named as an unknown token, as SimpliPy reads none of them as a number (`1/0` used to be written). No shipped model
+  writes such a number. The judges' fingerprints do not move; the answer-path fingerprints of the workers that reach
+  the renderer move.
+- **A DSO fit past its time is killed with everything it started.** The DSO worker runs each fit in a forked child.
+  At the child's time cap (`max_seconds` plus 15 minutes) or on an interrupt, it read the child's descendants from
+  /proc and then signalled that list, so a process forked between the read and the kill survived, and so did a
+  descendant whose parent had exited (re-parented away from the child). Each fit child now leads a process group of
+  its own (`setpgid`, in the child and in the worker, whichever runs first) and the kill signals the group
+  (`os.killpg`): a fork joins its parent's group atomically, and re-parenting leaves the group unchanged. Only a
+  process that calls `setsid` or `setpgid` itself would leave the group; nothing in DSO's stack makes either call.
+  Because a fit's group is no longer the worker's, stopping any worker now kills every process group in the worker's
+  session, not only the worker's own, so a fit still goes with its worker. Three tests show it: a child that forks
+  about once a millisecond up to its time cap, an orphan of an exited intermediate, and a worker whose child moved
+  to a group of its own; each fails on the old code. No stored DSO result went through the time cap: real DSR fits
+  start their reward pool (one process per thread) in the first quarter second and fork nothing after it, uDSR fits
+  fork nothing, and no local DSO result or log records a fit killed at its cap.
+
+- **A non-finite number in a Flash-ANSR answer is written, not dropped or blamed on srbf.** flash-ansr and SimpliPy
+  spell a non-finite number `float("inf")`, `float("-inf")`, `float("nan")` (a fitted constant that overflowed, folded
+  by the canonicalization); the workers' renderer (`srbf_worker_helpers.prefix_to_infix`, used by the T8 and v23
+  workers) took these for unknown tokens. A candidate with one was dropped and counted (`n_candidates_unwritable`;
+  2 of 10,492 candidates of T8 on FastSRB III.12.43 in the values screen); an answer with one raised `Unwritable`,
+  which records the row as srbf's failure (`error_class: infra`) and asks for the unit's rerun. The renderer now
+  writes the literal the engine reads back (`inf`, `(-inf)`, `nan`). The judge reads only finite numbers and keeps
+  doing so: such a candidate is stored and judged unreadable with the token named, never priced or recovered, and
+  such an answer is the method's failure (`Failed to parse worker expression: the judge does not read float("inf")`,
+  `error_class: method`). The v7 worker writes its fitted values with `repr` and wrote them as literals already.
+  Judge fingerprints are unchanged. The answer-path fingerprint of every method that runs as a worker moves (14 of
+  the 20 shipped methods: the runner's helpers are on every worker's answer path), so rows made before this change
+  carry the old ones.
+
+- **A ladder rung is named by its budget, and a sweep filter that matches nothing is an error.** A named axis
+  took its label from the first co-named sweep whose values differ, so config order decided it: five release
+  configs of Release 2026-12 list a per-rung log before their budget and labelled their rungs by its path,
+  Flash-ANSR v25.0-T8-120M, -20M, -3M and -prior (`worker_log` before `draws`) and DSO's DSR (`hang_log` before
+  `n_samples`). `--sweep-filter ladder=64` matched nothing on them, `srbf run` then ran nothing and exited 0,
+  `srbf status` printed "0 of 0 run(s) done" and exited 0, and `srbf analyze` read their runs without a budget.
+  The other 48 configs in the repository keep every label. Now the axis's budget
+  sweep labels it (`srbf.rungs.BUDGET_KEYS`: `draws`, `niterations`, `n_restarts`, ...), else its one swept
+  parameter (a noise level), else its `output` file; two candidates of the same rank with different values are
+  refused. `srbf run`, `status` and `check` exit non-zero on a filter that matches no rung, naming the filter and
+  the rungs, and on a filter pair without `=` (which was dropped, so `--sweep-filter 64` ran every rung). No
+  filter, or an empty one, still selects every rung. Result files are unchanged except the label stored in
+  `__meta__` by a run of those five configs (the budget where it was a path).
+
+- **`srbf table` reads E2E's, NeSymReS's and Flash-ANSR v7's results.** Their rung files are named after their budget
+  units, `candidates_per_bag_` and `beam_width_`, which `srbf.rungs.RUNG_PREFIXES` did not list, so `srbf table --tree`
+  skipped them without a word. The list is outside the judge fingerprint: no cached row is judged again.
+- **The workers write every SimpliPy operator, and say what they cannot write.** `srbf_worker_helpers.prefix_to_infix`
+  lacked 13 of the 36 operators of SimpliPy 0.15 and 0.16 (`floor`, `ceil`, `erf`, `erfc`, `harmonic`, `max`, `min`,
+  `mod`, `atan2`, `besselj`, `bessely`, `besseli`, `besselk`): it read such an operator as a leaf, so a Flash-ANSR
+  worker dropped every candidate that used one and failed the row as the method's error when its answer did. It now
+  writes all of them as SimpliPy does (`floor(x)`, `max(a, b)`, `besselj(n, x)`; `OPERATORS` lists each with its
+  arity), names a token it does not know instead of reading it as a variable when the caller maps the variables (so
+  does `respell_legacy_prefix`, which v23's answers pass first), and brackets a fraction leaf (`x / (1/3)`). tests/test_eval/test_flash_ansr_worker.py reads every operator of every
+  engine a config judges with against the renderer, so an operator an engine gains fails CI, not a run. The
+  Flash-ANSR workers (`flash_ansr_worker`, `flash_ansr_v23`, `flash_ansr_v7`) report each candidate they cannot write
+  in the row (`n_candidates_unwritable`, `candidates_unwritable_reasons`: the reason and how often), and an answer they
+  cannot write is an error with its reason in `error_class: infra` (srbf's failure, not the method's): the worker
+  raises `srbf_worker_helpers.Unwritable` with the fit's time and `extra`, and the runner records it as srbf's. A
+  worker still cannot name a class in the dict it returns; only the runner classes a failure. The run's summary
+  line counts the dropped candidates (`candidates_dropped=N in M rows`). No stored v23, v7 or T8 row of Release
+  2026-12 was affected: none of those models has one of the 13 operators in its vocabulary.
+- **A timing run keeps its workers' logs to itself.** The logs (`worker_log`, `hang_log`) move with the results into the
+  timing directory, instead of being written beside the board's results the config names.
+- **The ladder runners start srbf with their own interpreter.** `scripts/run_timing_ladder.py` and
+  `scripts/run_calibrated_ladder.py` ran each unit as `srbf run` found on PATH. Called as `<env>/bin/python
+  scripts/run_timing_ladder.py` without the env activated, PATH names no srbf and every unit failed with
+  `FileNotFoundError: 'srbf'`; with another env's bin first on PATH, the units would run another srbf. Each unit now
+  runs as `sys.executable -m srbf run`. tests/test_ladder_interpreter.py runs a timing ladder end to end with PATH
+  reduced to `/usr/bin:/bin`.
+
+- **A merged or continued result file says where each of its parts ran.** Shards of one run may run on different
+  machines, and the merge kept the system of the first shard only; `__meta__.shards.systems` now lists every shard's
+  `system` in shard order. A continued file lists each earlier run's `system` under `__meta__.runs`.
+
+- **E2E answers on a current torch when a formula reaches its length limit.** E2E's decoder then ends the unfinished
+  formulas through a uint8 mask, which `masked_fill_` refuses on current torch ("masked_fill only supports boolean
+  masks"), so every such E2E fit failed. `scripts/patch_symbolicregression.py` turns that mask
+  into a bool mask, which selects the same positions; it refuses a checkout whose `generate()` differs.
+- **NeSymReS installs with the Hydra its patch names.** docs/models.md installed the NeSymReS clone before
+  `patch_nesymres.py` rewrote its pins, so pip resolved the clone's `hydra-core==1.0.0` and the patch changed no
+  installed package. The install now runs the patch first, then the clone, `pytorch-lightning`, and
+  `patch_typing_io.py` after the last Hydra and OmegaConf install, the order the E2E block already follows.
 - **E2E loads its checkpoint on a current torch, and only the published file.** E2E's `model1.pt` is a pickled model,
   which torch 2.6 and later refuse under their default `weights_only=True`; the adapter retried with
   `weights_only=False` only when the error text matched, after an allowlist step whose `except Exception: pass` hid
   any import error of E2E's package (the requirements its own install brings: `numexpr`, a `sympytorch` fork). The
-  adapter checks the file's SHA-256 against the published checkpoint's (`srbf.model_adapters.E2E_MODEL_SHA256`; a
-  config may name another file's hash as `model_sha256`), refuses a file that differs before torch reads it, and
-  loads the file it accepts with `weights_only=False`.
+  adapter checks the file against its pin (`e2e/model1`, the published checkpoint, unless the config names another
+  as `model`), refuses a file that differs before torch reads it, and loads the file it accepts with
+  `weights_only=False`.
 - The four in-process T8 configs could not load their checkpoints. Each names SimpliPy 0.14's engine (`acj-5-4-llm`),
   which SimpliPy 0.15, srbf's, refuses (`IncompatibleArtifactError`); the in-process adapter ran them with srbf's
   flash-ansr 0.20.1 and SimpliPy 0.15. They run in the 0.19.1 environment now (smoke: T8-3M end to end).
@@ -237,9 +1067,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   interrupt) left the start of a record in the store, and a reader stops at the first broken record, so the
   problems appended after it were lost. `CandidateLog.append` now cuts the file back to where the record began
   and raises; a store it cannot cut back refuses every later record with an `OSError` naming the first failure.
+- **The re-check of an acceptance run reads journals written longest first** (`accept_frozen_draws.py --longest-first`), as
+  the merge of its journals does.
+- **The guide's adapter for srbf's own process reads its method's answer as a worker's answer is read**: `E` is the
+  constant e, and a function or a variable the judge doesn't know is an error ([Adapters](docs/adapters.md)).
+- **The columns `support_fvu` and `validation_fvu` of a run with added noise are against the clean targets**, as every
+  metric is. The judge calculates its own values and doesn't read them. The answer-path fingerprints of NeSymReS and of
+  every method that runs in a worker move; the judges' do not.
+- **A seed in a Flash-ANSR settings file is refused.** An `evaluation_config` given as a file is checked for a seed like
+  the block itself. The answer-path fingerprint of the Flash-ANSR models that run in the shipped worker moves
+  (`flash_ansr_worker`); the judges' do not.
+- **E2E refuses more candidates than it decodes at once.** `candidates_per_bag` times `max_generated_output_len` may be at
+  most 100,000, or every fit fails: above 500 candidates the longest formula has to be set below its default of 200
+  tokens. The shipped configs stay within it. E2E's answer-path fingerprint moves; the judges' do not.
 
 ### Removed
 
+- **`srbf.draw_acceptance.cpu_time_cap` and `AttemptTimeout`.** `srbf.time_limit.run_within(seconds, call, clock="cpu")`
+  limits a call's CPU time.
 - **`env.flash_ansr` is not part of a run's identity.** srbf's environment holds no flash-ansr, so the entry is
   None in every run of this version, and `srbf merge` and a resumed run do not compare it. A Flash-ANSR worker's
   version stays in the identity as `worker.flash_ansr`.
@@ -252,12 +1097,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `srbf.candidate_store.CandidateStoreReader` still reads the stores the in-process adapter wrote.
 - `LampleChartonModel.save_results` and `load_results`, which wrote and read flash-ansr's results file. Nothing in
   srbf called them.
+- **`scripts/derive_noise_margins.py`.** Margins come from judged tables: `srbf.reporting.draw_values`, `self_noise` and
+  `pair_margin` ([Paired comparisons](docs/paired.md#verdicts-against-the-benchmarks-own-noise)).
 
 ### Security
 
 - **The Flash-ANSR worker environment pins SimpliPy 0.14.8**, the security release of the 0.14 line
   ([GHSA-9wrh-8xx4-gmh5](https://github.com/psaegert/simplipy/security/advisories/GHSA-9wrh-8xx4-gmh5)), in place of
-  the 0.14.7 the T8 checkpoints were trained with; flash-ansr 0.19.1 accepts it (`simplipy>=0.14.6,<0.15`). Checked
+  0.14.7; flash-ansr 0.19.1 accepts it (`simplipy>=0.14.6,<0.15`). Checked
   on a fresh build: the manual smoke passes (`scripts/smoke_worker_env.sh`), and seeded fits of T8-3M through srbf's
   subprocess adapter on six problems return the same answers and the same candidates, string for string and in
   order (1,927 candidates), under 0.14.8 and 0.14.7. The generated T8 scaling configs say so in their header comment;

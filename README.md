@@ -26,11 +26,12 @@ evaluation, and four commands take it from a first smoke test to a report:
 srbf new mymethod                    # scaffold an adapter for your method
 srbf check   -c config.yaml          # a few real problems, step by step
 srbf run     -c config.yaml -v       # the evaluation
-srbf analyze -c config.yaml -o report
+srbf analyze -c config.yaml --partial-types -o report
 ```
 
-- **29 catalogs, 6,660 expressions**: Feynman, FastSRB, Nguyen and the other classical suites, physics
-  collections and synthetic corpora, served by [`symbolic-data`](https://github.com/psaegert/symbolic-data).
+- **29 catalogs in one suite**: Feynman, FastSRB, Nguyen and the other classical suites, physics
+  collections and synthetic corpora, served by [`symbolic-data`](https://github.com/psaegert/symbolic-data). A release
+  covers more problem sets, measured data among them, on data frozen for every method.
 - **Any method, in its own environment**: a worker is one Python file with a `fit()` function, run
   in the interpreter you name, with whatever torch, Julia or NumPy version your method needs.
 - **One judge**: every prediction is parsed, evaluated on held-out points and compared with the ground truth in
@@ -64,18 +65,21 @@ export SRBF_ROOT=$PWD/bench                                         # models, re
 srbf new mymethod --python "$(which python)"
 srbf check   -c bench/adapters/mymethod/config.yaml                  # two real problems, every step named
 srbf run     -c bench/adapters/mymethod/config.yaml --experiment nguyen -v
-srbf analyze -c bench/adapters/mymethod/config.yaml -o report        # report/results.md and figures/
+srbf analyze -c bench/adapters/mymethod/config.yaml --partial-types -o report    # report/results.md and figures/
 ```
 
+`--partial-types` lets the report average over the problem types that were run. Published averages cover four types,
+and no single catalog of the suite has them all.
+
 To evaluate a released Flash-ANSR model on one catalog at one budget (the model runs in an environment of its own,
-with the flash-ansr it was trained with; see [Models](docs/models.md#flash-ansr)):
+with a pinned flash-ansr that reads it; see [Models](docs/models.md#flash-ansr)):
 
 ```bash
 git clone https://github.com/psaegert/srbf && cd srbf && pip install . && export SRBF_ROOT=$PWD
 scripts/envs/build_flash_ansr_env.sh envs/flash-ansr-0.19.1
 envs/flash-ansr-0.19.1/bin/hf download psaegert/flash-ansr-v25.0-T8-3M --revision d1324395d53191833e4b5927d3e5322aea902ade \
     --local-dir models/psaegert/flash-ansr-v25.0-T8-3M
-srbf run -c configs/evaluation/scaling/flash-ansr-v25.0-T8-3M_srbf.yaml --experiment nguyen --sweep-filter ladder=32 -v
+srbf run -c configs/evaluation/scaling/flash-ansr-v25.0-T8-3M_srbf.yaml --experiment nguyen --sweep-filter ladder=64 -v
 ```
 
 ## Documentation

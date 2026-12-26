@@ -8,8 +8,9 @@ carries a label for who chose it, and the labels are shown wherever methods are 
 
 - **The same expressions, sampled the same way.** Every method is evaluated on the same expressions from the same
   catalogs, with points drawn from the same distributions, and comparisons pair the methods expression by
-  expression ([Paired comparisons](paired.md)). The points themselves are drawn afresh in every run
-  ([Concepts](concepts.md)). Holdout rules belong to the data source, so they apply to the data and
+  expression ([Paired comparisons](paired.md)). The configs of a release go further: every method reads the same
+  frozen points ([Benchmarks](benchmarks.md#draws-the-same-data-for-every-method)). A run without frozen draws, such as
+  one of `suite: srbf`, draws its own points. Holdout rules belong to the data source, so they apply to the data and
   never to one method.
 - **The same scoring.** Metrics are derived from stored predictions by one code path. A method
   that returns no prediction has failed the problem on every success metric, for every method alike
@@ -20,38 +21,53 @@ carries a label for who chose it, and the labels are shown wherever methods are 
   process and again after every worker restart. Everything after the problem's data arrives counts
   toward fit time. The same rule applies to every method ([Setup before the clock](#setup-before-the-clock)).
 - **The same comparison rules.** Methods are compared at equal budgets or at equal time, expression by
-  expression, with exact tests on the expressions they disagree on; several methods at once are compared by
-  their ranks, with a critical difference that accounts for how many methods there are
+  expression. The published rankings test the difference of every pair of methods and correct for the number of pairs
+  with Holm's method ([How results are averaged](averaging.md#comparing-two-methods)). For your own results, srbf also
+  has an exact test for two methods and a rank analysis with critical differences for many
   ([Paired comparisons](paired.md)).
 
 ## How time is measured
 
-Seconds depend on the machine, its GPU and whatever shares it. Published times therefore come from
-one reference machine that runs one problem at a time with nothing else on it, on a fixed subset of
-the suite: 262 problems, stratified by catalog, the same instances for every method and every
-budget. The results explorer averages each benchmark's mean time over the benchmarks like every other
-number it shows (the problem types the same, and within a type each benchmark weighing the square root of its number
-of problems in the sample, see [How results are averaged](averaging.md)). A fit that returns no prediction does not enter the mean time; how often that happens
-is a metric of its own, the success rate. A fit's time includes producing every expression the
-method returns, its front with its answer, and leaves out srbf's judging of them
-([Candidates](adapters.md#candidates)).
+Seconds depend on the machine, its GPU and whatever shares it. Published times therefore come from one reference machine
+that runs one problem at a time with nothing else on it. All methods are timed on the problems of one random order, the
+timing order, drawn once per release. A budget starts with the first 40 problems of the order, ten of each problem type.
+Only while it is fast does it go on: to 128 problems below 64 seconds per problem, to 1,024 below 8, to 8,192 below 1 and
+to the whole suite below 1/8. A slow budget is therefore timed on few problems, and its time is less certain than a fast
+one's.
 
-Three scripts in the repository implement the protocol. They expect a config with one experiment
-per catalog and a sweep named `ladder`, like the configs under `configs/evaluation/scaling/`:
+A budget's time is the geometric mean of its fits' seconds, within each problem type with the problems weighted as in the
+suite's average, and over the four types with equal weights ([The headline index](headline.md#a-budgets-time)). A
+problem's weight comes from the number of problems its benchmark has in the whole suite, not in the sample. A fit that
+returns no prediction does not enter the time; how often that happens is a metric of its own, the success rate. A type
+with fewer than four answered fits goes on along its own part of the order until it has them. If it runs out, the time
+covers the other types, and every table, chart and record that shows it says "timed on 3 of 4 types".
+A fit's time includes producing every expression the method returns, its front with its answer, and leaves out srbf's
+judging of them ([Candidates](adapters.md#candidates)).
+
+Three scripts in the repository implement the protocol. They expect a config with one experiment per catalog and a sweep
+named `ladder`, like [the configs of a release](running.md#a-releases-configs):
 
 ```bash
-python scripts/freeze_timing_subset.py -c <config> --out-dir <root>/timing_data   # draw the subset once
-python scripts/run_timing_ladder.py    -c <config> --data-dir <root>/timing_data --model-name mymethod
-python scripts/timing_readout.py --root <root> --manifest <root>/timing_data/timing_subset.json --models mymethod
+python scripts/build_timing_order.py --help    # draws the order, once per release
+python scripts/run_timing_ladder.py -c <config> --order <root>/data/timing_order.json --model-name mymethod
+python scripts/site_timing.py --order <root>/data/timing_order.json --out timing.json \
+    --timed mymethod=<root>/results/evaluation/timing/mymethod/order
 ```
 
-The subset the published times were measured on is `configs/timing/timing_subset.json`. The results
-explorer's time axis is rebuilt from the timing result files with
-`python scripts/site_timing.py --manifest configs/timing/timing_subset.json --subset <key>=<results dir> --out timing.json`;
-a rung is placed on the axis only once every catalog has all of its problems.
+The last one makes the time axis of the results explorer. A budget has a place on it once the ladder has finished timing
+it. Releases up to 2026-09 were timed in another way, on a fixed sample of 262 problems, with the arithmetic mean of the
+seconds.
 
-Recovery metrics do not depend on the machine: a config gives the same numbers, up to sampling
-noise, wherever it runs.
+Check a machine's clock before you take times from it. On one virtual machine the clock that Python's
+`time.perf_counter` reads ran 8 % fast, so every fit looked 8 % slower than it was, and a process that did nothing but
+compute seemed to get only 92 % of the wall time as CPU time. Its CPU seconds were right. On Linux,
+`time.clock_gettime(time.CLOCK_MONOTONIC_RAW)` reads a clock that no time service adjusts: over a minute, the two may
+differ by milliseconds, not by seconds.
+
+Recovery metrics do not depend on the machine as long as the budget ends the fits: a config then gives the
+same numbers, up to sampling noise, wherever it runs. Some fits end at a limit in seconds instead, the
+method's own or srbf's ([Time limits](adapters.md#the-config-keys)). A slower machine gets less of the
+search done by then, so there the numbers can be lower.
 
 ### Setup before the clock
 
@@ -72,7 +88,9 @@ srbf applies it in three steps before a method's first timed problem:
    method's fit: \(1.5\,x_1 \sin(x_2) + 0.5\) on 512 support and 512 validation points drawn
    uniformly from \([-5, 5]^2\) with seed 0, without noise. Its answer is discarded: it is never
    judged, stored or counted. It runs through the whole fit, at the run's budget, so whatever the
-   method compiles or caches on its first fit is ready before the first timed problem.
+   method compiles or caches on its first fit is ready before the first timed problem. What a method
+   compiles only when a search happens to need it is not: such a method's worker compiles it in
+   `setup` (TiSR's does, [Models](models.md#tisr)).
 
 A worker that crashes, times out or hangs is restarted, and the new process goes through the same
 steps before its next timed problem. The seconds of each step go into the result file's
@@ -105,15 +123,16 @@ without changing the method. That part stays in `fit_time`, and the method's sec
 > does not tune it down. Where a default is consequential on these benchmarks, srbf measures the
 > consequence and documents it next to the method's results.
 
-PySR's complexity budget is the worked example. At its default `maxsize` of 30, seven of the 120
-FastSRB expressions (5.8 %) cannot be represented at all; the largest needs 40 nodes. That is a property of
-running PySR as it ships, and `python scripts/audit_pysr_maxsize.py` measures it for any catalog
-against the PySR you have installed. The adapter's optional `maxsize` key exists for side
-experiments; published results use the default.
+PySR's complexity budget is the worked example. Its default `maxsize` is 30 nodes. As the catalog writes
+them, seven of the 120 FastSRB laws (5.8 %) need more, the largest 40. Each also has a form of at most 30,
+so the limit alone rules none of them out. The limit is a property of running PySR as it ships, and
+`python scripts/audit_pysr_maxsize.py` counts these laws for any catalog against the PySR you have
+installed. The adapter's optional `maxsize` key exists for side experiments; published results use the default.
 
-Two things are set by the benchmark and not by a method's defaults, for every method alike: the
-operator vocabulary, which is the one the expressions are written in (the PySR adapter searches over these
-operators, not over PySR's own default set), and the budget, which is swept and never tuned.
+Two things are set by the benchmark and not by a method's defaults, by one rule for every method: the
+operators, which are those of the families that cover the benchmarks, as far as the method lets its user choose them
+([The operators a method searches over](models.md#the-operators-a-method-searches-over); PySR searches over these, not
+over its own default set), and the budget, which is swept and never tuned.
 
 ## Configuration provenance labels
 
@@ -140,11 +159,13 @@ read as `harness_tuned`: an unlabeled configuration was chosen by whoever assemb
 
 The configs in the repository are labeled as follows, and a test keeps them that way:
 
-- **DSO:** uDSR\* is `author_blessed`: the configuration its authors published with the method and ran on SRBench
-  (the uDSR paper's Table 3), for the parts the public release has. Its library defaults differ: plain policy
-  gradient instead of priority queue training, and GP-meld off. DSR is `upstream_default`: the regression
-  configuration DSO ships, with the constant token its authors advise for data with constants.
-- **PySR, NeSymReS, E2E:** `upstream_default`.
+- **DSO:** uDSR\* is `author_blessed`: the configuration its authors published with the method and ran on SRBench (the
+  uDSR paper's Table 3, with the entropy weight of the released regression configs, [Models](models.md#dso)), for the
+  parts the public release has. Its library defaults differ: plain policy gradient instead of priority queue training, and
+  GP-meld off. DSR is `upstream_default`: the regression configuration DSO ships, with the constant token its authors
+  advise for data with constants.
+- **PySR, NeSymReS, E2E:** `upstream_default`. E2E's authors use more than one set of settings; [Models](models.md#e2e)
+  says which values srbf takes.
 - **Operon:** `author_blessed`: the configuration its first author published for running it as a benchmark
   baseline, without its hyperparameter search. Its library defaults differ: one objective and no local
   search, which no benchmark run by its authors has used. Its generation limit is a backstop the author sets only
@@ -165,12 +186,17 @@ The configs in the repository are labeled as follows, and a test keeps them that
 - **The prior reference:** `author_blessed`, like the Flash-ANSR entries whose configuration it
   shares. It samples expressions from Flash-ANSR's training prior without a model and passes them
   through the same refinement and ranking.
-- **The oracle:** `author_blessed` on the same grounds. It passes the problem's ground truth through
-  the same refinement and ranking, so it is a ceiling for the fitting stage, not a competitor.
-- **GP-GOMEA:** `author_blessed`: the configuration its first author committed for running it as a
-  benchmark baseline (SRBench 2021), without the hyperparameter grid that the benchmark's maintainers
-  searched around it. Its library defaults differ: they run the interleaved multistart scheme, which
-  the author turned off for benchmarking, and stop after 60 seconds.
+- **The oracle:** `author_blessed` on the same grounds. It passes the problem's ground truth through the same
+  refinement and ranking, so it is a ceiling for the fitting stage, not a competitor. The oracle also accepted the
+  release's frozen draws: a problem keeps the first set of points on which the oracle recovers its formula
+  ([Benchmarks](benchmarks.md#draws-the-same-data-for-every-method)). Its fitter (`srbf.fit`) works like Flash-ANSR's,
+  so the points are ones on which this kind of fitter succeeds once it is given the right formula. Every row records
+  the attempt its points come from (`draws_attempt`), so the results on the problems that kept their first attempt can
+  be compared with the results on all.
+- **GP-GOMEA:** `author_blessed`: the configuration its first author committed for running it as a benchmark baseline
+  (SRBench 2021), without the grid of hyperparameter settings that the same author's file holds beside it
+  ([Models](models.md#gp-gomea)). Its library defaults differ: they run the interleaved multistart scheme, which the
+  author turned off for benchmarking, and stop after 60 seconds.
 - **QLattice:** `author_blessed`: the configuration its authors submitted to SRBench, their own loop for 200
   epochs with models ranked by feyn's `wide_parsimony` criterion. The library's `auto_run` defaults differ: 10
   epochs and the Bayesian information criterion.

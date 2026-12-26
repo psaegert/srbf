@@ -6,11 +6,15 @@ and check the stand-in against it."""
 import importlib.util
 import inspect
 import signal
+import time
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
+from own_values_checks import OWN, row
+
+from srbf.metrics.numeric import fvu
 
 _PATH = Path(__file__).resolve().parents[2] / "src" / "srbf" / "worker" / "models" / "qlattice_worker.py"
 _spec = importlib.util.spec_from_file_location("qlattice_worker", _PATH)
@@ -200,13 +204,10 @@ def test_a_side_experiment_replaces_settings_and_bad_options_fail_at_load(fake):
         w.load({"n_epochs": 0})
 
 
-def test_a_problem_gets_one_seed_from_its_data_and_the_configured_seed(fake):
-    X, y = _data()
-    assert w.run_seed(X, y, 0) == w.run_seed(X.copy(), y.copy(), 0)
-    assert w.run_seed(X, y, 0) != w.run_seed(X, y + 1e-9, 0)       # a fresh draw of the law: a different run
-    assert w.run_seed(X, y, 0) != w.run_seed(X, y, 1)
-    out = _fit(w.load({"n_epochs": 1, "seed": 1}))
-    assert fake.calls["seeds"] == [w.run_seed(X, y, 1)] == [out["extra"]["seed"]]
+def test_srbf_passes_no_seed(fake):
+    """srbf seeds no method: the QLattice is made without a seed (feyn's -1: no generator is seeded)."""
+    out = _fit(w.load({"n_epochs": 1}))
+    assert fake.calls["seeds"] == [-1] and "seed" not in out["extra"]
 
 
 def test_the_time_guard_returns_the_best_so_far_and_leaves_no_alarm_behind(fake, monkeypatch):
@@ -214,6 +215,33 @@ def test_the_time_guard_returns_the_best_so_far_and_leaves_no_alarm_behind(fake,
     before = signal.getsignal(signal.SIGALRM)
     out = _fit(w.load({"n_epochs": 10, "max_time": 50}))
     assert out["extra"]["hit_time_guard"] is True and out["extra"]["epochs"] == 2 and "expression" in out
+    assert signal.getitimer(signal.ITIMER_REAL) == (0.0, 0.0) and signal.getsignal(signal.SIGALRM) == before
+
+
+@pytest.mark.parametrize("lost", [0, 1, 2])
+def test_the_time_guard_stops_the_loop_when_its_first_alarms_are_lost(fake, monkeypatch, lost):
+    """feyn's code swallows the first alarms; a later one ends the loop, and none follows while the best models are read."""
+    real, swallowed, before = signal.setitimer, [], signal.getsignal(signal.SIGALRM)
+    monkeypatch.setattr(w.signal, "setitimer", lambda which, seconds, interval=0.0: real(which, seconds / 100, interval / 100))
+
+    def fit_models(models, **kwargs):
+        while True:
+            try:
+                time.sleep(60)
+            except w.TimeGuard:
+                if len(swallowed) == lost:
+                    raise
+                swallowed.append(True)
+
+    def get_diverse_models(models, n=10):
+        until = time.perf_counter() + 0.05            # longer than the time between two alarms
+        while time.perf_counter() < until:
+            pass
+        return models[:n]
+    monkeypatch.setattr(fake, "fit_models", fit_models)
+    monkeypatch.setattr(fake, "get_diverse_models", get_diverse_models)
+    out = _fit(w.load({"n_epochs": 10, "max_time": 5}))
+    assert len(swallowed) == lost and out["extra"]["hit_time_guard"] is True and "expression" in out
     assert signal.getitimer(signal.ITIMER_REAL) == (0.0, 0.0) and signal.getsignal(signal.SIGALRM) == before
 
 
@@ -242,9 +270,31 @@ def test_the_answer_is_the_first_model_at_full_precision_in_the_given_names(fake
     assert extra["string_deviation"] < 1e-15 and extra["string_deviation_val"] < 1e-15 and extra["protections"] == []
     assert extra["loss"] == 1e-6 and extra["edge_count"] == 3 and len(extra["diverse"]) == 1
     assert extra["diverse"][0]["loss"] == 2e-6 and extra["diverse"][0]["expression"] == out["expression"]
-    assert "y_pred" not in out and out["fit_time"] >= 0
+    assert "y_pred" not in out and np.array_equal(out["own_values"], reference) and out["fit_time"] >= 0
     # every model the method returns goes to srbf as a candidate, the answer first
     assert out["candidates"] == [out["expression"]] + [d["expression"] for d in extra["diverse"]]
+
+
+def test_the_score_does_not_depend_on_the_models_own_values(fake, monkeypatch):
+    """One call gives the values on both sets of points, in the fit: where it raises, the problem has failed."""
+    X, y = _data()
+    X_val, y_val, state, about = X[:5] + 0.25, y[:5], w.load({"n_epochs": 1}), {"string_deviation", "string_deviation_val"}
+
+    def found(predict):
+        monkeypatch.setattr(_Model, "predict", predict)
+        return row(lambda x, y, **rest: w.fit(x, y, **{**rest, "state": state}), X, y, X_val, y_val, ["v1", "v2"])
+
+    def raises(self, X):
+        raise ValueError("Input contains NaN")
+
+    right, wrong, failed = found(_Model.predict), found(lambda self, X: np.full(len(X), 7.5)), found(raises)
+    np.testing.assert_equal(*({key: value for key, value in one.items() if key not in OWN | about | {"fit_time"}}
+                              for one in (wrong, right)))
+    assert right["prediction_success"] is True and np.allclose(
+        [right["own_fvu_fit"], right["own_fvu_val"]], [right["support_fvu"], right["validation_fvu"]], rtol=1e-9, atol=0)
+    assert wrong["own_fvu_fit"] == fvu(y, np.full(64, 7.5)) and wrong["own_fvu_val"] == fvu(y_val, np.full(5, 7.5))
+    assert failed["prediction_success"] is False and failed["error"] == "ValueError: Input contains NaN"
+    assert failed["error_class"] == "method" and not OWN & set(failed)
 
 
 def test_the_input_map_keeps_every_digit():
@@ -330,7 +380,7 @@ def test_the_calls_name_only_arguments_the_real_functions_take():
     fit_models = set(inspect.signature(feyn.fit_models).parameters)
     assert {"data", "loss_function", "criterion", "n_samples", "sample_weights", "threads"} <= fit_models
     assert set(inspect.signature(feyn.validate_data).parameters) == {"data", "kind", "output_name", "stypes"}
-    assert "random_seed" in inspect.signature(feyn.QLattice).parameters
+    assert inspect.signature(feyn.QLattice).parameters["random_seed"].default == -1   # unseeded unless given one
     from feyn._qlattice import _get_fnames
     assert len(_get_fnames(list(w.FUNCTIONS))) == len(w.FUNCTIONS)
     assert set(feyn.FNAME_MAP) - {"in-cat:0", "out-lr:1"} == {

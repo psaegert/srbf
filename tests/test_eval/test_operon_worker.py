@@ -1,10 +1,11 @@
 """The Operon worker (srbf/worker/models/operon_worker.py) without pyoperon: a stand-in regressor with the
 attributes pyoperon 0.6.1's SymbolicRegressor has after fit (model_, pareto_front_ entries, stats_,
-get_model_string(model, precision, names))."""
+get_model_string(model, precision, names), predict(X))."""
 import time
 
 import numpy as np
 import pytest
+from own_values_checks import check_the_score_does_not_depend_on_predict, own_values
 
 from srbf.worker.models import operon_worker as w
 
@@ -31,6 +32,10 @@ class _Regressor:
         assert precision == 40 and names is not None
         return f"(0.5 + (2.0 * cbrt(({names[0]} * {names[1]}))))"
 
+    def predict(self, X):                   # float32 in and out, one value per row
+        points = np.asarray(X, dtype=np.float32)
+        return np.float32(0.5) + np.float32(2.0) * np.cbrt(points[:, 0] * points[:, 1])
+
 
 @pytest.fixture
 def fake_operon(monkeypatch):
@@ -53,19 +58,20 @@ def test_the_author_configuration_the_vocabulary_and_the_budget_reach_the_regres
     assert params["objectives"] == ["r2", "length"] and params["optimizer_iterations"] == 1
     assert params["population_size"] == 1000 and params["max_length"] == 50 and params["max_depth"] == 10
     assert params["model_selection_criterion"] == "minimum_description_length"
-    assert params["n_threads"] == 1 and params["max_time"] is None
+    assert params["n_threads"] == 1 and params["max_time"] == 86400
     assert params["max_evaluations"] == 4096
     assert params["uncertainty"] == [out["extra"]["sigma"]] and out["extra"]["sigma"] >= 0
     symbols = params["allowed_symbols"].split(",")
     assert {"cbrt", "sqrt", "exp", "log", "asin", "tanh"} <= set(symbols)
-    assert not {"aq", "logabs", "sqrtabs", "square", "fmin", "fmax"} & set(symbols)
+    assert {"fmin", "fmax"} <= set(symbols)          # both or neither: pyoperon 0.6.1 binds the two names crosswise
+    assert not {"aq", "logabs", "sqrtabs", "powabs", "ceil", "floor"} & set(symbols)
 
 
 def test_the_answer_is_spelled_in_the_benchmark_vocabulary_and_carries_the_front(fake_operon):
     X, y = _data()
     out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=w.load({}))
     assert out["expression"] == "(0.5 + (2.0 * rootn((v1 * v2), 3)))"
-    assert "y_pred" not in out          # Operon predicts in float32: srbf evaluates the string
+    assert "y_pred" not in out          # srbf scores the string
     extra = out["extra"]
     assert extra["generations"] == 3 and extra["evaluation_count"] == 4096 and not extra["hit_generation_cap"]
     assert extra["front"][0]["expression"].startswith("(0.5") and extra["front"][0]["length"] == 7
@@ -73,13 +79,47 @@ def test_the_answer_is_spelled_in_the_benchmark_vocabulary_and_carries_the_front
     assert out["candidates"] == [m["expression"] for m in extra["front"]] and out["expression"] in out["candidates"]
 
 
-def test_a_problem_gets_one_seed_from_its_data_and_the_configured_seed(fake_operon):
+def test_operons_own_values_are_those_of_predict_in_single_precision(fake_operon):
     X, y = _data()
-    assert w.run_seed(X, y, 0) == w.run_seed(X.copy(), y.copy(), 0)
-    assert w.run_seed(X, y, 0) != w.run_seed(X, y + 1e-9, 0)       # a fresh draw of the law: a different run
-    assert w.run_seed(X, y, 0) != w.run_seed(X, y, 1)
-    w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=w.load({"seed": 1}))
-    assert fake_operon.instances[-1].params["random_state"] == w.run_seed(X, y, 1)
+    new = X[:5] + 0.25
+    out = w.fit(X, y, x_val=new.tolist(), variables=["v1", "v2"], meta={}, options={}, state=w.load({}))
+    for values, points in zip(own_values(out), (X, new)):
+        exact = 0.5 + 2.0 * np.cbrt(points[:, 0] * points[:, 1])
+        assert values.dtype == np.float32 and np.allclose(values, exact, rtol=1e-6) and values.tolist() != exact.tolist()
+
+
+def test_the_score_does_not_depend_on_operons_own_values(fake_operon, monkeypatch):
+    X, y = _data()
+    monkeypatch.setattr(w, "noise_level", lambda x, y, n_jobs=1: 0.05)   # the forest's estimate differs from fit to fit
+    check_the_score_does_not_depend_on_predict(
+        lambda x, y, **rest: w.fit(x, y, **{**rest, "state": w.load({})}),
+        lambda call: monkeypatch.setattr(_Regressor, "predict", lambda self, X: call(X)), X, y)
+
+
+def test_the_libraries_are_loaded_with_the_worker_not_in_a_fit(monkeypatch):
+    """Loading pyoperon and scikit-learn takes longer than a small search and says nothing about the data."""
+    loaded = []
+    monkeypatch.setattr(w, "_require_operon", lambda: loaded.append("pyoperon") or _Regressor)
+    monkeypatch.setattr(w, "_require_forest", lambda: loaded.append("scikit-learn"))
+    w.load({})
+    assert sorted(loaded) == ["pyoperon", "scikit-learn"]
+
+
+def test_srbf_passes_no_seed(fake_operon, monkeypatch):
+    """srbf seeds no method: pyoperon draws its own seed (``random_state=None``) and the noise estimate's forest is
+    unseeded, as in the author's wrapper; the row records no seed."""
+    ensemble = pytest.importorskip("sklearn.ensemble")
+    forests, real = [], ensemble.RandomForestRegressor
+
+    def forest(**kwargs):
+        forests.append(kwargs)
+        return real(**kwargs)
+
+    monkeypatch.setattr(ensemble, "RandomForestRegressor", forest)
+    X, y = _data()
+    out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=w.load({}))
+    assert "random_state" not in fake_operon.instances[-1].params and "seed" not in out["extra"]
+    assert forests == [{"n_jobs": 1}]
 
 
 def test_a_side_experiment_replaces_settings_and_the_default_leaves_them(fake_operon):
@@ -123,13 +163,6 @@ def test_threads_are_a_resource_default_one_and_all_means_every_cpu(fake_operon)
     for bad in (0, -1, "many", 2.5, True):
         with pytest.raises(ValueError, match="threads"):
             w.load({"threads": bad})
-
-
-def test_the_noise_estimate_does_not_depend_on_its_threads():
-    pytest.importorskip("sklearn")
-    X, y = _data()
-    # the same seeded forest; only the order its trees' predictions are summed in changes with the threads
-    assert w.noise_level(X, y, 7, n_jobs=1) == pytest.approx(w.noise_level(X, y, 7, n_jobs=4), rel=1e-12)
 
 
 def test_the_generation_limit_never_ends_a_search_before_the_evaluation_budget(fake_operon):

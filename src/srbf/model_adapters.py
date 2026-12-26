@@ -2,13 +2,13 @@
 from __future__ import annotations
 
 
+import os
 import time
 import traceback
 import warnings
 import functools
-import hashlib
 import re
-from typing import Any, Callable, Iterable, Mapping, TYPE_CHECKING
+from typing import Any, Callable, Iterable, Mapping, Sequence, TYPE_CHECKING
 
 import numpy as np
 from symbolic_data.token_ops import normalize_expression, normalize_skeleton
@@ -19,7 +19,8 @@ from srbf.core import EvaluationModelAdapter, EvaluationResult, EvaluationSample
 from srbf.spelling import engine_spelling, written_arity
 from srbf.variable_renaming import (
     E2E_FIRST_INDEX, NESYMRES_FIRST_INDEX, rename_variable_tokens, rename_variables_in_infix, skeleton_variable_names)
-from srbf.metrics.numeric import fvu as _fvu
+from srbf.metrics.numeric import fvu as _fvu, target_has_no_variance
+from srbf.model_pins import DEFAULT_PINS, check_model, resolve_pin
 
 PySRRegressor: type[Any] | None  # pragma: no cover - assigned lazily
 PySRRegressor = None
@@ -27,11 +28,12 @@ PySRRegressor = None
 E2ERegressor: type[Any] | None  # pragma: no cover - assigned lazily
 E2ERegressor = None
 
-#: SHA-256 of E2E's published checkpoint, ``model1.pt`` of facebookresearch/symbolicregression
-#: (https://dl.fbaipublicfiles.com/symbolicregression/model1.pt, 374,775,977 bytes). The file is E2E's pickled model,
-#: not a state dict: torch loads it only with ``weights_only=False``, which runs code from the file, so
-#: :class:`E2EAdapter` loads a checkpoint only when its hash is the one it was given (this one by default).
-E2E_MODEL_SHA256 = "169569a0648ae1a4f1ac2bbb376fa5ebb70ebce4bfcf23d6666323596990ff91"
+#: The environment variables from which torch takes how it allocates GPU memory.
+ALLOCATOR_VARIABLES = ("PYTORCH_CUDA_ALLOC_CONF", "PYTORCH_ALLOC_CONF")
+
+#: The tokens E2E decodes at once: it takes as many bags together as fit into them, candidates times longest formula
+#: (``ModelWrapper.forward`` in symbolicregression/model/model_wrapper.py), and with none fitting every fit fails.
+E2E_DECODED_TOKENS = 100_000
 
 _torch_module: Any | None  # pragma: no cover - assigned lazily
 _torch_module = None
@@ -287,10 +289,19 @@ class E2EAdapter(EvaluationModelAdapter):
         rescale: bool = True,
         max_generated_output_len: int = 200,
         debug: bool = False,
-        model_sha256: str = E2E_MODEL_SHA256,
+        model: Any = None,
     ) -> None:
+        if candidates_per_bag * max_generated_output_len > E2E_DECODED_TOKENS:
+            raise ValueError(f"e2e: candidates_per_bag {candidates_per_bag} times max_generated_output_len "
+                             f"{max_generated_output_len} is over {E2E_DECODED_TOKENS:,}, the tokens E2E decodes at once, so "
+                             f"every fit would fail; set max_generated_output_len to "
+                             f"{E2E_DECODED_TOKENS // candidates_per_bag} or less")
         self.model_path = model_path
-        self.model_sha256 = model_sha256
+        # E2E's checkpoint is its pickled model, not a state dict: torch loads it only with weights_only=False, which
+        # runs code from the file, so the adapter loads a checkpoint only once it is the pinned one (srbf.model_pins;
+        # by default E2E's published model1.pt, srbf/models.json `e2e/model1`).
+        self.model_pin = resolve_pin(model, default=DEFAULT_PINS["e2e"])
+        self.checkpoint: dict[str, Any] | None = None   # the pin and the hashes checked, once prepared
         self.simplipy_engine = simplipy_engine
         self.device = device
         self.candidates_per_bag = candidates_per_bag
@@ -309,16 +320,13 @@ class E2EAdapter(EvaluationModelAdapter):
 
     def prepare(self, *, data_source: Any | None = None) -> None:  # type: ignore[override]
         torch_mod = _require_torch()
+        _grow_memory_segments(torch_mod, self.device)
         Estimator = _require_e2e_regressor()
 
         # The checkpoint is E2E's pickled model, which torch loads only with weights_only=False: unpickling runs code
-        # from the file. It is loaded only when it is the file whose SHA-256 the adapter was given.
-        digest = _sha256_file(self.model_path)
-        if digest != self.model_sha256:
-            raise ValueError(
-                f"E2E checkpoint {self.model_path} has SHA-256 {digest}, expected {self.model_sha256} "
-                f"(model_sha256; the default is E2E's published model1.pt): it is not loaded, since loading it runs "
-                f"code from the file")
+        # from the file. It is loaded only when it is the pinned file.
+        assert self.model_pin is not None
+        self.checkpoint = self.model_pin.record(check_model(self.model_pin, self.model_path))
         model = torch_mod.load(self.model_path, map_location=torch_mod.device(self.device), weights_only=False)
         model.to(self.device)
 
@@ -364,21 +372,45 @@ class E2EAdapter(EvaluationModelAdapter):
             return EvaluationResult(record)
         # E2E reads at most `max_input_dimension` columns and picks them itself, by their correlation with the target
         # (`get_top_k_features`); the row records which
-        selected = (getattr(self._estimator, "top_k_features", None) or [None])[0]
-        if selected is not None:
-            record["inputs_used"] = sorted(int(i) for i in selected)
+        selected = [int(i) for i in self._estimator.top_k_features[0]]
+        record["inputs_used"] = sorted(selected)
 
         try:
-            y_pred = self._estimator.predict(X_support)
-            y_pred_val = self._estimator.predict(X_val) if X_val.size else np.empty_like(sample.y_validation)
+            # E2E's trees spell the columns it read x_0, x_1, ... in the order of its selection; the ground truth spells
+            # the problem's columns x1, x2, .... Both the trees and the selection are what E2E's `predict` evaluates.
+            # E2E's own trees in the problem's columns (`relabed_predicted_tree`) are not used: they are renamed one
+            # name after another, so that with x_0 -> x_7 and then x_7 -> x_12 two columns end up under one name.
+            names = skeleton_variable_names(record.get("variables") or record.get("variable_names"))
+            read = [names[i] for i in selected]
+            # What E2E's fit left, as E2E returns it to a user who asks for all its trees, ordered by R2 on the fitting
+            # points: one tree of every form it decoded, its constants as decoded (refinement type "NoRef"), and beside
+            # them the best `n_trees_to_refine` again with their constants refined ("BFGS"). The first is E2E's answer,
+            # the tree its `predict` evaluates. Nothing is refined, ranked or dropped here.
+            trees = self._estimator.retrieve_tree(all_trees=True, with_infos=True)
+            record["candidate_expressions"] = [_e2e_expression(tree["predicted_tree"], read) for tree in trees]
+            record["candidate_notation"] = "infix"
+            record["candidate_variables"] = names
+            record["candidate_prediction"] = 0
+            record["candidate_extras"] = {"refinement_type": [tree["refinement_type"] for tree in trees]}
         except Exception as exc:  # pragma: no cover - defensive guard
             record["error"] = str(exc)
             record["error_detail"] = traceback.format_exc()
             record["prediction_success"] = False
             return EvaluationResult(record)
 
+        # E2E's own values, by which the row is scored: without them the problem has failed.
+        try:
+            y_pred = self._estimator.predict(X_support)
+            y_pred_val = self._estimator.predict(X_val) if X_val.size else np.empty_like(sample.y_validation)
+        except Exception as exc:  # noqa: BLE001 - upstream exceptions vary
+            record["error"] = str(exc)
+            record["error_detail"] = traceback.format_exc()
+            record["own_values_error"] = f"{type(exc).__name__}: {exc}"
+            record["prediction_success"] = False
+            return EvaluationResult(record)
+
         if y_pred is None:
-            record["error"] = "E2E returned no predictions"
+            record["error"] = record["own_values_error"] = "E2E returned no predictions"
             record["prediction_success"] = False
             return EvaluationResult(record)
 
@@ -387,34 +419,16 @@ class E2EAdapter(EvaluationModelAdapter):
 
         record["y_pred"] = np.asarray(y_pred).reshape(-1, 1)
         record["y_pred_val"] = np.asarray(y_pred_val).reshape(-1, 1)
+        _record_own_values(record, sample, y_pred, y_pred_val)
 
         try:
-            tree_info = self._estimator.retrieve_tree(with_infos=True)
-            if isinstance(tree_info, list):
-                tree_info = tree_info[0] if tree_info else None
-            predicted_tree = None
-            if isinstance(tree_info, Mapping):
-                predicted_tree = tree_info.get("relabed_predicted_tree") or tree_info.get("predicted_tree")
-            if predicted_tree is None:
-                raise ValueError("E2E returned no tree")
-
-            predicted_expression_raw = str(predicted_tree.infix())
-            # E2E writes its binary operators as words (add, mul, pow, inv): only the notation is translated, so the
-            # stored answer is the expression E2E wrote, priced as written. Nothing simplifies it on the way (a SymPy
-            # round trip would collect terms, fold numbers and print the constants to 15 digits).
-            predicted_expression = _canonicalize_e2e_infix(predicted_expression_raw)
-
+            predicted_expression = record["candidate_expressions"][0]
             if self.debug:
-                print("[E2EAdapter][debug] raw infix:", predicted_expression_raw, flush=True)
+                print("[E2EAdapter][debug] raw infix:", trees[0]["predicted_tree"].infix(), flush=True)
                 print("[E2EAdapter][debug] infix:", predicted_expression, flush=True)
 
-            # E2E spells the columns it was handed x_0, x_1, ...; the ground truth spells the same
-            # columns x1, x2, ... , so both the stored expression and its prefix are mapped back.
-            names = skeleton_variable_names(record.get("variables") or record.get("variable_names"))
-            predicted_expression = rename_variables_in_infix(predicted_expression, names, first_index=E2E_FIRST_INDEX)
             record["predicted_expression"] = predicted_expression
             predicted_prefix = self.simplipy_engine.read_infix(predicted_expression)  # engine grammar, not the raw reader tokens
-            predicted_prefix = rename_variable_tokens(predicted_prefix, names, first_index=E2E_FIRST_INDEX)
             predicted_prefix = engine_spelling(predicted_prefix, written_arity(self.simplipy_engine))   # sqrt -> rootn(u, 2) unless defined
             record["predicted_expression_prefix"] = normalize_expression(predicted_prefix)
             record["predicted_skeleton_prefix"] = normalize_skeleton(predicted_prefix)
@@ -444,10 +458,13 @@ class NeSymReSAdapter(EvaluationModelAdapter):
         beam_width: int | None = None,
         remove_padding: bool = False,
         debug: bool = False,
+        checkpoint: Mapping[str, Any] | None = None,
     ) -> None:
         if not _HAVE_NESYMRES:  # pragma: no cover - defensive guard
             raise ImportError("The 'nesymres' package is required for NeSymReSAdapter")
         self.model = model
+        # the pin the checkpoint was checked against before it was loaded, with the hashes read (srbf.model_pins)
+        self.checkpoint = None if checkpoint is None else dict(checkpoint)
         self.fitfunc = fitfunc
         self.simplipy_engine = simplipy_engine
         self.device = device
@@ -511,15 +528,16 @@ class NeSymReSAdapter(EvaluationModelAdapter):
             preferred_key="best_bfgs_preds",
             fallback_key="best_preds",
         )
+        # NeSymReS spells the columns it was handed x_1, x_2, ...; the ground truth spells the same columns x1, x2, ...,
+        # so every expression it returns is mapped back.
+        names = skeleton_variable_names(record.get("variables") or record.get("variable_names"))
+        _hand_over_beams(record, nesymres_output, predicted_expr, names)
         if predicted_expr is None:
             record["error"] = "NeSymReS returned no expression"
             record["prediction_success"] = False
             return EvaluationResult(record)
 
         try:
-            # NeSymReS spells the columns it was handed x_1, x_2, ...; the ground truth spells the
-            # same columns x1, x2, ... , so both the stored expression and its prefix are mapped back.
-            names = skeleton_variable_names(record.get("variables") or record.get("variable_names"))
             predicted_expression = rename_variables_in_infix(str(predicted_expr), names, first_index=NESYMRES_FIRST_INDEX)
             record["predicted_expression"] = predicted_expression
             predicted_prefix = self.simplipy_engine.read_infix(predicted_expression)  # engine grammar, not the raw reader tokens
@@ -550,16 +568,12 @@ class NeSymReSAdapter(EvaluationModelAdapter):
             record["y_pred"] = y_pred
             record["y_pred_val"] = y_pred_val
 
-            support_targets = sample.y_support_noisy if sample.y_support_noisy is not None else sample.y_support
-            support_fvu = _compute_fvu_from_predictions(support_targets, y_pred)
-            record["support_fvu"] = support_fvu
+            support_fvu = _compute_fvu_from_predictions(sample.y_support, y_pred)     # against the clean targets,
+            record["support_fvu"] = support_fvu                                       # as every metric is
 
-            validation_targets = (
-                sample.y_validation_noisy if sample.y_validation_noisy is not None else sample.y_validation
-            )
             validation_fvu: float | None = None
-            if validation_targets.size and y_pred_val.size:
-                validation_fvu = _compute_fvu_from_predictions(validation_targets, y_pred_val)
+            if sample.y_validation.size and y_pred_val.size:
+                validation_fvu = _compute_fvu_from_predictions(sample.y_validation, y_pred_val)
                 record["validation_fvu"] = validation_fvu
 
             if self.debug:
@@ -612,6 +626,22 @@ def _convert_constants(constants: Any) -> list[float] | Any:
     if isinstance(constants, (list, tuple)):
         return list(constants)
     return constants
+
+
+def _hand_over_beams(record: dict[str, Any], output: Mapping[str, Any], answer: Any, names: list[str]) -> None:
+    """Put every hypothesis of NeSymReS's beam into the record for the run to judge and store (:mod:`srbf.candidates`).
+
+    NeSymReS fits the constants of each hypothesis inside its own fit and returns them all, as strings in the order of
+    the beam (``all_bfgs_preds``), with the mean squared error of each fit (``all_bfgs_loss``: a list, or one NaN when no
+    hypothesis has a finite error, which is also when NeSymReS picks no ``answer``)."""
+    beams = output["all_bfgs_preds"]
+    losses = output["all_bfgs_loss"]
+    record["candidate_expressions"] = [rename_variables_in_infix(beam, names, first_index=NESYMRES_FIRST_INDEX)
+                                       for beam in beams]
+    record["candidate_notation"] = "infix"
+    record["candidate_variables"] = names
+    record["candidate_prediction"] = None if answer is None else beams.index(answer)
+    record["candidate_extras"] = {"bfgs_loss": losses if isinstance(losses, list) else [losses] * len(beams)}
 
 
 def _real(values: Any) -> np.ndarray:
@@ -669,13 +699,16 @@ def _first_non_none(value: Any) -> Any:
     return value
 
 
-def _sha256_file(path: str) -> str:
-    """The SHA-256 of the file at ``path``, read in 1 MiB blocks."""
-    digest = hashlib.sha256()
-    with open(path, "rb") as handle:
-        for block in iter(functools.partial(handle.read, 1 << 20), b""):
-            digest.update(block)
-    return digest.hexdigest()
+def _grow_memory_segments(torch_mod: Any, device: Any) -> None:
+    """Let PyTorch grow the blocks of GPU memory it holds instead of reserving new ones (``expandable_segments``), unless
+    the environment says how it is to allocate. No computation changes. E2E decodes ever longer sequences, and PyTorch's
+    default keeps the blocks of every length: at 512 candidates per bag it reserved 31 GiB while at most 11 were in use.
+    torch reads the variable when it is imported, which is before an adapter runs, hence the call."""
+    if not str(device).startswith("cuda") or any(os.environ.get(name) for name in ALLOCATOR_VARIABLES):
+        return
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", FutureWarning)      # later versions of torch announce another name for it
+        torch_mod.cuda.memory._set_allocator_settings("expandable_segments:True")
 
 
 def _require_torch() -> Any:
@@ -713,6 +746,26 @@ def _compute_fvu_from_predictions(y_true: np.ndarray, y_pred: np.ndarray) -> flo
     return float(_fvu(y_true_arr, y_pred_arr))
 
 
+def _record_own_values(record: dict[str, Any], sample: EvaluationSample, values: Any, values_val: Any) -> None:
+    """The error of what a method's own prediction call returned on the support points (``values``) and the validation
+    points (``values_val``): ``own_fvu_fit`` and ``own_fvu_val``, against the targets the row is scored on. No metric reads
+    them. A split without values gets none, nor does one whose FVU is undefined, its targets having no variance; values
+    that do not match the points are named in ``own_values_error``."""
+    for split, targets, own in (("fit", sample.y_support, values), ("val", sample.y_validation, values_val)):
+        if own is None or target_has_no_variance(targets):
+            continue
+        try:
+            own = np.asarray(own, dtype=float).reshape(-1)
+            if own.size != np.size(targets):
+                raise ValueError(f"{own.size} values for {np.size(targets)} points")
+            error = _compute_fvu_from_predictions(targets, own)
+        except Exception as exc:  # noqa: BLE001 - whatever the values are, they cost no answer
+            said = record.get("own_values_error")
+            record["own_values_error"] = f"{f'{said}; ' if said else ''}{type(exc).__name__}: {exc}"
+            continue
+        record[f"own_fvu_{split}"] = error
+
+
 def _print_fvu_summary(support_fvu: float, validation_fvu: float | None) -> None:
     support_str = _format_fvu_value(support_fvu)
     message = f"[NeSymReSAdapter] support FVU={support_str}"
@@ -729,6 +782,15 @@ def _format_fvu_value(value: float) -> str:
     if np.isneginf(value):  # pragma: no cover - defensive
         return "-inf"
     return f"{value:.6g}"
+
+
+def _e2e_expression(tree: Any, names: Sequence[str]) -> str:
+    """One of E2E's trees as an infix string in the names ``names`` of the columns ``x_0, x_1, ...`` it is written in.
+
+    E2E writes its binary operators as words (add, mul, pow, inv): only the notation is translated, so the text is the
+    expression E2E wrote, priced as written. Nothing simplifies it on the way (a SymPy round trip would collect terms,
+    fold numbers and print the constants to 15 digits)."""
+    return rename_variables_in_infix(_canonicalize_e2e_infix(tree.infix()), names, first_index=E2E_FIRST_INDEX)
 
 
 def _canonicalize_e2e_infix(expr: str) -> str:

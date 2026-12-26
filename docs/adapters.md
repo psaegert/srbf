@@ -16,10 +16,12 @@ bench/envs/mymethod/bin/pip install -r bench/adapters/mymethod/requirements.txt
 $EDITOR bench/adapters/mymethod/worker.py             # put your method into fit()
 srbf check   -c bench/adapters/mymethod/config.yaml   # a few real problems, step by step
 srbf run     -c bench/adapters/mymethod/config.yaml -v
-srbf analyze -c bench/adapters/mymethod/config.yaml -o report
+srbf analyze -c bench/adapters/mymethod/config.yaml --partial-types -o report
 ```
 
-The [Quickstart](quickstart.md) runs these commands with the placeholder that `srbf new` writes.
+The [Quickstart](quickstart.md) runs these commands with the placeholder that `srbf new` writes. The report needs
+`--partial-types` because the suite has no measured problems, one of the four types a published average covers
+([Results](results.md#the-standard-report)).
 
 ## The worker
 
@@ -61,7 +63,7 @@ def fit(x, y, *, x_val, variables, meta, options, state):
 | `state` | whatever `load` returned (or `setup`, when it returns something); `None` without a `load` |
 
 Arguments are plain Python lists and numbers. The worker side of the protocol uses the standard
-library only and runs on Python 3.8 and newer.
+library only and runs on Python 3.7 and newer.
 
 ### What `fit` returns
 
@@ -71,15 +73,44 @@ A dict with at least `expression`, `candidates` or `error`:
 |---|---|
 | `expression` | the prediction, an infix string with numeric constants |
 | `y_pred`, `y_pred_val` | your method's own values on `x` and `x_val`. Without them srbf evaluates the expression itself. With them the numeric metrics are computed from these values, so return them only if they are what the expression computes |
+| `own_values`, `own_values_val` | what your method's own prediction call gives on `x` and `x_val`, when the expression is what is scored. The row keeps its error in `own_fvu_fit` and `own_fvu_val` ([The method's own numbers](results.md#the-methods-own-numbers)). Each is a list of numbers or, better, a function without arguments that returns one: `"own_values": lambda: model.predict(X)` ([below](#values-that-follow-the-answer)) |
 | `constants` | the fitted constants, stored as `predicted_constants` |
 | `fit_time` | seconds, from the data's arrival until the method holds its answer and its candidates; writing them as text, and anything srbf computes from them, come after ([When the clock stops](fairness.md#when-the-clock-stops)). Without it, the time around the call to `fit` is taken; the protocol and srbf's own work are never part of it |
 | `extra` | a dict of anything JSON can hold, merged into the result row: a Pareto front, diagnostics. A worker that returns its `expression` may fill the fields that report on that answer (`ranking`, `predicted_score`, `predicted_mdl`, `predicted_n_nodes`, `predicted_pareto_rank`, `predicted_log_prob`); any other key that a row already has, and these when srbf's selection picks the answer, is kept under `worker_extra` instead |
-| `error` | a message. The problem counts as failed and the worker goes on with the next one |
+| `error` | a message. The problem counts as failed, as the method's failure, and the worker goes on with the next one. An `error_class` beside it is not read: only the runner says a failure is srbf's. A worker whose method answered but whose answer it cannot write down (an operator its renderer lacks) raises `srbf_worker_helpers.Unwritable(message, fit_time=..., extra=...)` instead: the row is srbf's failure (`error_class: infra`, with that time and `extra`), and its run is to be run again ([Results](results.md#problems-srbf-itself-failed)) |
+| `exit_code` | with `error`, from a worker that runs each fit in a process of its own and finds that process dead: its exit code as `multiprocessing` and `subprocess` give it, negative for a signal. srbf then records what the system says about the death, such as a kill for memory, as it does when the worker itself dies ([Killed from outside](results.md#killed-from-outside)) |
 | `candidates` | every expression the method ends with: its hall of fame (both, if it keeps two such sets), or without one the final pool it picks its answer from (its front, its final population, the samples or beams it fitted), each an infix string like `expression` with its fitted constants written in. srbf judges and stores them all ([Candidates](#candidates)). Without `expression`, srbf picks one of them only when the config sets `selection`; otherwise the problem counts as failed |
 
 An exception in `fit` is recorded as that problem's error, with its traceback, and the worker stays
 up. Whatever the worker prints goes to its log file and never into the protocol. What `info`
 returns is stored with every result file.
+
+### Values that follow the answer
+
+A function under `own_values` or `own_values_val` is called once your whole answer has reached srbf, and what it gives
+follows in a message of its own. Nothing the call does can then cost the answer. It may raise, end the worker's process,
+never return, or give `None` or values that cannot be read: the row says so in `own_values_error`. srbf gives the calls of
+one problem 60 seconds together. They count neither towards `fit_time` nor towards the limits of a fit
+([Time limits](#the-config-keys)).
+
+A call that ends the worker's process, or has not returned after the 60 seconds, costs the worker as well:
+- srbf stops what is left of it at once. The next problem starts a new one, with `load`, `setup` and warm-up problem, before
+  its clock and outside `max_restarts`. After the last problem none is started.
+- A start that fails is tried three more times, after 5, 30 and 60 seconds: what the old worker held, such as the memory of
+  a GPU, can take a while to be free. If none succeeds, the run stops, as after any worker that cannot be started again
+  ([When a run stops itself](running.md#when-a-run-stops-itself)).
+- srbf warns of the first such call in a run. After three of them in a row, each on another problem, it warns once more and
+  makes the calls no more in this run: `own_values_error` says so in every later row they would have been made for. A
+  problem whose calls all come back, even with an error, starts the count over; a failed fit, which has no such call, does
+  not. Values that come with the answer, as lists, are recorded all the same.
+
+A function can also return `{"values": [...], "extra": {...}}`, with columns that describe the values, named `own_...` or
+`predict_...`. They join the row where it has no such column. Any other name is kept under `worker_extra`: what follows the
+answer never replaces a field of the row.
+
+The worker's answer says whether such values follow it. A worker that hands over no function sends one message per problem,
+and srbf waits for no other. srbf's warm-up problem calls no such function, nor does a problem without validation points
+call `own_values_val`.
 
 ### Before the clock
 
@@ -99,8 +130,12 @@ as a warning, and one that takes the worker down counts as a crash.
 
 A `setup` that warms up on a throwaway fit of its own can leave that to srbf's warm-up problem when
 it follows: written as `setup(state, options, *, warmup)`, it is told whether the warm-up problem
-follows (`warmup=True`), and the method is warmed up once, not twice. The shipped PySR, TiSR and
-DSO workers do this ([Models](models.md)).
+follows (`warmup=True`), and the method is warmed up once, not twice. The shipped PySR and DSO
+workers do this ([Models](models.md)). When no single fit compiles everything that later fits need,
+as with TiSR, `setup` compiles it whether or not the warm-up problem follows. A worker that makes a
+throwaway fit says how it went in what `info` returns, under `throwaway_fit_error`: `None`, or why
+the fit failed. srbf records it with the worker's start and warns about a failure, because the first
+timed fit may then pay for compiling.
 
 ### Wide problems
 
@@ -119,8 +154,10 @@ column read.
 The expression is parsed by the judge's SimpliPy engine. It reads
 
 - `+ - * /`, parentheses, and powers written as `**`, `^` or `pow(a, b)`,
-- the functions `abs inv neg sin cos tan asin acos atan sinh cosh tanh asinh acosh atanh exp log`,
-  `rootn(a, n)` for the n-th root, and `sqrt(a)`,
+- the functions of one argument `abs inv neg exp log sqrt sin cos tan cot sec csc asin acos atan acot asec acsc`,
+  `sinh cosh tanh asinh acosh atanh floor ceil erf erfc harmonic`,
+- the functions of two arguments `rootn(a, n)` for the n-th root, `logn(b, a)` for the logarithm of `a` to the base `b`,
+  `max min mod atan2`, and the Bessel functions `besselj bessely besseli besselk` with the order first, `besselj(0, x)`,
 - numbers such as `2`, `-0.5` and `1e-3`, and the constants `pi` and `e`,
 - the variable names it handed you.
 
@@ -134,12 +171,17 @@ srbf then evaluates the expression on the support and validation points and judg
 other method's prediction. The stored prediction names the columns `x1, x2, ...` by position, whatever the
 catalog called them. An expression that cannot be parsed or evaluated is a failed prediction with
 the reason in `error`: a function outside the list is named in it, as in `the judge does not read
-erf`. `srbf check` shows this for real problems before you start a long run.
+gamma`. `srbf check` shows this for real problems before you start a long run.
 
 If your method writes prefix notation, `import srbf_worker_helpers` inside the worker (srbf puts it
-on the path) gives you `prefix_to_infix(tokens)` and
+on the path) gives you `prefix_to_infix(tokens, names)` and
 `substitute_placeholders(tokens, values)`, which fills `<constant>` placeholders with fitted
-values.
+values. `prefix_to_infix` writes every operator of SimpliPy 0.14 to 0.16 (`OPERATORS` lists them with
+their arities) the way SimpliPy writes it, so the judge reads back the tokens it was given; with
+`names` (a map from the model's variables to the problem's columns) a token that is no operator,
+variable, number or constant raises `ValueError` naming it, instead of being written as a variable.
+A worker that cannot write a candidate passes `None` in its place and says why in `extra`, as the
+Flash-ANSR workers do (`n_candidates_unwritable`, `candidates_unwritable_reasons`).
 
 ## Candidates
 
@@ -156,7 +198,8 @@ answer; srbf adds it to the candidates when the list does not hold it. Each cand
 fitted constants: a `<constant>` placeholder makes it unreadable. srbf stores every candidate the
 worker returns, whatever their number or length; a candidate its engine cannot read is stored with
 the status unreadable and its reason. An entry that is `None` (the worker had no string for that
-candidate) cannot be stored and is counted in the row's `candidates_dropped`.
+candidate) cannot be stored and is counted in the row's `candidates_dropped`; the run's progress and
+summary lines count them (`candidates_dropped=N in M rows`) whenever there are any.
 
 **What the method knows about them.** A worker may return `candidate_extras` beside `candidates`:
 a dict from a name to a list with one value per entry of `candidates`, any JSON value, for
@@ -185,23 +228,25 @@ and evaluated on the support and validation points. Its FVU is `srbf.metrics.num
 the noiseless targets, as the table judges a prediction; a value that is not finite at some point
 gives an FVU of infinity. Every candidate gets a status: `judged` (read, evaluated and priced),
 `unreadable`, `unevaluable` or `unpriced`, with the reason. Nothing a method reports about its
-candidates is used. A candidate the judge has not finished with after 10 seconds (reading, pricing
+candidates is used. A candidate the judge has not finished with after 5 minutes (reading, pricing
 and evaluating it; a candidate usually takes half a millisecond) is `unevaluable`, with the reason,
 and the judge goes on with the next one, so one pathological candidate cannot stall a run.
 
 **Storage.** The candidates of `results/.../fastsrb/niter_000064.pkl` go to the directory
-`results/.../fastsrb/niter_000064.candidates/`, into the log `niter_000064.log`: one compressed
-record per problem, appended when the problem is done, so a run of thousands of problems adds two
-files, not thousands. A record holds the problem's `eval_row_index`, each candidate as the method
-wrote it and as the judge read it, its price, both FVUs, its status, which candidate is the method's
-answer, the method's `candidate_extras`, and the fingerprint of the judge; a checksum ends the log at a record that a killed run left
-unfinished. Each shard of a run writes a log of its own into the same directory. A problem that is
-fitted again on resume appends a newer record, and readers take the newest one. `niter_000064.json`
-beside the log names the judge, its engine and versions. `runner.candidates` switches the store off
-(`false`) or moves it to another directory ([Running](running.md#the-config)). A run whose store
-cannot be opened, or whose adapter has no engine to judge with, stops with the reason before the
-method fits anything. Stored, a candidate takes about 70 bytes (constants at full precision, written
-twice).
+`results/.../fastsrb/niter_000064.candidates/`, into the log `niter_000064.log`: one compressed record per problem,
+appended when the problem is done, so a run of thousands of problems adds two files, not thousands. A record holds
+the problem's `eval_row_index` (and its catalog, in a run over the problems of many catalogs, whose row numbers repeat),
+each candidate as the method wrote it and as the judge read it, its price, both
+FVUs, its status, which candidate is the method's answer, the method's `candidate_extras`, the fingerprint of
+the judge and the environment it judged in; a checksum ends the log at a record that a killed run left unfinished.
+Each shard of a run writes a log of its own into the same directory. A problem that is fitted again, on resume or in a run from scratch, appends a
+newer record, and readers take the newest one. When the new run has no candidates for a problem that the store
+holds, for example because the method failed it this time, the newer record is an empty one: `iter_candidates` then
+gives that problem with no candidates, never with those of the earlier run. `niter_000064.json` beside the log
+names the judge, its engine and versions. `runner.candidates` switches the store off (`false`) or moves it to
+another directory ([Running](running.md#the-config)). A run whose store cannot be opened, or whose adapter has no
+engine to judge with, stops with the reason before the method fits anything. Stored, a candidate takes about 70
+bytes (constants at full precision, written twice).
 
 **Reading.** A run's judged candidates come back as arrays, one problem at a time:
 
@@ -217,7 +262,9 @@ for problem in iter_candidates("results/evaluation/scaling/pysr/fastsrb/niter_00
     log_prob = problem.extras.get("log_prob")              # the method's own values, one per candidate
 ```
 
-`load_candidates` returns the same as a mapping from `eval_row_index` to the problem's candidates.
+`load_candidates` returns the same as a mapping from `eval_row_index` to the problem's candidates. A result file of the
+timing ladder holds the problems of many catalogs; its mapping goes from `(catalog, eval_row_index)`, and `problem.catalog`
+names the catalog.
 
 **Where the judging runs.** In the run, after each problem: the points, the column names the method
 was handed and the engine are at hand there, and a run's store is complete when the run is. Judging
@@ -230,6 +277,20 @@ again. Each record keeps the fingerprint of the candidate judge that judged it
 [`srbf rejudge`](cli.md#srbf-rejudge) (in Python `srbf.candidates.rejudge_candidates(result_file,
 engine=engine)`) judges a stored run again from the stored strings and the points the result file
 keeps.
+
+**The environment of a judgement.** The last digits of a value can depend on the computer: on the version of its math
+library, and on the processor, for which that library and NumPy pick their functions. Every judged problem therefore
+records the math library (`glibc 2.39`), the versions of Python, NumPy and SimpliPy, NumPy's kernels, `math values` (a
+checksum of what the math functions return at fixed points), and the engine with the SHA-256 of its rules
+(`CandidateSet.header["environment"]`, `srbf.judge_environment`). [`srbf table`](cli.md#srbf-table) compares it with its
+own environment: it refuses candidates of another judge and warns of those from another computer. With
+`--one-environment` it refuses these too: every value and price of a candidate and every comparison of two structures in
+the table then comes from one environment. The numeric metrics of the prediction, and with them the strictest level of
+symbolic recovery (`symbolic_recovery_mask_none`), rest on the values its run stored (`y_pred`, `y_pred_val`), which carry
+the arithmetic of the computer the method ran on. Several computers share an environment if they run the same container
+and show the same `math values`. Two variables switch off functions that only some of their processors have:
+`NPY_DISABLE_CPU_FEATURES` those of NumPy, and `GLIBC_TUNABLES` those of glibc. The second has an effect only on a glibc
+built for every x86-64 processor; one built for x86-64-v3 holds no other version of these functions.
 
 **The shipped methods.**
 
@@ -244,7 +305,8 @@ keeps.
 | TiSR | its hall of fame; it has no answer of its own, and `selection` picks one |
 | GP-GOMEA, RILS-ROLS | none: each ends with one model |
 | the sampling and enumeration baselines | every expression they fitted, best first |
-| E2E, NeSymReS, Flash-ANSR + PySR | their answer only |
+| E2E | every formula it decoded, one per form, with its constants as decoded, and its ten best also with refined constants; best first by R² on the fitting points; `refinement_type` in the `candidate_extras` says which (`NoRef`, `BFGS`) |
+| NeSymReS | every hypothesis of its beam, its constants fitted, in the order of the beam; `bfgs_loss` in the `candidate_extras` is NeSymReS's own fitting error |
 
 ## The config
 
@@ -266,7 +328,6 @@ run:
     python: '{{ROOT}}/envs/mymethod/bin/python'
     options: {}
     simplipy_engine: acj-4-llm_0.15
-    timeout: 3600
     worker_log: '{{ROOT}}/results/evaluation/mymethod/worker.log'
   runner:
     output: '{{ROOT}}/results/evaluation/mymethod/{catalog}.pkl'
@@ -283,43 +344,68 @@ complete config and the job array that runs it.
 
 | key | default | meaning |
 |---|---|---|
-| `worker` | required | the worker file, or the name of a built-in worker (`example`, `pysr`) |
+| `worker` | required | the worker file, or the name of a built-in worker: `<name>` for every `<name>_worker.py` in `src/srbf/worker/models`, such as `example` or `pysr` |
 | `python` | srbf's interpreter | the interpreter of your method's environment |
 | `options` | `{}` | handed to `load` and to every `fit`; `{{ROOT}}` is replaced in its strings |
+| `model` | none | the pin of the checkpoint your worker reads from `options.model_path`: checked file by file before the worker starts ([Pinned checkpoints](models.md#pinned-checkpoints)) |
 | `simplipy_engine` | required | the engine the predictions are judged with; keep `acj-4-llm_0.15` for the srbf suite |
 | `config_provenance` | `harness_tuned` | who chose this configuration ([Fairness](fairness.md#configuration-provenance-labels)) |
 | `env` | `{}` | environment variables for the worker, set on top of the environment srbf runs in, for example `{CUDA_VISIBLE_DEVICES: "0"}`. The worker does not take over srbf's import path or caches ([below](#the-workers-environment)) |
 | `cwd` | none | the worker's working directory |
-| `worker_log` | none | a file that receives everything the worker prints |
+| `worker_log` | none | a file that receives everything the worker prints; each shard of a run has its own ([Sharding](running.md#sharding-a-run-across-gpus)) |
 | `startup_timeout` | `600` | seconds the worker may take to start and run `load` and `setup` |
-| `timeout` | none | seconds one `fit` may take. When it passes, the worker is stopped, the problem is recorded as an error and a new worker is started |
-| `max_restarts` | `1` | how many crashes or timeouts in a row a run survives; the count starts over whenever the worker answers a problem. After that every remaining problem is recorded as an error, without being tried |
-| `selection` | none | how to pick one of a worker's `candidates`. `{mode: mdl}` takes the shortest two-part code, the rule Flash-ANSR ranks its own candidates by (below) |
+| `timeout` | `90000` | seconds one `fit` may take, 25 hours by default; `null` takes the limit away. When it passes, the worker is stopped, the problem is recorded as an error and a new worker is started |
+| `hang_after_idle_s`, `hang_idle_cpu_s` | `600`, `1` | a fit whose processes use less than so many CPU seconds in so many seconds is hung (below); `hang_after_idle_s: null` turns the rule off |
+| `hang_overdue_factor`, `hang_overdue_floor_s` | `100`, `14400` | a fit that takes so many times the run's median fit, and at least so many seconds, is reported with a warning (below); `hang_overdue_factor: null` turns it off |
+| `hang_log` | none | a JSON-lines file with every fit that these rules end or report |
+| `max_restarts` | `100` | how many crashes or timeouts in a row a run survives; the count starts over whenever the worker answers a problem. After that the run stops with an error, and the problems it has not tried stay open |
+| `selection` | none | how to pick one of a worker's `candidates`. `{mode: mdl}` takes the one with the shortest two-part code (below) |
 
 **Picking among candidates.** With `selection: {mode: mdl}`, srbf evaluates every candidate as the
 worker returned it on the support points and scores it by the two-part code: the support points coded
 under the candidate's residual variance, (n/2) log2 FVU for n finite points, plus the candidate's own
 description length in bits as written, as the judge's engine prices it. The candidate with the shortest code is
-the prediction. A candidate that fits better than float64 precision counts as fitting to that
+the prediction. Flash-ANSR's library, with `ranking: {mode: mdl}`, ranks its own candidates by the same formula
+with another price, that of the expression's canonical form. A candidate that fits better than float64 precision counts as fitting to that
 precision, so between two such candidates the shorter one wins. A candidate the engine cannot read,
 evaluate or price is never picked. The row keeps every candidate with its FVU, bits and score under
 `selection`, and the time the choice took is part of `fit_time` (`worker_fit_time` is the worker's
 own).
 
-**Searches that stall.** Two optional policies stop a fit that hangs; both are off unless you set
-them. A search that hangs usually still burns a CPU thread, so it only shows in the time it takes.
-`hang_overdue_factor: 30` treats a fit as hung when it takes more than 30 times
-the run's median fit, and never less than `hang_overdue_floor_s` (60 seconds), once
-`hang_overdue_min_history` (10) fits have returned. `hang_after_idle_s: 120` treats a fit as hung
-when the worker's processes used less than `hang_idle_cpu_s` (1) CPU second in the last 120 seconds. Their count
-includes the processes they started and reaped, so a worker whose process pool has ended keeps the pool's CPU; a
-window in which the count falls (a process that ended and was reaped outside the worker's processes) is not idle.
-A hung fit is stopped, the worker restarted without touching `max_restarts`, and the problem tried
-once more; `hang_log` names a file that records every such event.
+**Time limits.** srbf ends no fit for being slow. A budget is a count, and the time it takes depends on the machine and on
+the problem. Two rules stay, the same for every method:
 
-**Processes a worker starts.** The worker runs in a process group of its own. Stopping the worker
-stops every process it started, and srbf stops these groups when it exits. A worker that exits while
-a process it started is still running counts as a crash.
+- **A fit that does no work is hung.** Its processes used less than `hang_idle_cpu_s` CPU seconds in the last
+  `hang_after_idle_s` seconds. Their count includes the processes they started and reaped, so a worker whose process pool
+  has ended keeps the pool's CPU; a window in which the count falls (a process that ended and was reaped outside the
+  worker's processes) is not idle, and after a pause of the whole job the window starts over. A hung fit is stopped, the
+  worker restarted without touching `max_restarts`, and the problem tried once more; a second hang fails it.
+- **24 hours.** A method that can stop itself (PySR, Operon, TiSR, DSR and uDSR\*) has its own limit of 24 hours and returns
+  its best formula so far there. srbf's `timeout` lies an hour above it, ends a fit whatever it does, and records the
+  problem as failed. Four methods have a shorter limit of their own: [GP-GOMEA](models.md#gp-gomea),
+  [QLattice](models.md#qlattice), [RILS-ROLS](models.md#rils-rols) and [Bingo](models.md#bingo) name it and its source.
+  The workers of DSO, GP-GOMEA and RILS-ROLS run each fit in a process of its own and stop that process before srbf's
+  `timeout` would: DSO's 15 minutes after its own limit, the other two after 24.5 hours.
+
+A fit can also be stuck while it computes, and no measure tells that from a long search. A fit that takes
+`hang_overdue_factor` times as long as the run's median fit and at least `hang_overdue_floor_s` seconds, once
+`hang_overdue_min_history` (10) fits have returned, is therefore reported with a warning, for a person to look at. It goes
+on. `hang_log` names a file that records every fit these rules end or report, and every worker given up in a call for the
+method's own values ([above](#values-that-follow-the-answer)). An oracle or another adapter that runs inside
+srbf's own process has no limit.
+
+**Crashes in a row.** With `max_restarts: 100`, the default and the value in the shipped release and scaling configs, a
+few hard problems next to each other do not end a run. A method that crashes on every problem is given up only after 101
+of them, each with a new start of the worker. The run then stops with an error, and so it does when the worker cannot be
+started again. The problems it has not tried get no row, and the same command continues with them. For a method that
+crashes on every problem, these configs also set `runner.check_failures: true`, which stops a run whose worker starts but
+fails every fit, for example on a broken GPU ([When a run stops itself](running.md#when-a-run-stops-itself)).
+
+**Processes a worker starts.** The worker runs in a session and process group of its own. Stopping the
+worker stops its group and every other process group in its session (a DSO fit runs in a group of its own), so
+every process it started stops with it, and srbf stops these sessions when it exits. A worker that exits while
+a process it started is still running counts as a crash. When a worker dies on a problem, the row records its exit code,
+its signal and whether the system killed it for memory ([Killed from outside](results.md#killed-from-outside)).
 
 ### The worker's environment
 
@@ -358,7 +444,7 @@ Run it from srbf's own environment, which must not have flash-ansr. It
    (`scripts/smoke/test_flash_ansr_worker_real.py`).
 
 It ends with `SMOKE PASSED` and exit code 0, or stops at the first step that fails. A second argument names another
-recipe, `scripts/envs/flash-ansr-<version>-requirements.txt`, for a checkpoint trained with another flash-ansr.
+recipe, `scripts/envs/flash-ansr-<version>-requirements.txt`, for a checkpoint that needs another flash-ansr.
 
 ## Opening a pull request
 
@@ -380,16 +466,17 @@ and you add a section to [Models](models.md). No other srbf code changes. Before
 - [ ] the config declares its `config_provenance`
 - [ ] `pre-commit run --all-files` and `pytest tests` pass
 
-After the merge we aim to run the method on the whole suite under the standard protocol and to
-publish its numbers on the [results explorer](https://psaegert.github.io/srbf/), as compute
-allows. Your own runs use the same config, so up to sampling noise the recovery numbers you measure
-are the numbers that get published; only the times depend on the machine
+After the merge we aim to run the method under the standard protocol, on the problems of the current release, and to
+publish its numbers on the [results explorer](https://psaegert.github.io/srbf/), as compute allows. These are not the
+numbers of your own suite run. The method's configuration is the same, but a release covers more problem sets, measured
+data among them, and reads frozen points, while `suite: srbf` draws its own. To measure the published numbers yourself,
+run the method on [the release's configs](running.md#a-releases-configs). Times always depend on the machine
 ([Fairness](fairness.md#how-time-is-measured)).
 
 ## An adapter inside srbf's environment
 
-A method that installs next to srbf without conflicts (Python 3.12 or newer, `simplipy` 0.14,
-`torch` 2) can skip the subprocess with an adapter class. The contract is two methods:
+A method that installs next to srbf without conflicts (Python 3.12 or newer, `torch` 2 and the `simplipy`
+version srbf's `pyproject.toml` asks for) can skip the subprocess with an adapter class. The contract is two methods:
 
 ```python
 class EvaluationModelAdapter(Protocol):
@@ -416,8 +503,8 @@ An in-process adapter writes its expression in the names `x1, x2, ...`, by colum
 
 ```python
 import time
-import numpy as np
 from symbolic_data.token_ops import normalize_expression, normalize_skeleton
+from srbf.candidates import evaluate_prefix, read_spelled, spell_expression
 from srbf.core import EvaluationResult, EvaluationSample
 
 
@@ -438,12 +525,16 @@ class MyMethodAdapter:
         try:
             self._model.fit(sample.x_support, y.ravel())
             record["fit_time"] = time.perf_counter() - start
-            prefix = self.simplipy_engine.read_infix(str(self._model.expression()))
-            record["predicted_expression"] = str(self._model.expression())
+            # Read and evaluate the text as srbf does for a worker: what sympy prints is understood, and a function
+            # or a variable the judge does not know is an error.
+            names = [f"x{i + 1}" for i in range(sample.x_support.shape[1])]
+            expression = spell_expression(str(self._model.expression()), names)
+            prefix = read_spelled(self.simplipy_engine, expression, names)
+            record["predicted_expression"] = expression
             record["predicted_expression_prefix"] = normalize_expression(prefix)
             record["predicted_skeleton_prefix"] = normalize_skeleton(prefix)
-            record["y_pred"] = self._model.predict(sample.x_support).reshape(-1, 1)
-            record["y_pred_val"] = self._model.predict(sample.x_validation).reshape(-1, 1)
+            record["y_pred"], record["y_pred_val"] = evaluate_prefix(
+                self.simplipy_engine, prefix, names, sample.x_support, sample.x_validation)
             record["prediction_success"] = True
         except Exception as exc:                      # a failure is a result, not a crash
             record["error"] = str(exc)
