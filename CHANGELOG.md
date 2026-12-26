@@ -171,7 +171,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   function of the recorded fits alone, so an interrupted ladder takes the same decisions again from its result file and
   no state is kept beside it. `--at-least RUNG=N` and `--at-least RUNG=TYPE:N` add problems named beforehand, the order's
   first N or a type's first N, where the rule has stopped; all of them make the budget's time, each with its chance of being
-  in the larger sample, and later calls keep them. `--save-every N` is handed to `srbf run`: a fast budget with
+  in the larger sample, and later calls keep them. `--leave-out FILE` does not time the problems a CSV file lists (columns
+  `catalog`, `row`, `eq_id`; row and eq_id must name the same problem): they keep their place in the order, count like
+  problems without an answer, and are named in the budget's mark (`left_out`). `--save-every N` is handed to `srbf run`: a fast budget with
   thousands of problems is done sooner when its result file is written less often. All catalogs of a budget run in one process: starting a method costs seconds each time (a
   median of 8 to 13 s in the result files of two models), and one start per catalog would cost a fast budget more time
   than its fits. The new `data_source.timing_order` reads the frozen draws of many catalogs in the order's sequence

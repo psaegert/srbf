@@ -468,17 +468,19 @@ class OrderSource(EvaluationDataSource):
     """Stream the problems of a timing order (:mod:`srbf.timing_order`), one after the other across its catalogs, so
     that one run times a budget on a prefix of the suite.
 
-    ``manifest`` is the order; ``segments`` the parts of it to run (:func:`srbf.timing_order.segment_rows`), whose first
-    ``skip`` problems a resumed run has behind it; ``source_of`` builds a catalog's :class:`CatalogSource`, called once
-    for each catalog the problems lie in. A sample is the one its catalog's own run reads: the same draws, the same
-    ``eval_row_index``. It also names its ``catalog``, since the rows of one run lie in many."""
+    ``manifest`` is the order; ``segments`` the parts of it to run (:func:`srbf.timing_order.segment_rows`), without the
+    problems ``left_out``; a resumed run has the first ``skip`` of them behind it. ``source_of`` builds a catalog's
+    :class:`CatalogSource`, called once for each catalog the problems lie in. A sample is the one its catalog's own run
+    reads: the same draws, the same ``eval_row_index``. It also names its ``catalog``, since the rows of one run lie in
+    many."""
 
     def __init__(self, manifest: Mapping[str, Any], segments: Sequence[Any], *,
                  source_of: Callable[[str], CatalogSource], identity: Mapping[str, Any], skip: int = 0,
-                 target_size: int | None = None) -> None:
+                 target_size: int | None = None, left_out: Iterable[tuple[str, int]] = ()) -> None:
         from srbf.timing_order import segment_rows
 
-        self._rows = segment_rows(manifest, segments)
+        out = set(left_out)
+        self._rows = [problem for problem in segment_rows(manifest, segments) if problem not in out]
         self._identity = dict(identity)
         self._skip = max(0, int(skip))
         self._target_size = None if target_size is None else max(0, int(target_size))
@@ -520,16 +522,15 @@ class OrderSource(EvaluationDataSource):
         if set(catalogs) != set(manifest["catalogs"]):
             raise SelectionError(f"data_source.catalogs and {path} name different catalogs: "
                                  f"{_some(sorted(set(catalogs) ^ set(manifest['catalogs'])))}")
-        segments = read_plan(config["plan"], sha256)
+        segments, left_out = read_plan(config["plan"], sha256)
         return cls(manifest, segments, source_of=lambda catalog: source_of(catalogs[catalog]), skip=skip,
-                   target_size=target_size,
-                   identity={"file": str(path), "sha256": sha256, "seed": manifest["seed"],
-                             "segments": [s if isinstance(s, int) else list(s) for s in segments]})
+                   target_size=target_size, left_out=left_out,
+                   identity={"file": str(path), "sha256": sha256, "seed": manifest["seed"], **_plan(segments, left_out)})
 
     # ----------------------------------------------------------------- driver hooks
     def order_identity(self) -> dict[str, Any]:
-        """What a result records about the order it read: its file, SHA-256 and seed, the segments run, and the
-        SHA-256 of the draws of every catalog those lie in."""
+        """What a result records about the order it read: its file, SHA-256 and seed, the segments run, the problems
+        the plan leaves out if it names any (``left_out``), and the SHA-256 of the draws of every catalog the run reads."""
         draws = {catalog: (source.draws_identity() or {}).get("sha256") for catalog, source in sorted(self.sources.items())}
         return {**self._identity, "draws": draws}
 
@@ -572,24 +573,30 @@ class OrderSource(EvaluationDataSource):
             yield replace(sample, metadata={**sample.metadata, "catalog": catalog})
 
 
-def read_plan(path: Any, order_sha256: str) -> list[Any]:
+def _plan(segments: Sequence[Any], left_out: Iterable[tuple[str, int]]) -> dict[str, Any]:
+    """A plan's parts as JSON holds them; ``left_out`` only where problems are left out."""
+    out = [list(problem) for problem in left_out]
+    return {"segments": [s if isinstance(s, int) else list(s) for s in segments], **({"left_out": out} if out else {})}
+
+
+def read_plan(path: Any, order_sha256: str) -> tuple[list[Any], list[tuple[str, int]]]:
     """The segments of the plan file ``path`` (:func:`write_plan`), which must have been written for the order with
-    this SHA-256."""
+    this SHA-256, and the problems it leaves out."""
     plan = json.loads(Path(str(path)).read_text(encoding="utf-8"))
     if plan.get("order_sha256") != order_sha256:
         raise SelectionError(f"{path} plans a run of another timing order ({plan.get('order_sha256')}, not {order_sha256})")
-    return [s if isinstance(s, int) else (str(s[0]), int(s[1])) for s in plan["segments"]]
+    return ([s if isinstance(s, int) else (str(s[0]), int(s[1])) for s in plan["segments"]],
+            [(str(catalog), int(row)) for catalog, row in plan.get("left_out") or []])
 
 
-def write_plan(path: str | os.PathLike[str], order_sha256: str, segments: Sequence[Any]) -> None:
-    """Write the segments a budget runs on a timing order (:func:`srbf.timing_order.next_step`) for
-    :class:`OrderSource`, in one step, so that a reader never sees half a plan."""
+def write_plan(path: str | os.PathLike[str], order_sha256: str, segments: Sequence[Any],
+               left_out: Iterable[tuple[str, int]] = ()) -> None:
+    """Write the segments a budget runs on a timing order (:func:`srbf.timing_order.next_step`), and the problems it
+    leaves out, for :class:`OrderSource`, in one step, so that a reader never sees half a plan."""
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
     partial = target.with_name(f".{target.name}.{os.getpid()}")
-    partial.write_text(json.dumps({"order_sha256": order_sha256,
-                                   "segments": [s if isinstance(s, int) else list(s) for s in segments]}) + "\n",
-                       encoding="utf-8")
+    partial.write_text(json.dumps({"order_sha256": order_sha256, **_plan(segments, left_out)}) + "\n", encoding="utf-8")
     os.replace(partial, target)
 
 

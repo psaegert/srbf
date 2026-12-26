@@ -32,7 +32,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from run_timing_ladder import budget_step  # noqa: E402
 
 from srbf.frozen_draws import sha256_file  # noqa: E402
-from srbf.timing_order import check_order  # noqa: E402
+from srbf.timing_order import check_order, segment_rows  # noqa: E402
 
 #: The machine the site's times are measured on (--machine names another).
 REFERENCE_MACHINE = "one workstation (16 CPU cores, one RTX 4090 GPU)"
@@ -77,9 +77,10 @@ def build(order: Path, timed: dict[str, Path], machine: str = REFERENCE_MACHINE)
     for key, directory in timed.items():
         for budget, path in sorted(budget_files(directory).items()):
             try:
-                outcome = budget_step(manifest, sha256, path).outcome
+                step = budget_step(manifest, sha256, path)
             except ValueError as refusal:
                 raise ValueError(f"{path}: {refusal}") from None
+            outcome = step.outcome
             if outcome is None:
                 unfinished.setdefault(key, []).append(budget)
                 continue
@@ -87,7 +88,8 @@ def build(order: Path, timed: dict[str, Path], machine: str = REFERENCE_MACHINE)
                 seconds.setdefault(key, {})[str(budget)] = float(f"{outcome.seconds:.6g}")
             if outcome.label is not None:
                 labels.setdefault(key, {})[str(budget)] = outcome.label
-            fits.setdefault(key, {})[str(budget)] = {"prefix": outcome.prefix, "fits": sum(outcome.sizes.values()),
+            timed_on = set(segment_rows(manifest, step.segments)).difference(step.left_out)
+            fits.setdefault(key, {})[str(budget)] = {"prefix": outcome.prefix, "fits": len(timed_on),
                                                      "answered": sum(outcome.answered.values())}
     problems = int(manifest["suite_size"])
     return {**seconds, "__labels__": labels, "note": NOTE.format(machine=machine, problems=problems),
