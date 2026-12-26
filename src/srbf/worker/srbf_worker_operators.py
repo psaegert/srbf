@@ -5,9 +5,11 @@ The one source of the operator sets. A worker imports it inside its own interpre
 
 The rule (docs/models.md, "The operators a method searches over"): a method whose operators are fixed uses exactly
 those; a method that takes any operator gets every operator of the families that cover the benchmarks; a method with a
-list of built-in ones to choose from gets those of the covering families that are on its list. :data:`FAMILIES` groups
-every operator of the judge's SimpliPy engine, in the engine's names, and :data:`NOT_COVERING` names the families the
-benchmarks do not need. :data:`UNARY_OPERATORS` and :data:`BINARY_OPERATORS` are the operators of the others.
+list of built-in ones to choose from gets those of the covering families that are on its list. A family covers the
+benchmarks when at least one formula of the suite, as its catalog writes it, uses one of its operators. :data:`FAMILIES`
+groups every operator of the judge's SimpliPy engine, in the engine's names, and :data:`NOT_COVERING` names the families
+no formula uses; docs/models.md gives the number of problems for each. :data:`UNARY_OPERATORS` and
+:data:`BINARY_OPERATORS` are the operators of the covering families.
 
 :data:`JULIA_MODULE` is for the methods in Julia. It defines what neither Julia nor SpecialFunctions.jl has as the
 benchmark defines it, as functions that never throw: ``harmonic(x)``, accurate at small arguments too, and the Bessel
@@ -32,8 +34,8 @@ FAMILIES = {
     "harmonic number": ("harmonic",),
     "Bessel": ("besselj", "bessely", "besseli", "besselk"),
 }
-#: The families no benchmark of the suite needs: their operators are given to no method that lets srbf choose.
-NOT_COVERING = ("inverse hyperbolic", "rounding", "modulo", "two-argument arctangent")
+#: The families no formula of the suite uses: their operators are given to no method that lets srbf choose.
+NOT_COVERING = ("inverse hyperbolic", "rounding", "maximum and minimum", "modulo", "two-argument arctangent")
 
 _BINARY = {"+", "-", "*", "/", "pow", "rootn", "max", "min", "mod", "atan2", "besselj", "bessely", "besseli", "besselk"}
 _COVERING = tuple(operator for family, operators in FAMILIES.items() if family not in NOT_COVERING for operator in operators)

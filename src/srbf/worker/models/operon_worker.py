@@ -41,14 +41,12 @@ import numpy as np
 
 # Operon's list of built-in operators, cut to the families that cover the benchmarks (srbf_worker_operators.FAMILIES).
 # rootn is there for n = 2 and 3, as sqrt and cbrt (with rootn's semantics: principal square root, signed cube root).
-# Left out: ceil and floor (rounding, a family the benchmarks do not need) and the protected variants (aq, powabs,
-# sqrtabs, logabs), which stand beside the plain operator. Operon has no node for other roots, erf, erfc, harmonic or the
-# Bessel functions, and none can be registered from Python. square is a power and log1p, log(x + 1), a logarithm.
-#
-# fmin and fmax stay together: pyoperon 0.6.1 binds the two names crosswise (NodeType.Fmin is Operon's maximum), so one
-# alone would allow the other. The strings are right: a node is printed as the function it computes.
-ALLOWED_SYMBOLS = ("add,sub,mul,div,pow,abs,sin,cos,tan,asin,acos,atan,sinh,cosh,tanh,exp,log,sqrt,cbrt,fmin,fmax,"
-                   "square,log1p,constant,variable")
+# Left out: ceil, floor, fmin and fmax (rounding, maximum and minimum: no formula of the benchmarks uses them) and the
+# protected variants (aq, powabs, sqrtabs, logabs), which stand beside the plain operator. Operon has no node for other
+# roots, erf, erfc, harmonic or the Bessel functions, and none can be registered from Python. square is a power and
+# log1p, log(x + 1), a logarithm.
+ALLOWED_SYMBOLS = ("add,sub,mul,div,pow,abs,sin,cos,tan,asin,acos,atan,sinh,cosh,tanh,exp,log,sqrt,cbrt,square,log1p,"
+                   "constant,variable")
 
 # The first author's benchmark configuration (SRBench 2024/25 submission, cavalab/srbench srbench_2025,
 # experiment/methods/operon/regressor.py, minus Optuna; max_length at 50, its library default and the top of
