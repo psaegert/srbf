@@ -198,6 +198,28 @@ def fake_dso(monkeypatch):
     return modules
 
 
+@pytest.fixture
+def forked(monkeypatch):
+    """The process ids that ``os.fork`` has returned here. A test asks about its fit's process by number: this process can
+    have other children, from other tests."""
+    pids, fork = [], os.fork
+
+    def recorded():
+        pid = fork()
+        if pid:
+            pids.append(pid)
+        return pid
+
+    monkeypatch.setattr(os, "fork", recorded)
+    return pids
+
+
+def check_it_is_gone(pid):
+    """The child ``pid`` has ended and its exit status has been read."""
+    with pytest.raises(ChildProcessError):
+        os.waitpid(pid, os.WNOHANG)
+
+
 def _data(n=64, d=2):
     rng = np.random.default_rng(0)
     X = rng.uniform(1, 2, size=(n, d))
@@ -292,7 +314,7 @@ def test_a_fit_runs_to_the_budget_and_returns_the_best_expression_with_its_recor
 
 
 @pytest.mark.parametrize("in_a_child", [False, True])
-def test_the_programs_own_values_are_those_of_execute_on_both_sets_of_points(fake_dso, monkeypatch, in_a_child):
+def test_the_programs_own_values_are_those_of_execute_on_both_sets_of_points(fake_dso, monkeypatch, forked, in_a_child):
     """The values on the new points come after the answer, from the fit's own process, which then ends."""
     if in_a_child:
         monkeypatch.setattr(w, "run_in_child", REAL_RUN_IN_CHILD)
@@ -302,10 +324,10 @@ def test_the_programs_own_values_are_those_of_execute_on_both_sets_of_points(fak
                 state=w.load({"arm": "udsr", "n_samples": 26000, "warmup": False}))
     values, values_val = own_values(out)
     assert np.array_equal(values, execute(P2.traversal, X)) and np.array_equal(values_val, execute(P2.traversal, X[:5] + 1))
+    assert len(forked) == in_a_child
     if in_a_child:
         del out
-        with pytest.raises(ChildProcessError):
-            os.waitpid(-1, os.WNOHANG)
+        check_it_is_gone(forked[0])
 
 
 @pytest.mark.parametrize("arm", ["dsr", "udsr"])
@@ -346,7 +368,7 @@ def test_the_values_of_a_program_with_a_polynomial_without_terms_are_one_per_poi
 
 
 @pytest.mark.parametrize("asked", [True, False])
-def test_an_execute_that_ends_or_holds_the_fits_process_costs_only_the_new_points(fake_dso, monkeypatch, asked):
+def test_an_execute_that_ends_or_holds_the_fits_process_costs_only_the_new_points(fake_dso, monkeypatch, forked, asked):
     """A process that dies in the call is reported. One that is still in it goes with an answer nobody asks for more."""
     def call(self, X):
         if len(X) == 5:
@@ -359,14 +381,14 @@ def test_an_execute_that_ends_or_holds_the_fits_process_costs_only_the_new_point
     out = w.fit(X, y, x_val=X[:5], variables=["v1", "v2"], meta={}, options={},
                 state=w.load({"arm": "dsr", "n_samples": 2000, "warmup": False}))
     assert "error" not in out and len(out["own_values"]) == 64
+    [pid] = forked
     if asked:
         with pytest.raises(w.FitProcessDied, match=r"the fit process died in execute \(killed by signal 9\)"):
             out["own_values_val"]()
     else:
-        assert os.waitpid(-1, os.WNOHANG) == (0, 0)          # it runs
+        assert os.waitpid(pid, os.WNOHANG) == (0, 0)         # it runs
     del out
-    with pytest.raises(ChildProcessError):
-        os.waitpid(-1, os.WNOHANG)
+    check_it_is_gone(pid)
 
 
 def test_an_exact_fit_stops_early_and_the_guard_returns_the_best_so_far(fake_dso):

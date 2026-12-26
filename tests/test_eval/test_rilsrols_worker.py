@@ -172,10 +172,11 @@ def test_the_fits_process_ends_with_the_answer_when_nobody_asks_for_the_new_poin
     predict = _Regressor.predict
     monkeypatch.setattr(_Regressor, "predict", lambda self, X: time.sleep(60) if len(X) == 2 else predict(self, X))
     X, y = _data()
+    others = multiprocessing.active_children()               # from other tests
     out = w.fit(X.tolist(), y.tolist(), x_val=X[:2].tolist(), variables=["v1", "v2"], meta={}, options={}, state=w.load({}))
-    assert len(multiprocessing.active_children()) == 1
+    [child] = [c for c in multiprocessing.active_children() if c not in others]
     del out
-    assert not multiprocessing.active_children()
+    assert child not in multiprocessing.active_children()
 
 
 def test_an_environment_without_the_precision_patch_is_refused(fake_rilsrols, monkeypatch):
