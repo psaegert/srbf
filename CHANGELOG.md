@@ -802,6 +802,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   needs a `Metric`, which says which value is better.
 - **The site's export has no default for `--sizes`.** The file gives each catalog's number of problems, which decides when a budget is
   complete, and belongs to one release. The quartiles of the description lengths leave out problems without one.
+- **srbf warns of a problem whose names can make a right answer count as wrong.** srbf judges every answer in `x1, x2, ...` by
+  column position. The symbolic scores of a problem are wrong if its law uses other names, such as `temp, pressure`. If a
+  column is called like another one's position (`x1` as the second column) or like an operator, a worker's FVU is wrong as
+  well. The first problem with such names that a run reads gives a warning, which says which scores are concerned, whether
+  the catalog is a file, a published one or an object. No run is refused, and no score changes
+  ([Benchmarks](docs/benchmarks.md#bringing-your-own-catalog)). No problem of the release's catalogs gives the warning.
+  The answer-path fingerprint of every method moves; the judges' do not.
 - **TiSR's times contain no compiling.** Julia compiles TiSR's constant fit once per operator and number of constants,
   each when a search first meets the pair. The worker's `setup` runs the constant fit for every operator with every
   number of constants, then one short search, whether or not srbf's warm-up problem follows, and a test in the real
