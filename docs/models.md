@@ -833,15 +833,16 @@ scripts/envs/build_runner_env.sh "$SRBF_ROOT/envs/nesymres" nesymres
 ```
 
 The build installs `scripts/envs/nesymres-requirements.txt` (every package at its exact version, nothing resolved), srbf
-from the checkout, and NeSymReS's code from its repository at commit `92d7c46` (2021-08-08), cloned into
-`$SRBF_ROOT/envs/nesymres/src/nesymres`. `patch_nesymres.py` patches the clone before it is installed: a dataclass
-default, and the version pins of its `setup.py`, which name `hydra-core==1.0.0`. `patch_typing_io.py` then lets the
-installed Hydra, OmegaConf and ANTLR packages import on current Python; run it again after reinstalling any of them. The
-model itself is untouched. The build checks the environment against the lock (`scripts/envs/check_lock.py`) and imports
-NeSymReS, and stops at any step that fails. Then put the checkpoint into `$SRBF_ROOT/models/nesymres/`: the weights,
-`100M.ckpt`, from the authors' [Hugging Face repository](https://huggingface.co/TommasoBendinelli/NeuralSymbolicRegressionThatScales),
-which the upstream README links to (the README at the pinned commit names an older download link, which does not
-work), and `config.yaml` and `eq_setting.json` from the clone:
+as a link to the checkout (`scripts/envs/install_srbf.sh`), and NeSymReS's code from its repository at commit `92d7c46`
+(2021-08-08), cloned into `$SRBF_ROOT/envs/nesymres/src/nesymres`. `patch_nesymres.py` patches the clone before it is
+installed: a dataclass default, and the version pins of its `setup.py`, which name `hydra-core==1.0.0`.
+`patch_typing_io.py` then lets the installed Hydra, OmegaConf and ANTLR packages import on current Python; run it again
+after reinstalling any of them. The model itself is untouched. The build checks the environment against the lock
+(`scripts/envs/check_lock.py`) and imports NeSymReS, and stops at any step that fails. Then put the checkpoint into
+`$SRBF_ROOT/models/nesymres/`: the weights, `100M.ckpt`, from the authors' [Hugging Face
+repository](https://huggingface.co/TommasoBendinelli/NeuralSymbolicRegressionThatScales), which the upstream README
+links to (the README at the pinned commit names an older download link, which does not work), and `config.yaml` and
+`eq_setting.json` from the clone:
 
 ```bash
 mkdir -p "$SRBF_ROOT/models/nesymres"
@@ -910,12 +911,12 @@ environment of its own, built from its lock:
 scripts/envs/build_runner_env.sh "$SRBF_ROOT/envs/e2e" e2e
 ```
 
-The build installs `scripts/envs/e2e-requirements.txt` (every package at its exact version, nothing resolved), srbf from
-the checkout, E2E's code from its repository at commit `c4144c9` (2022-11-13), cloned into
-`$SRBF_ROOT/envs/e2e/src/symbolicregression`, and the authors' `sympytorch` fork, which loading the weights imports, at
-commit `cb4cd0f`. `patch_symbolicregression.py` lets the code run on current NumPy and PyTorch; the model itself is
-untouched. The build checks the environment against the lock and imports E2E, and stops at any step that fails. Then
-download the weights (`model1.pt`) into `$SRBF_ROOT/models/e2e/`, as the upstream repository describes.
+The build installs `scripts/envs/e2e-requirements.txt` (every package at its exact version, nothing resolved), srbf as a
+link to the checkout (`scripts/envs/install_srbf.sh`), E2E's code from its repository at commit `c4144c9` (2022-11-13),
+cloned into `$SRBF_ROOT/envs/e2e/src/symbolicregression`, and the authors' `sympytorch` fork, which loading the weights
+imports, at commit `cb4cd0f`. `patch_symbolicregression.py` lets the code run on current NumPy and PyTorch; the model
+itself is untouched. The build checks the environment against the lock and imports E2E, and stops at any step that
+fails. Then download the weights (`model1.pt`) into `$SRBF_ROOT/models/e2e/`, as the upstream repository describes.
 
 The weights are E2E's pickled model, and loading them runs code from the file, so the adapter loads `model1.pt`
 only as srbf pins it (`e2e/model1`: SHA-256 `169569a0648ae1a4f1ac2bbb376fa5ebb70ebce4bfcf23d6666323596990ff91`,

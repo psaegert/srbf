@@ -324,6 +324,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   package when they are installed and leaves out pip alone: torch requires setuptools, which a virtual environment of
   Python 3.12 or newer lacks, so a lock without it fails the build's pip check.
 
+- **The runner environments follow their checkout.** `scripts/envs/build_runner_env.sh` installs srbf with
+  `scripts/envs/install_srbf.sh PYTHON`: a link to the checkout, so the environment runs the commit the checkout stands
+  on, and every result file names it. The script stops when the environment takes srbf from anywhere else. In a source
+  archive, which holds no commit, it installs srbf and says that results will name none; `--need-commit`, which both
+  scripts take as their first argument, makes that an error.
+
 - **Every method environment is built from a lock, and the build checks that it got the lock.** Each build script
   installs an exact package list without resolving anything and then compares the environment with it
   (`scripts/envs/check_lock.py`: a package missing, one extra, or one at another version fails the build).
