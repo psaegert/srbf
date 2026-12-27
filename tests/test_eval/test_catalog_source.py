@@ -283,6 +283,61 @@ def test_a_worker_that_returns_its_own_predictions_is_scored_by_them(engine, tmp
     assert own < 1e-12 and evaluated > 0.1
 
 
+#: a worker that knows the right answer, writes it in the columns' names and, with ``own``, returns its values too
+RIGHT_ANSWER = """
+import math
+
+
+def fit(x, y, *, x_val, variables, meta, options, state):
+    def predict(rows):
+        return [2.5 * first + math.sin(second) for first, second in rows]
+    own = {"y_pred": predict(x), "y_pred_val": predict(x_val)} if options["own"] else {}
+    return {"expression": "2.5*%s + sin(%s)" % tuple(variables), **own}
+"""
+
+
+@pytest.mark.parametrize("columns, evaluated", [(["v1", "v2"], "right"), (["a", "x1"], "wrong"), (["sin", "b"], "none")])
+def test_what_srbf_makes_of_a_workers_right_answer(engine, tmp_path, columns, evaluated):
+    """The rows of docs/benchmarks.md on workers: with its own predictions the answer is scored right. Without them, a
+    column called like another one's position gives a wrong FVU, and one called like an operator fails the problem."""
+    from srbf.subprocess_adapter import SubprocessAdapter
+    from srbf.table import judge_snapshot
+
+    (tmp_path / "right_answer.py").write_text(RIGHT_ANSWER)
+    judged = {}
+    for own in (True, False):
+        source = CatalogSource(_FakeSource([_named(columns, ["x1", "x2"])]))
+        adapter = SubprocessAdapter(worker=str(tmp_path / "right_answer.py"), options={"own": own}, simplipy_engine=engine)
+        try:
+            adapter.prepare()
+            source.prepare(adapter=adapter)
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                (sample,) = source
+            record = adapter.evaluate_sample(sample).to_mapping()
+        finally:
+            adapter.close()
+        scores = judge_snapshot({key: [value] for key, value in record.items()}, engine=engine)
+        judged[own] = {"answered": record["prediction_success"], "error": record.get("error"),
+                       **{key: scores[key][0] for key in ("fvu_val", "numeric_recovery_val", "predicted_mdl", "symbolic_recovery_mask_fittable")}}
+    named_right, priced = evaluated == "right", evaluated != "none"
+    assert judged[True]["answered"] and judged[True]["fvu_val"] < 1e-12 and judged[True]["numeric_recovery_val"]
+    assert judged[False]["answered"] == priced and bool(judged[False]["numeric_recovery_val"]) == named_right
+    if evaluated == "none":
+        assert "Failed to evaluate worker expression" in judged[False]["error"] and np.isnan(np.float64(judged[False]["fvu_val"]))
+    else:
+        assert (judged[False]["fvu_val"] < 1e-12) == named_right
+    for scores in judged.values():
+        assert (scores["predicted_mdl"] is not None and np.isfinite(scores["predicted_mdl"])) == priced
+        assert bool(scores["symbolic_recovery_mask_fittable"]) == named_right
+
+
+def test_the_warning_advises_names_that_every_method_takes(engine):
+    """PySR refuses some names of one's own, so the warning names only those that always work."""
+    _, (said,) = _warnings_of(CatalogSource(_FakeSource([_named(["temp", "pressure"], ["temp", "pressure"])])), engine)
+    assert said.endswith("Call the columns v1, v2, ... and write the law in x1, x2, ... by position")
+
+
 def _warnings_of(source, engine, worker=True):
     source.prepare(adapter=type("Adapter", (), {"simplipy_engine": engine, **({"worker": "worker.py"} if worker else {})})())
     with warnings.catch_warnings(record=True) as caught:

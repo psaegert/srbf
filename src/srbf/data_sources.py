@@ -69,8 +69,8 @@ def misjudged_scores(columns: Sequence[str] | None, law: Sequence[Any], heads: I
     answer is renamed a second time when it is judged, so a column called like another one's position, or like an
     operator, changes an answer that uses this position or this operator. That again leaves the symbolic scores wrong, and
     an answer whose operator became a variable has no price. With ``named_columns`` (every worker) the method answers in
-    the columns' names, and the predictions srbf computes from its answer are wrong too; the predictions a worker returns
-    itself are not.
+    the columns' names, and the predictions srbf computes from its answer are wrong too, or missing where an operator became
+    a variable; the predictions a worker returns itself are not.
 
     A right answer is taken to use what the law uses. So an operator is reported only where the law has it: nothing is said
     of a right answer that is written with an operator the law doesn't have, or of a problem without a law. A position is
@@ -403,7 +403,7 @@ class CatalogSource(EvaluationDataSource):
         first = scores not in _WARNED
         _WARNED[scores] = _WARNED.get(scores, 0) + 1
         warnings.warn(f"problem {problem.eq_id!r}: {why}. A right answer can be judged wrong in: {scores}. Call the columns "
-                      "v1, v2, ... or by names of your own, and write the law in x1, x2, ... by position" if first else
+                      "v1, v2, ... and write the law in x1, x2, ... by position" if first else
                       f"further problems are concerned, the next one is {problem.eq_id!r}: for its names, too, a right answer "
                       f"can be judged wrong in: {scores}. This is not said again", RuntimeWarning, stacklevel=2)
 
