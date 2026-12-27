@@ -464,11 +464,14 @@ class Refiner:
         covariance (infinite where it is not determined). Raises ``RuntimeError`` where the search fails.
 
         - The derivatives come from the expression. One that could not change any prediction counts as zero: following it
-          moves its constant by many orders of magnitude to remove an error of another constant's.
+          moves its constant by many orders of magnitude to remove an error of another constant's. Where the rules of
+          differentiation give no number although the expression has a value (``sqrt(c x)`` at ``x = 0``), a numerical
+          difference takes the derivative's place.
         - The search ends where the constants no longer move, not where a step brings little: with constants above 1e8
           or below 1e-8 a step can bring little far from the solution.
         - ``200 (k + 1)`` evaluations at most for ``k`` constants (scipy's own limit), a set of derivatives counting as
-          ``k``. A search that uses them up returns the best constants it has seen.
+          ``k`` and each numerical difference as one more. A search that uses them up returns the best constants it has
+          seen.
 
         An expression with an operator that has no derivative here is fitted with numerical differences, and with scipy's
         own rule for a step that brings little (``ftol`` 1.5e-8).
@@ -504,6 +507,18 @@ class Refiner:
                 columns, values = self._derivatives(X, constants)
                 # the step a numerical difference takes: the root of the rounding error, relative to the constant (to 1 at 0)
                 steps = math.sqrt(FLOAT64_EPS) * np.where(constants == 0.0, 1.0, np.abs(constants))
+                missing = ~np.isfinite(columns) & np.isfinite(values)[:, None]
+                for k in np.flatnonzero(missing.any(axis=0)):
+                    for step in (steps[k], -steps[k]):         # downwards where the expression ends at this constant
+                        if not missing[:, k].any():
+                            break
+                        spend(1)
+                        moved = constants.copy()
+                        moved[k] += step
+                        difference = (predict(X, *moved) - values) / (moved[k] - constants[k])
+                        found = missing[:, k] & np.isfinite(difference)
+                        columns[found, k] = difference[found]
+                        missing[found, k] = False
                 shows = np.abs(columns) * steps > FLOAT64_EPS / 2 * np.abs(values)[:, None]
                 silent = ~np.any(shows | ~np.isfinite(columns), axis=0)
             columns[:, silent] = 0.0

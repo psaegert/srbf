@@ -236,6 +236,50 @@ def test_a_worker_asked_to_stop_stops_the_run_and_its_problem_stays_open(tmp_pat
     assert snapshot["eq_id"] == names and all(snapshot["prediction_success"])
 
 
+COSTLY = '''
+import os
+import pathlib
+
+
+def load(options):
+    if pathlib.Path(options["busy"]).exists():
+        raise RuntimeError("the memory is not free yet")
+
+
+def fit(x, y, *, x_val, variables, meta, options, state):
+    def ends_the_worker():
+        pathlib.Path(options["busy"]).touch()
+        os._exit(1)
+
+    own = {"own_values": ends_the_worker} if meta["eq_id"] == "costly" else {}
+    return {"expression": "%s + %s" % (variables[0], variables[1]), **own}
+'''
+
+
+@pytest.mark.parametrize("check", [False, True], ids=["no check", "check_failures"])
+def test_a_run_whose_worker_does_not_come_back_after_the_own_values_keeps_its_rows(tmp_path, engine, monkeypatch, check):
+    """The call for the method's own values cost the worker of an answered problem, and no new one starts: the next problem
+    gets no row, and the same command later continues with it."""
+    monkeypatch.setattr("srbf.subprocess_adapter.START_AGAIN_S", (0.1, 0.1, 0.1))
+    out, names, worker = tmp_path / "run.pkl", ["a", "costly", "b", "c"], tmp_path / "costly.py"
+    worker.write_text(COSTLY)
+
+    def adapter():
+        return SubprocessAdapter(worker=str(worker), simplipy_engine=engine, options={"busy": str(tmp_path / "busy")})
+
+    _, run = _run(names, adapter(), out, check_failures=check)
+    with pytest.raises(MethodUnavailable, match="in 4 tries"):
+        run()
+    assert _names(out) == ["a", "costly"]
+
+    (tmp_path / "busy").unlink()
+    store = ResultStore(pickle.loads(out.read_bytes()))
+    again = Benchmark(_Source(names[store.size:]), adapter(), result_store=store, candidates=False, check_failures=check)
+    snapshot = again.run(progress=False, verbose=False, output_path=str(out), meta=dict(META))
+    assert snapshot["eq_id"] == names and all(snapshot["prediction_success"])
+    assert snapshot["own_values_error"][1].startswith("the worker's process ended") and snapshot["own_values_error"][3] is None
+
+
 @pytest.mark.parametrize("number", [signal.SIGKILL, signal.SIGSEGV], ids=["killed", "crashed"])
 def test_any_other_signal_stays_the_methods_failure(tmp_path, engine, number):
     """The system ends a method for memory with signal 9 and for a bad access with signal 11."""

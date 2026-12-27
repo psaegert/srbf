@@ -3,9 +3,10 @@ speed allows, so that a slow budget is timed on few problems and a fast one on m
 
     SRBF_ROOT=<root> CUDA_VISIBLE_DEVICES=0 python scripts/run_timing_ladder.py \\
         -c configs/evaluation/release-2026-12/pysr.yaml --order <root>/data/timing_order.json --model-name pysr \\
-        [--model-path DIR] [--rungs 1,2,4,...] [--up-to RUNG] [--host NAME] [--dry-run]
+        [--model-path DIR] [--rungs 1,2,4,...] [--up-to RUNG] [--at-least RUNG=N] [--leave-out FILE] [--save-every N] \\
+        [--host NAME] [--dry-run]
 
-A budget starts on the first 16 problems of the order. While its measured time lies below the prefix's band (64 s, 8 s,
+A budget starts on the first 40 problems of the order. While its measured time lies below the prefix's band (64 s, 8 s,
 1 s, 1/8 s) it moves on to the first 128, 1,024, 8,192 and then all problems; in each prefix a problem type with fewer
 than 4 answered fits goes on along its own order until it has them, at most to its part of the next prefix
 (srbf.timing_order.next_step). Every budget is one result file that only grows,
@@ -15,6 +16,23 @@ nothing but that file, so an interrupted ladder goes on where it stopped. A budg
 problems and answered fits, and the types its time counts. A row that failed outside the method (error_class infra)
 stops the budget with a message: its result file has to be moved aside, with the directory <name>.candidates/ beside it,
 and the budget run again. The file still holds the answers of the other rows.
+
+``--at-least 1024=256`` times budget 1024 on at least the order's first 256 problems, ``--at-least 1024=measured:64`` on
+at least the first 64 measured ones; repeat it for more. The rule above decides first, then the further problems are added,
+and all of them make the budget's time. The result file records the parts of the order it was run on, so a later call keeps
+the further problems of an earlier one, whether it names them or not.
+
+``--leave-out problems.csv`` does not time the problems the file lists, at any rung of the call. The file has the columns
+``catalog``, ``row`` and ``eq_id``, and row and eq_id must name the same problem of the catalog's draws. A problem left
+out keeps its place in the order and counts like one without an answer: it is in no mean, and the other problems' chances
+stay those of the whole sample. The budget's mark names those of its problems that were left out (``left_out``: catalog
+and row). The result file records the list, so a later call leaves them out too, whether it names them or not. A problem
+that the file already holds a fit of is not left out.
+
+``--save-every N`` writes the result file every N problems instead of as often as the config says. A write takes the longer
+the more rows the file holds, so a fast budget with thousands of problems is done sooner with fewer writes. It lies between
+two fits and is in no fit time. A run that is killed loses the fits since the last write: use it for budgets whose N fits
+take minutes (``--up-to`` ends the call after them).
 
 All catalogs of the config run through one adapter, started once per step, so the config's adapters must agree in
 everything but the names of their log files.
@@ -49,25 +67,27 @@ never in a fit time. With --host, the script refuses to run on any other machine
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import os
 import pickle
 import socket
 import subprocess
 import sys
+from collections.abc import Collection, Sequence
 from typing import Any
 import time
 from pathlib import Path
 
 import yaml
 
-from srbf.config import load_config, select_experiment
+from srbf.config import build_catalog_source, load_config, select_experiment
 from srbf.data_sources import write_plan
 from srbf.finished import is_done, unit_stamp
 from srbf.frozen_draws import sha256_file
 from srbf.paths import substitute_root_path
 from srbf.sweep import Sweep, resolve_sweeps
-from srbf.timing_order import BudgetTime, Step, check_order, next_step, timed_fits
+from srbf.timing_order import BudgetTime, Segment, Step, check_order, next_step, segment_rows, timed_fits, type_prefix
 
 
 THREAD_CAPS = ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMEXPR_NUM_THREADS", "VECLIB_MAXIMUM_THREADS",
@@ -161,24 +181,81 @@ def rung_output(derived: dict, rung: int) -> Path:
     return Path(substitute_root_path(str(output.values[ladder.index(rung)])))
 
 
-def budget_step(manifest: dict[str, Any], order_sha256: str, output: Path) -> Step:
+def further_problems(entries: list[str], ladder: list[int], counts: dict[str, int]) -> dict[int, list[Segment]]:
+    """{budget: its further problems, in the order given} from ``--at-least`` entries RUNG=N and RUNG=TYPE:N. ``counts``:
+    the order's problems per type. Refuses a budget the config does not have and more problems than there are."""
+    out: dict[int, list[Segment]] = {}
+    for entry in entries:
+        rung, _, what = entry.partition("=")
+        kind, _, number = what.rpartition(":")
+        if not (rung.isdigit() and number.isdigit() and int(number) > 0) or (":" in what and kind not in counts):
+            raise ValueError(f"--at-least {entry}: takes RUNG=N or RUNG=TYPE:N, TYPE one of {', '.join(counts)}")
+        if int(rung) not in ladder:
+            raise ValueError(f"--at-least {entry}: the config has no rung {rung}")
+        have = counts[kind] if kind else sum(counts.values())
+        if int(number) > have:
+            raise ValueError(f"--at-least {entry}: the order has {have} {kind + ' ' if kind else ''}problems")
+        out.setdefault(int(rung), []).append((kind, int(number)) if kind else int(number))
+    return out
+
+
+def problems_left_out(path: str, manifest: dict[str, Any], sources: dict[str, Any]) -> list[tuple[str, int]]:
+    """The problems (catalog, row) that the ``--leave-out`` file ``path`` lists. ``sources``: each catalog's ``data_source``.
+    Refuses a line whose eq_id is not the one that the catalog's draws hold in its row, a problem that is listed twice or is
+    not in the order, and a file without problems or without one of the columns."""
+    with open(path, newline="", encoding="utf-8") as fh:
+        reader = csv.DictReader(fh)
+        lines = [(reader.line_num, line) for line in reader]
+    absent = [c for c in ("catalog", "row", "eq_id") if c not in (reader.fieldnames or [])]
+    if absent or not lines:
+        raise ValueError(f"--leave-out {path}: " + (f"has no column {', '.join(absent)}" if absent else "lists no problem"))
+    listed = {problem for t, d in manifest["types"].items() for problem in type_prefix(manifest, t, len(d["row"]))}
+    names: dict[str, list[str]] = {}
+    out: list[tuple[str, int]] = []
+    for number, line in lines:
+        catalog, row, eq_id = line["catalog"], line["row"] or "", line["eq_id"]
+        where = f"--leave-out {path}, line {number}: {catalog} row {row}"
+        if not row.isdigit() or (catalog, int(row)) not in listed:
+            raise ValueError(f"{where} is not in the timing order")
+        if catalog not in names:
+            records = getattr(build_catalog_source(sources[catalog], target_size=None, skip=0).problem_source, "records", None)
+            if records is None:
+                raise ValueError(f"{where}: the config reads no frozen draws of this catalog, which would say what the row holds")
+            names[catalog] = [str(record["eq_id"]) for record in records]
+        if names[catalog][int(row)] != eq_id:
+            raise ValueError(f"{where} is {names[catalog][int(row)]}, not {eq_id}")
+        if (catalog, int(row)) in out:
+            raise ValueError(f"{where} is listed twice")
+        out.append((catalog, int(row)))
+    return out
+
+
+def budget_step(manifest: dict[str, Any], order_sha256: str, output: Path, at_least: Sequence[Segment] = (),
+                left_out: Collection[tuple[str, int]] = ()) -> Step:
     """What the budget with the result file ``output`` runs next, or its time (srbf.timing_order.next_step). Refuses a
-    file that was measured on another order than the one with this SHA-256."""
+    file that was measured on another order than the one with this SHA-256. The parts of the order the file was run on
+    stay in its sample; ``at_least`` names further ones. The problems its run left out stay out; ``left_out`` names further
+    ones."""
     if not output.exists():
-        return next_step(manifest, {})
+        return next_step(manifest, {}, at_least, left_out)
     with open(output, "rb") as fh:
         results = pickle.load(fh)
-    measured_on = ((results.get("__meta__") or {}).get("timing_order") or {}).get("sha256")
-    if measured_on != order_sha256:
-        raise ValueError(f"the result file was measured on another timing order ({measured_on}, not {order_sha256})")
-    return next_step(manifest, timed_fits(results))
+    recorded = (results.get("__meta__") or {}).get("timing_order") or {}
+    if recorded.get("sha256") != order_sha256:
+        raise ValueError(f"the result file was measured on another timing order ({recorded.get('sha256')}, not {order_sha256})")
+    planned = [s if isinstance(s, int) else (str(s[0]), int(s[1])) for s in recorded.get("segments") or []]
+    held_out = [(str(catalog), int(row)) for catalog, row in recorded.get("left_out") or []]
+    return next_step(manifest, timed_fits(results), [*planned, *at_least], [*held_out, *left_out])
 
 
-def budget_record(timed: BudgetTime, step: Step, stamp: str) -> dict[str, Any]:
-    """What a timed budget's mark records; ``stamp`` is the run's (srbf.finished.unit_stamp)."""
+def budget_record(timed: BudgetTime, step: Step, stamp: str, manifest: dict[str, Any]) -> dict[str, Any]:
+    """What a timed budget's mark records; ``stamp`` is the run's (srbf.finished.unit_stamp). ``left_out``, only where
+    problems are left out: those of the budget's own problems on the order ``manifest``."""
+    own = [list(p) for p in segment_rows(manifest, step.segments) if p in step.left_out]
     return {"stamp": stamp, "seconds": timed.seconds, "label": timed.label, "prefix": timed.prefix, "sizes": timed.sizes,
             "answered": timed.answered, "counted": list(timed.counted), "type_log10_time": timed.type_log10_time,
-            "segments": [s if isinstance(s, int) else list(s) for s in step.segments]}
+            "segments": [s if isinstance(s, int) else list(s) for s in step.segments],
+            **({"left_out": own} if step.left_out else {})}
 
 
 def timed_by(mark: Path, stamp: str) -> bool:
@@ -186,9 +263,10 @@ def timed_by(mark: Path, stamp: str) -> bool:
     return mark.exists() and json.loads(mark.read_text()).get("stamp") == stamp
 
 
-def differing_flags(a: argparse.Namespace) -> list[str]:
-    """This call's ``--allow-differing`` entries, as ``srbf run`` takes them."""
-    return [part for key in a.allow_differing for part in ("--allow-differing", key)]
+def run_flags(a: argparse.Namespace) -> list[str]:
+    """This call's ``--save-every`` and ``--allow-differing`` entries, as ``srbf run`` takes them."""
+    saving = [] if a.save_every is None else ["--save-every", str(a.save_every)]
+    return saving + [part for key in a.allow_differing for part in ("--allow-differing", key)]
 
 
 def run_order_ladder(a: argparse.Namespace, cfg: Any, ladder: list[int], env: dict[str, str]) -> int:
@@ -203,10 +281,20 @@ def run_order_ladder(a: argparse.Namespace, cfg: Any, ladder: list[int], env: di
         sys.exit(f"the config has no rungs {unknown}")
     order = {"file": str(order_path), "sha256": sha256_file(order_path)}
     try:
+        at_least = further_problems(a.at_least, ladder_of(cfg, next(iter(cfg["experiments"]))),
+                                    {t: len(d["row"]) for t, d in manifest["types"].items()})
+    except ValueError as refusal:
+        sys.exit(str(refusal))
+    try:
         derived = order_config(cfg, manifest, order, a.model_name, a.model_path, a.refiner_workers)
         outputs = {rung: rung_output(derived, rung) for rung in ladder}
     except ValueError as refusal:
         sys.exit(f"{a.config}: {refusal}")
+    try:
+        left_out = problems_left_out(a.leave_out, manifest, derived["experiments"][ORDER_EXPERIMENT]["data_source"]["catalogs"]
+                                     ) if a.leave_out else []
+    except (OSError, ValueError) as refusal:
+        sys.exit(str(refusal))
     work = Path(a.root) / "timing" / a.model_name
     marks = work / "marks"
     marks.mkdir(parents=True, exist_ok=True)
@@ -225,7 +313,7 @@ def run_order_ladder(a: argparse.Namespace, cfg: Any, ladder: list[int], env: di
         compared = a.dry_run    # whether `srbf run` has compared the file with this run in this call
         while True:
             try:
-                step = budget_step(manifest, order["sha256"], output)
+                step = budget_step(manifest, order["sha256"], output, at_least.get(rung, ()), left_out)
             except ValueError as refusal:
                 print(time.strftime("%H:%M:%S"), f"ladder={rung} NOT TIMED ({output}): {refusal}", flush=True)
                 failed += 1
@@ -239,21 +327,23 @@ def run_order_ladder(a: argparse.Namespace, cfg: Any, ladder: list[int], env: di
             # A budget an earlier call timed is run once more on what it holds: `srbf run` fits nothing then, and stops
             # where another srbf, run, worker or checkpoint wrote the file. Its mark stays: it records that budget's time.
             if step.outcome is not None and (compared or timed_by(done, stamp)):
+                record = budget_record(step.outcome, step, stamp, manifest)
                 if not a.dry_run:
-                    done.write_text(json.dumps(budget_record(step.outcome, step, stamp), indent=1) + "\n")
+                    done.write_text(json.dumps(record, indent=1) + "\n")
                     (marks / f"{tag}.failed").unlink(missing_ok=True)
                 shown = "no time" if step.outcome.seconds is None else f"{step.outcome.seconds:.4g} s"
                 print(time.strftime("%H:%M:%S"), f"ladder={rung} timed: {shown} on prefix {step.outcome.prefix}, answered "
                       f"{step.outcome.answered} of {step.outcome.sizes}"
-                      + (f"; {step.outcome.label}" if step.outcome.label else ""), flush=True)
+                      + (f"; {step.outcome.label}" if step.outcome.label else "")
+                      + (f"; {len(record['left_out'])} of its problems left out" if "left_out" in record else ""), flush=True)
                 break
             cmd = [sys.executable, "-m", "srbf", "run", "-c", str(config_path), "--experiment", ORDER_EXPERIMENT,
                    "--sweep-filter", f"ladder={rung}", "-v",
-                   *differing_flags(a)]
+                   *run_flags(a)]
             if a.dry_run:
                 print("  ", f"ladder={rung}: {len(step.missing)} problems of {list(step.segments)}:", " ".join(cmd[3:]))
                 break
-            write_plan(plan_path(str(a.root), a.model_name, rung), order["sha256"], step.segments)
+            write_plan(plan_path(str(a.root), a.model_name, rung), order["sha256"], step.segments, step.left_out)
             t0 = time.time()
             with open(marks / f"{tag}.log", "a") as log:
                 rc = subprocess.call(cmd, env=env, stdout=log, stderr=subprocess.STDOUT)
@@ -314,11 +404,20 @@ def main() -> int:
     ap.add_argument("--rungs", help="comma-separated rungs (default: the config's ladder)")
     ap.add_argument("--up-to", type=int, help="stop after this rung; the rungs above it stay for a later call (the queue "
                     "raises several model rows together, one rung at a time)")
+    ap.add_argument("--at-least", action="append", default=[], metavar="RUNG=N",
+                    help="with --order: time this rung on at least the order's first N problems, or with RUNG=TYPE:N on at "
+                         "least the first N of a problem type; repeat for more")
+    ap.add_argument("--leave-out", metavar="FILE",
+                    help="with --order: do not time the problems this CSV file lists (columns catalog, row, eq_id); each "
+                         "budget's mark names those of its problems that were left out")
     ap.add_argument("--experiments", help="comma-separated experiments (default: all in the config)")
     ap.add_argument("--refiner-workers", type=int, help="pin refiner_workers in every adapter block")
     ap.add_argument("--root", default=os.environ.get("SRBF_ROOT"), help="SRBF_ROOT (default: the environment)")
     ap.add_argument("--host", default=None, help="the measuring machine's hostname; when given, measuring elsewhere is refused")
     ap.add_argument("--budget-hours", type=float, help="wall-time budget of this model row; rungs that do not fit are skipped")
+    ap.add_argument("--save-every", type=int, metavar="N",
+                    help="handed to every `srbf run`: write the result file every N problems (default: the config's "
+                         "runner.save_every). A run that is killed loses the fits since the last write")
     ap.add_argument("--allow-differing", action="append", default=[], metavar="KEY",
                     help="handed to every `srbf run` (repeat for more): keep finished files of a run that differs in this "
                          "entry; without it such a unit fails. The refusal in the unit's log prints what to type")
@@ -352,6 +451,8 @@ def main() -> int:
         if a.experiments or a.budget_hours:
             sys.exit("--order times each budget on the whole suite's order: --experiments and --budget-hours do not apply")
         return run_order_ladder(a, cfg, ladder, env)
+    if a.at_least or a.leave_out:
+        sys.exit("--at-least and --leave-out belong to --order")
     work = Path(a.root) / "suite" / a.model_name
     marks = work / "marks"
     marks.mkdir(parents=True, exist_ok=True)
@@ -398,7 +499,7 @@ def main() -> int:
             # srbf as this interpreter's module: the runner's env need not be activated, and PATH may name another
             # srbf or none (seen in a smoke run on 2026-12-08: FileNotFoundError: 'srbf')
             cmd = [sys.executable, "-m", "srbf", "run", "-c", str(config_path), "--experiment", e, "--sweep-filter",
-                   f"ladder={c}", "-v", *differing_flags(a)]
+                   f"ladder={c}", "-v", *run_flags(a)]
             if a.dry_run:
                 print("  ", " ".join(cmd[3:]))
                 continue

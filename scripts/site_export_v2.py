@@ -211,14 +211,17 @@ PARAM_LABEL = {"candidates per bag": "budget: candidate formulas", "beam width":
                # DSO counts its budget in expressions and stops only after whole iterations: the ladders double those
                "batches": "budget: formulas tried, in batches of 1,000",
                "dso iterations": "budget: formulas tried, in iterations of 13,000"}
-E2E_DEFAULT_MAX_RUNG = 256   # E2E is reported at its default settings only
+# E2E's largest published budget, the end of the release's ladder: a larger one buys no more computation, it only shortens
+# the formulas E2E may write (docs/running.md, The board's ladders).
+E2E_MAX_RUNG = 512
 # Where a method's ladder ends. Every method's budgets double up to about LADDER_TOP_S seconds per problem on the
 # reference machine, where the time axis ends; the ladder has reached its end at the doubling nearest that on a log
 # scale, i.e. once a measured time is at least LADDER_TOP_S / sqrt(2) (the next doubling would land further from it).
 # A method that cannot run a larger budget ends earlier, for the reason given here. Until its ladder has ended, a
 # method stays in progress even when every run planned so far is in.
 LADDER_TOP_S = 1000.0
-LADDER_END = {"e2e": "E2E runs at its default settings, which allow at most 256 candidates per bag."}
+LADDER_END = {"e2e": "Above 512 candidates per bag, a larger budget buys E2E no more computation: it only shortens the formulas E2E may "
+                     "write."}
 # A budget that ran out of memory on the reference machine is a DNF, and the last budget below it is the method's last
 # achievable one (owner 2026-10-07). The timing queue records the first such budget per method; the board copies it to
 # <root>/dnf.json ({method: {"rung": budget, ...}}), and main() fills DNF from it: that budget and every larger one are
@@ -1752,9 +1755,9 @@ def write_pair_values(out_dir: str, rel: str, data: dict[str, dict[tuple[str, in
 
 def usable(key: str, r: int) -> bool:
     """Whether the release publishes method ``key`` at budget ``r``: any budget it was run at -- a method's ladder is in
-    its own unit (DSO samples in batches of 1,000 expressions, so its ladder doubles from 1,000) -- E2E only up to its
-    default, and no method at or above a budget that ran out of memory on the reference machine (DNF)."""
-    return r >= 1 and not (key == "e2e" and r > E2E_DEFAULT_MAX_RUNG) and not (key in DNF and r >= DNF[key])
+    its own unit (DSO samples in batches of 1,000 expressions, so its ladder doubles from 1,000) -- E2E only up to
+    E2E_MAX_RUNG, and no method at or above a budget that ran out of memory on the reference machine (DNF)."""
+    return r >= 1 and not (key == "e2e" and r > E2E_MAX_RUNG) and not (key in DNF and r >= DNF[key])
 
 
 def published_rungs(rungs: Any) -> list[int]:

@@ -35,7 +35,7 @@ from typing import Any, Callable, Iterable, Mapping, Optional, Sequence
 import numpy as np
 from tqdm import tqdm
 
-from srbf.candidates import CANDIDATE_FIELDS, CandidateRecorder, Judgement, _newest, candidate_store_path
+from srbf.candidates import CANDIDATE_FIELDS, CandidateRecorder, Judgement, ProblemKey, _newest, candidate_store_path, problem_key
 from srbf.process_death import MethodUnavailable
 from srbf.provenance import run_changes, run_record, run_settings
 from srbf.result_checks import OtherRun, listed
@@ -194,10 +194,10 @@ class _FailureCheck:
 class RunRecorder(CandidateRecorder):
     """The candidate recorder of a run, which also takes back what an earlier run stored (:meth:`drop`)."""
 
-    _earlier: Optional[set[int]] = None
+    _earlier: Optional[set[ProblemKey]] = None
 
     def drop(self, record: Mapping[str, Any]) -> None:
-        """Take back what an earlier run stored for the row of ``record``, of which this run stored nothing.
+        """Take back what an earlier run stored for the problem of ``record``, of which this run stored nothing.
 
         A result file that is run again from scratch keeps its store, and of each row the newest record counts, so
         without a newer one the earlier run's candidates would stand beside this run's row. The logs of a store are only
@@ -209,10 +209,10 @@ class RunRecorder(CandidateRecorder):
             return
         if self._earlier is None:
             self._earlier = set(_newest(self.log.store))
-        if int(row) in self._earlier:
+        if problem_key(row, record.get("catalog")) in self._earlier:
             none = np.zeros(0)
             self.log.append(int(row), expressions=[], notation="prefix", variables=[], judgement=Judgement(
-                prefixes=[], reasons=[], bits=none, fvu_fit=none, fvu_val=none, status=none),
+                prefixes=[], reasons=[], bits=none, fvu_fit=none, fvu_val=none, status=none), catalog=record.get("catalog"),
                 meta={"benchmark_eq_id": record.get("benchmark_eq_id"),
                       "prediction_success": bool(record.get("prediction_success"))})
 

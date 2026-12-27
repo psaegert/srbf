@@ -99,6 +99,39 @@ def test_above_ten_columns_every_e2e_expression_names_the_columns_it_was_fitted_
     assert problem.fvu_val[0] < 1e-12
 
 
+def test_more_candidates_than_e2e_decodes_at_once_are_refused_before_the_checkpoint_loads(engine):
+    """E2E's own rule for how many bags it decodes together gives 0 above 100,000 tokens, and every fit fails with
+    "range() arg 3 must not be zero", which names neither setting."""
+    for candidates, length in ((500, 200), (512, 195)):
+        model_adapters.E2EAdapter(model_path="unused", simplipy_engine=engine, candidates_per_bag=candidates,
+                                  max_generated_output_len=length)
+    with pytest.raises(ValueError, match="candidates_per_bag 512 times max_generated_output_len 200 .* 195 or less"):
+        model_adapters.E2EAdapter(model_path="unused", simplipy_engine=engine, candidates_per_bag=512)
+
+
+def test_the_error_of_e2es_own_values_is_the_one_it_is_scored_by(engine, monkeypatch):
+    """E2E's ``predict`` gives the scored values, after the clock. Its error stands where every method's own error stands."""
+    sample, delay = _sample(_law), 0.3
+    monkeypatch.setattr(E2ERegressor, "predict", lambda self, X: time.sleep(delay) or 5.0 * X[:, 0])
+    record = _e2e(engine, sample, E2E_CANDIDATES)
+    assert record["prediction_success"] and record["fit_time"] < delay, record.get("error")
+    np.testing.assert_array_equal(record["y_pred"], 5.0 * sample.x_support[:, :1])
+    np.testing.assert_array_equal(record["y_pred_val"], 5.0 * sample.x_validation[:, :1])
+    assert record["own_fvu_fit"] == fvu(sample.y_support, record["y_pred"]) > 0.1
+    assert record["own_fvu_val"] == fvu(sample.y_validation, record["y_pred_val"]) > 0.1 and "own_values_error" not in record
+
+
+def test_a_predict_of_e2e_that_raises_fails_the_problem_and_the_row_says_why(engine, monkeypatch):
+    def predict(self, X):
+        raise MemoryError("numexpr")
+
+    monkeypatch.setattr(E2ERegressor, "predict", predict)
+    record = _e2e(engine, _sample(_law), E2E_CANDIDATES)
+    assert record["prediction_success"] is False and record["error"] == "numexpr" and record.get("y_pred") is None
+    assert record["own_values_error"] == "MemoryError: numexpr" and not {"own_fvu_fit", "own_fvu_val"} & set(record)
+    assert len(record["candidate_expressions"]) == len(E2E_CANDIDATES)             # what E2E found stays on record
+
+
 def test_writing_e2es_trees_as_text_is_not_timed(engine, monkeypatch):
     """The clock stops once E2E holds its trees; the text of every one of them is written after it."""
     delay, write = 0.05, standins.NodeList.infix
@@ -165,3 +198,12 @@ def test_nesymres_without_a_finite_fit_picks_no_answer_and_its_hypotheses_stay(e
 def test_nesymres_whose_whole_beam_is_no_expression_hands_over_no_candidate(engine, monkeypatch):
     record = _nesymres(engine, _sample(_law), nesymres_output([], []), monkeypatch)
     assert record["prediction_success"] is False and record["candidate_expressions"] == []
+
+
+def test_nesymres_rows_own_errors_are_against_the_clean_targets(engine, monkeypatch):
+    from dataclasses import replace
+
+    clean = _sample(_law)
+    noisy = replace(clean, y_support_noisy=clean.y_support + 0.5, y_validation_noisy=clean.y_validation - 0.5)
+    record = _nesymres(engine, noisy, nesymres_output(["2.0*x_1 + x_2"], [0.0]), monkeypatch)
+    assert record["support_fvu"] < 1e-12 and record["validation_fvu"] < 1e-12

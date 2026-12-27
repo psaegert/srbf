@@ -24,10 +24,11 @@ others are Julia's or PySR's own. PySR searches in Float32; the Julia definition
   juliacall (PySR's own default, Julia's ``auto``, is left to Julia's reading of the machine), checks the count Julia
   started with, and records it in every row (``extra["julia_threads"]``).
 
-The result carries PySR's own predictions (``y_pred``/``y_pred_val`` from ``predict``), the best
+The result carries PySR's own predictions (``y_pred``/``y_pred_val`` from ``predict``), which are the scored values, the best
 equation as ``expression`` (in the variable names srbf handed over), PySR's hall of fame (its
 Pareto front of loss against complexity, ``equations_``) as ``candidates``, which srbf judges and
-stores, and the hall of fame with PySR's own measures under ``extra["equations"]``.
+stores, and the hall of fame with PySR's own measures under ``extra["equations"]``. Where ``predict`` raises, the
+problem has failed, and ``extra["own_values_error"]`` names the cause, which PySR's own message in ``error`` does not.
 
 ``fit_time`` is PySR's ``fit``. That includes PySR writing its hall of fame inside the fit (``get_hof``: each
 equation's string, its sympy form and a compiled function), which the worker cannot separate from the search without
@@ -37,6 +38,7 @@ points) and the copies of the equations' strings come after the clock.
 import os
 import sys
 import time
+import traceback
 import warnings
 
 import numpy as np
@@ -216,9 +218,14 @@ def fit(x, y, *, x_val, variables, meta, options, state):
     started = time.perf_counter()
     model.fit(X, target, variable_names=list(variables))
     fit_time = time.perf_counter() - started   # PySR's fit; the predictions for srbf and copying its strings are not timed
-    y_pred = np.asarray(model.predict(X), dtype=float).ravel()
-    y_pred_val = np.asarray(model.predict(X_val), dtype=float).ravel() if X_val.shape[0] else []
     extra = {"julia_threads": state["julia_threads"]}
+    try:
+        y_pred = np.asarray(model.predict(X), dtype=float).ravel()
+        y_pred_val = np.asarray(model.predict(X_val), dtype=float).ravel() if X_val.shape[0] else []
+    except Exception as exc:  # noqa: BLE001 - these values are the scored ones: without them the problem has failed
+        cause = exc.__cause__ or exc           # PySR wraps the error of its SymPy form in one that is always the same
+        extra["own_values_error"] = "%s: %s" % (type(cause).__name__, cause)
+        return {"error": traceback.format_exc(limit=12), "extra": extra}
     candidates = None
     try:
         hof = model.equations_

@@ -2,7 +2,7 @@
 drawn anew, it covers the index a full timing gives as often as it says, and its standard error is the estimates' spread.
 A reduced version of the simulation the design was chosen with. Four wrong versions of the interval or the estimate have
 to fail the same bounds, or the bounds check nothing. Where many fits fail, one of them, the interval centred on the
-budget's time, is too wide by too little to be told apart (its standard error is 1.11 times the spread, 1.29 times
+budget's time, is too wide by too little to be told apart (its standard error is 1.19 times the spread, 1.35 times
 without failures)."""
 import math
 from typing import NamedTuple
@@ -15,13 +15,13 @@ from srbf import headline as hl
 from srbf import timing_order as to
 
 TYPES = ("synthetic", "scientific", "handcrafted", "measured")
-#: log10 seconds of the method's seven budgets: from every problem timed down to 16 of them.
+#: log10 seconds of the method's seven budgets: from every problem timed down to 40 of them.
 CENTRES = np.array([-2.4, -1.5, -0.6, 0.3, 1.2, 2.1, 2.7])
 BUDGETS = list(range(1, CENTRES.size + 1))
 #: How much slower than the average each type is, in log10 seconds. Stored timings of three of the types lie closer
 #: together (a standard deviation of 0.06 between them in the median over 320 budgets): further apart here, so that an
 #: interval centred on the budget's time instead of the type's shows its error.
-APART = {"synthetic": -0.3, "scientific": -0.1, "handcrafted": 0.1, "measured": 0.3}
+APART = {"synthetic": -0.6, "scientific": -0.2, "handcrafted": 0.2, "measured": 0.6}
 #: The share of failed fits per type: none, or that of the method that fails most.
 FAIL = {"no failures": dict.fromkeys(TYPES, 0.0),
         "many failures": {"handcrafted": 0.09, "measured": 0.46, "scientific": 0.33, "synthetic": 0.33}}

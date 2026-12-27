@@ -60,12 +60,16 @@ protocol's frozen set holds the table, so changing a pin after a release fails t
 
 srbf seeds no method. Each runs on its library's own default, as a user of the library gets it: srbf passes no seed,
 and it refuses a config that would set one (`seed`, `random_state` or `random_seed` anywhere in a `model_adapter`
-block). The oracle's block is the exception: the [acceptance of the frozen draws](benchmarks.md#draws-the-same-data-for-every-method)
-fits the ground truth from seeded starting values to check the data, and no protocol config gives the oracle a seed.
+block). Two adapter types may carry a seed, and no protocol config gives them one. The oracle's is for the
+[acceptance of the frozen draws](benchmarks.md#draws-the-same-data-for-every-method), which fits the ground truth from
+seeded starting values to check the data. `lample_charton`'s chooses among a catalog's stored formulas
+([Sampling and enumeration baselines](#sampling-and-enumeration-baselines)); no protocol config runs this baseline.
 
-Two environment builds seed a check fit: `scripts/envs/build_bingo_env.sh` (`random_state=0`) and
-`scripts/envs/build_rilsrols_env.sh` (`random_state=1`) each fit one toy problem and assert its exact result, to show
-that the environment installs and computes correctly. They fit no benchmark problem and write no result row.
+Four environment builds in `scripts/envs/` seed a check fit: `build_bingo_env.sh` (`random_state=0`),
+`build_rilsrols_env.sh` (`random_state=1`), `build_gpgomea_env.sh` (`seed=1`) and `build_qlattice_env.sh`
+(`random_seed=1`) each fit one toy problem, to show that the environment installs and computes. The builds of RILS-ROLS
+and GP-GOMEA stop when the fit is poor; those of Bingo and QLattice print the answer. They fit no benchmark problem and
+write no result row.
 
 The table gives, per method, what its library does when it gets no seed, whether two runs of the same code on the
 same problems and the same hardware give the same answers, and the evidence or the cause. The key is the method's name
@@ -211,11 +215,14 @@ The block takes the keys below and the keys of every worker (`env`, `timeout`, `
 | `evaluation_config.generation_config` | required | `method` (`softmax_sampling`, or `prior_sampling` for the prior reference) and its `kwargs`; `draws` is the budget. With `prior_sampling` also `holdout_pools`, the versions of the held-out benchmarks |
 | `evaluation_config.n_restarts`, `refiner_p0_noise` | required | restarts of the constant fit and the distribution of its starting points |
 | `evaluation_config.refiner_method` | `curve_fit_lm` | the optimizer of the constant fit |
+| `evaluation_config.prune_constant_budget` | `0` | how many of the best fitted candidates also get variants with constants removed: a count above 1, or a share of the candidates up to 1; 0 is none |
+| `evaluation_config.numpy_errors` | the environment's flash-ansr's own default (flash-ansr 0.19.1: `ignore`) | the floating-point error policy during the constant fits. Sent to the worker only when the block names it |
 | `evaluation_config.ranking` | required | how the prediction is chosen among the fitted candidates; see below. A `ranking` block directly under `model_adapter` replaces it |
 | `generation_overrides`, `evaluation_overrides` | none | mappings merged over `generation_config` and `evaluation_config`: the place for a `!sweep` |
 | `device` | `cpu` | the device of the model |
 | `precision` | the environment's flash-ansr's default | the transformer's arithmetic at inference: `auto`, `bf16` or `fp32` (below) |
 | `refiner_workers` | `all` | processes that fit constants in parallel: an int (0: none), or `all`, the CPUs the worker may run on (its affinity mask). The worker always gives flash-ansr a number: flash-ansr 0.19's own default is every core of the machine, 0.20's the process's, so on a cluster node the two would differ. Every row records it (`refiner_workers`) |
+| `persistent_refine_pool` | `true` | keep one pool of these processes for all problems, started before the model moves to the GPU; `false` starts one per fit |
 | `emission` | the environment's flash-ansr's own default (`fittable` where the option exists) | which constants the model spells itself. Sent to the worker only when the block names it, so a flash-ansr without the option is never handed one |
 | `refine_scope` | `fittable` | which constants the refiner fits |
 | `constant_ladder` | on | re-spell fitted constants as integers, fractions and multiples of \(\pi\) and \(e\), and let the ranking choose |
@@ -239,7 +246,11 @@ record keeps the refiner and generation settings as the worker's flash-ansr appl
 **What the worker returns.** The model's answer and every candidate it fitted, best first, each an infix string in
 the problem's column names with its fitted constants at full precision. Each goes to the run as one of the problem's
 candidates, read and judged by srbf like every method's ([How an expression is read](adapters.md#how-an-expression-is-read),
-[Candidates](adapters.md#candidates)); `runner.candidates` stores them. `fit_time` is measured around the model's
+[Candidates](adapters.md#candidates)); `runner.candidates` stores them. What the model's `predict` gives for the answer is
+stored as its error ([The method's own numbers](results.md#the-methods-own-numbers)); the worker calls it after the clock.
+The model reads a narrower problem padded with zero columns, in its fit and in `predict`, so a variable it writes beyond
+the problem's columns counts as 0 in these numbers. srbf cannot evaluate a formula with such a variable: it fails the
+problem as an answer and has no value as a candidate. `fit_time` is measured around the model's
 fit; loading the checkpoint is the worker's `load`, before the clock
 ([Setup before the clock](fairness.md#setup-before-the-clock)). The result file records the worker's flash-ansr,
 SimpliPy and torch versions, the checkpoint's SHA-256 and engine, and the resolved ranking.
@@ -314,7 +325,9 @@ model_adapter:
 Inference is fp32, the only mode of flash-ansr 0.4.5. The model reads the first columns its encoder was trained on
 (`extra.n_inputs_used`) and sees a narrower problem zero-padded. It writes v23's operators (`pow2`, `pow1_3`, `mult4`,
 `div2`, ...), which the worker writes in the current vocabulary (`x**2`, `rootn(x, 3)`, `4*x`, `x/2`) with the same
-values. srbf passes no seed ([Repeatability](#repeatability)): the draws come from torch's
+values. What the model's `predict` gives is stored as its error
+([The method's own numbers](results.md#the-methods-own-numbers)). srbf passes no seed ([Repeatability](#repeatability)):
+the draws come from torch's
 generator, seeded from fresh entropy, and flash-ansr 0.4.5 seeds each refiner process from fresh entropy and collects
 the constant fits in the order they finish, as the paper ran it.
 
@@ -364,7 +377,8 @@ model_adapter:
 Inference is fp32, as in the thesis. The encoder takes 3 input columns: the class keeps the first 3 of a wider problem
 (`extra.inputs_used`, recorded as `inputs_cut_by: method`) and sees a narrower one zero-padded. v7's operators are
 written with the semantics they have in v7: `pow1_2` to `pow1_5` as real powers `x**(1/2)` to `x**(1/5)`, which are
-NaN for x < 0, `inv` as `1/x` and `neg` as `-x`. Two runs of the class on the same 200 problems, each seeded once
+NaN for x < 0, `inv` as `1/x` and `neg` as `-x`. What the class's `predict` gives is stored as its error
+([The method's own numbers](results.md#the-methods-own-numbers)). Two runs of the class on the same 200 problems, each seeded once
 before loading, agreed on 199 or 200 answers: the others differ inside the class's fit, on problems where two answers
 fit to machine precision. srbf's worker passes no seed ([Repeatability](#repeatability)): the starting values of the
 constant fits come from numpy's generator, seeded from fresh entropy.
@@ -401,11 +415,13 @@ The fitter follows flash-ansr 0.20.1's and draws the same starting values from t
 
 - **The derivatives come from the formula.** They are computed for all constants in one pass, where flash-ansr moves one
   constant after the other and evaluates the formula each time. A derivative counts as zero where a small step of its
-  constant (a relative 1.5e-8) changes no prediction. A formula with an operator that has no derivative in
-  `srbf.fit.derivatives`, such as a Bessel function, is fitted with numerical differences as in flash-ansr.
+  constant (a relative 1.5e-8) changes no prediction. At a point where the rules of differentiation give no number
+  although the formula has a value, such as \(\sqrt{c x}\) at \(x = 0\), a numerical difference takes its place. A
+  formula with an operator that has no derivative in `srbf.fit.derivatives`, such as a Bessel function, is fitted with
+  numerical differences throughout, as in flash-ansr.
 - **The search ends when the constants stop moving** (by a relative 1.5e-8), and not because a step brings little. With \(k\)
-  constants it has \(200 (k + 1)\) evaluations, a set of derivatives counting as \(k\). When they are used up, the best
-  constants it has seen are kept.
+  constants it has \(200 (k + 1)\) evaluations, a set of derivatives counting as \(k\) and each numerical difference
+  beside them as one more. When they are used up, the best constants it has seen are kept.
 - **A short constant stays as it is.** Where the constant ladder spells one constant shorter, it fits the others again,
   except those that have at most eight digits already.
 - **Errors are squared in a unit of the targets' size** (the power of two above the largest \(|y|\)), so that targets
@@ -509,10 +525,16 @@ turning the result into SymPy, for more than an hour in the worst case. srbf let
   for targets smaller than about \(10^{-23}\) in size it reads 0, and for targets larger than about \(10^{19}\) it
   overflows. On such a problem PySR cannot tell a good formula from a bad one. Some physics problems in SI units have
   targets this small or this large.
-- The answer's values are PySR's own (its `predict`), while a candidate's FVU is computed from its formula. The two
-  differ in how one operator is defined, `rootn`: the worker hands it to PySR's export as a power. A power has no value
-  for a negative number under an odd root, where the formula has one, and it has a value at an index that is no whole
-  number, where the formula has none.
+- The answer's values are PySR's own (its `predict`), while a candidate's FVU is computed from its formula. `predict`
+  evaluates the formula as SymPy has read it, and the two can differ for two reasons. SymPy rewrites some formulas while
+  it reads them, `exp(log(u))` to `u` for example, so `predict` can have a value where the formula has none, or the
+  other way round. And the worker hands `rootn` to PySR's export as a power: a power has no value for a negative number
+  under an odd root, where the formula has one, and it has a value at an index that is no whole number, where the
+  formula has none.
+- `own_fvu_fit` and `own_fvu_val` are the FVU of the same values, so they equal the scored `fvu_fit` and `fvu_val`; the FVU of
+  the formula is that of the answer among the stored candidates
+  ([The method's own numbers](results.md#the-methods-own-numbers)). Where `predict` raises, the problem has failed, and
+  `own_values_error` says why.
 
 ## Operon
 
@@ -560,7 +582,9 @@ Two of its nodes are shortcuts, the square and `log(x + 1)`. It has no node for 
 the Bessel functions. It expresses `neg` and `inv` through signed weights and division.
 
 **What to know when reading the results:**
-- Operon searches in single precision (float32).
+- Operon searches in single precision (float32), and its `predict` gives single precision numbers. srbf scores the formula in
+  double precision and stores the error of these numbers beside it
+  ([The method's own numbers](results.md#the-methods-own-numbers)).
 - A fit can end without an answer when one model on Operon's Pareto front has no finite value at some data point: pyoperon
   computes the front's errors with scikit-learn, which refuses such values. It counts as a failure of the method. In stored
   runs it was 391 of 253,080 fits (0.15 %), 291 of them on data where y or its variance is beyond the range of single
@@ -571,8 +595,9 @@ the Bessel functions. It expresses `neg` and `inv` through signed weights and di
 - Operon computes its `log(x + 1)` exactly for small `x`. srbf reads the text as it stands, where `x + 1` is rounded
   first: the value is off by up to 1e-16, which matters only where `x` is smaller than about 1e-9.
 - `fit_time` is the noise estimate and Operon's fit. pyoperon writes each member of its front at six digits inside
-  its fit, which stays in `fit_time`; the worker writes the answer and the front at full precision after the clock
-  ([When the clock stops](fairness.md#when-the-clock-stops)).
+  its fit, which stays in `fit_time`; the worker writes the answer and the front with 40 decimals after the clock
+  ([When the clock stops](fairness.md#when-the-clock-stops)). Constants of about 1e-31 and larger keep every digit of a
+  float32 that way, smaller ones lose some.
 - It always returns its model as `a * f(x) + b`, with a weight on every variable. On a law without such constants
   that shape rarely matches the ground truth symbol for symbol, so its numeric recovery is the comparable rate.
 - The option `threads` sets how many threads a search runs on (default 1, the author's and pyoperon's own). The
@@ -638,13 +663,16 @@ their answers.
 After the search RILS-ROLS gives SymPy two seconds to simplify the model, and takes the unsimplified form when they pass. A
 few models lead SymPy into one long computation that the two seconds cannot interrupt (testing a very large
 number for being prime). Such a fit goes on after its search, for minutes to hours or until srbf's limit
-([Time limits](adapters.md#the-config-keys)), and without an answer by then it counts as failed: a user of the method
-waits as long.
+([Time limits](adapters.md#the-config-keys)), and without an answer by then it counts as failed. The digits of the
+constants can be the reason: srbf's build prints them all (below), where RILS-ROLS by itself prints six decimals, and
+with six decimals SymPy can finish the same model within a minute.
 
 **Operators.** RILS-ROLS's operators are fixed in its code and cannot be chosen: `+ - * /`, `sin cos exp log sqrt`
 and the square. It has no `tan`, no inverse or hyperbolic functions, no `abs`
-and no other powers or roots. Its starting constants are -1, 0, 0.5, 1, 2, π and 10; every other constant comes from
-least squares.
+and no other powers or roots. Its starting constants are -1, 0, 0.5, 1, 2, π and 10. Least squares sets the coefficient
+of each term and the free term. A constant inside a function or a denominator is a starting constant or a coefficient
+from an earlier step; the search changes it by multiplying it with one of 18 fixed factors between -1 and 100, and
+constants that meet are merged into one.
 
 **One change to the source.** RILS-ROLS prints its model's constants with six decimals, so that 6.674e-11 reads as
 0 and every constant loses most of its digits. The build script changes that in one place
@@ -662,21 +690,25 @@ same data and seed, the changed and the unchanged build take the same steps and 
   printed instead and sets `answer_form` to `unsimplified`. `model_string` keeps the model as RILS-ROLS printed it.
 - RILS-ROLS drops every least-squares coefficient smaller than 1e-12 in magnitude, so on a law whose values are
   that small it returns a constant.
+- srbf scores the answer as written, after the simplification, and stores the error of what RILS-ROLS's `predict` gives,
+  which evaluates the model before it ([The method's own numbers](results.md#the-methods-own-numbers)). The two can round
+  differently, or one can have a value where the other has none.
 - It evaluates without protected operators, as srbf does. The `string_deviation` column records the largest
   deviation of the written prediction from the method's own values on the support points, relative to the largest
   of those values.
-- It does not stop early: a fit spends its whole budget, also after it has fit the data exactly. The `fit_calls`
-  column records what a fit spent, a few calls more than the budget.
+- It does not stop early: a fit goes on until its budget or its hour is spent, also after it has fit the data exactly.
+  The `fit_calls` column records what a fit spent, a few calls more than the budget when the budget ends it.
 - Every fit runs in a process forked for it. RILS-ROLS has no parallelism, so a fit runs on one thread; the
   benchmark's configs set `threads: all` as for every method, and the worker caps no library's thread pool.
 
 RILS-ROLS ends with one model, so its answer is the problem's only candidate ([Candidates](adapters.md#candidates)).
 
 **Wide problems.** RILS-ROLS reads at most 200 input columns (`max_feat = 200`, `rils_rols_cpp.cpp:92`). Handed
-more, it keeps the 200 with the highest R^2 against the target, each column on its own, and never looks at the others
-(`rils_rols_cpp.cpp:757-768`). That is the method's own rule, so srbf hands it every column; the row records
-`n_inputs_used: 200` and `inputs_cut_by: method`, and leaves `inputs_used` empty, because RILS-ROLS does not report
-which 200 it kept.
+more, it gives each column an R² of its own, with the column as the truth and the target, as it is, as its prediction. It
+keeps the 200 with the highest and never looks at the others (`rils_rols_cpp.cpp:757-768`). Nothing is fitted for this
+R², so a column proportional to the target can score low. That is the method's own rule, so srbf hands it every column;
+the row records `n_inputs_used: 200` and `inputs_cut_by: method`, and leaves `inputs_used` empty, because RILS-ROLS does
+not report which 200 it kept.
 
 `configs/evaluation/scaling/rilsrols_fastsrb.yaml` sweeps the fitness evaluations in steps of 8 from 2^6, the first
 power of two above the method's first step (scoring the perturbations of its starting model), the last step of 16 to
@@ -767,11 +799,13 @@ negative arguments.
 expression from it: its README and example sort the hall of fame for the user to inspect, and its export functions
 order their tables by the fit error. The worker therefore returns the whole hall of fame as the problem's candidates,
 and srbf picks one only when the config sets `selection` ([Picking among candidates](adapters.md#the-config-keys)):
-`{mode: mdl}`, the two-part code srbf ranks Flash-ANSR's candidates with, is srbf's rule and not TiSR's. Without it
-every problem is recorded as failed. Either way the row carries the whole hall of fame in the `hall_of_fame` column,
+`{mode: mdl}`, the shortest two-part code, is srbf's rule and not TiSR's. Without it every problem is recorded as
+failed. Either way the row carries the whole hall of fame in the `hall_of_fame` column,
 each member written in the benchmark's syntax with every constant at full precision, with TiSR's measures of it and
-with its `string_deviation`, how far the string's values are from TiSR's own, and srbf judges and stores every member
-as one of the problem's candidates ([Candidates](adapters.md#candidates)).
+with its `string_deviation`, and srbf judges and stores every member as one of the problem's candidates
+([Candidates](adapters.md#candidates)). `string_deviation` is the largest difference between the string's values and
+TiSR's own, divided by the largest size of TiSR's values, or by 1 where that is smaller. Where both are far below 1 it
+is small even if they disagree.
 
 **What to know when reading the results:**
 - The weights 1/|y| make the search fit relative errors. TiSR replaces the infinite weight of a zero target by
@@ -799,15 +833,16 @@ scripts/envs/build_runner_env.sh "$SRBF_ROOT/envs/nesymres" nesymres
 ```
 
 The build installs `scripts/envs/nesymres-requirements.txt` (every package at its exact version, nothing resolved), srbf
-from the checkout, and NeSymReS's code from its repository at commit `92d7c46` (2021-08-08), cloned into
-`$SRBF_ROOT/envs/nesymres/src/nesymres`. `patch_nesymres.py` patches the clone before it is installed: a dataclass
-default, and the version pins of its `setup.py`, which name `hydra-core==1.0.0`. `patch_typing_io.py` then lets the
-installed Hydra, OmegaConf and ANTLR packages import on current Python; run it again after reinstalling any of them. The
-model itself is untouched. The build checks the environment against the lock (`scripts/envs/check_lock.py`) and imports
-NeSymReS, and stops at any step that fails. Then put the checkpoint into `$SRBF_ROOT/models/nesymres/`: the weights,
-`100M.ckpt`, from the authors' [Hugging Face repository](https://huggingface.co/TommasoBendinelli/NeuralSymbolicRegressionThatScales),
-which the upstream README links to (the README at the pinned commit names an older download link, which does not
-work), and `config.yaml` and `eq_setting.json` from the clone:
+as a link to the checkout (`scripts/envs/install_srbf.sh`), and NeSymReS's code from its repository at commit `92d7c46`
+(2021-08-08), cloned into `$SRBF_ROOT/envs/nesymres/src/nesymres`. `patch_nesymres.py` patches the clone before it is
+installed: a dataclass default, and the version pins of its `setup.py`, which name `hydra-core==1.0.0`.
+`patch_typing_io.py` then lets the installed Hydra, OmegaConf and ANTLR packages import on current Python; run it again
+after reinstalling any of them. The model itself is untouched. The build checks the environment against the lock
+(`scripts/envs/check_lock.py`) and imports NeSymReS, and stops at any step that fails. Then put the checkpoint into
+`$SRBF_ROOT/models/nesymres/`: the weights, `100M.ckpt`, from the authors' [Hugging Face
+repository](https://huggingface.co/TommasoBendinelli/NeuralSymbolicRegressionThatScales), which the upstream README
+links to (the README at the pinned commit names an older download link, which does not work), and `config.yaml` and
+`eq_setting.json` from the clone:
 
 ```bash
 mkdir -p "$SRBF_ROOT/models/nesymres"
@@ -876,12 +911,12 @@ environment of its own, built from its lock:
 scripts/envs/build_runner_env.sh "$SRBF_ROOT/envs/e2e" e2e
 ```
 
-The build installs `scripts/envs/e2e-requirements.txt` (every package at its exact version, nothing resolved), srbf from
-the checkout, E2E's code from its repository at commit `c4144c9` (2022-11-13), cloned into
-`$SRBF_ROOT/envs/e2e/src/symbolicregression`, and the authors' `sympytorch` fork, which loading the weights imports, at
-commit `cb4cd0f`. `patch_symbolicregression.py` lets the code run on current NumPy and PyTorch; the model itself is
-untouched. The build checks the environment against the lock and imports E2E, and stops at any step that fails. Then
-download the weights (`model1.pt`) into `$SRBF_ROOT/models/e2e/`, as the upstream repository describes.
+The build installs `scripts/envs/e2e-requirements.txt` (every package at its exact version, nothing resolved), srbf as a
+link to the checkout (`scripts/envs/install_srbf.sh`), E2E's code from its repository at commit `c4144c9` (2022-11-13),
+cloned into `$SRBF_ROOT/envs/e2e/src/symbolicregression`, and the authors' `sympytorch` fork, which loading the weights
+imports, at commit `cb4cd0f`. `patch_symbolicregression.py` lets the code run on current NumPy and PyTorch; the model
+itself is untouched. The build checks the environment against the lock and imports E2E, and stops at any step that
+fails. Then download the weights (`model1.pt`) into `$SRBF_ROOT/models/e2e/`, as the upstream repository describes.
 
 The weights are E2E's pickled model, and loading them runs code from the file, so the adapter loads `model1.pt`
 only as srbf pins it (`e2e/model1`: SHA-256 `169569a0648ae1a4f1ac2bbb376fa5ebb70ebce4bfcf23d6666323596990ff91`,
@@ -903,11 +938,18 @@ model_adapter:
 | `model_path` | required | the weights |
 | `model` | `e2e/model1`, the published `model1.pt` | the checkpoint's pin, checked before the weights load |
 | `candidates_per_bag` | `1` | formulas sampled per bag of points: the budget. E2E decodes one more per bag, the greedy one |
+| `max_generated_output_len` | `200` | the longest formula E2E writes, in tokens. Times `candidates_per_bag` it may be at most 100,000, the tokens E2E decodes at once: above 500 candidates it has to be smaller, 195 for 512. srbf refuses a config above that |
 | `max_input_points` | `200` | points per bag |
-| `max_number_bags` | `10` | bags per problem |
+| `max_number_bags` | `10` | bags per problem; the scaling config sets 100, and 512 points fill three |
 | `n_trees_to_refine` | `10` | candidates whose constants are refined |
 | `rescale` | `true` | standardize the inputs, as the model expects |
+| `max_generated_output_len` | `200`, E2E's own | the longest formula E2E may write, in tokens. E2E takes at most 100,000 for this number times `candidates_per_bag`; the scaling config sets 195 at 512 candidates |
 | `device` | `cpu` | |
+
+**Where the settings come from.** E2E's authors use more than one set. Bags of 200 points and ten refined candidates are
+those of their evaluation script (`evaluate.py`). It reads up to ten bags and samples at temperature 0.1; srbf leaves the
+temperature at 1.0, the value stored in the published model. The class `SymbolicTransformerRegressor` by itself has
+other defaults, bags of 10,000 points and one refined candidate, and the authors' example notebook refines 100.
 
 **Wide problems.** The model reads at most ten columns. On a wider problem E2E selects the ten most correlated with the
 target itself, and the row names them (`inputs_used`). Its trees number these columns by that order, `x_0` to `x_9`;
@@ -924,6 +966,11 @@ stored beside each candidate, says which it is: `NoRef` (as decoded) or `BFGS` (
 512 points E2E reads three bags, so it decodes 6, 27, 195 and 1,539 formulas at budgets 1, 8, 64 and 512, and a
 problem has at most 12, 37, 205 and 1,549 candidates. Decoding, refining and ranking them is part of `fit_time`;
 writing them as text is not ([When the clock stops](fairness.md#when-the-clock-stops)).
+
+**What is scored.** The values of E2E's own `predict`, which evaluates the tree of its answer with numexpr. `own_fvu_fit` and
+`own_fvu_val` are their FVU, so they equal the scored `fvu_fit` and `fvu_val`; the FVU of the formula is that of the answer
+among the stored candidates ([The method's own numbers](results.md#the-methods-own-numbers)). Where `predict` raises, the
+problem has failed, and `own_values_error` says why.
 
 **GPU memory.** At 512 candidates per bag E2E used at most 11 GiB of the card (measured on two one-column problems with
 512 points). With PyTorch's default allocator 31 GiB were reserved for it, more than many cards have, because the blocks
@@ -952,12 +999,13 @@ One worker runs two methods, chosen by `options.arm`:
   released.[^udsr] It adds GP-meld, a genetic-programming inner loop seeded with each batch of the RNN (Mundhenk
   et al., NeurIPS 2021), and a polynomial token whose coefficients are fitted by least squares. The configuration is
   the uDSR paper's Table 3: priority queue training with learning rate 0.0025, batch and GP population 500, 25 GP
-  generations per iteration, entropy decay 0.7, the polynomial token of degree 3 with at most 10 terms, and the
+  generations per iteration, entropy decay 0.7, the polynomial token of degree 3 limited to 10 terms (see below), and the
   constant token and the literal 1. One value differs: the entropy weight is 0.03. Table 3 prints 0.3, but the paper it
   cites for this setting and both regression configs of DSO v3.0.0 have 0.03.
 
-[^udsr]: Public release: DSR, GP-meld and the polynomial token. The paper's AI Feynman step, its pre-training and its
-    constraint that an expression uses every input variable were never released.
+[^udsr]: Public release: DSR, GP-meld and the polynomial token. The paper's AI Feynman step, its pre-training, its
+    constraint that an expression uses every input variable and its ban on parts made only of the literal 1 were never
+    released.
 
 ```yaml
 model_adapter:
@@ -1011,19 +1059,31 @@ method; its docstring gives the details.
 
 - The prediction is the expression with the highest reward on the data, the inverse of the normalized root mean
   squared error; DSO adds no complexity penalty, so predictions can be long.
+- srbf scores the formula, and stores the error of the values DSO's own program gives (`program.execute`, which `predict`
+  calls; [The method's own numbers](results.md#the-methods-own-numbers)). Both are in double precision, except that DSO
+  computes a part of a formula made of the literal 1 alone, such as `exp(exp(1))`, in single precision. DSO fits the other
+  constants of the formula to that value, so the formula's values can differ from DSO's own: `exp(exp(1))` is off by 1.5e-7
+  of its size. srbf counts that as a miss only where the targets vary by less than about 0.04 % of that size.
 - An expression that raises a floating-point error on any data point, underflow included, gets the lowest reward.
 - The polynomial token needs a data point per monomial: `C(d + 3, 3)` for `d` variables. With fewer points it is
   the constant 1, which the result records as `linear_underdetermined`; at 512 points this happens from 13
-  variables on.
+  variables on. It is the constant 1 in the whole run, too, where DSO's own check refuses the inputs: a column of two
+  values, two equal columns, or columns whose sizes differ by many orders of magnitude. `linear_refused` holds the reason
+  in either case, and nothing where the token is fitted. Inside a single formula DSO can still fall back to 1 for the
+  values the token would have to take there; the row does not count these.
+- DSO limits the polynomial token to ten terms by solving the least squares again with the other coefficients at 0.
+  Rounding leaves small rests of those, and DSO drops only coefficients below 1e-6 in size, whatever the scale of the
+  data. So where the target's values are large, an answer can hold more than ten terms, and the additional ones count in
+  its price. Where a law has coefficients below 1e-6, this token cannot carry them; the constant token can.
 - The prior that keeps the polynomial token out of `sin cos tan abs` and the even powers binds the RNN only:
   GP-meld's check of it looks at one of these operators, as in the authors' own code, so GP-meld breeds such
   expressions.
 - The option `threads` sets DSO's reward pool (`n_cores_batch`, the processes that compute the rewards of each
   batch's new expressions, their constant fits included). The default 1 is DSO's own, no pool. DSR's benchmark
-  config sets `threads: all`, so DSR gets the whole machine, as every method does. uDSR* runs in DSO's default
-  configuration, its one configuration, with the whole machine available to it. DSO pins its TensorFlow session to
-  one thread itself. GP-meld's own evaluation pool (`parallel_eval`) stays off: it sends every new expression
-  through the pool and back, and made uDSR* slower in every run we timed.
+  config sets `threads: all`, so DSR gets the whole machine, as every method does. uDSR\* keeps DSO's default, no pool,
+  with the whole machine available to it. DSO pins its TensorFlow session to one thread itself. GP-meld's own
+  evaluation pool (`parallel_eval`) stays off: it sends every new expression through the pool and back, and made
+  uDSR\* slower in every run we timed.
 - The option `blas_threads` sets the threads of BLAS and OpenMP (numpy's and scipy's OpenBLAS, and through
   `OMP_NUM_THREADS` every OpenMP library DSO loads). uDSR\* fits the polynomial token's coefficients by least squares,
   and BLAS splits its sums by thread, so the thread count changes uDSR\*'s answers; DSR's do not change. uDSR\*'s
@@ -1043,13 +1103,20 @@ method; its docstring gives the details.
   process group of its own, and a fit past its time is killed as a group: its reward pool and anything else it
   started go with it, including a process forked during the kill. The answers are the same
   as in-process fits (80 of 80 in the stress test when this was built, 2026-09-30), and `fit_time` does not include the fork.
+- The worker calls DSO's iteration itself (`trainer.run_one_step`) until DSO says that the run is done. It leaves out the
+  two steps that DSO's `train_one_step` adds for its log directory, which a worker has none of: a checkpoint every 23
+  hours, and the summary at the end of the run, for which SymPy reads the answer. SymPy multiplies powers of sums out
+  while it reads, which can take hours and many gigabytes for a short expression. The answer srbf records is the token
+  sequence, written out at full precision.
 
 The worker returns DSO's two curated sets as the problem's candidates ([Candidates](adapters.md#candidates)), chosen
 within `fit_time` and written out as text after it, with the answer: its hall of fame, the 100 expressions of highest reward over the run, best first, selected as DSO's
 logger selects them, then the members of its Pareto front of complexity against reward that the hall of fame lacks, by
 complexity. Each expression is a candidate once, and the `candidate_sets` column says which set each came from (`hof`,
-`front` or `both`). It keeps the hall of fame and the front with DSO's rewards in the `hall_of_fame` and `front`
-columns, and the expressions and iterations used in `nevals` and `iterations`.
+`front` or `both`). Of several expressions with the same complexity and the same reward DSO's front holds the first one
+the run found. The others are kept in the `front_ties` column and are not scored; one of them is a candidate only where
+the hall of fame holds it. The worker keeps the hall of fame, the front and the ties with DSO's rewards in the
+`hall_of_fame`, `front` and `front_ties` columns, and the expressions and iterations used in `nevals` and `iterations`.
 `configs/evaluation/scaling/dso_dsr_fastsrb.yaml` sweeps DSR's budget in steps of 8 iterations, 1,000, 8,000 and
 64,000 expressions, the last the first budget past 100 s per problem on the reference machine
 ([The board's ladders](running.md#the-boards-ladders)).
@@ -1111,9 +1178,10 @@ model_adapter:
 | `options.config` | none | settings that replace the configuration's; for side experiments only, which are then `harness_tuned` |
 | `python`, `env`, `timeout`, `max_restarts`, `worker_log` | | as for every worker ([the config keys](adapters.md#the-config-keys)) |
 
-GP-GOMEA stops by itself after 7,200 s, the limit SRBench 2021 ran it with (the first author's configuration sets none),
-and returns its best expression so far; `hit_time_guard` marks the fit. On the reference machine no budget of the ladder
-reaches it. On a slower machine the largest budget can.
+GP-GOMEA stops by itself after 7,200 s, the limit of SRBench 2021's general configuration (its configuration for the
+problems with known formulas has 28,800 s, the first author's sets none), and returns its best expression so far;
+`hit_time_guard` marks the fit. On the reference machine no budget of the ladder reaches it. On a slower machine the
+largest budget can.
 
 **Operators.** GP-GOMEA has `+ - *`, `exp sin cos` and the square `(u)^2` directly. It has
 division, logarithm and square root only in protected form, and each is written as the function it
@@ -1126,8 +1194,11 @@ computes, so that srbf evaluates what GP-GOMEA evaluated:
 | `sqrt(u)` | `sqrt(abs(u))` | `sqrt(abs(u))` |
 | `(u)^2` | `u**2` | `(u)**2` |
 
-On every support point each spelling is GP-GOMEA's function. GP-GOMEA has no node for other
-powers and roots, `abs`, `tan`, or the inverse and hyperbolic functions. It expresses `neg` and
+On every support point each spelling is GP-GOMEA's function. At a new point the spellings of the division and the
+logarithm need not be, for example where a divisor that was positive on the support points is negative. srbf scores the
+formula there too, and stores the error of what GP-GOMEA's `predict` gives with the protected operators themselves
+([The method's own numbers](results.md#the-methods-own-numbers)). GP-GOMEA has no node for other powers and roots,
+`abs`, `tan`, or the inverse and hyperbolic functions. It expresses `neg` and
 `inv` through `-` and `p/`.
 
 **What to know when reading the results:**
@@ -1220,7 +1291,8 @@ empty mapping there, which states the same thing, every input numerical.
 - A model has at most 10 edges.
 - QLattice's `exp`, `log`, square root, square and `1/u` are protected: the model clips their argument. Where a
   clip is active at a support or validation point, the prediction writes it out with `abs`, so that the expression
-  computes the model's own prediction; the `protections` column names these functions.
+  computes the model's own prediction; the `protections` column names these functions. srbf scores the expression and
+  stores the error of what the model's `predict` gives ([The method's own numbers](results.md#the-methods-own-numbers)).
 - The option `threads` sets the threads feyn fits its models on (the authors' "auto" is the cores minus one). The
   benchmark's configs set `threads: all`, so QLattice gets the whole machine, as every method does.
 - Every input column is offered on every problem. The authors' loop, which the worker runs, ranks the columns by
@@ -1232,7 +1304,8 @@ empty mapping there, which states the same thing, every input numerical.
 
 The worker returns every model the method returned, the answer first, as the problem's candidates
 ([Candidates](adapters.md#candidates)), stores the other models with QLattice's measures in the `diverse` column, and the largest deviation of the
-expression from the model's own predictions in `string_deviation` and `string_deviation_val`.
+expression from the model's own predictions in `string_deviation` and `string_deviation_val`, divided by the largest size
+of these predictions, or by 1 where that is smaller.
 `configs/evaluation/scaling/qlattice_fastsrb.yaml` sweeps the epochs in steps of 8 from 1 to 512, the first budget past
 100 s per problem on the reference machine ([The board's ladders](running.md#the-boards-ladders)).
 
@@ -1299,12 +1372,18 @@ each is written as the function it computes, so that srbf evaluates what Bingo e
   Pareto front first and then randomly chosen members of its final population, each refitted after
   the search. The rule prefers accuracy to simplicity, so an answer often carries terms that fit
   the training points but not the law.
-- A run stops before its budget only when the training error reaches 1e-16. On data it cannot fit
-  exactly, noisy data included, it always spends the whole budget.
+- A run stops before its budget only when the mean squared error on the fitting points reaches 1e-16 or
+  its time limit is near. On noisy data it therefore usually spends the whole budget. The 1e-16 does not
+  depend on the size of the targets: where their variance is no larger than 1e-16, a constant already
+  passes, and the run can end with its first population.
 - The constant fitting starts from random values between -10,000 and 10,000, so answers can carry
   constants of that size.
 - An equation is a graph that can reuse a subexpression. The written expression spells out every
   use.
+- srbf scores the formula, which has no value where the equation is undefined or infinite. Bingo's `predict` gives a number
+  at every point, 0 where the equation is undefined and 1e100 or -1e100 where it is infinite. The error of these numbers
+  is stored ([The method's own numbers](results.md#the-methods-own-numbers)); the `predict_replaced` and
+  `predict_replaced_val` columns count such points among the fitting and the new ones.
 - Every fit runs in one process on one thread.
 
 The worker returns the Pareto front of the equations Bingo refits at the end, on which the answer lies, as the
@@ -1341,7 +1420,8 @@ model_adapter:
 | `max_expressions`, `max_length` (`brute_force`) | `10000`, none | how far the enumeration goes |
 | `n_restarts`, `refiner_method`, `refiner_p0_noise` | `8`, `curve_fit_lm`, `normal` | the constant fit |
 | `node_penalty` | `0.05` | the prediction minimizes log10 FVU plus this penalty per node |
-| `unique`, `seed` (`lample_charton`) | `true`, none | skip duplicate samples; seed the sampler |
+| `unique` (`lample_charton`) | `true` | skip duplicate samples |
+| `seed` (`lample_charton`) | none | fixes the choice among the formulas a catalog stores. It has no effect on a catalog that generates its formulas, as the one above does, nor on the constant fits |
 
 Every expression either baseline fits, with its constants at full precision, goes to the run as one of the problem's
 candidates ([Candidates](adapters.md#candidates)), the prediction first.

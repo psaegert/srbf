@@ -19,7 +19,7 @@ from srbf.core import EvaluationModelAdapter, EvaluationResult, EvaluationSample
 from srbf.spelling import engine_spelling, written_arity
 from srbf.variable_renaming import (
     E2E_FIRST_INDEX, NESYMRES_FIRST_INDEX, rename_variable_tokens, rename_variables_in_infix, skeleton_variable_names)
-from srbf.metrics.numeric import fvu as _fvu
+from srbf.metrics.numeric import fvu as _fvu, target_has_no_variance
 from srbf.model_pins import DEFAULT_PINS, check_model, resolve_pin
 
 PySRRegressor: type[Any] | None  # pragma: no cover - assigned lazily
@@ -30,6 +30,10 @@ E2ERegressor = None
 
 #: The environment variables from which torch takes how it allocates GPU memory.
 ALLOCATOR_VARIABLES = ("PYTORCH_CUDA_ALLOC_CONF", "PYTORCH_ALLOC_CONF")
+
+#: The tokens E2E decodes at once: it takes as many bags together as fit into them, candidates times longest formula
+#: (``ModelWrapper.forward`` in symbolicregression/model/model_wrapper.py), and with none fitting every fit fails.
+E2E_DECODED_TOKENS = 100_000
 
 _torch_module: Any | None  # pragma: no cover - assigned lazily
 _torch_module = None
@@ -287,6 +291,11 @@ class E2EAdapter(EvaluationModelAdapter):
         debug: bool = False,
         model: Any = None,
     ) -> None:
+        if candidates_per_bag * max_generated_output_len > E2E_DECODED_TOKENS:
+            raise ValueError(f"e2e: candidates_per_bag {candidates_per_bag} times max_generated_output_len "
+                             f"{max_generated_output_len} is over {E2E_DECODED_TOKENS:,}, the tokens E2E decodes at once, so "
+                             f"every fit would fail; set max_generated_output_len to "
+                             f"{E2E_DECODED_TOKENS // candidates_per_bag} or less")
         self.model_path = model_path
         # E2E's checkpoint is its pickled model, not a state dict: torch loads it only with weights_only=False, which
         # runs code from the file, so the adapter loads a checkpoint only once it is the pinned one (srbf.model_pins;
@@ -383,17 +392,25 @@ class E2EAdapter(EvaluationModelAdapter):
             record["candidate_variables"] = names
             record["candidate_prediction"] = 0
             record["candidate_extras"] = {"refinement_type": [tree["refinement_type"] for tree in trees]}
-
-            y_pred = self._estimator.predict(X_support)
-            y_pred_val = self._estimator.predict(X_val) if X_val.size else np.empty_like(sample.y_validation)
         except Exception as exc:  # pragma: no cover - defensive guard
             record["error"] = str(exc)
             record["error_detail"] = traceback.format_exc()
             record["prediction_success"] = False
             return EvaluationResult(record)
 
+        # E2E's own values, by which the row is scored: without them the problem has failed.
+        try:
+            y_pred = self._estimator.predict(X_support)
+            y_pred_val = self._estimator.predict(X_val) if X_val.size else np.empty_like(sample.y_validation)
+        except Exception as exc:  # noqa: BLE001 - upstream exceptions vary
+            record["error"] = str(exc)
+            record["error_detail"] = traceback.format_exc()
+            record["own_values_error"] = f"{type(exc).__name__}: {exc}"
+            record["prediction_success"] = False
+            return EvaluationResult(record)
+
         if y_pred is None:
-            record["error"] = "E2E returned no predictions"
+            record["error"] = record["own_values_error"] = "E2E returned no predictions"
             record["prediction_success"] = False
             return EvaluationResult(record)
 
@@ -402,6 +419,7 @@ class E2EAdapter(EvaluationModelAdapter):
 
         record["y_pred"] = np.asarray(y_pred).reshape(-1, 1)
         record["y_pred_val"] = np.asarray(y_pred_val).reshape(-1, 1)
+        _record_own_values(record, sample, y_pred, y_pred_val)
 
         try:
             predicted_expression = record["candidate_expressions"][0]
@@ -550,16 +568,12 @@ class NeSymReSAdapter(EvaluationModelAdapter):
             record["y_pred"] = y_pred
             record["y_pred_val"] = y_pred_val
 
-            support_targets = sample.y_support_noisy if sample.y_support_noisy is not None else sample.y_support
-            support_fvu = _compute_fvu_from_predictions(support_targets, y_pred)
-            record["support_fvu"] = support_fvu
+            support_fvu = _compute_fvu_from_predictions(sample.y_support, y_pred)     # against the clean targets,
+            record["support_fvu"] = support_fvu                                       # as every metric is
 
-            validation_targets = (
-                sample.y_validation_noisy if sample.y_validation_noisy is not None else sample.y_validation
-            )
             validation_fvu: float | None = None
-            if validation_targets.size and y_pred_val.size:
-                validation_fvu = _compute_fvu_from_predictions(validation_targets, y_pred_val)
+            if sample.y_validation.size and y_pred_val.size:
+                validation_fvu = _compute_fvu_from_predictions(sample.y_validation, y_pred_val)
                 record["validation_fvu"] = validation_fvu
 
             if self.debug:
@@ -730,6 +744,26 @@ def _compute_fvu_from_predictions(y_true: np.ndarray, y_pred: np.ndarray) -> flo
     if y_true_arr.size == 0 or y_pred_arr.size == 0:
         return float("nan")
     return float(_fvu(y_true_arr, y_pred_arr))
+
+
+def _record_own_values(record: dict[str, Any], sample: EvaluationSample, values: Any, values_val: Any) -> None:
+    """The error of what a method's own prediction call returned on the support points (``values``) and the validation
+    points (``values_val``): ``own_fvu_fit`` and ``own_fvu_val``, against the targets the row is scored on. No metric reads
+    them. A split without values gets none, nor does one whose FVU is undefined, its targets having no variance; values
+    that do not match the points are named in ``own_values_error``."""
+    for split, targets, own in (("fit", sample.y_support, values), ("val", sample.y_validation, values_val)):
+        if own is None or target_has_no_variance(targets):
+            continue
+        try:
+            own = np.asarray(own, dtype=float).reshape(-1)
+            if own.size != np.size(targets):
+                raise ValueError(f"{own.size} values for {np.size(targets)} points")
+            error = _compute_fvu_from_predictions(targets, own)
+        except Exception as exc:  # noqa: BLE001 - whatever the values are, they cost no answer
+            said = record.get("own_values_error")
+            record["own_values_error"] = f"{f'{said}; ' if said else ''}{type(exc).__name__}: {exc}"
+            continue
+        record[f"own_fvu_{split}"] = error
 
 
 def _print_fvu_summary(support_fvu: float, validation_fvu: float | None) -> None:
