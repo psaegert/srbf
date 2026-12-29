@@ -4,6 +4,7 @@ protocol. Each names the files, and goes on only when told to."""
 import csv
 import hashlib
 import pickle
+import shutil
 
 import numpy as np
 import pytest
@@ -129,6 +130,29 @@ def test_table_refuses_result_files_with_problems_srbf_failed(tmp_path, capsys, 
     with out.open(newline="") as handle:
         rows = list(csv.DictReader(handle))
     assert [r["success"] for r in rows] == ["1", "1", "1", "1", "1", "0"]
+
+
+def test_table_counts_the_problems_fitted_again_after_a_hang(tmp_path, capsys, tree):
+    """Per tree and budget, over its shards; a budget without any is not named, nor one that is left out."""
+    tree("choices_000001.pkl", _snapshot([0, 1, 2]) | {"worker_hangs": [0, 0, 0]})
+    tree("choices_000008.shard-0-of-2.pkl", _snapshot([0, 2]) | {"worker_hangs": [1, 0]})
+    last = _snapshot([1]) | {"prediction_success": [False], "error": ["hung twice"], "error_class": ["timeout"],
+                             "worker_hangs": [2], "y_pred": [None], "y_pred_val": [None],
+                             "predicted_skeleton_prefix": [None], "predicted_expression_prefix": [None], "fit_time": [None]}
+    tree("choices_000008.shard-1-of-2.pkl", last)
+    tree("choices_000064.pkl", _snapshot([0, 1]) | {"worker_hangs": [None, 1]})
+    shutil.copytree(tmp_path / "tree", tmp_path / "other", ignore=shutil.ignore_patterns("*8.shard*"))
+    argv = ["table", "--tree", f"m:3:{tmp_path / 'tree'}", "--tree", f"n:3:{tmp_path / 'other'}", "-o", tmp_path / "t.csv",
+            "--engine", ENGINE, "--workers", "1", "--cache", tmp_path / "cache"]
+    for more in ([], ["--max-rung", 8]):                                # the second time from what the cache keeps
+        code, text = _srbf(capsys, *argv, *more)
+        assert code == 0
+        assert [line for line in text.splitlines() if "SECOND TRY" in line] == [
+            "SECOND TRY m, draw 3, budget 8: of 3 problems, 2 hung and were fitted again: 1 answered at the second try, "
+            "1 hung twice",
+            "SECOND TRY m, draw 3, budget 64: of 2 problems, 1 hung and were fitted again: 1 answered at the second try",
+            "SECOND TRY n, draw 3, budget 64: of 2 problems, 1 hung and were fitted again: 1 answered at the second try",
+        ][:1 if more else 3]
 
 
 RELEASE = result_checks.release_of("9f144ad7668aa7cfb88aafb8071a863b9ec8c5a2f2c77f5b372051b147f082ce")

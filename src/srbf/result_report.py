@@ -34,12 +34,32 @@ SENT = {int(signal.SIGKILL): "cause unknown", int(signal.SIGTERM): "SIGTERM, ask
         int(signal.SIGXCPU): "SIGXCPU, it reached its limit of CPU time"}
 
 
+#: How a problem can end whose first fit hung and that was therefore fitted again, in the order the reports name them.
+HUNG = ("answered at the second try", "failed at the second try", "hung twice")
+
+
+def hung(hangs: Any, answered: bool) -> str | None:
+    """Which of :data:`HUNG` a row is, from its ``worker_hangs`` and whether it has an answer; None when no fit of it
+    hung."""
+    if not hangs:
+        return None
+    return HUNG[0] if answered else HUNG[2] if hangs > 1 else HUNG[1]
+
+
+def hung_line(counts: Mapping[str, int]) -> str:
+    """The problems whose fit hung (:data:`HUNG` -> how many) as a text."""
+    return (f"{sum(counts.values())} hung and were fitted again: "
+            + ", ".join(f"{counts[how]} {how}" for how in HUNG if counts.get(how)))
+
+
 @dataclass
 class ResultReport:
     """The rows of one result file by outcome. ``failed`` counts the unanswered problems by class. The next three count
     again, among them, the deaths and memory errors that can be told apart: the processes the system killed for memory
     by the limit they ran under (None: no limit found), those that another signal ended which a process does not send
-    itself (:data:`SENT`, and signal 9 for no known cause), and the out-of-memory errors the method raised itself. ``texts`` counts each distinct (class, error text)."""
+    itself (:data:`SENT`, and signal 9 for no known cause), and the out-of-memory errors the method raised itself.
+    ``hung`` counts the problems whose fit hung and that were fitted again, answered or not, by how that ended
+    (:data:`HUNG`). ``texts`` counts each distinct (class, error text)."""
     rows: int = 0
     answered: int = 0
     placeholders: int = 0
@@ -47,6 +67,7 @@ class ResultReport:
     killed_for_memory: Counter[int | None] = field(default_factory=Counter)
     killed: Counter[int] = field(default_factory=Counter)
     out_of_memory: int = 0
+    hung: Counter[str] = field(default_factory=Counter)
     texts: Counter[tuple[str, str]] = field(default_factory=Counter)
 
     @property
@@ -71,14 +92,18 @@ def report_rows(snapshot: Mapping[str, Any]) -> ResultReport:
     columns = {key: values for key, values in snapshot.items() if key != "__meta__"}
     report = ResultReport(rows=max((len(values) for values in columns.values()), default=0))
 
-    placeholder, success, errors, classes, details, deaths = (
+    placeholder, success, errors, classes, details, deaths, hangs = (
         columns.get(name) or [None] * report.rows
-        for name in ("placeholder", "prediction_success", "error", "error_class", "error_detail", "worker_death"))
+        for name in ("placeholder", "prediction_success", "error", "error_class", "error_detail", "worker_death",
+                     "worker_hangs"))
     for i in range(report.rows):
         if placeholder[i]:
             report.placeholders += 1
             continue
-        if success[i] if "prediction_success" in columns else errors[i] is None:
+        answered = bool(success[i] if "prediction_success" in columns else errors[i] is None)
+        if how := hung(hangs[i], answered):
+            report.hung[how] += 1
+        if answered:
             report.answered += 1
             continue
         kind = str(classes[i] or NO_CLASS)
@@ -100,17 +125,18 @@ def _shorten(text: str, width: int) -> str:
 
 
 def format_report(report: ResultReport, *, max_texts: int = 10, width: int = 100) -> list[str]:
-    """The report as lines of text: the counts, the deaths and memory errors told apart, and each distinct error text
-    with its count, the most frequent first within a class. Beyond ``max_texts`` the last line says how many texts and
-    rows were left out; a text longer than ``width`` is cut and ends in three dots."""
+    """The report as lines of text: the counts, the problems fitted again after a hang, the deaths and memory errors told
+    apart, and each distinct error text with its count, the most frequent first within a class. Beyond ``max_texts`` the
+    last line says how many texts and rows were left out; a text longer than ``width`` is cut and ends in three dots."""
     placeholders = f", {report.placeholders} placeholders (never posed)" if report.placeholders else ""
+    again = [f"  {hung_line(report.hung)}"] if report.hung else []
     if not report.unanswered:
-        return [f"{report.rows} rows: {report.answered} answered, 0 without an answer{placeholders}"]
+        return [f"{report.rows} rows: {report.answered} answered, 0 without an answer{placeholders}", *again]
     order = [*(kind for kind in CLASS_ORDER if report.failed[kind]),
              *sorted(kind for kind in report.failed if kind not in CLASS_ORDER)]
     classes = ", ".join(f"{kind} {report.failed[kind]}" for kind in order)
     lines = [f"{report.rows} rows: {report.answered} answered, {report.unanswered} without an answer "
-             f"({classes}){placeholders}"]
+             f"({classes}){placeholders}", *again]
     for limit, count in sorted(report.killed_for_memory.items(), key=lambda item: (item[0] is None, item[0] or 0)):
         under = "no memory limit found" if limit is None else f"under a memory limit of {format_bytes(limit)}"
         lines.append(f"  {count} killed by the system for memory, {under}")
@@ -174,4 +200,5 @@ def budget_table(runs: Sequence[tuple[Mapping[str, Any], ResultReport]]) -> list
     return out
 
 
-__all__ = ["CLASS_ORDER", "NO_CLASS", "OUT_OF_MEMORY", "ResultReport", "budget_table", "format_report", "report_rows"]
+__all__ = ["CLASS_ORDER", "HUNG", "NO_CLASS", "OUT_OF_MEMORY", "ResultReport", "budget_table", "format_report", "hung",
+           "hung_line", "report_rows"]

@@ -380,6 +380,8 @@ the problem. Two rules stay, the same for every method:
   has ended keeps the pool's CPU; a window in which the count falls (a process that ended and was reaped outside the
   worker's processes) is not idle, and after a pause of the whole job the window starts over. A hung fit is stopped, the
   worker restarted without touching `max_restarts`, and the problem tried once more; a second hang fails it.
+  The row's `worker_hangs` says how often its fit hung, and `fit_time` is the time of the second try alone. `srbf run`,
+  `srbf status` and `srbf table` count these problems.
 - **24 hours.** A method that can stop itself (PySR, Operon, TiSR, DSR and uDSR\*) has its own limit of 24 hours and returns
   its best formula so far there. srbf's `timeout` lies an hour above it, ends a fit whatever it does, and records the
   problem as failed. Four methods have a shorter limit of their own: [GP-GOMEA](models.md#gp-gomea),

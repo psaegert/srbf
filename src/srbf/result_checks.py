@@ -15,6 +15,9 @@ problem by problem, by a hash of the arrays the file itself holds.
 **Numbers judged in two places.** A run judges its candidates where it runs, a table is judged where ``srbf table`` runs,
 so the candidates stored beside its files can come from another judge, or from a computer that gives a value other last
 digits (:mod:`srbf.judge_environment`). :func:`mixed_judges` tells the two apart.
+
+**Second tries.** A fit that hung is stopped and the problem fitted once more (docs/adapters.md, "Time limits"). Such a row
+looks like any other, so ``srbf table`` counts them per method and budget (:func:`hung_lines`).
 """
 from __future__ import annotations
 
@@ -29,6 +32,8 @@ from typing import Any, Iterable, Mapping, NamedTuple, Sequence
 import numpy as np
 
 from srbf.releases import release_of
+from srbf.result_report import hung_line, report_rows
+from srbf.rungs import RESULT_FILE
 
 #: What to do with a file that holds problems srbf itself failed. Not ``--no-resume``: its first save overwrites the
 #: answers the file does hold.
@@ -42,7 +47,7 @@ class OtherRun(ValueError):
 
 
 #: Part of the key under which :func:`file_facts` keeps a file's facts: raised whenever the facts change.
-_FACTS_VERSION = 3
+_FACTS_VERSION = 4
 #: The columns of a result file that hold a problem's points, without and with noise.
 _POINTS = ("x", "y", "y_noisy", "x_val", "y_val", "y_noisy_val")
 
@@ -124,18 +129,36 @@ def missing_message(facts: Mapping[str, Mapping[str, Any]]) -> str | None:
     return f"{len(held)} result file(s) do not hold every problem of their run:\n{listed(held)}" if held else None
 
 
+def hung_lines(facts: Mapping[str, Mapping[str, Any]]) -> list[str]:
+    """The problems of one method's result files ``facts`` (:func:`file_facts`) whose fit hung and that were fitted
+    again: one line per budget that has any."""
+    budgets: dict[int, tuple[Counter[str], Counter[str]]] = {}
+    for name, fact in facts.items():
+        named = RESULT_FILE.search(os.path.basename(name))
+        if named is None:
+            continue
+        posed, hung = budgets.setdefault(int(named.group(1)), (Counter(), Counter()))
+        posed["posed"] += fact["posed"]
+        hung.update(fact["hung"])
+    return [f"budget {budget}: of {posed['posed']} problems, {hung_line(hung)}"
+            for budget, (posed, hung) in sorted(budgets.items()) if hung]
+
+
 def _facts(path: str) -> dict[str, Any]:
     with open(path, "rb") as handle:
         snapshot = pickle.load(handle)
     meta = snapshot.get("__meta__") or {}
     draws = meta.get("draws") or {}
     manifest = draws.get("manifest_sha256")
-    return {"infra": infra_rows(snapshot), "missing": _missing(snapshot, meta), "manifest": manifest, "protocols": _protocols(meta),
+    report = report_rows(snapshot)
+    return {"infra": infra_rows(snapshot), "posed": report.posed, "hung": dict(report.hung),
+            "missing": _missing(snapshot, meta), "manifest": manifest, "protocols": _protocols(meta),
             "points": _points(snapshot, draws.get("repeat")) if manifest else {}}
 
 
 def file_facts(files: Iterable[str], cache_dir: str | None = None) -> dict[str, dict[str, Any]]:
     """What ``srbf table`` checks of every result file before it judges any: ``infra``, the rows srbf itself failed;
+    ``posed``, its problems, and ``hung``, how many of them were fitted again after a hang and how that ended;
     ``missing``, what the file says about problems it does not hold (None: nothing);
     ``manifest``, the SHA-256 of its draws' manifest (None for problems drawn in the run); ``protocols``, the protocol
     ids its rows ran under; ``points``, a hash of each problem's points. Reading them means reading the file; with
@@ -263,5 +286,5 @@ def mixed_judges(files: Iterable[str], engine_name: str) -> MixedJudges:
                            "table, or do not say with which, and the last digits of a value can differ:"))
 
 
-__all__ = ["MixedJudges", "OtherRun", "RUN_AGAIN", "file_facts", "infra_by_file", "infra_message", "infra_rows", "listed",
-           "missing_message", "mixed_catalogs", "mixed_judges"]
+__all__ = ["MixedJudges", "OtherRun", "RUN_AGAIN", "file_facts", "hung_lines", "infra_by_file", "infra_message",
+           "infra_rows", "listed", "missing_message", "mixed_catalogs", "mixed_judges"]

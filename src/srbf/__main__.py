@@ -310,7 +310,7 @@ def main(argv: list[str] | None = None) -> None:
                 else:
                     state = "started" if run.existing_results else "not started"
                 print(f"{state:15}  {run.existing_results:>6} / {total:<6}  {tag}")
-                if report.unanswered:
+                if report.unanswered or report.hung:
                     print("\n".join(f"{'':17}{line}" for line in format_report(report)))
             for line in budget_table([(run.label, report) for run, report in zip(runs, reports)]):
                 print(line)
@@ -370,7 +370,7 @@ def main(argv: list[str] | None = None) -> None:
         case 'table':
             from srbf.suites import (UnreadableCatalogs, UntypedCatalogs, catalog_problem_ids, catalog_problem_types,
                                      catalog_structure)
-            from srbf.result_checks import file_facts, missing_message, mixed_catalogs, mixed_judges
+            from srbf.result_checks import file_facts, hung_lines, missing_message, mixed_catalogs, mixed_judges
             from srbf.table import (CatalogNotRecorded, ResultTree, build_table, parse_index_bases, result_files,
                                     run_catalogs, tree_catalogs)
 
@@ -386,6 +386,9 @@ def main(argv: list[str] | None = None) -> None:
             missing = missing_message(facts)
             if missing is not None:
                 print(f"WARN {missing}")
+            for t in trees:
+                for line in hung_lines({f: facts[f] for f in result_files(t, max_rung=args.max_rung)}):
+                    print(f"SECOND TRY {t.method}, draw {t.draw}, {line}")
             mixed = mixed_catalogs(facts)
             if mixed is not None:
                 if not args.allow_mixed:

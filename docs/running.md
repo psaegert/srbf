@@ -300,8 +300,11 @@ Two runs of one config must not share a result file. Where the runs that a comma
 Reading results asks for none of this. `srbf status`, `srbf analyze` and `srbf table` read the files of any earlier
 run or srbf as they are.
 
-A problem whose fit failed is a result like any other: it is stored with its error, counts as a miss and is not
-tried again. To evaluate a run afresh, for example after fixing a bug in your worker, pass `--no-resume`, or delete
+A problem whose fit failed is a result like any other: it is stored with its error, counts as a miss, and the same
+command later does not fit it again. Within a run, only a fit that hangs is tried once more
+([Time limits](adapters.md#the-config-keys)).
+
+To evaluate a run afresh, for example after fixing a bug in your worker, pass `--no-resume`, or delete
 its result file together with the directory `<name>.candidates/` beside it, which holds the candidates of its
 problems ([Candidates](adapters.md#candidates)). With `--no-resume` the directory stays, and each problem's new
 candidates take the place of the old ones as the run reaches it; problems that the new run does not reach, such as

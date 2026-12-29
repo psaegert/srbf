@@ -47,7 +47,8 @@ frame = pd.DataFrame({key: snapshot[key] for key in ("benchmark_eq_id", "predict
 | `error_detail` | the whole message of a failure: the traceback of an exception, the method's or srbf's, or the worker's message in full; `error` is its last line |
 | `worker_death` | for a problem on which the method's process died (the worker, or a process its worker ran the fit in): `exit_code`; `signal`, the number of the signal that killed it, None for one that ended by itself; `oom_kills`, how many processes the system killed for memory in the run's control group during the fit, None where the system does not say; `memory_limit`, the smallest memory limit over that group in bytes, None where there is none ([Killed from outside](#killed-from-outside)). The same in words ends the row's `error_detail` |
 | `error_class` | why a problem has no answer: `method` (the method failed it: its own error, a crash or out-of-memory of its worker, an answer srbf could not read or evaluate), `timeout` (it ran out of time or hung twice, also the method's failure, kept apart), `infra` (the method never got to answer: a run whose config cannot pick an answer from candidates, an exception that escaped one of srbf's own adapters, a worker's `candidate_extras` that cannot be matched to its candidates); empty with an answer and for a placeholder. `infra` rows are not the method's misses: a run with any is not done and is run again whole ([Problems srbf itself failed](#problems-srbf-itself-failed)) |
-| `fit_time` | seconds for the problem |
+| `fit_time` | seconds for the problem; after a fit that hung, those of the second try alone |
+| `worker_hangs` | how often the problem's fit hung: 0, 1 (stopped and fitted once more, so what the row holds is the second try's) or 2 (failed) ([Time limits](adapters.md#the-config-keys)); empty for a method that computes inside srbf, or with this rule turned off |
 | `n_inputs`, `inputs_used`, `n_inputs_used`, `inputs_cut_by` | how many input columns the problem hands the method, the indices of those the method read and how many, and who left the others out: `method` (the method's own rule, such as E2E's selection of the ten columns most correlated with the target or the first columns a Flash-ANSR encoder reads), `srbf` (for a method that has no rule and would fail on more columns, such as NeSymReS, which is handed its checkpoint's first three, and TiSR, which is handed the first 127), empty when it read every column. A method that chooses its columns without saying which has a count and an empty `inputs_used` (RILS-ROLS above 200 columns). A method answers in the problem's names whichever columns it read, and its answer is judged against the whole problem. A problem the method answered without saying which columns it read had every one read; on a problem without an answer the fields the adapter did not report are empty ([Wide problems](adapters.md#wide-problems)) |
 | `predicted_constants`, `predicted_score`, `predicted_log_prob` | what the method reports about its prediction, where it does |
 | `predicted_mdl` | the prediction's description length in bits, as the method priced it (Flash-ANSR); `derive_metrics` and `srbf table` price it again with the judge's engine, in bits |
@@ -120,18 +121,21 @@ first within a class. A long text is cut, and a long list ends with the number o
 
 ```text
 [experiment=feynman, ladder=64] 100 rows: 63 answered, 37 without an answer (timeout 2, method 35)
+  4 hung and were fitted again: 3 answered at the second try, 1 hung twice
   18 killed by the system for memory, under a memory limit of 64.0 GiB
   1 killed by signal 9, cause unknown
   9 out-of-memory errors that the method raised itself
-      2 x timeout: WorkerTimeout: no reply within 90000 s
+      1 x timeout: WorkerTimeout: no reply within 90000 s
+      1 x timeout: hung twice (WorkerHang: no CPU activity: 0.02 CPU s in the last 600 s)
      19 x method: WorkerCrashed: worker exited (returncode -9)
       9 x method: MemoryError
       7 x method: worker returned no expression
 ```
 
-The lines on memory and signals count rows that the classes above count too. A process that another one ended with
-signal 15 (SIGTERM), 2 (SIGINT) or 1 (SIGHUP), or that reached its limit of CPU time (24, SIGXCPU), has a line of its
-own. In Python the same report is
+The line on hung fits counts problems with and without an answer: srbf stops a fit that does no work and fits its problem
+once more ([Time limits](adapters.md#the-config-keys)). The lines on memory and signals count rows that the classes above
+count too. A process that another one ended with signal 15 (SIGTERM), 2 (SIGINT) or 1 (SIGHUP), or that reached its limit
+of CPU time (24, SIGXCPU), has a line of its own. In Python the same report is
 `srbf.result_report.report_rows(snapshot)`. In a result file without the column `worker_death`, deaths show in the
 error texts alone.
 
@@ -282,6 +286,14 @@ A result file is judged in parts of 64 problems, and each finished part is store
 `--stall-timeout` (30 minutes), or its worker dies, its problems are judged one by one in a fresh worker. A problem is left
 out of the table, and only that one, when it does not finish alone either, when its worker dies again, or when judging it
 raises an error. A file that cannot be read, for example because a run is still writing it, is left out whole.
+
+Before it judges, the command says for each method, draw and budget how many problems were fitted a second time because the
+first fit hung, and how that ended. Those with an answer count like any other answer, and the table's rows do not tell them
+apart; `worker_hangs` in the result files does.
+
+```text
+SECOND TRY mymethod, draw 1, budget 64: of 1000 problems, 4 hung and were fitted again: 3 answered at the second try, 1 hung twice
+```
 
 The command names every problem left out with its file, row and eq_id. If anything is missing, its last lines say how much,
 for which reason and for which method, and it ends with exit code 1. The table is then in `table.csv.incomplete` instead of

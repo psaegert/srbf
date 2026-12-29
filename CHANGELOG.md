@@ -64,6 +64,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `srbf status` prints it for every run that holds problems without an answer, and puts the unanswered share of every
   budget of a ladder side by side. Until now both said only that a run was done. In Python:
   `srbf.result_report.report_rows`.
+- **srbf counts the problems it fitted twice.** A fit that hangs is stopped and its problem fitted once more. Until now only
+  `worker_hangs` in the result file told such a row from others. The report of `srbf run` and `srbf status` now says how
+  many problems hung and how that ended, and `srbf table` says it per method, draw and budget before it judges. The
+  documentation says that `fit_time` is the time of the second try alone. No answer, score or time changes, and no
+  fingerprint: neither a judge's nor any method's.
 - **What killed a method's process (`worker_death`).** A process that used more memory than its job may hold and one
   that a person stopped both end with signal 9. When a method's process dies on a problem, its row now records the exit
   code, the signal, how many processes the system killed for memory in the run's control group during the fit

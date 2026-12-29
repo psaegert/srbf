@@ -70,6 +70,31 @@ def test_a_process_ended_from_outside_is_named_with_its_signal(number, said):
                    format_report(report_rows(_store({"error": "WorkerCrashed", "worker_death": crashed}).snapshot())))
 
 
+def test_problems_fitted_again_after_a_hang_are_counted_by_how_that_ended():
+    """An answered row looks like any other, so it is counted too; a placeholder was never fitted."""
+    hung_twice = {"error": "hung twice (WorkerHang: no CPU activity)", "error_class": "timeout", "worker_hangs": 2}
+    rows = [{"prediction_success": True, "error_class": None, "worker_hangs": hangs} for hangs in (0, 1, None, 1)]
+    one = report_rows(_store(*rows).snapshot())
+    assert one.hung == {"answered at the second try": 2}
+    assert format_report(one) == ["4 rows: 4 answered, 0 without an answer",
+                                  "  2 hung and were fitted again: 2 answered at the second try"]
+    rows += [hung_twice, hung_twice, hung_twice, {"error": CRASH, "worker_death": _killed(1), "worker_hangs": 1}, {"error": "nan", "worker_hangs": 0},
+             {"placeholder": True, "error": "source_exhausted", "error_class": None, "worker_hangs": 1}]
+    lines = format_report(report_rows(_store(*rows).snapshot()))
+    assert lines[1:3] == ["  6 hung and were fitted again: 2 answered at the second try, 1 failed at the second try, 3 hung twice",
+                          "  1 killed by the system for memory, under a memory limit of 64.0 GiB"]
+    assert not any("hung" in line for line in format_report(report_rows(_store(*ROWS).snapshot())))
+
+
+def test_status_tells_of_a_second_try_in_a_run_with_every_answer(config, capsys, monkeypatch):
+    monkeypatch.setattr(_Adapter, "failures", {1: {"prediction_success": True, "worker_hangs": 1}})
+    report = "4 rows: 4 answered, 0 without an answer\n"
+    _, text = _srbf(capsys, "run", "-c", config, "--sweep-filter", "ladder=8")
+    assert f"[ladder=8] {report}  1 hung and were fitted again: 1 answered at the second try\n" in text
+    _, text = _srbf(capsys, "status", "-c", config)
+    assert f"{report}                   1 hung and were fitted again: 1 answered at the second try\n" in text
+
+
 def test_a_long_list_and_a_long_text_are_cut_and_say_so():
     rows = [{"error": f"error {i:02d} " + "y" * 200} for i in range(14)] + [{"error": "error 03 " + "y" * 200}]
     lines = format_report(report_rows(_store(*rows).snapshot()), max_texts=10)
