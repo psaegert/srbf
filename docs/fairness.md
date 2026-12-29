@@ -64,8 +64,10 @@ compute seemed to get only 92 % of the wall time as CPU time. Its CPU seconds we
 `time.clock_gettime(time.CLOCK_MONOTONIC_RAW)` reads a clock that no time service adjusts: over a minute, the two may
 differ by milliseconds, not by seconds.
 
-Recovery metrics do not depend on the machine: a config gives the same numbers, up to sampling
-noise, wherever it runs.
+Recovery metrics do not depend on the machine as long as the budget ends the fits: a config then gives the
+same numbers, up to sampling noise, wherever it runs. Some fits end at a limit in seconds instead, the
+method's own or srbf's ([Time limits](adapters.md#the-config-keys)). A slower machine gets less of the
+search done by then, so there the numbers can be lower.
 
 ### Setup before the clock
 
@@ -121,11 +123,11 @@ without changing the method. That part stays in `fit_time`, and the method's sec
 > does not tune it down. Where a default is consequential on these benchmarks, srbf measures the
 > consequence and documents it next to the method's results.
 
-PySR's complexity budget is the worked example. At its default `maxsize` of 30, seven of the 120
-FastSRB expressions (5.8 %) cannot be represented at all; the largest needs 40 nodes. That is a property of
-running PySR as it ships, and `python scripts/audit_pysr_maxsize.py` measures it for any catalog
-against the PySR you have installed. The adapter's optional `maxsize` key exists for side
-experiments; published results use the default.
+PySR's complexity budget is the worked example. Its default `maxsize` is 30 nodes. As the catalog writes
+them, seven of the 120 FastSRB laws (5.8 %) need more, the largest 40. Each also has a form of at most 30,
+so the limit alone rules none of them out. The limit is a property of running PySR as it ships, and
+`python scripts/audit_pysr_maxsize.py` counts these laws for any catalog against the PySR you have
+installed. The adapter's optional `maxsize` key exists for side experiments; published results use the default.
 
 Two things are set by the benchmark and not by a method's defaults, by one rule for every method: the
 operators, which are those of the families that cover the benchmarks, as far as the method lets its user choose them
@@ -158,11 +160,12 @@ read as `harness_tuned`: an unlabeled configuration was chosen by whoever assemb
 The configs in the repository are labeled as follows, and a test keeps them that way:
 
 - **DSO:** uDSR\* is `author_blessed`: the configuration its authors published with the method and ran on SRBench (the
-  uDSR paper's Table 3, with the entropy weight of the released configs, [Models](models.md#dso)), for the parts the
-  public release has. Its library defaults differ: plain policy gradient instead of priority queue training, and
+  uDSR paper's Table 3, with the entropy weight of the released regression configs, [Models](models.md#dso)), for the
+  parts the public release has. Its library defaults differ: plain policy gradient instead of priority queue training, and
   GP-meld off. DSR is `upstream_default`: the regression configuration DSO ships, with the constant token its authors
   advise for data with constants.
-- **PySR, NeSymReS, E2E:** `upstream_default`.
+- **PySR, NeSymReS, E2E:** `upstream_default`. E2E's authors use more than one set of settings; [Models](models.md#e2e)
+  says which values srbf takes.
 - **Operon:** `author_blessed`: the configuration its first author published for running it as a benchmark
   baseline, without its hyperparameter search. Its library defaults differ: one objective and no local
   search, which no benchmark run by its authors has used. Its generation limit is a backstop the author sets only

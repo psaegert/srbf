@@ -490,6 +490,11 @@ rule has stopped, every problem counts with its chance of being in the larger sa
 The result file records the parts of the order it was run on, so a later call keeps them.
 Which problems are added has to be decided without looking at their times.
 
+`--leave-out problems.csv` does not time the problems a file lists, by the columns `catalog`, `row` and `eq_id`; a line whose
+`eq_id` is not the one the catalog's draws hold in that row is refused. A problem left out keeps its place in the order and
+counts like one without an answer: it is in no mean, and the chances of the other problems stay those of the whole sample. The
+budget's mark names its problems that were left out (`left_out`), and a later call leaves them out too.
+
 `--save-every 500` writes the result file every 500 problems instead of as often as the config says (`runner.save_every`).
 Each write covers the whole file, so at a fast budget with thousands of problems the writes can take longer than the fits. A
 write lies between two fits and is in no fit time. A run that is killed loses the fits since the last write, and the next

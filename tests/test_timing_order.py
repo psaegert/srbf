@@ -271,18 +271,18 @@ def _sample_size(manifest, fits, problem_type, m):
     return sum(fits[p] is not None for p in order)
 
 
-def _run(manifest, seconds, at_least=(), fits=None):
+def _run(manifest, seconds, at_least=(), fits=None, left_out=()):
     """A budget run to its end under the rule: ``seconds(problem)`` is a fit's time, None where it fails. Returns the
     outcome and the problems in the order they were fitted. ``fits``: those of an earlier call, in their order."""
     fits = dict(fits or {})
     ran = list(fits)
     for _ in range(200):
-        step = to.next_step(manifest, fits, at_least)
+        step = to.next_step(manifest, fits, at_least, left_out)
+        rows = [p for p in to.segment_rows(manifest, step.segments) if p not in step.left_out]
         if step.outcome is not None:
-            assert not step.missing and to.segment_rows(manifest, step.segments) == ran
+            assert not step.missing and rows == ran
             return step.outcome, ran
-        assert (to.segment_rows(manifest, step.segments) == ran + list(step.missing)
-                or ran == to.segment_rows(manifest, step.segments)[:len(ran)]), "a step only adds problems at the end"
+        assert rows == ran + list(step.missing) or ran == rows[:len(ran)], "a step only adds problems at the end"
         ran += step.missing
         fits.update({p: seconds(p) for p in step.missing})
     raise AssertionError("the rule did not end")
@@ -423,6 +423,31 @@ def test_a_budget_is_not_timed_on_fewer_problems_than_it_ran(manifest):
     assert to.next_step(manifest, fits, [200]).outcome.sizes["synthetic"] == 70
     with pytest.raises(ValueError, match=r"160 fit\(s\) of problems that neither the rule nor at_least names"):
         to.next_step(manifest, fits)
+
+
+@pytest.mark.parametrize("at_least", [[], [200], [("measured", 17)]])
+def test_a_problem_left_out_is_not_run_and_counts_like_one_without_an_answer(manifest, at_least):
+    """Five of the first 12 measured problems, one of the first 40 of another type, and one that the budget never reaches:
+    the budget ends as if their fits had failed, on the same samples, and has run every other problem of them. Also when it
+    was stopped after any number of problems."""
+    rng = np.random.default_rng(8)
+    times = {p: None if rng.random() < 0.2 else float(10 ** rng.normal(2.2, 0.3)) for p in to.prefix(manifest, 10**9)}
+    measured, last = to.type_prefix(manifest, "measured", 12), to.prefix(manifest, 10**9)[-1]
+    out = [*measured[1:10:2], to.type_prefix(manifest, "synthetic", 3)[2], last]
+    failed, asked = _run(manifest, {**times, **dict.fromkeys(out)}.get, at_least)
+    outcome, ran = _run(manifest, times.get, at_least, left_out=out)
+    assert outcome == failed and outcome.sizes["measured"] > outcome.answered["measured"]
+    assert ran == [p for p in asked if p not in out] and len(ran) == len(asked) - 6 and last not in asked
+    for stopped in range(len(ran)):
+        assert _run(manifest, times.get, at_least, {p: times[p] for p in ran[:stopped]}, out) == (outcome, ran)
+
+
+def test_a_problem_with_a_fit_is_not_left_out(manifest):
+    """The fit was made before the problem was named: it counts, and the step says that the problem is not left out."""
+    fits = dict.fromkeys(to.prefix(manifest, 40), 100.0)
+    first, later = to.prefix(manifest, 41)[0], to.prefix(manifest, 41)[40]
+    step = to.next_step(manifest, fits, left_out=[first, later])
+    assert step.left_out == (later,) and step.outcome == to.next_step(manifest, fits).outcome
 
 
 @pytest.mark.parametrize("at_least", [[800], [("measured", 200)]])

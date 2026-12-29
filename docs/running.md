@@ -192,12 +192,13 @@ in `srbf.releases` and a rerun of the script.
 
 ### The board's ladders
 
-Each method's ladder multiplies its budget by 8 from one rung to the next and ends at the first rung whose time on the
-reference machine passes 100 s per problem. A rung's time is its place on the results site's time axis
-(`scripts/site_timing.py`): the geometric mean of the fit times over the problems the method answered, weighted as
-[Fairness](fairness.md#how-time-is-measured) describes, not the median. Where a step of 8 would land short of 100 s and a step of 16
-reaches it, the last step is 16: one larger step instead of an 8 followed by a 2 or a 4. The top rung costs the most and
-the end of a recovery curve is flat, so the time axis, which interpolates between rungs in log time, loses little.
+Each method's ladder multiplies its budget by 8 from one rung to the next and ends at the first rung whose median fit
+time on the reference machine passes 100 s, over the problems the method answered, weighted as
+[Fairness](fairness.md#how-time-is-measured) describes. A rung's place on the results site's time axis
+(`scripts/site_timing.py`) is another number, the geometric mean of the same times, so a ladder can end a little before
+or after 100 s on that axis. Where a step of 8 would land short of 100 s and a step of 16 reaches it, the last step is
+16: one larger step instead of an 8 followed by a 2 or a 4. The top rung costs the most and the end of a recovery curve
+is flat, so the time axis, which interpolates between rungs in log time, loses little.
 Each step is decided on the time at the budget it would add: measured on the reference machine, or, where it has not
 run that budget, extrapolated in proportion to the budget from the nearest budget below it that it has run.
 
@@ -220,12 +221,21 @@ run that budget, extrapolated in proportion to the budget from the nearest budge
 | Flash-ANSR v7 | beam width | 1, 8, 64, 512, 4,096 |
 | Oracle | refiner restarts | 1, 8, 64, 512 |
 
-Two ladders end below 100 s. Above 512 candidates per bag, E2E's budget buys no more computation: its config holds the
-candidates times the longest formula it may write near 100,000 tokens, so a larger budget only shortens the formulas
-(200 tokens, E2E's default, up to 256 candidates; 195 at 512, 97 at 1,024, 3 at 32,768). The oracle is no method's
-answer but the ceiling of the fitting stage, and its recovery levels off near 64 restarts. Bingo's last two rungs are
-placed by its times on a cluster core, which the reference machine has not measured yet. `tests/test_release_configs.py`
-fails when a board ladder takes another step.
+Two ladders end below 100 s. E2E takes at most 100,000 for its candidates per bag times the longest formula it may write,
+in tokens. Its config therefore allows 200 tokens, E2E's default, up to 64 candidates and 195 at 512. A larger budget
+would only shorten the formulas (97 tokens at 1,024 candidates, 3 at 32,768) and buy no more computation. The oracle is
+no method's answer but the ceiling of the fitting stage, and its recovery levels off near 64 restarts.
+`tests/test_release_configs.py` fails when a board ladder takes another step.
+
+The median is taken over formula problems, which is what the reference machine has timed. RILS-ROLS's last rung has a
+median of 103 s and GP-GOMEA's one of 105 s, so with the release's measured data, which may take another time, either can
+lie a little below 100 s. Three last rungs rest on something else:
+
+- **uDSR\*** stops early once an expression fits the data almost exactly, which it does on most formula problems, and at
+  832,000 expressions its median over them is below 100 s. The rung holds for the release's mix of formula problems and
+  measured data, by calculation: none of ten fits on measured data stopped early, at 52,000 expressions.
+- **T8's training prior** is timed up to 2,048 draws; 4,096 is extrapolated.
+- **Bingo**'s last two rungs are placed by its times on a cluster core, which the reference machine has not measured yet.
 
 ## Checking a config first
 
@@ -314,22 +324,25 @@ cases:
 A lost GPU or a broken environment looks like a method that fails every problem. With
 `runner.check_failures: true`, srbf asks which of the two it is. After three problems in a row without
 an answer it sends the method its warm-up problem, an easy law of two inputs
-([Setup before the clock](fairness.md#setup-before-the-clock)):
+([Setup before the clock](fairness.md#setup-before-the-clock)). A method that tries one random formula per
+problem can miss it by chance, so srbf sends it until it is answered: at most 32 times, and no further
+try starts after ten minutes.
 
 - The method answers it: the failures are the method's own, and the run goes on. While the failures
   go on srbf asks again, after 6, 12, 24 and 48 in a row and then every 48.
-- The method does not answer it: the machine or the environment is at fault. The run stops with an
+- The method answers none of the tries: the machine or the environment is at fault. The run stops with an
   error, and the rows since the last confirmed one are not kept. They are no failures of the method.
   Run the same command where the method works, and it continues from there.
 
 A run whose last problems have no answer is checked once more at its end. An answered problem confirms
 every row before it. A save in the middle of a run leaves out the rows that nothing confirms yet, so a
-run that is killed runs those problems again. An answer is any expression srbf can read and evaluate, not
-the true law. Each check costs one fit at the run's budget. A method that cannot answer the warm-up
+run that is killed runs those problems again. The log names each of them with its error as it is held
+back, and every check with its number of tries. An answer is any expression srbf can read and evaluate,
+not the true law. Each try costs one fit at the run's budget. A method that cannot answer the warm-up
 problem at all needs `check_failures: false`.
 
 No row goes missing silently. The error of a stopped run names the number of rows it dropped and the row it
-continues after. The result file records every check in `__meta__['setup']['checks']`, with the rows it
+continues after. The result file records every check in `__meta__['setup']['checks']`, with its tries and the rows it
 dropped, and in `rows_held_back` how many rows at the end of a save were left out.
 
 ## Progress

@@ -33,8 +33,11 @@ The answer is the model's best candidate; ``candidates`` are every candidate it 
 infix string in the problem's column names with its fitted constants at full precision. The checkpoint writes
 v23's operators (``pow2``, ``pow1_3``, ``mult4``, ``div2``, ...); they are respelled into the current vocabulary
 (``x**2``, ``rootn(x, 3)``, ``4*x``, ``x/2``) by ``srbf_worker_helpers``, which computes the same values (odd
-roots of negative numbers are real in both). ``fit_time`` is measured with ``time.perf_counter`` around the model's fit; loading the model
-is ``load``'s work, before the clock.
+roots of negative numbers are real in both). ``fit_time`` is measured with ``time.perf_counter`` around the model's fit;
+loading the model is ``load``'s work, before the clock.
+
+srbf evaluates the string and scores it. ``own_values`` and ``own_values_val`` call the fitted model's ``predict``, which
+evaluates the best candidate in double precision on the columns the model reads: srbf records the error of what it gives.
 """
 import hashlib
 import os
@@ -221,4 +224,6 @@ def fit(x, y, *, x_val, variables, meta, options, state):
             "predicted_prefix_v23": [str(t) for t in best["expression"]],
             "inference_precision": "fp32",
         },
+        "own_values": lambda: model.predict(X),
+        "own_values_val": lambda: model.predict(np.asarray(x_val, dtype=float)),
     }

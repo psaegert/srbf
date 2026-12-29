@@ -566,6 +566,11 @@ def _header(settings: Any, rule: str, catalogs: Mapping[str, Any], order: Mappin
     return header
 
 
+def _run_of(header: Mapping[str, Any]) -> dict[str, Any]:
+    """What a journal's header says about the run, without the keys that say which of its problems the journal holds."""
+    return {key: value for key, value in header.items() if key not in ("shard", "plan_order")}
+
+
 def _by_problem(attempts: Sequence[Attempt]) -> dict[tuple[str, str, int], dict[int, Attempt]]:
     """Attempts grouped by problem and numbered; an attempt journaled twice keeps its first result."""
     grouped: dict[tuple[str, str, int], dict[int, Attempt]] = {}
@@ -720,7 +725,7 @@ def merge_journals(refs: Sequence[str], out: str | os.PathLike[str], journals: S
     attempts: list[Attempt] = []
     for path in journals:
         header, done = _read_journal(Path(path))
-        if {key: value for key, value in header.items() if key not in ("shard", "plan_order")} != expected:
+        if _run_of(header) != expected:
             raise ValueError(f"{path} was written for other catalogs, settings, another rule or another journal layout")
         attempts.extend(done)
     grouped = _by_problem(attempts)
@@ -882,7 +887,7 @@ def recheck_acceptance(refs: Sequence[str], journals: Sequence[str | os.PathLike
     lines: list[Attempt] = []
     for path in journals:
         header, done = _read_journal(Path(path), repair=False)
-        headers.append({key: value for key, value in header.items() if key != "shard"})
+        headers.append(_run_of(header))
         lines.extend(done)
     if not headers:
         raise ValueError("no journal to re-check")

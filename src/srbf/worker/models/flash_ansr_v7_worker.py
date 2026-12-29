@@ -67,8 +67,9 @@ worker reports that as the row's error, as a user gets it. v7's operators are wr
 v7 (nsrops, numpy): ``pow1_2``..``pow1_5`` as ``x**(1/2)``..``x**(1/5)``, real powers that are NaN for x < 0 (never
 a real root such as rootn: srbf scores what the user's v7 expression computes); ``inv`` as ``1/x``; ``neg`` as
 ``-x``; ``pow2``..``pow5`` as ``x**2``..``x**5``. ``fit_time`` is measured with ``time.perf_counter`` around the
-class's ``fit``; loading the model is ``load``'s work, before the clock. The worker sends no predictions: srbf
-evaluates every answer itself.
+class's ``fit``; loading the model is ``load``'s work, before the clock. srbf evaluates the string and scores it.
+``own_values`` and ``own_values_val`` call the class's ``predict``, which evaluates its best beam in double precision on the
+columns the model reads: srbf records the error of what it gives.
 """
 import hashlib
 import os
@@ -330,4 +331,5 @@ def fit(x, y, *, x_val, variables, meta, options, state):
         return {"error": "the class's answer could not be written: %r" % (extra["predicted_prefix_v7"],),
                 "fit_time": fit_time, "extra": extra}
     return {"expression": candidates[0], "candidates": candidates, "constants": best_constants,
-            "fit_time": fit_time, "extra": extra}
+            "fit_time": fit_time, "extra": extra, "own_values": lambda: model.predict(X),
+            "own_values_val": lambda: model.predict(np.asarray(x_val, dtype=float).reshape(-1, X.shape[1]))}

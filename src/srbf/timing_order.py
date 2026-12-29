@@ -24,7 +24,8 @@ the next prefix while its measured time lies below the prefix's band (:data:`BAN
 type with fewer than :data:`MIN_ANSWERED` answered fits goes on along its own order, one problem at a time, until it has
 them or reaches its part of the next prefix. The rule reads nothing but the fits of the problems run so far, so a
 ladder that was interrupted takes the same decisions again from its result file. Where the rule ends, a budget may go on
-to further problems named beforehand (``at_least``). It ends in a :class:`BudgetTime`.
+to further problems named beforehand (``at_least``), and problems named beforehand may be left out of it (``left_out``).
+It ends in a :class:`BudgetTime`.
 """
 from __future__ import annotations
 
@@ -324,8 +325,8 @@ def timed_fits(results: Mapping[str, Sequence[Any]]) -> dict[tuple[str, int], fl
 @dataclass(frozen=True)
 class BudgetTime:
     """How a budget was timed (:func:`next_step`): ``prefix``, the prefix the rule ended on (the suite's size for the
-    whole suite); ``sizes``, each type's problems in its sample, every further one included; ``answered``, how many of them the
-    method answered; ``log10_time``, the budget's mean log10 seconds, or None when no type has
+    whole suite); ``sizes``, each type's problems in its sample, every further one and every one left out included;
+    ``answered``, how many of them the method answered; ``log10_time``, the budget's mean log10 seconds, or None when no type has
     :data:`MIN_ANSWERED` answered fits."""
     prefix: int
     sizes: dict[str, int]
@@ -355,11 +356,13 @@ class BudgetTime:
 @dataclass(frozen=True)
 class Step:
     """What :func:`next_step` found: ``segments``, the parts of the order the budget has run or is to run now, in this
-    order (:func:`segment_rows`); ``missing``, those of their problems without a fit; ``outcome``, the budget's time
-    once nothing is missing."""
+    order (:func:`segment_rows`); ``missing``, those of their problems that are still to be fitted; ``outcome``, the
+    budget's time once nothing is missing; ``left_out``, the problems named to be left out that have no fit, whether these
+    parts hold them or not."""
     segments: tuple[Segment, ...]
     missing: tuple[tuple[str, int], ...]
     outcome: BudgetTime | None
+    left_out: tuple[tuple[str, int], ...] = ()
 
 
 def type_log10_time(weights: Sequence[float], times: Sequence[float | None]) -> float:
@@ -377,7 +380,7 @@ def type_log10_time(weights: Sequence[float], times: Sequence[float | None]) -> 
 
 
 def next_step(manifest: Mapping[str, Any], fits: Mapping[tuple[str, int], float | None],
-              at_least: Sequence[Segment] = ()) -> Step:
+              at_least: Sequence[Segment] = (), left_out: Collection[tuple[str, int]] = ()) -> Step:
     """What a budget runs next on the order ``manifest``, or its time, from the ``fits`` of the problems it has run
     (:func:`timed_fits`). The rule, from the first prefix on:
 
@@ -390,6 +393,8 @@ def next_step(manifest: Mapping[str, Any], fits: Mapping[tuple[str, int], float 
     4. Where the rule stops, the budget runs those problems of ``at_least`` it has not run: the order's first n, or a
        type's first m. All its problems then make its time (point 2), each type's sample counting at its full size, and
        the budget does not move again. They are to be named before their times are known, never because of a time.
+    5. A problem of ``left_out`` is not run. It keeps its place in the order and counts like one without an answer: it is
+       in no mean, and the chances of the others stay those of the whole sample. One that has a fit is not left out.
 
     Refuses fits of problems that neither the rule nor ``at_least`` names: a budget timed on more problems is not timed on
     fewer afterwards."""
@@ -399,6 +404,8 @@ def next_step(manifest: Mapping[str, Any], fits: Mapping[tuple[str, int], float 
     suite = sum(counts.values())
     levels = [m for m in PREFIXES if m < suite] + [suite]
     segments: list[Segment] = []
+    out = tuple(p for p in dict.fromkeys(left_out) if p not in fits)
+    held, fits = set(fits), {**dict.fromkeys(out), **fits}
 
     def times_of(sizes: Mapping[str, int]) -> tuple[dict[str, int], dict[str, float], float | None]:
         """Each type's answered fits, the types' times and the budget's, on the first ``sizes[t]`` problems per type."""
@@ -415,7 +422,7 @@ def next_step(manifest: Mapping[str, Any], fits: Mapping[tuple[str, int], float 
         while True:
             missing = [p for p in segment_rows(manifest, segments) if p not in fits]
             if missing:
-                return Step(tuple(segments), tuple(missing), None)
+                return Step(tuple(segments), tuple(missing), None, out)
             answered = {t: sum(fits[p] is not None for p in orders[t][:m]) for t, m in sizes.items()}
             short = {t: min(sizes[t] + MIN_ANSWERED - k, caps[t]) for t, k in answered.items()
                      if k < MIN_ANSWERED and sizes[t] < caps[t]}
@@ -435,13 +442,13 @@ def next_step(manifest: Mapping[str, Any], fits: Mapping[tuple[str, int], float 
     rows = segment_rows(manifest, segments)
     missing = [p for p in rows if p not in fits]
     if missing:
-        return Step(tuple(segments), tuple(missing), None)
-    unnamed = set(fits).difference(rows)
+        return Step(tuple(segments), tuple(missing), None, out)
+    unnamed = held.difference(rows)
     if unnamed:
         raise ValueError(f"next_step: {len(unnamed)} fit(s) of problems that neither the rule nor at_least names, one of them "
                          f"{min(unnamed)}. Name every further problem the budget was timed on")
     answered, by_type, time = times_of(sizes)
-    return Step(tuple(segments), (), BudgetTime(size, sizes, answered, time, by_type))
+    return Step(tuple(segments), (), BudgetTime(size, sizes, answered, time, by_type), out)
 
 
 def check_order(manifest: Mapping[str, Any], *, weights_from: Mapping[str, Any] | None = None) -> list[str]:

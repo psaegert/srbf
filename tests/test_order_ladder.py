@@ -377,6 +377,79 @@ def test_further_problems_that_cannot_be_named_are_refused(ladder: Ladder, entry
     assert message in _refusal(ladder, "--rungs", "1", "--at-least", entry)
 
 
+def _leave_out(ladder: Ladder, problems: list[tuple[str, int]], header: str = "catalog,row,eq_id", **eq_ids: str) -> str:
+    """A --leave-out file of ``problems``; ``eq_ids`` replaces the name of a catalog's lines."""
+    path = ladder.root / "leave_out.csv"
+    path.write_text("\n".join([header, *(f"{c},{r},{eq_ids.get(c, f'{c}-{r}')}" for c, r in problems)]) + "\n")
+    return str(path)
+
+
+def test_problems_left_out_are_not_timed_and_are_named_in_the_mark(tmp_path: Path, monkeypatch) -> None:
+    """Budget 1 stops on the first 40 problems, budget 2 is asked for all 56. The list names two problems of the first 40 and
+    one beyond them. The budgets run all others, in the order, and the samples and chances stay those of the whole
+    prefix. A later call without the option leaves them out too, also where it goes on to further problems."""
+    monkeypatch.setattr(to, "BAND_FLOORS", (1e-9,) * 4)
+    ladder = Ladder(tmp_path)
+    order = to.prefix(ladder.manifest, 56)
+    out = [order[3], order[17], order[50]]
+    proc = ladder.call("--at-least", "2=56", "--leave-out", _leave_out(ladder, out))
+    assert proc.returncode == 0, proc.stdout[-3000:] + ladder.log(1)
+    for rung, n in ((1, 40), (2, 56)):
+        rows, mark = ladder.results(rung), ladder.mark(rung)
+        own = [p for p in order[:n] if p in out]
+        assert list(zip(rows["catalog"], rows["eval_row_index"])) == [p for p in order[:n] if p not in out]
+        assert mark["left_out"] == [list(p) for p in own] and len(own) == (2 if rung == 1 else 3)
+        assert mark["sizes"] == to.type_counts({t: 14 for t in to.INTERLEAVE}, n)
+        assert sum(mark["answered"].values()) == n - len(own) and f"{len(own)} of its problems left out" in proc.stdout
+        assert rows["__meta__"]["timing_order"]["left_out"] == [list(p) for p in out]
+        fits = {**dict.fromkeys(own), **to.timed_fits(rows)}        # the time of a budget on which they had failed
+        assert mark["seconds"] == pytest.approx(to.next_step(ladder.manifest, fits, [n]).outcome.seconds, rel=1e-12)
+
+    before, own_mark = ladder.output(1).read_bytes(), ladder.mark(1)
+    again = ladder.call("--rungs", "1")
+    assert again.returncode == 0 and "problems rc=" not in again.stdout and ladder.output(1).read_bytes() == before
+    assert ladder.mark(1) == own_mark
+    more = ladder.call("--rungs", "1", "--at-least", "1=56")
+    assert more.returncode == 0, more.stdout[-3000:] + ladder.log(1)
+    rows = ladder.results(1)
+    assert list(zip(rows["catalog"], rows["eval_row_index"])) == [p for p in order if p not in out]
+    assert ladder.mark(1)["left_out"] == [list(p) for p in out]
+
+
+def test_a_list_given_to_a_timed_budget_leaves_its_fits_in(ladder: Ladder) -> None:
+    """Nothing is timed again and nothing is taken out of the time; without the option neither the plan, nor the result file,
+    nor the mark says anything about problems left out."""
+    assert ladder.call("--rungs", "1").returncode == 0
+    mark, meta = ladder.mark(1), ladder.results(1)["__meta__"]["timing_order"]
+    plan = json.loads((ladder.root / "timing" / "toy" / "plans" / "000001.json").read_text())
+    assert set(plan) == {"order_sha256", "segments"} and "left_out" not in {**mark, **meta}
+    before = ladder.output(1).read_bytes()
+    proc = ladder.call("--rungs", "1", "--leave-out", _leave_out(ladder, to.prefix(ladder.manifest, 2)))
+    assert proc.returncode == 0 and "problems rc=" not in proc.stdout
+    assert ladder.output(1).read_bytes() == before and ladder.mark(1) == mark
+
+
+@pytest.mark.parametrize("problems, change, message", [
+    ([("syn", 3)], {"syn": "syn-4"}, "line 2: syn row 3 is syn-3, not syn-4"),
+    ([("syn", 3), ("hand", 1), ("syn", 3)], {}, "line 4: syn row 3 is listed twice"),
+    ([("syn", 14)], {}, "line 2: syn row 14 is not in the timing order"),
+    ([("sin", 3)], {}, "line 2: sin row 3 is not in the timing order"),
+    ([("syn", -1)], {}, "line 2: syn row -1 is not in the timing order"),
+    ([], {}, "lists no problem"),
+    ([("syn", 3)], {"header": "catalog,row,name"}, "has no column eq_id")])
+def test_a_list_of_problems_to_leave_out_that_may_mean_others_is_refused(ladder: Ladder, problems, change, message) -> None:
+    assert message in _refusal(ladder, "--rungs", "1", "--leave-out", _leave_out(ladder, problems, **change))
+    assert not ladder.output(1).exists()
+
+
+def test_problems_to_leave_out_belong_to_the_timing_order(ladder: Ladder, monkeypatch: pytest.MonkeyPatch) -> None:
+    argv = ladder.argv("--full-suite", "--leave-out", _leave_out(ladder, [("syn", 3)]))
+    at = argv.index("--order")
+    monkeypatch.setattr(sys, "argv", argv[:at] + argv[at + 2:])
+    with pytest.raises(SystemExit, match="--leave-out belong to --order"):
+        _script().main()
+
+
 def test_a_row_that_failed_outside_the_method_stops_the_budget(tmp_path: Path) -> None:
     ladder = Ladder(tmp_path)
     assert ladder.call("--rungs", "1").returncode == 0

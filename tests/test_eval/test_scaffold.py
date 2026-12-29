@@ -1,7 +1,10 @@
 """``srbf new``: the scaffold writes a worker, a suite config, requirements and a test, in the bench
 layout under the asset root or in the repo layout of a pull request, and the worker it writes runs."""
 import sys
+from pathlib import Path
+from types import ModuleType
 
+import numpy as np
 import pytest
 
 from srbf.config import load_run_config, select_experiment
@@ -76,3 +79,52 @@ def test_the_scaffolded_worker_fits_the_toy_problem(tmp_path, monkeypatch):
     assert record["prediction_success"], record.get("error")
     assert "x1" in record["predicted_expression"] and "x2" in record["predicted_expression"]
     assert len(record["y_pred_val"]) == 12
+
+
+def _example(before: str, language: str) -> str:
+    """The first ``language`` block of docs/adapters.md after the text ``before``."""
+    guide = (Path(__file__).parents[2] / "docs" / "adapters.md").read_text(encoding="utf-8")
+    return guide.split(before, 1)[1].split(f"```{language}\n", 1)[1].split("```", 1)[0]
+
+
+@pytest.mark.parametrize("text, error", [("E*x1", None), ("sqrt(x1) + Abs(x2)", None), ("gamma(x1)", "does not read gamma"),
+                                         ("x1 + x7", "x7")])
+def test_the_guides_in_process_example_reads_an_answer_as_a_workers(text, error, monkeypatch):
+    """The adapter class printed in docs/adapters.md, around a method that returns ``text``: its answer is the one srbf
+    reads from a worker that returns the same text, and an unknown function or variable is an error."""
+    from simplipy import SimpliPyEngine
+    from symbolic_data.token_ops import normalize_expression
+
+    from srbf.candidates import evaluate_prefix, read_expression
+    from srbf.core import EvaluationSample
+
+    class Regressor:
+        def fit(self, x, y):
+            assert x.shape == (8, 2) and y.shape == (8,)
+
+        def expression(self):
+            return text
+
+        def predict(self, x):                                 # as scikit-learn's: it refuses an empty table
+            assert len(x)
+            return np.zeros(len(x))
+
+    method = ModuleType("mymethod")
+    method.Regressor = Regressor
+    monkeypatch.setitem(sys.modules, "mymethod", method)
+    example: dict = {}
+    exec(_example("An in-process adapter writes its expression", "python"), example)
+    engine = SimpliPyEngine.load("acj-4-llm_0.15", install=True)
+    adapter = example["MyMethodAdapter"](simplipy_engine=engine)
+    adapter.prepare()
+    x = np.linspace(0.5, 4.0, 16).reshape(8, 2)
+    record = adapter.evaluate_sample(EvaluationSample(
+        x_support=x, y_support=x[:, :1], x_validation=x[:0], y_validation=x[:0, :1],
+        metadata={"variables": ["v1", "v2"]})).to_mapping()
+    if error is not None:
+        assert not record["prediction_success"] and error in record["error"]
+        return
+    assert record["prediction_success"], record.get("error")
+    prefix = read_expression(engine, text, ["x1", "x2"])
+    assert record["predicted_expression_prefix"] == normalize_expression(prefix)
+    assert np.array_equal(record["y_pred"], evaluate_prefix(engine, prefix, ["x1", "x2"], x)[0])

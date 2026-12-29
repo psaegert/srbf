@@ -2,7 +2,12 @@
 from __future__ import annotations
 
 import importlib.util
+import os
 import re
+import shutil
+import subprocess
+import sysconfig
+import venv
 from pathlib import Path
 
 import pytest
@@ -163,3 +168,84 @@ def test_conda_packages_are_read_from_condas_records(tmp_path):
         '{"files": ["lib/python3.8/site-packages/Brotli-1.1.0.dist-info/METADATA"]}')
     (meta / "libgcc-15.1.0-h767d61c_2.json").write_text('{"files": ["lib/libgcc_s.so.1"]}')
     assert _check_lock().conda_packages(tmp_path) == {"hpack", "brotli"}
+
+
+def test_the_runner_build_links_srbf_to_the_checkout():
+    """One way in: install_srbf.sh links and checks; an install of its own beside it would put a copy there."""
+    text = (ENVS / "build_runner_env.sh").read_text()
+    assert '"$HERE/install_srbf.sh" "${NEED[@]}" "$PY"\n' in text
+    installs = [line for line in text.splitlines() if ("pip" in line or "PIP" in line) and re.search(r'"\$REPO"|\$\{?REPO\}?(?=[\s"]|$)', line)]
+    assert installs == []
+
+
+@pytest.fixture
+def checkout(tmp_path):
+    """A clone of this source with one commit, and an environment that has srbf's dependencies and no srbf."""
+    repo, prefix = tmp_path / "repo", tmp_path / "env"
+    shutil.copytree(ROOT / "src" / "srbf", repo / "src" / "srbf", ignore=shutil.ignore_patterns("__pycache__", ".provenance_cache"))
+    (repo / "scripts" / "envs").mkdir(parents=True)
+    shutil.copy2(ENVS / "install_srbf.sh", repo / "scripts" / "envs")
+    for name in ("pyproject.toml", "README.md", "LICENSE", ".gitignore"):
+        shutil.copy2(ROOT / name, repo)
+    _git(repo, "init", "--quiet")
+    _commit(repo)
+    venv.create(prefix, with_pip=True)
+    python = prefix / "bin" / "python"
+    own = Path(subprocess.run([python, "-c", "import sysconfig; print(sysconfig.get_path('purelib'))"], capture_output=True, text=True, check=True).stdout.strip())
+    # the packages of the environment that runs this test, behind the new one's own; its .pth files are not read there
+    (own / "zz_packages.pth").write_text("\n".join({sysconfig.get_path("purelib"), sysconfig.get_path("platlib")}) + "\n")
+    return repo, python, own
+
+
+def _git(repo, *args):
+    return subprocess.run(["git", "-C", str(repo), "-c", "user.name=test", "-c", "user.email=test@example.org", *args],
+                          capture_output=True, text=True, check=True).stdout.strip()
+
+
+def _commit(repo):
+    _git(repo, "add", "--all")
+    _git(repo, "commit", "--quiet", "--message", "state")
+    return _git(repo, "rev-parse", "HEAD")
+
+
+def _install(repo, python, *options):
+    env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+    if importlib.util.find_spec("setuptools"):      # builds with the setuptools that is there, without a download (pip reads 0 as "no isolation")
+        env |= {"PIP_NO_BUILD_ISOLATION": "0", "PIP_NO_INDEX": "1"}
+    return subprocess.run([repo / "scripts" / "envs" / "install_srbf.sh", *options, python], capture_output=True, text=True, env=env)
+
+
+def test_an_environment_follows_its_checkout_to_another_commit(checkout):
+    repo, python, _ = checkout
+    done = _install(repo, python, "--need-commit")
+    assert done.returncode == 0, done.stderr
+    assert _git(repo, "rev-parse", "HEAD") in done.stdout
+
+    def runs():
+        code = "import srbf; from srbf.provenance import git_provenance; print(getattr(srbf, 'MOVED', None), git_provenance()['commit'])"
+        return subprocess.run([python, "-E", "-c", code], capture_output=True, text=True, check=True, cwd="/").stdout.split()
+
+    first = _git(repo, "rev-parse", "HEAD")
+    assert runs() == ["None", first]
+    init = repo / "src" / "srbf" / "__init__.py"
+    init.write_text(init.read_text() + "\nMOVED = 1\n")
+    second = _commit(repo)
+    assert second != first and runs() == ["1", second]
+    assert _git(repo, "status", "--porcelain") == "", "the install leaves the checkout as it was"
+
+
+def test_an_environment_that_would_run_another_srbf_is_refused(checkout):
+    repo, python, own = checkout
+    shutil.copytree(repo / "src" / "srbf", own / "srbf")      # found before the link
+    done = _install(repo, python)
+    assert done.returncode != 0 and str(own / "srbf") in done.stderr
+
+
+def test_a_source_archive_installs_and_says_that_results_name_no_commit(checkout):
+    repo, python, _ = checkout
+    shutil.rmtree(repo / ".git")
+    done = _install(repo, python)
+    assert done.returncode == 0, done.stderr
+    assert "name no commit" in done.stdout
+    asked = _install(repo, python, "--need-commit")
+    assert asked.returncode != 0 and "is not a git clone" in asked.stderr

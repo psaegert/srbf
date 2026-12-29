@@ -3,12 +3,15 @@ warm-up problem, and a fault of the machine when it does not. A fault stops the 
 import pickle
 import signal
 import textwrap
+import time
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 from simplipy import SimpliPyEngine
 
-from srbf.benchmark import Benchmark, MethodUnavailable, _FailureCheck, check_failures_setting
+from srbf import benchmark
+from srbf.benchmark import CHECK_TRIES, Benchmark, MethodUnavailable, _FailureCheck, check_failures_setting
 from srbf.core import EvaluationResult, EvaluationSample
 from srbf.process_death import WorkerStopped
 from srbf.store import ResultStore
@@ -34,7 +37,10 @@ class _Source:
         self.names = names
 
     def __iter__(self):
-        yield from map(_sample, self.names)
+        for name in self.names:
+            sample = _sample(name)
+            sample.is_placeholder = name == "never given"
+            yield sample
 
     def size_hint(self):
         return len(self.names)
@@ -54,6 +60,24 @@ class _Method:
         record["prediction_success"] = not self.broken and name != "hard"
         if not record["prediction_success"]:
             record["error"] = "CUDA error: device lost" if self.broken else "no model found"
+        return EvaluationResult(record)
+
+
+class _Rare(_Method):
+    """Works, but by chance answers the warm-up problem only every ``every``-th time (never without a number), as a method
+    does that tries one random formula per problem. One try takes ``seconds`` on ``clock``."""
+
+    def __init__(self, every=None, clock=None, seconds=0.0):
+        super().__init__()
+        self.every, self.clock, self.seconds = every, clock, seconds
+
+    def evaluate_sample(self, sample):
+        record = super().evaluate_sample(sample).to_mapping()
+        if record.get("warmup"):
+            if self.clock is not None:
+                self.clock[0] += self.seconds
+            if self.every is None or self.warmups % self.every:
+                record.update(prediction_success=False, error="no formula by chance")
         return EvaluationResult(record)
 
 
@@ -114,6 +138,68 @@ def test_a_method_that_fails_hard_problems_keeps_its_failures(tmp_path):
     assert _held_back(out) == 0
 
 
+def test_a_method_that_answers_one_warm_up_in_three_runs_on_and_keeps_every_row(tmp_path, capsys):
+    """With one try the run would stop here, and the next one would draw the three failures again."""
+    out = tmp_path / "run.pkl"
+    names, method = ["hard"] * 3 + ["a", "b", "hard"], _Rare(every=3)
+    _, run = _run(names, method, out)
+    snapshot = run()
+    assert snapshot["eq_id"] == names
+    assert [bool(ok) for ok in snapshot["prediction_success"]] == [False] * 3 + [True] * 2 + [False]
+    saved, checks = _saved(out)
+    assert saved == names and method.warmups == 6
+    assert [(c["tries"], c["rows"], c["rows_dropped"], c["warmup_error"]) for c in checks] == [(3, 3, 0, None), (3, 6, 0, None)]
+    log = [line for line in capsys.readouterr().out.splitlines() if "Check after" in line]
+    assert log == ["[Benchmark] Check after 3 problem(s) without an answer: warm-up problem answered in 3 tries",
+                   "[Benchmark] Check after 1 problem(s) without an answer: warm-up problem answered in 3 tries"]
+
+
+def test_a_method_that_never_answers_the_warm_up_stops_after_the_last_try(tmp_path, capsys):
+    out, method = tmp_path / "run.pkl", _Rare()
+    _, run = _run(["a", "hard", "hard", "hard", "b"], method, out)
+    with pytest.raises(MethodUnavailable, match=f"nor srbf's warm-up problem in {CHECK_TRIES} tries .no formula by chance"):
+        run()
+    names, (check,) = _saved(out)
+    assert names == ["a"] and method.warmups == CHECK_TRIES == check["tries"] and check["rows_dropped"] == 3
+    assert f"warm-up problem not answered in {CHECK_TRIES} tries" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("seconds, tries", [(601.0, 1), (250.0, 3)])
+def test_no_further_try_starts_after_ten_minutes(tmp_path, monkeypatch, seconds, tries):
+    clock = [0.0]
+    monkeypatch.setattr(benchmark, "time", SimpleNamespace(**{**vars(time), "monotonic": lambda: clock[0]}))
+    method = _Rare(clock=clock, seconds=seconds)
+    _, run = _run(["hard"] * 3, method, tmp_path / "run.pkl")
+    with pytest.raises(MethodUnavailable, match="in 1 try " if tries == 1 else f"in {tries} tries "):
+        run()
+    assert method.warmups == tries
+
+
+def test_a_worker_that_is_gone_is_asked_once(tmp_path):
+    class Gone(_Method):
+        def evaluate_sample(self, sample):
+            if sample.clone_metadata().get("warmup"):
+                self.warmups += 1
+                raise WorkerStopped("somebody stopped the worker")
+            return super().evaluate_sample(sample)
+
+    method = Gone()
+    _, run = _run(["hard"] * 3 + ["a"], method, tmp_path / "run.pkl")
+    with pytest.raises(MethodUnavailable, match="in 1 try .WorkerStopped: somebody stopped the worker"):
+        run()
+    assert method.warmups == 1
+
+
+def test_the_log_names_each_failure_that_is_not_saved_yet(tmp_path, capsys):
+    """A run that is killed fits it again, so the log is where a second fit can be counted."""
+    bench, run = _run(["a", "hard", "never given", "b", "hard", "hard", "hard", "c"], _Method(), tmp_path / "run.pkl")
+    run()
+    assert bench.result_store.snapshot()["placeholder"][2]          # a problem the method was not given gets no line
+    lines = [line for line in capsys.readouterr().out.splitlines() if "Held back, not saved yet" in line]
+    assert len(lines) == 3                               # the third in a row is asked about at once, and confirmed
+    assert all("has no answer (method: no model found)" in line for line in lines)
+
+
 def test_a_save_in_the_middle_leaves_out_the_failures_nothing_confirms(tmp_path):
     """A run that is killed right after a save runs them again."""
     out = tmp_path / "run.pkl"
@@ -168,7 +254,8 @@ def fit(x, y, *, x_val, variables, meta, options, state):
 
 @pytest.mark.parametrize("raises", [False, True], ids=["the worker dies", "the worker reports an error"])
 @pytest.mark.parametrize("broken", [False, True], ids=["hard problems", "a broken machine"])
-def test_a_worker_on_a_broken_machine_and_one_that_fails_hard_problems(tmp_path, engine, raises, broken):
+def test_a_worker_on_a_broken_machine_and_one_that_fails_hard_problems(tmp_path, engine, monkeypatch, raises, broken):
+    monkeypatch.setattr(benchmark, "CHECK_TRIES", 2)     # a worker that dies is started again for each try
     worker = tmp_path / "worker.py"
     worker.write_text(textwrap.dedent(WORKER))
     adapter = SubprocessAdapter(worker=str(worker), simplipy_engine=engine, max_restarts=100,
@@ -234,6 +321,50 @@ def test_a_worker_asked_to_stop_stops_the_run_and_its_problem_stays_open(tmp_pat
                       result_store=store, candidates=False, check_failures=check)
     snapshot = again.run(progress=False, verbose=False, output_path=str(out), meta=dict(META))
     assert snapshot["eq_id"] == names and all(snapshot["prediction_success"])
+
+
+COSTLY = '''
+import os
+import pathlib
+
+
+def load(options):
+    if pathlib.Path(options["busy"]).exists():
+        raise RuntimeError("the memory is not free yet")
+
+
+def fit(x, y, *, x_val, variables, meta, options, state):
+    def ends_the_worker():
+        pathlib.Path(options["busy"]).touch()
+        os._exit(1)
+
+    own = {"own_values": ends_the_worker} if meta["eq_id"] == "costly" else {}
+    return {"expression": "%s + %s" % (variables[0], variables[1]), **own}
+'''
+
+
+@pytest.mark.parametrize("check", [False, True], ids=["no check", "check_failures"])
+def test_a_run_whose_worker_does_not_come_back_after_the_own_values_keeps_its_rows(tmp_path, engine, monkeypatch, check):
+    """The call for the method's own values cost the worker of an answered problem, and no new one starts: the next problem
+    gets no row, and the same command later continues with it."""
+    monkeypatch.setattr("srbf.subprocess_adapter.START_AGAIN_S", (0.1, 0.1, 0.1))
+    out, names, worker = tmp_path / "run.pkl", ["a", "costly", "b", "c"], tmp_path / "costly.py"
+    worker.write_text(COSTLY)
+
+    def adapter():
+        return SubprocessAdapter(worker=str(worker), simplipy_engine=engine, options={"busy": str(tmp_path / "busy")})
+
+    _, run = _run(names, adapter(), out, check_failures=check)
+    with pytest.raises(MethodUnavailable, match="in 4 tries"):
+        run()
+    assert _names(out) == ["a", "costly"]
+
+    (tmp_path / "busy").unlink()
+    store = ResultStore(pickle.loads(out.read_bytes()))
+    again = Benchmark(_Source(names[store.size:]), adapter(), result_store=store, candidates=False, check_failures=check)
+    snapshot = again.run(progress=False, verbose=False, output_path=str(out), meta=dict(META))
+    assert snapshot["eq_id"] == names and all(snapshot["prediction_success"])
+    assert snapshot["own_values_error"][1].startswith("the worker's process ended") and snapshot["own_values_error"][3] is None
 
 
 @pytest.mark.parametrize("number", [signal.SIGKILL, signal.SIGSEGV], ids=["killed", "crashed"])

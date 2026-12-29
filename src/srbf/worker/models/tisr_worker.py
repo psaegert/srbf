@@ -49,7 +49,7 @@ tables by the fit objective (src/save_results.jl: ``sort_by=:ms_processed_e``), 
 as a success when any hall-of-fame member matches an acceptable form (FastSRB-paper-repo src/tisr.jl and FastSRB
 example/TiSR.jl: the callback's loop over the hall of fame). So the worker returns the whole hall of fame as the
 problem's ``candidates`` and picks none: srbf picks one only when the config sets ``selection`` (``{mode: mdl}``, the
-two-part code srbf ranks Flash-ANSR's candidates with), and records the problem as failed otherwise. The record also
+shortest two-part code), and records the problem as failed otherwise. The record also
 carries the hall of fame in ``hall_of_fame``, in TiSR's export order (lowest ``ms_processed_e`` first), each member with
 its expression, TiSR's measures and its ``string_deviation``.
 
@@ -91,7 +91,8 @@ worker does not patch it.
 
 Each member is written from TiSR's expression tree in the benchmark's syntax and the names srbf handed over, every
 constant at full precision (TiSR's own printer rounds to 15 digits), and its string is evaluated against TiSR's own
-values of the member on the data (``string_deviation``, relative to the values' scale). ``extra`` also records the
+values of the member on the data (``string_deviation``, relative to the largest size of these values, or to 1 where that
+is smaller). ``extra`` also records the
 budget and the generations run, why TiSR stopped, the generation TiSR had reached at its progress
 checkpoints (about every 5 s: ``progress``) and the worker's CPU time for the search (``cpu_seconds``; on a busy
 machine it is closer than the wall clock to what an idle one takes); ``fit_time`` is TiSR's own time for the search.
@@ -447,9 +448,9 @@ JULIA_ONLY = ("erf", "erfc") + operators.JULIA_OPERATORS
 
 
 def string_deviation(expression, names, X, reference, functions):
-    """The largest deviation of the written expression from TiSR's own values on X, relative to the values' scale,
-    or None when it cannot be evaluated here (a variable name that is no Python identifier, say). ``functions`` are the
-    operators NumPy lacks (:data:`JULIA_ONLY`)."""
+    """The largest deviation of the written expression from TiSR's own values on X, relative to the largest size of
+    these values, or to 1 where that is smaller; None when it cannot be evaluated here (a variable name that is no Python
+    identifier, say). ``functions`` are the operators NumPy lacks (:data:`JULIA_ONLY`)."""
     try:
         namespace = {**_NAMESPACE, **functions}
         namespace.update({name: X[:, i] for i, name in enumerate(names)})

@@ -126,6 +126,27 @@ class TestAdapterEndToEnd:
             adapter.close()
         assert adapter._process is None
 
+    def test_a_rows_own_errors_are_against_the_clean_targets(self, engine) -> None:
+        """The worker is given the noisy targets, and an error is measured against the clean ones, as in every metric."""
+        from dataclasses import replace
+
+        from srbf.metrics.numeric import fvu
+
+        clean = _sample()
+        noise = np.random.default_rng(1).normal(0.0, 0.1, (len(clean.y_support) + len(clean.y_validation), 1))
+        noisy = replace(clean, y_support_noisy=clean.y_support + noise[:len(clean.y_support)],
+                        y_validation_noisy=clean.y_validation + noise[len(clean.y_support):])
+        adapter = SubprocessAdapter(worker="example", simplipy_engine=engine, options={"ridge": 0.0})
+        adapter.prepare()
+        try:
+            record = adapter.evaluate_sample(noisy).to_mapping()
+        finally:
+            adapter.close()
+        assert record["prediction_success"], record.get("error")
+        assert not np.allclose(record["y_pred"], clean.y_support, atol=1e-6)            # the fit read the noise
+        assert record["support_fvu"] == fvu(clean.y_support, record["y_pred"])
+        assert record["validation_fvu"] == fvu(clean.y_validation, record["y_pred_val"])
+
     def test_worker_powers_arrive_in_the_engine_grammar(self, engine, tmp_path) -> None:
         # A worker speaks infix ('^', '**', a negative literal); the record must carry the engine's own
         # grammar ('pow', signed literals), never the raw reader tokens, or simplify/complexity refuse it.

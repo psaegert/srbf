@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from own_values_checks import check_the_score_does_not_depend_on_predict, own_values
 
 import srbf.config as run_config
 from srbf.worker import srbf_worker_helpers as helpers
@@ -251,7 +252,15 @@ class _Candidate:
         self.score, self.log_prob, self.mdl, self.n_nodes, self.pareto_rank = 0.1, -1.0, 12000, 3, 0
 
 
-def _t8_fit(monkeypatch, best, others, **model_attrs):
+def _padded_product(X, rank=0):
+    """``FitResult.predict`` of ``2*x1 + x3`` on two columns: (n, 1), a column the problem lacks read as 0."""
+    import numpy as np
+
+    X = np.pad(np.asarray(X, dtype=float), ((0, 0), (0, 2)))
+    return (2.0 * X[:, 0] + X[:, 2]).reshape(-1, 1)
+
+
+def _t8_fit(monkeypatch, best, others, x_val=(), predict=_padded_product, **model_attrs):
     import types
     from types import SimpleNamespace
 
@@ -264,11 +273,63 @@ def _t8_fit(monkeypatch, best, others, **model_attrs):
     monkeypatch.setitem(sys.modules, "flash_ansr.refine", refine)
     monkeypatch.syspath_prepend(str(RUNNER_PATH.parent))       # where the runner puts srbf_worker_helpers
     result = SimpleNamespace(best=_Candidate(best), candidates=[_Candidate(best)] + [_Candidate(p) for p in others],
-                             generation_time=0.1, refinement_time=0.2)
+                             generation_time=0.1, refinement_time=0.2, predict=predict)
     model = SimpleNamespace(fit=lambda *args, **kwargs: result, n_variables=4, **model_attrs)
     state = {"model": model, "autocast": False, "complexity": None, "precision": "fp32", "refiner_workers": 3}
-    return worker.fit([[1.0, 2.0], [3.0, 4.0]], [1.0, 2.0], x_val=[], variables=["a", "b"], meta={}, options={},
+    return worker.fit([[1.0, 2.0], [3.0, 4.0]], [1.0, 2.0], x_val=list(x_val), variables=["a", "b"], meta={}, options={},
                       state=state)
+
+
+def test_the_score_does_not_depend_on_the_models_own_values(monkeypatch):
+    import numpy as np
+
+    calls = []
+    check_the_score_does_not_depend_on_predict(
+        lambda x, y, x_val, **rest: _t8_fit(monkeypatch, ["+", "*", "2.0", "x1", "x2"], [["x2"]], x_val=x_val, predict=calls[-1]),
+        calls.append, np.array([[1.0, 2.0], [3.0, 4.0]]), np.array([4.0, 10.0]), ["a", "b"])
+
+
+def test_an_answer_with_a_variable_the_problem_lacks_keeps_the_error_of_the_models_values(monkeypatch, tmp_path):
+    """The model read the missing column as 0, and so does its ``predict``. The formula keeps the variable, so srbf cannot
+    evaluate it: the answer fails, and as a candidate it is read and priced but has no FVU. The row still says how far
+    the model's own values are from the targets."""
+    import numpy as np
+    from simplipy import SimpliPyEngine
+
+    from srbf.candidates import STATUS_JUDGED, STATUS_UNEVALUABLE, CandidateRecorder, iter_candidates
+    from srbf.core import EvaluationSample
+    from srbf.pricing import price_bits
+    from srbf.subprocess_adapter import SubprocessAdapter
+    from srbf.worker import runner
+
+    x_val = np.array([[5.0, 6.0], [7.0, 8.0]])
+    out = _t8_fit(monkeypatch, ["+", "*", "2.0", "x1", "x3"], [["*", "2.0", "x1"]], x_val=x_val.tolist())
+    assert out["expression"] == "((2.0 * a) + x3)"               # as the model wrote it
+    out = runner._jsonable({**out, **dict(zip(("own_values", "own_values_val"), own_values(out)))})
+    answer = tmp_path / "worker.py"
+    answer.write_text(f"def fit(x, y, *, x_val, variables, meta, options, state):\n    return {out!r}\n")
+    engine = SimpliPyEngine.load("acj-4-llm_0.15", install=True)
+    sample = EvaluationSample(x_support=np.array([[1.0, 2.0], [3.0, 4.0]]), y_support=np.array([[2.0], [6.0]]),
+                              x_validation=x_val, y_validation=np.array([[10.0], [14.0]]),
+                              metadata={"variables": ["a", "b"], "variable_names": ["a", "b"], "eval_row_index": 0})
+    adapter = SubprocessAdapter(worker=str(answer), simplipy_engine=engine)
+    adapter.prepare()
+    try:
+        row = adapter.evaluate_sample(sample).to_mapping()
+    finally:
+        adapter.close()
+    recorder = CandidateRecorder(tmp_path / "run.candidates", engine=engine)
+    recorder.record(sample, row)
+    recorder.close()
+    (stored,) = iter_candidates(tmp_path / "run.candidates")
+    assert row["prediction_success"] is False and row["error"].startswith("Failed to evaluate worker expression")
+    assert row.get("y_pred") is None and "x3" in row["predicted_expression_prefix"]
+    assert row["own_fvu_fit"] == row["own_fvu_val"] == 0.0 and "own_values_error" not in row
+    assert stored.predicted == 0 and list(stored.status) == [STATUS_UNEVALUABLE, STATUS_JUDGED]
+    assert stored.bits.tolist() == [price_bits(engine, prefix) for prefix in stored.prefixes]
+    assert np.isfinite(stored.bits).all() and "x3" in stored.prefixes[0]
+    assert np.isnan(stored.fvu_fit[0]) and np.isnan(stored.fvu_val[0])
+    assert stored.fvu_fit[1] == stored.fvu_val[1] == 0.0
 
 
 def test_the_worker_writes_every_operator_and_counts_what_it_cannot_write(monkeypatch):

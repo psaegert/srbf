@@ -140,22 +140,29 @@ def check_failures_setting(value: Any) -> bool:
 #: check (fewer than the 100 crashes in a row a release config allows, a count that an answered check resets).
 CHECK_AFTER = 3
 CHECK_EVERY = 48
+#: How often a check asks before the machine is at fault. A method that tries a single random formula per problem misses
+#: the warm-up problem by chance too: with one draw a prior sampler does so in 126 of 200 tries, so one question would
+#: stop a run that works, and 32 in a row do it less than once in a million checks.
+CHECK_TRIES = 32
+#: Seconds after which a check starts no further try. Fits that take minutes search long enough to find the warm-up law.
+CHECK_SECONDS = 600.0
 
 
 class _FailureCheck:
     """Tells a method that fails its problems from a machine it cannot work on (``runner.check_failures``).
 
     A lost GPU or a broken environment looks like a method that fails every problem. So after :data:`CHECK_AFTER`
-    problems in a row without an answer the method gets srbf's warm-up problem, an easy law of two inputs. When it
-    answers, the failures are its own. When it does not, they say nothing about the method: :class:`MethodUnavailable`
-    stops the run, and their rows are not kept. While the failures go on the question comes again, at growing distances
-    (:data:`CHECK_EVERY`), and once more at the end of the run.
+    problems in a row without an answer the method gets srbf's warm-up problem, an easy law of two inputs, until it
+    answers: at most :data:`CHECK_TRIES` times, and no further try after :data:`CHECK_SECONDS`. When it answers, the
+    failures are its own. When it does not, they say nothing about the method: :class:`MethodUnavailable` stops the run,
+    and their rows are not kept. While the failures go on the question comes again, at growing distances
+    (:data:`CHECK_EVERY`), and once more at the end of the run. The log names every check with the number of tries.
 
     ``confirmed`` is the number of the store's rows that count: all but the failures not asked about yet. Only these are
     saved, so a run that is killed in the middle runs the others again."""
 
-    def __init__(self, evaluate: Callable[[Any], Any], rows: int) -> None:
-        self.evaluate, self.confirmed = evaluate, rows
+    def __init__(self, evaluate: Callable[[Any], Any], rows: int, log: Callable[[str], None] = lambda line: None) -> None:
+        self.evaluate, self.confirmed, self.log = evaluate, rows, log
         self.unanswered, self.next_check = 0, CHECK_AFTER
         self.checks: list[dict[str, Any]] = []
 
@@ -173,22 +180,47 @@ class _FailureCheck:
             self.confirmed = rows
 
     def ask(self, rows: int) -> None:
-        """Send the warm-up problem when there are failures that nothing confirms yet."""
+        """Send the warm-up problem, until it is answered, when there are failures that nothing confirms yet."""
         from srbf.warmup import run_warmup, warmup_sample
 
         if self.confirmed == rows:
             return
-        outcome = run_warmup(self.evaluate, warmup_sample())
-        broken = outcome["warmup_error"] is not None
-        self.checks.append({"after_unanswered": self.unanswered, "rows": rows,
+        gone = False
+
+        def evaluate(sample: Any) -> Any:
+            nonlocal gone
+            try:
+                return self.evaluate(sample)
+            except MethodUnavailable:                          # no worker is left to ask, or someone stopped it
+                gone = True
+                raise
+
+        started, tries, broken = time.monotonic(), 0, True
+        while broken and not gone and tries < CHECK_TRIES and (not tries or time.monotonic() - started < CHECK_SECONDS):
+            outcome = run_warmup(evaluate, warmup_sample())
+            tries, broken = tries + 1, outcome["warmup_error"] is not None
+        self.checks.append({"after_unanswered": self.unanswered, "rows": rows, "tries": tries,
                             "rows_dropped": rows - self.confirmed if broken else 0, **outcome})
+        times = f"{tries} {'try' if tries == 1 else 'tries'}"
+        self.log(f"[Benchmark] Check after {self.unanswered} problem(s) without an answer: warm-up problem "
+                 f"{'not answered' if broken else 'answered'} in {times}")
         if broken:
             raise MethodUnavailable(
                 f"the method answered none of the last {self.unanswered} problem(s), nor srbf's warm-up problem "
-                f"({outcome['warmup_error']}). The machine or the method's environment is at fault, so the run stops and "
-                f"keeps none of the {rows - self.confirmed} row(s) since the last confirmed one. Run it again where the "
-                f"method works; it continues after row {self.confirmed}")
+                f"in {times} ({outcome['warmup_error']}). The machine or the method's environment is at fault, so the "
+                f"run stops and keeps none of the {rows - self.confirmed} row(s) since the last confirmed one. Run it "
+                f"again where the method works; it continues after row {self.confirmed}")
         self.confirmed = rows
+
+
+def _held_back_line(record: Mapping[str, Any]) -> str:
+    """The log line of a problem without an answer that :class:`_FailureCheck` holds back: a run killed now fits it
+    again."""
+    names = (("row", "eval_row_index"), ("catalog", "catalog"), ("problem", "benchmark_eq_id"))
+    where = ", ".join(f"{name} {record[key]}" for name, key in names if record.get(key) is not None) or "a problem"
+    error = (str(record.get("error") or "no error text").splitlines() or [""])[0]
+    return (f"[Benchmark] Held back, not saved yet: {where} has no answer ({record.get('error_class')}: {error}). "
+            f"If the run is killed before a check or an answer confirms it, the next run fits it again.")
 
 
 class RunRecorder(CandidateRecorder):
@@ -714,7 +746,8 @@ class Benchmark:
             )
             tracker.print_summary("Starting state")
 
-        check = _FailureCheck(self.model_adapter.evaluate_sample, existing_results) if self.check_failures else None
+        check = (_FailureCheck(self.model_adapter.evaluate_sample, existing_results,
+                               lambda line: self._log_message(line, progress_bar)) if self.check_failures else None)
         if check is not None:
             self._setup["checks"] = check.checks
 
@@ -739,6 +772,8 @@ class Benchmark:
                 self.result_store.append(result)
                 if check is not None:
                     check.row(result, self.result_store.size)
+                    if check.confirmed < self.result_store.size and not result.get("placeholder"):
+                        self._log_message(_held_back_line(result), progress_bar)
                 if tracker is not None:
                     tracker.record(result)
 
