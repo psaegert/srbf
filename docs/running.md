@@ -324,22 +324,25 @@ cases:
 A lost GPU or a broken environment looks like a method that fails every problem. With
 `runner.check_failures: true`, srbf asks which of the two it is. After three problems in a row without
 an answer it sends the method its warm-up problem, an easy law of two inputs
-([Setup before the clock](fairness.md#setup-before-the-clock)):
+([Setup before the clock](fairness.md#setup-before-the-clock)). A method that tries one random formula per
+problem can miss it by chance, so srbf sends it until it is answered: at most 32 times, and no further
+try starts after ten minutes.
 
 - The method answers it: the failures are the method's own, and the run goes on. While the failures
   go on srbf asks again, after 6, 12, 24 and 48 in a row and then every 48.
-- The method does not answer it: the machine or the environment is at fault. The run stops with an
+- The method answers none of the tries: the machine or the environment is at fault. The run stops with an
   error, and the rows since the last confirmed one are not kept. They are no failures of the method.
   Run the same command where the method works, and it continues from there.
 
 A run whose last problems have no answer is checked once more at its end. An answered problem confirms
 every row before it. A save in the middle of a run leaves out the rows that nothing confirms yet, so a
-run that is killed runs those problems again. An answer is any expression srbf can read and evaluate, not
-the true law. Each check costs one fit at the run's budget. A method that cannot answer the warm-up
+run that is killed runs those problems again. The log names each of them with its error as it is held
+back, and every check with its number of tries. An answer is any expression srbf can read and evaluate,
+not the true law. Each try costs one fit at the run's budget. A method that cannot answer the warm-up
 problem at all needs `check_failures: false`.
 
 No row goes missing silently. The error of a stopped run names the number of rows it dropped and the row it
-continues after. The result file records every check in `__meta__['setup']['checks']`, with the rows it
+continues after. The result file records every check in `__meta__['setup']['checks']`, with its tries and the rows it
 dropped, and in `rows_held_back` how many rows at the end of a save were left out.
 
 ## Progress

@@ -825,8 +825,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A broken machine stops a run and is no longer recorded as the method's failures** (`runner.check_failures`, on in
   every shipped scaling and release config, off by default). A method on a lost GPU fails every problem, and each
   failure counted against it. After three problems in a row without an answer the run now sends the method srbf's
-  warm-up problem. If the method answers it, the failures are its own. If it does not, the run stops and keeps none of
-  the rows since the last confirmed one ([Running](docs/running.md#when-a-run-stops-itself)).
+  warm-up problem until it is answered, at most 32 times and for ten minutes, since a method that tries one random
+  formula per problem can miss it by chance. If the method answers it, the failures are its own. If it does not, the run
+  stops and keeps none of the rows since the last confirmed one ([Running](docs/running.md#when-a-run-stops-itself)).
+  The log names every check with its number of tries, and every failure that nothing confirms yet: a run that is killed
+  before that fits it again.
 
 - **A long suite no longer overwrites a result file that another job finished meanwhile.** `srbf run` reads the result
   files of all its runs at the start. A file that another job had finished after that was written over with fewer rows
