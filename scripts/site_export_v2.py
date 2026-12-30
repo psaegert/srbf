@@ -49,7 +49,7 @@ and a reader opens exactly the methods they were given:
 A unit's slots are the release's budgets, the time limits and the budgets of its own methods, never another private
 method's. unit.js pushes the overlay onto window.RESULTS_V2_PRIVATE_UNITS, so any number of units load side by side.
 
-usage: site_export_v2.py <root> <release id> <out.js> [--title ...] [--notes ...] [--sizes catalog_mu.json]
+usage: site_export_v2.py <root> <release id> <out.js> --sizes catalog_mu.json [--title ...] [--notes ...]
        [--public e2e,nesymres-100M,...] [--private KEY[,KEY] --private-dir DIR --methods-file FILE] [--lenient-metadata]
 
 STRICT BY DEFAULT. Every row must name its benchmark, its subset and its problem type (srbf table reads them from the
@@ -86,6 +86,7 @@ def _sibling_module(name: str) -> Any:
 
 _improvability = _sibling_module("improvability")
 improvability, validation_error = _improvability.improvability, _improvability.validation_error
+_averaging = _sibling_module("site_averaging")   # srbf.aggregate, from this checkout and without importing srbf
 
 # ---- registries -------------------------------------------------------------------------------------------------
 # key, label, param, color, group, provenance, unit-file key, selection rule (how the method picks the
@@ -360,13 +361,9 @@ MEDIAN_ONLY = {"r2_val": "log10_fvu_val", "r2_fit": "log10_fvu_fit"}
 ELIGIBLE = {"n_constants_ratio": lambda row: bool(row.get("n_constants"))}
 # Properties of the ground truth alone: defined for every problem with a ground truth, whatever the method did.
 EVERY_PROBLEM = {"ground_truth_mdl", "skeleton_length", "n_constants", "total_nestedness", "n_variables"}
-# Unbounded metrics a failed run takes the worst value of, in the medians, distributions, ranks and comparisons (owner
-# 2026-09-27); their means leave failures out, as ruled.
-UNBOUNDED_WORST = {"log10_fvu_val": math.inf, "log10_fvu_fit": math.inf, "r2_val": -math.inf, "r2_fit": -math.inf}
-# Comparisons read two recovered predictions as a tie (owner 2026-09-27): FVU <= 2^-23 is Numeric Recovery, so a log10
-# FVU is read no lower than log10(2^-23), and an R^2 no higher than 1 - 2^-23. {key: (floor, higher is better)}
-RECOVERY_FLOOR = {"log10_fvu_val": (math.log10(2.0 ** -23), False), "log10_fvu_fit": (math.log10(2.0 ** -23), False),
-                  "r2_val": (1.0 - 2.0 ** -23, True), "r2_fit": (1.0 - 2.0 ** -23, True)}
+# What a failed run counts in the medians, distributions, ranks and comparisons of the unbounded metrics, and how
+# comparisons read a value and score a run (srbf.aggregate, which srbf analyze and srbf.reporting read too).
+UNBOUNDED_WORST, comparison_value, rank_score = _averaging.UNBOUNDED_WORST, _averaging.comparison_value, _averaging.rank_score
 # A value a method writes where it did not compute the metric: a placeholder, read as no value. Flash-ANSR ranks by a
 # single score unless told to rank by Pareto fronts, and then writes -1 for the front (flash_ansr.scoring.
 # PARETO_RANK_NOT_COMPUTED; srbf passes it through: "-1 unless ranked by pareto").
@@ -566,9 +563,7 @@ def defined(run: Mapping[str, Any], key: str) -> bool:
 def takes_worst(run: Mapping[str, Any], key: str) -> bool:
     """Whether a run counts at the worst value of an unbounded metric (UNBOUNDED_WORST): it failed, has no value, and
     the metric is defined for its problem. A problem without validation points has no validation FVU for any run."""
-    v = run.get(key)
-    return ((v is None or (isinstance(v, float) and math.isnan(v))) and key in UNBOUNDED_WORST and not run.get("success")
-            and defined(run, key))
+    return key in UNBOUNDED_WORST and _averaging.takes_worst(key, run.get(key), not run.get("success"), defined(run, key))
 
 
 def load_rows(root: str, benchmarks: dict[str, str] | None = None,
@@ -1215,17 +1210,6 @@ def summarize_cell(rows: Mapping[Any, Mapping[str, Any]], expected: int | None) 
     return cell
 
 
-def comparison_value(key: str, v: float | None) -> float | None:
-    """A value as comparisons read it: two predictions that both meet the recovery criterion (FVU <= 2^-23) tie, whatever
-    digits lie below it (owner 2026-09-27)."""
-    if v is None or (isinstance(v, float) and math.isnan(v)):
-        return None
-    if key in RECOVERY_FLOOR:
-        floor, higher = RECOVERY_FLOOR[key]
-        return min(v, floor) if higher else max(v, floor)
-    return v
-
-
 def superiority(runs_a: list[dict[str, Any]], runs_b: list[dict[str, Any]], key: str, answered: bool = False) -> float | None:
     """On one problem, the share of run pairs the first method wins minus the share it loses (ties count neither), on the
     metric's own terms (rank_score): a failed run is worst, and two recovered runs tie. None without a run pair. The
@@ -1233,11 +1217,9 @@ def superiority(runs_a: list[dict[str, Any]], runs_b: list[dict[str, Any]], key:
     higher, ideal = METRIC_HIGHER[key], IDEAL.get(key)
     ra = [r for r in runs_a if not answered or r["success"]]
     rb = [r for r in runs_b if not answered or r["success"]]
-    if not ra or not rb:
-        return None
     sa = [rank_score(comparison_value(key, r.get(key)), higher, ideal) for r in ra]
     sb = [rank_score(comparison_value(key, r.get(key)), higher, ideal) for r in rb]
-    return sum((x > y) - (y > x) for x in sa for y in sb) / (len(sa) * len(sb))
+    return _averaging.superiority(sa, sb)
 
 
 # A cell's problems as matrices, one row per problem (ascending id) and one column per run, built once per cell and
@@ -1328,21 +1310,6 @@ def superiority_of(sa: np.ndarray, ma: np.ndarray, sb: np.ndarray, mb: np.ndarra
 
 def budget_key(t: float) -> str:
     return "t" + ("%g" % t)
-
-
-def rank_score(value: float | None, higher: bool | None, ideal: float | None = None) -> float:
-    """Oriented so that larger is better; a problem without a usable value scores -inf (placed last). `higher` None
-    marks a comparison with an ideal value (IDEAL): a ratio is better the closer it is to 1 on the log scale, a
-    difference the closer it is to 0."""
-    if value is None or math.isnan(value):
-        return -math.inf
-    if higher is True:
-        return value
-    if higher is False:
-        return -value
-    if ideal == 0.0:
-        return -abs(value) if math.isfinite(value) else -math.inf
-    return -abs(math.log(value)) if value > 0 and math.isfinite(value) else -math.inf
 
 
 # ---- two methods at a position: the paired contrasts and the pairwise rank outcomes ------------------------------
@@ -1879,7 +1846,8 @@ def inputs_unread(inputs: Mapping[tuple[str, str, int], list[int]], keys: Iterab
 
 def catalog_meta(sizes_path: str | None, present: dict[str, int], benchmarks: Mapping[str, str] | None = None,
                  parts: Mapping[str, Mapping[str, Any]] | None = None) -> list[dict[str, Any]]:
-    """Every catalog the page lists: its problems ("laws"), its group, its ground truths' description lengths, the
+    """Every catalog the page lists: its problems ("laws"), its group, the quartiles of its ground truths' description
+    lengths ("mu", over the problems that have one), the
     benchmark it belongs to (``benchmarks``; a catalog it does not name is a benchmark of its own), the unit the page
     averages over, and its parts within that benchmark (``parts``, catalog_subsets: "subsets", "subset_rows" and
     "subset_types", with "subset_names" where a part's name is not its subset's; or one "subset" and one "type"; by
@@ -1888,8 +1856,9 @@ def catalog_meta(sizes_path: str | None, present: dict[str, int], benchmarks: Ma
     per = json.load(open(sizes_path)).get("per_catalog", {}) if sizes_path and os.path.exists(sizes_path) else {}
     cats: list[dict[str, Any]] = []
     for c in sorted(set(per) | set(present), key=lambda c: (-(len(per.get(c, [])) or present.get(c, 0)), c)):   # size, then name: deterministic
-        mu = np.asarray(per.get(c, []), float)
-        cats.append({"key": c, "laws": int(mu.size) if mu.size else int(present.get(c, 0)), "group": groups.get(c, "other"),
+        laws = len(per.get(c, [])) or int(present.get(c, 0))
+        mu = np.asarray([v for v in per.get(c, []) if v is not None], float)
+        cats.append({"key": c, "laws": laws, "group": groups.get(c, "other"),
                      "benchmark": (benchmarks or {}).get(c, c),
                      "mu": [round(float(np.percentile(mu, q)), 1) for q in (25, 50, 75)] if mu.size else None})
         p = (parts or {}).get(c, {})
@@ -1938,8 +1907,10 @@ def main() -> None:
     ap.add_argument("--title", default=None)
     ap.add_argument("--notes", default="")
     ap.add_argument("--engine", default="acj-4-llm_0.15", help="the SimpliPy engine the judge used (srbf table's default): the ground truths' canonical forms")
-    ap.add_argument("--sizes", default=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "results-site", "data", "catalog_mu.json"),
-                    help="every catalog's ground-truth description lengths (scripts/catalog_mu.py; default: results-site/data/catalog_mu.json)")
+    ap.add_argument("--sizes", required=True,
+                    help="the ground-truth description lengths of every problem of the release, per catalog (scripts/catalog_mu.py). Their number is "
+                         "the catalog's number of problems, which decides when a budget is complete, so the file has to be this release's: "
+                         "where a release draws a part of a catalog, or a problem several times, one value for each problem it draws")
     ap.add_argument("--site-dir", default=None, help="results-site directory (default: two levels above out.js); the private overlay's base path is relative to it (the release's is data/<release>/)")
     ap.add_argument("--public", default=",".join(m[0] for m in METHODS))
     ap.add_argument("--private", default="")

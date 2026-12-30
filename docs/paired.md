@@ -33,6 +33,7 @@ bootstraps the expressions. It contains:
 | `delta_mean`, `ci_lower`, `ci_upper` | the mean of \(\Delta\), A minus B (the median of its bootstrap values), with its percentile interval over expressions |
 | `p_value` | two-sided, from the [sign-flip test](#the-p-value) on the mean of \(\Delta\) |
 | `delta_median`, `median_ci_lower`, `median_ci_upper` | the same for the median |
+| `n_ranked` | the expressions behind `delta_median`, `win_rate`, `prob_superiority` and `wilcoxon` ([What is paired](#what-is-paired)) |
 | `win_rate` | the numbers of expressions where A is better, where B is better, and where they tie: `a_better`, `b_better`, `tied` |
 | `prob_superiority` | the probability that A beats B on a random expression, a tie counting half |
 | `wilcoxon` | a signed-rank test that keeps the zeros (`zero_method="pratt"`): on a rate most expressions tie, and dropping the ties would change the test |
@@ -73,9 +74,30 @@ p-value, and read a `verdict` with care, because it uses the interval.
 A success metric is defined for every expression, so it is paired over all of them and a method that
 fails on an expression has missed it. An analysis metric exists only where there is a prediction, so it is
 paired over the expressions where both methods have one, and `n_only_a` and `n_only_b` say how many were
-left out. `worst_rank=True` adds rank statistics over all expressions in which a missing value is placed
-last; it is off by default, because a rank over all expressions mixes how often a method returns a
-prediction into how good its predictions are.
+left out.
+
+On log10 FVU and R² only the statistics of the mean leave failures out. `delta_median`, `win_rate`,
+`prob_superiority` and `wilcoxon` compare the methods as the results page does, on every expression both have run
+(`n_ranked`):
+
+- a failed problem has the worst value, \(+\infty\) for log10 FVU and \(-\infty\) for R². So it loses against every
+  prediction with a finite value and ties with another failure, and with a prediction that has no finite value;
+- two recovered predictions (FVU at most \(2^{-23}\)) tie, whatever digits lie below;
+- each problem of A is compared with each problem of B. The expression goes to the method that wins more of these pairs.
+  Its difference is the median difference of the pairs that are no tie, and 0 where each method wins as many of them. So
+  all four statistics favour the same method on an expression, or neither.
+
+An example with three problems for one expression: A answers one, at log10 FVU −4, and fails two; B answers all three,
+at −3. Of the nine pairs A wins three, each by 1, and loses six, each by \(+\infty\). So `win_rate` counts the expression
+for B, `prob_superiority` counts 3/9 of it for A, and its difference in `delta_median` and `wilcoxon` is \(+\infty\), which
+speaks for B. The mean compares the answered problems, −4 with −3: \(\Delta = -1\), in favour of A. The means say how
+good the predictions are that a method gives, so read them next to its share of failures.
+
+`delta_median` is infinite when it falls among the expressions with an infinite difference. An expression both methods
+fail on has the difference 0. For the other analysis metrics `worst_rank=True` adds rank statistics over all expressions in
+which a missing value is placed last; it is off by default, because a rank over all expressions mixes how often a method
+returns a prediction into how good its predictions are. On log10 FVU and R² its block has nothing that the report doesn't
+have already.
 
 ### Pairing is checked
 
@@ -108,14 +130,21 @@ print(report["verdict"], report["equivalence_attainable"])
 
 `self_noise` compares a method with itself across random halves of each expression's problems; `pair_margin`
 combines two such nulls into the largest difference that two equally good methods would plausibly
-show. The margin is derived from the data and belongs to the pair. The verdict reads the interval
-against it:
+show. The margin is derived from the data and belongs to the pair. On log10 FVU and R² the noise is that of the answered
+problems, over the expressions with at least two of them. The verdict reads the interval against the margin:
 
 | verdict | meaning |
 |---|---|
 | `better`, `worse` | the interval lies entirely beyond the margin: a difference larger than the benchmark's noise explains |
 | `equivalent` | the interval lies entirely inside the margin: any remaining difference is smaller than the benchmark can measure |
 | `undecided` | neither; read `mde_80` for what could have been detected |
+| `not-comparable` | only in a report [at equal time](#comparing-along-the-budget): a method has no budget with a time, so nothing says what it would do in this time |
+
+Without a `margin`, and where no expression has a value from both methods, `verdict` is `None`.
+
+On log10 FVU and R² the verdict and `p_value` compare only the problems both methods answered. Where `n_only_a` and
+`n_only_b` differ, read `win_rate` and `prob_superiority`: a method can be `better` on the few problems it answered and
+lose most of the expressions.
 
 `equivalence_attainable` says whether `equivalent` could be reached at this sample size at all.
 When it is `False`, an `undecided` comes from the resolution of the benchmark and says nothing
@@ -141,13 +170,36 @@ at_10s = paired_report_at_time(series_a, series_b, "numeric_recovery_val", t=10.
 ```
 
 At equal time each method is brought to \(t\) per expression, by linear interpolation in log time between
-its two neighboring rungs; an expression counts only where it has values at both neighbors on both sides.
+its two neighboring rungs; an expression counts only where it has values at both neighbors on both sides. The rank
+statistics of log10 FVU and R² compare the problems of both neighboring rungs, each rung at the weight the interpolation
+gives it, so a failure at one of them counts at that rung's weight.
 Nothing is extrapolated. Below a method's cheapest rung there is no value. Beyond its most
 expensive rung the last value is carried forward and marked `plateau`, a lower bound under the
 assumption that more compute does not hurt, and a verdict that such a side could overturn by
 improving is downgraded to `undecided` with `verdict_note="ladder-limited"`. The position of a rung
-on the time axis is the median `fit_time` of its problems. `series_report_at_time` gives one
+on the time axis is the geometric mean of `fit_time` over the problems the method answered; a failure does not count
+towards the time ([Fairness](fairness.md#how-time-is-measured)), and neither does a time that is not a positive number. These are the
+seconds the runs recorded, so both methods have to have run on the same machine. `series_report_at_time` gives one
 series' value at \(t\) under the same rules.
+
+A rung where every problem failed has no time, so it has no place on the axis, and none of the numbers contains it. Every
+report names it in `without_time`, for each side, with its number of problems and how many of them failed. The same list
+holds a rung whose answers have no recorded time. When such a failed rung lies above the plateau a side stands on, more
+compute did hurt there, and the carried value is no lower bound. The verdict does not take this into account, so look at
+`without_time` before you rely on a verdict beyond a plateau.
+
+A method can have no rung with a time at all, because it failed every problem of every budget, or because no answer has a
+recorded time. Then nothing says what it would do in \(t\), and the report says so instead of comparing: `verdict` is
+`not-comparable` and `verdict_note` is `no-timed-budget`, with or without a margin. The method's side (`side_a`, `side_b`,
+or both) has the `status` `no-timed-budget`, with its number of problems and of failures, `n_problems` and `n_failed`,
+and every statistic is NaN or `None`. Three other cases look different:
+
+| What happened | What you get (info only) |
+|---|---|
+| A method has no budget with a time | a report with `verdict="not-comparable"` |
+| The data don't separate the two methods | a report with `verdict="undecided"` |
+| \(t\) lies below a method's cheapest budget, so it can't run within this time | no report, `None` |
+| A series is empty, so the method wasn't run | a `ValueError` |
 
 ## Ranking many methods
 

@@ -32,9 +32,11 @@ from typing import Any, Iterable, Mapping, Sequence
 import numpy as np
 import pandas as pd
 
-from srbf.aggregate import (PROBLEM_TYPES, Q_DESIGN, SPLIT_DEFAULT, UNTYPED, Average, average, check_types, problem_value,
+from srbf.aggregate import (HIGHER_IS_BETTER, MEDIAN_ONLY, PROBLEM_TYPES, Q_DESIGN, SPLIT_DEFAULT, UNBOUNDED_WORST, UNTYPED,
+                            Average, average, check_types, comparison_value, problem_value, rank_score, superiority,
                             type_counts)
 from srbf.aggregate import IncompleteTypes  # noqa: F401  (srbf analyze's refusal, importable from here as before)
+from srbf.reporting import failures_worst
 from srbf.result_processing import derive_metrics
 from srbf.table import RATE_COLUMNS
 
@@ -59,11 +61,12 @@ def _plt() -> Any:
 
 @dataclass(frozen=True)
 class Metric:
-    """A reported metric: its snapshot column ``key``, a display ``label``, and its polarity."""
+    """A reported metric: its snapshot column ``key``, a display ``label``, and its polarity (None: neither direction is
+    better, so a leaderboard that starts with it lists the models by name)."""
 
     key: str
     label: str
-    higher_is_better: bool
+    higher_is_better: bool | None
     #: The statistic a report takes over the expressions: ``"mean"``, or ``"median"`` for a column without a lower or
     #: upper bound, where one diverging prediction would decide the mean.
     statistic: str = "mean"
@@ -91,14 +94,19 @@ def metric_kind(metric: "Metric") -> str:
 
 
 def as_metric(metric: "Metric | str") -> "Metric":
-    """A `Metric`, or the name of a derived column: a known column takes its label and polarity from
-    `DEFAULT_METRICS`, any other is labelled by its name and read as higher-is-better."""
+    """A `Metric`, or the name of a column: one of `DEFAULT_METRICS` as it stands there, any other labelled by its name,
+    with its direction from :data:`srbf.aggregate.HIGHER_IS_BETTER` and as a median where only that says anything
+    (:data:`srbf.aggregate.MEDIAN_ONLY`). A column of your own needs a `Metric`: its name doesn't say which value is better."""
     if isinstance(metric, Metric):
         return metric
     for known in DEFAULT_METRICS:
         if known.key == metric:
             return known
-    return Metric(str(metric), str(metric), True)
+    key = str(metric)
+    if key not in HIGHER_IS_BETTER:
+        raise ValueError(f"srbf does not know which value of the column {key!r} is better. Pass Metric({key!r}, label, "
+                         "higher_is_better, statistic='mean' or 'median') from srbf.analysis instead of its name")
+    return Metric(key, key, HIGHER_IS_BETTER[key], statistic="median" if key in MEDIAN_ONLY else "mean")
 
 
 #: What the head of results.md says a cell is: the average of docs/averaging.md (srbf.aggregate.average with the problem
@@ -106,8 +114,10 @@ def as_metric(metric: "Metric | str") -> "Metric":
 AVERAGE_NOTE = ("Each cell is the average over the benchmarks with its 95 % interval, with the four kinds of problem "
                 "counting the same: a problem's value is the mean of its runs, each problem type present weighs the "
                 "same, and within a type a benchmark weighs the square root of its number of problems and every problem "
-                "in it the same (ratios as geometric means, R² as a median). Problems a metric is not defined for (no "
-                "validation points, no ground truth) are left out of it. The interval covers these benchmarks; see "
+                "in it the same (ratios as geometric means, R² as a median). A problem without a prediction is a miss in the "
+                "rates and the worst value in the median R², and the means describe the predictions that were made. "
+                "Problems a metric is not defined for (no validation points, no ground truth) are left out of it. The "
+                "interval covers these benchmarks; see "
                 "https://srbf.readthedocs.io/en/latest/averaging/.")
 
 #: The headline metrics the results page reports by default.
@@ -277,8 +287,12 @@ def type_coverage(counts: Mapping[str, int]) -> str:
 
 def _found(runs: Sequence[RunResult], metric: Metric, *, engine: Any, operator_arity: Mapping[str, int] | None
            ) -> dict[str, tuple[list[list[Any]], list[str | None], list[str | None]]]:
-    found = {cat: _problems_subsets_types(snaps, metric.key) for cat, snaps in
-             _by_catalog(runs, engine=engine, operator_arity=operator_arity).items()}
+    """Every catalog's problems with ``metric``'s values (:func:`_problems_subsets_types`). In a median of log10 FVU or R²
+    a failed problem counts as the worst value (:func:`srbf.reporting.failures_worst`); a mean leaves it out."""
+    by_catalog = _by_catalog(runs, engine=engine, operator_arity=operator_arity)
+    if metric_kind(metric) == "median":
+        by_catalog = {cat: [failures_worst(snap, metric.key) for snap in snaps] for cat, snaps in by_catalog.items()}
+    found = {cat: _problems_subsets_types(snaps, metric.key) for cat, snaps in by_catalog.items()}
     return {cat: ps for cat, ps in found.items() if ps[0]}
 
 
@@ -389,7 +403,7 @@ def leaderboard(
         rows.append(row)
     df = pd.DataFrame(rows)
     # rank by the first metric (respecting its polarity)
-    if resolved and not df.empty:
+    if resolved and not df.empty and resolved[0].higher_is_better is not None:
         first = resolved[0]
         df = df.sort_values(first.label, ascending=not first.higher_is_better).reset_index(drop=True)
     return df
@@ -448,10 +462,16 @@ def per_benchmark_table(
 def _per_expression_values(runs: Iterable[RunResult], metric_key: str, *, engine: Any,
                            operator_arity: Mapping[str, int] | None) -> np.ndarray:
     """One value per problem (the mean of its runs' finite values), over every catalog of ``runs``, for a
-    distribution plot."""
+    distribution plot. On log10 FVU and R² a problem whose runs all failed has the worst value."""
     by_catalog = _by_catalog(runs, engine=engine, operator_arity=operator_arity)
-    vals = [v for snaps in by_catalog.values() for v in (problem_value(r) for r in _problems(snaps, metric_key))
-            if v is not None]
+    vals = []
+    for snaps in by_catalog.values():
+        for r in _problems([failures_worst(snap, metric_key) for snap in snaps], metric_key):
+            v = problem_value(r)
+            if v is None and metric_key in UNBOUNDED_WORST and UNBOUNDED_WORST[metric_key] in r:
+                v = UNBOUNDED_WORST[metric_key]
+            if v is not None:
+                vals.append(v)
     return np.array(vals, dtype=float)
 
 
@@ -503,23 +523,29 @@ def per_benchmark_figure(runs: Sequence[RunResult], metric: Metric | str, *, eng
 
 
 def distribution_figure(runs: Sequence[RunResult], metric: Metric | str, *, engine: Any = None, operator_arity: Mapping[str, int] | None = None, scaling: float | str | None = "max", ax: Any = None) -> Any:
-    """Per-expression distribution of ``metric`` per model (violin). Returns the Figure."""
+    """Per-expression distribution of ``metric`` per model (violin). Returns the Figure. A violin has no place for an
+    infinite value: on log10 FVU and R² it shows the predictions with a finite one, the median mark counts every problem,
+    a failed one as the worst value (no mark: the median is a failure), and the label says how many problems are shown."""
     metric = as_metric(metric)
     plt = _plt()
 
     fig, ax = (ax.figure, ax) if ax is not None else plt.subplots(figsize=(6.4, 4.2))
     models = _models(runs)
-    data, labels = [], []
+    data, medians, labels = [], [], []
     for model in models:
         s = _select_scaling(runs, model, scaling)
         vals = _per_expression_values(_runs_at(runs, model, s), metric.key, engine=engine, operator_arity=operator_arity)
-        if vals.size:
-            data.append(vals)
-            labels.append(model)
+        finite = vals[np.isfinite(vals)]
+        if finite.size:
+            data.append(finite)
+            medians.append(float(np.median(vals)))
+            labels.append(model if finite.size == vals.size else f"{model}\n({finite.size:,} of {vals.size:,} problems)")
     if data:
-        parts = ax.violinplot(data, showmedians=True, showextrema=False)
+        parts = ax.violinplot(data, showextrema=False)
         for pc in parts["bodies"]:
             pc.set_alpha(0.5)
+        at = [(i, med) for i, med in enumerate(medians, start=1) if np.isfinite(med)]
+        ax.hlines([med for _, med in at], [i - 0.125 for i, _ in at], [i + 0.125 for i, _ in at])
         ax.set_xticks(np.arange(1, len(labels) + 1))
         ax.set_xticklabels(labels, rotation=20, ha="right")
     ax.set_ylabel(metric.label)
@@ -546,17 +572,29 @@ def _paired_significant(runs: Sequence[RunResult], a: str, b: str, metric: Metri
                         operator_arity: Mapping[str, int] | None) -> bool | None:
     """Whether model a and model b differ on ``metric`` under ``weighting``: each problem both have a value on gives one
     difference (of their values: a rate's shares of hits, a ratio's log2, any other the mean of the runs' finite
-    values), averaged over the benchmarks as every value is; significant where its 95 % interval excludes 0. Every
-    problem of a benchmark counts in its weight, with a difference or not. None when no problem pairs up."""
+    values), averaged over the benchmarks as every value is; significant where its 95 % interval excludes 0. A median of
+    log10 FVU or R² is compared by each problem's superiority (:func:`srbf.aggregate.superiority`) over every problem both
+    ran, a failure as the worst value. Every problem of a benchmark counts in its weight, with a difference or not. None
+    when no problem pairs up."""
     kind = metric_kind(metric)
+    ranked = kind == "median" and metric.key in UNBOUNDED_WORST
     kind = kind if kind in ("rate", "ratio") else "mean"
+
+    def compare(runs_a: Sequence[Any], runs_b: Sequence[Any]) -> float | None:
+        if ranked:
+            return superiority(*([rank_score(comparison_value(metric.key, v), metric.higher_is_better)
+                                  for v in rs if not pd.isna(v)] for rs in (runs_a, runs_b)))
+        va, vb = problem_value(runs_a, kind), problem_value(runs_b, kind)
+        return va - vb if va is not None and vb is not None else None
+
     sides: list[dict[str, tuple[tuple[dict[Any, list[Any]], dict[Any, str | None]], dict[Any, str | None]]]] = []
     for model in (a, b):
         at = _runs_at(runs, model, _select_scaling(runs, model, "max"))
         side = {}
         for cat, snaps in _by_catalog(at, engine=engine, operator_arity=operator_arity).items():
             types: dict[Any, str | None] = {}
-            side[cat] = (_keyed_problems(snaps, metric.key, types), types)
+            read = [failures_worst(snap, metric.key) for snap in snaps] if ranked else snaps
+            side[cat] = (_keyed_problems(read, metric.key, types), types)
         sides.append(side)
     problems: dict[str, list[list[Any]]] = {}
     subsets: dict[str, list[str | None]] = {}
@@ -568,10 +606,9 @@ def _paired_significant(runs: Sequence[RunResult], a: str, b: str, metric: Metri
         ((pa, sa), ta), ((pb, sb), tb) = sides[0][cat], sides[1][cat]
         rows, labels, ks = [], [], []
         for key in list(pa) + [k for k in pb if k not in pa]:
-            va = problem_value(pa[key], kind) if key in pa else None
-            vb = problem_value(pb[key], kind) if key in pb else None
-            rows.append([va - vb] if va is not None and vb is not None else [None])
-            paired += va is not None and vb is not None
+            d = compare(pa.get(key, []), pb.get(key, []))
+            rows.append([d])
+            paired += d is not None
             labels.append(sa.get(key) if key in sa else sb.get(key))
             ks.append(ta.get(key) if key in ta else tb.get(key))
         problems[cat] = rows
@@ -619,7 +656,7 @@ def weighting_sensitivity_lines(runs: Sequence[RunResult], lb: pd.DataFrame, met
         order, flips = [], []
         for i, a in enumerate(models):
             for b in models[i + 1:]:
-                if len({int(np.sign(val[wt][a] - val[wt][b])) for wt in tables}) > 1:
+                if len({(val[wt][a] > val[wt][b], val[wt][a] < val[wt][b]) for wt in tables}) > 1:
                     order.append(f"{a} and {b}")
                 sig = {_paired_significant(runs, a, b, m, wt, engine=engine, operator_arity=operator_arity) for wt in tables}
                 if None not in sig and len(sig) > 1:
@@ -889,9 +926,10 @@ def export_data(
 
     One record per run = one ``(series, benchmark, catalog, axis, x)`` point, carrying each metric's value over that
     run's problems with its 95 % interval (a rate: Korn and Graubard's interval, :func:`srbf.aggregate.rate_interval`)
-    and the run's ``version`` tag. Returns the written path. The payload is::
+    and the run's ``version`` tag. JSON has no infinity: a median that falls among the failed problems is null, with
+    ``n`` above 0. Returns the written path. The payload is::
 
-        {"metrics": [{"key", "label", "higher_is_better"}, ...],
+        {"metrics": [{"key", "label", "higher_is_better" (null: neither)}, ...],
          "axes":    [<axis names present>],
          "records": [{"series", "version", "benchmark", "catalog", "axis", "x",
                       "<metric.key>": {"value", "lo", "hi", "n"}, ...}, ...]}
