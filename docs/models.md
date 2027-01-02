@@ -538,12 +538,11 @@ turning the result into SymPy, for more than an hour in the worst case. srbf let
   overflows. On such a problem PySR cannot tell a good formula from a bad one. Some physics problems in SI units have
   targets this small or this large.
 - srbf scores what PySR's `predict` gives for each equation of the hall of fame ([The method's own prediction](results.md#the-methods-own-prediction)).
-  It evaluates the formula as SymPy has read it, and these values can differ from those of the written formula for two
-  reasons. SymPy rewrites some formulas while
+  It evaluates the formula as SymPy has read it, with the functions the search calls. These values can differ from those
+  of the written formula for two reasons. SymPy rewrites some formulas while
   it reads them, `exp(log(u))` to `u` for example, so `predict` can have a value where the formula has none, or the
-  other way round. And the worker hands `rootn` to PySR's export as a power: a power has no value for a negative number
-  under an odd root, where the formula has one, and it has a value at an index that is no whole number, where the
-  formula has none.
+  other way round. And the search works in single precision, where every number above \(2^{24}\) is whole. A root whose
+  index is a formula with such values exists there, and the written formula, in double precision, mostly has no value.
 
 ## Operon
 
