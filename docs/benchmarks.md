@@ -529,16 +529,16 @@ Some names make a right answer count as wrong in some scores:
 |---|---|---|---|
 | columns `temp, pressure`, law in `x1, x2` | right | right | right |
 | law in `temp, pressure`, in `v1, v2` or in `T, P` | right | right | wrong |
-| a column called like another one's position that the law uses (`x2, b` or `a, x1`), method that runs as a worker | wrong, unless the worker returns its own predictions | right | wrong |
+| a column called like another one's position that the law uses (`x2, b` or `a, x1`), method that runs as a worker | wrong, unless the worker returns its own `predict` | right | wrong |
 | the same, E2E or NeSymReS | right | right | wrong |
-| a column called like an operator that the law uses (`sin`), method that runs as a worker | none, the problem fails, unless the worker returns its own predictions | none | wrong |
+| a column called like an operator that the law uses (`sin`), method that runs as a worker | none, the problem fails, unless the worker returns its own `predict` | none | wrong |
 | the same, E2E or NeSymReS | right | none | wrong |
 
 The symbolic scores are the symbolic recoveries, the F1 scores with their precision and recall, the edit distances and the
-number of variables; a problem without a law has none. srbf computes a worker's predictions from the formula it returned. A
-worker that returns `y_pred` and `y_pred_val` is scored by these ([Adding your method](adapters.md)); of the workers in the package,
-PySR's and the example worker do. PySR has no answer to be scored where a column is called like an operator, because it
-refuses the name.
+number of variables; a problem without a law has none. A method is scored by [its own
+prediction](results.md#the-methods-own-prediction), which knows its columns; this holds for every worker in the package. A
+worker of yours without `predict` is scored by the formula it returned. PySR has no answer to be scored where a column is
+called like an operator, because it refuses the name.
 
 srbf warns when a run reads such a problem. In one process, the first problem of each group of scores is explained, the next
 one is named with the remark that further problems are concerned, and the others give no line. The warning never refuses a

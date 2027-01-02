@@ -150,7 +150,9 @@ def _judged(store: Path) -> list[dict[str, Any]]:
 
     return [_canonical({"row": row, "expressions": judged.expressions, "prefixes": judged.prefixes,
                         "reasons": judged.reasons, "bits": judged.bits, "fvu_fit": judged.fvu_fit,
-                        "fvu_val": judged.fvu_val, "status": judged.status, "prediction": judged.prediction,
+                        "fvu_val": judged.fvu_val, "own": judged.own, "formula_fvu_fit": judged.formula_fvu_fit,
+                        "formula_fvu_val": judged.formula_fvu_val, "replaced_fit": judged.replaced_fit,
+                        "replaced_val": judged.replaced_val, "status": judged.status, "prediction": judged.prediction,
                         "notation": judged.notation, "variables": judged.variables, "meta": judged.meta,
                         "extras": judged.extras})
             for row, judged in sorted(load_candidates(store).items())]

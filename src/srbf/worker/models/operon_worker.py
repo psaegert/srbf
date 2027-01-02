@@ -23,8 +23,9 @@ as Operon has them) and the budget, a count of evaluations. See docs/models.md.
 
 Operon searches in float32 and always wraps its model in a fitted scale and offset (``a * f(x) + b``) with a weight
 on every variable; the returned string writes those float32 constants with 40 decimals, which is every digit of the
-ones of about 1e-31 and larger, and srbf evaluates and scores it. ``own_values`` and ``own_values_val`` call the fitted
-regressor's ``predict``, which gives float32 numbers: srbf records their error.
+ones of about 1e-31 and larger. ``predict`` is the fitted regressor's own for the answer and its ``evaluate_model``, which
+``predict`` calls, for each member of the front. Both give float32 numbers, which srbf scores. Operon ends the whole process
+on a tree it cannot evaluate, so the calls are made in a copy of it (``predict_in_fork``).
 
 The answer is the model Operon picks from its Pareto front (``model_``); the whole front (``pareto_front_``) is
 returned as ``candidates``, each member written like the answer, which srbf judges and stores. ``extra["front"]``
@@ -35,9 +36,13 @@ member at six digits inside its fit; that stays timed). Writing the answer and t
 names comes after the clock.
 """
 import os
+import sys
 import time
 
 import numpy as np
+
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # srbf_worker_helpers.py
+from srbf_worker_helpers import on_arrays  # noqa: E402
 
 # Operon's list of built-in operators, cut to the families that cover the benchmarks (srbf_worker_operators.FAMILIES).
 # rootn is there for n = 2 and 3, as sqrt and cbrt (with rootn's semantics: principal square root, signed cube root).
@@ -178,7 +183,6 @@ def info(state):
 
 def fit(x, y, *, x_val, variables, meta, options, state):
     X = np.asarray(x, dtype=float)
-    X_val = np.asarray(x_val, dtype=float).reshape(-1, X.shape[1])
     Y = np.asarray(y, dtype=float).ravel()
     threads = state.get("threads", 1)
     started = time.perf_counter()
@@ -209,5 +213,11 @@ def fit(x, y, *, x_val, variables, meta, options, state):
         candidates = [member["expression"] for member in extra["front"]]
     except Exception:  # noqa: BLE001 - persistence is best-effort
         pass
-    return {"expression": expression, "candidates": candidates, "fit_time": fit_time, "extra": extra,
-            "own_values": lambda: model.predict(X), "own_values_val": lambda: model.predict(X_val)}
+
+    def predict(candidate, points):
+        if candidate is None:
+            return model.predict(points)
+        return model.evaluate_model(model.pareto_front_[candidate]["tree"], points)
+
+    return {"expression": expression, "candidates": candidates, "fit_time": fit_time, "extra": extra, "predict_in_fork": True,
+            "predict": on_arrays(predict, lambda rows: np.asarray(rows, dtype=float).reshape(-1, X.shape[1]))}

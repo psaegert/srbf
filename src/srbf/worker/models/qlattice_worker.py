@@ -53,18 +53,21 @@ precision (``repr``) in the variable names srbf hands over:
 ``extra`` records the epochs run, the models tried, the answer's loss, criterion and edge count, the largest
 deviation of the string from the model's own predictions on the support and validation points
 (``string_deviation``, ``string_deviation_val``; relative to ``max(1, max |prediction|)``) and the other models the
-method returned (``diverse``). srbf evaluates the string and scores it. ``own_values`` and ``own_values_val`` are what the
-model's ``predict`` gives, with which the worker compares its string: srbf records their error. Every model the method
-returns (``get_diverse_models``, the answer first) is returned as ``candidates``, written like the answer, for srbf to
-judge and store.
+method returned (``diverse``). Every model the method returns (``get_diverse_models``, the answer first) is returned as
+``candidates``, written like the answer, for srbf to judge and store. ``predict`` is each model's own: srbf scores what it
+gives.
 """
 import logging
 import math
 import os
 import signal
+import sys
 import time
 
 import numpy as np
+
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # srbf_worker_helpers.py
+from srbf_worker_helpers import on_arrays  # noqa: E402
 
 # The benchmark's operators as QLattice has them (feyn's function names): + and * natively, pow as squared, rootn
 # as sqrt, inv as inverse, and exp, log, tanh; linear is the affine node through which QLattice places constants
@@ -421,15 +424,21 @@ def fit(x, y, *, x_val, variables, meta, options, state):
                  string_deviation=string_deviation(internal, len(columns), X, own[:n]),
                  string_deviation_val=string_deviation(internal, len(columns), XV, own[n:]))
     diverse = []
-    candidates = [expression]
+    candidates, models = [expression], [model]
     for other in best[1:]:
         try:
             text = model_expression(other, points, columns, names, state["limits"])[0]
             candidates.append(text)
+            models.append(other)
         except Exception as exc:  # noqa: BLE001 - persistence is best-effort
             text = "unstated: %s" % exc
         diverse.append({"expression": text, "loss": float(other.loss_value),
                         "wide_parsimony": float(other.wide_parsimony), "edge_count": int(other.edge_count)})
     extra["diverse"] = diverse
+
+    def table(rows):
+        points = np.asarray(rows, dtype=np.float64).reshape(-1, len(columns))
+        return pd.DataFrame({column: points[:, j] for j, column in enumerate(columns)})
+
     return {"expression": expression, "candidates": candidates, "fit_time": seconds, "extra": extra,
-            "own_values": own[:n], "own_values_val": own[n:]}
+            "predict": on_arrays(lambda candidate, data: models[candidate or 0].predict(data), table)}
