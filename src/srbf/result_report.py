@@ -157,8 +157,8 @@ def format_report(report: ResultReport, *, max_texts: int = 10, width: int = 100
     classes = ", ".join(f"{kind} {report.failed[kind]}" for kind in order)
     lines = [f"{report.rows} rows: {report.answered} answered, {report.unanswered} without an answer "
              f"({classes}){placeholders}", *again]
-    for limit, count in sorted(report.over_memory.items()):
-        lines.append(f"  {count} ended by srbf: the fit held more memory and temporary files than the {format_bytes(limit)} it may use")
+    for allowed, count in sorted(report.over_memory.items()):
+        lines.append(f"  {count} ended by srbf: the fit held more memory and temporary files than the {format_bytes(allowed)} it may use")
     for limit, count in sorted(report.killed_for_memory.items(), key=lambda item: (item[0] is None, item[0] or 0)):
         under = "no memory limit found" if limit is None else f"under a memory limit of {format_bytes(limit)}"
         lines.append(f"  {count} killed by the system for memory, {under}")

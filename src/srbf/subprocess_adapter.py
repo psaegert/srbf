@@ -1219,8 +1219,8 @@ class SubprocessAdapter(EvaluationModelAdapter):
                 record["worker_hangs"] = hangs
                 if isinstance(exc, WorkerOverMemory):
                     self._record_death(record, over_memory_record(exc.held, exc.limit))
-                elif getattr(exc, "exit_code", None) is not None:
-                    self._record_death(record, death_record(exc.exit_code, kills))
+                elif (code := getattr(exc, "exit_code", None)) is not None:
+                    self._record_death(record, death_record(code, kills))
                 self._recover(str(exc))
                 return EvaluationResult(record)
         if policy:
