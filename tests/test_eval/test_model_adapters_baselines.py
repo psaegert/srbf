@@ -312,6 +312,40 @@ def test_e2e_loads_a_pickled_checkpoint_whose_hash_it_was_given(monkeypatch, tmp
     assert adapter.checkpoint == {"name": "inline", "source": None, "revision": None, "files": {"model1.pt": sha}}
 
 
+def test_e2e_and_nesymres_get_24_gib_of_a_card(monkeypatch, tmp_path) -> None:
+    # As a worker does: once the model lies on the card, so that it is the card the model lies on.
+    steps = []
+
+    class _Model:
+        def to(self, device):
+            steps.append(device)
+            return self
+
+        def eval(self):
+            return self
+
+    class _Torch:
+        def load(self, *args, **kwargs):
+            return _Model()
+
+        def device(self, name):
+            return name
+
+    monkeypatch.setattr(model_adapters, "_require_torch", lambda: _Torch())
+    monkeypatch.setattr(model_adapters, "_require_e2e_regressor", lambda: _E2EStub)
+    monkeypatch.setattr(model_adapters, "_HAVE_NESYMRES", True)
+    monkeypatch.setattr(model_adapters, "limit_card_memory", steps.append)
+    path = tmp_path / "model1.pt"
+    path.write_bytes(b"E2E's checkpoint")
+    sha = hashlib.sha256(path.read_bytes()).hexdigest()
+    E2EAdapter(model_path=str(path), simplipy_engine=object(), device="cpu",
+               model={"files": {"model1.pt": sha}}).prepare()
+    assert steps == ["cpu", 24.0]
+    steps.clear()
+    NeSymReSAdapter(model=_Model(), fitfunc=lambda X, y: None, simplipy_engine=object(), device="cpu").prepare()
+    assert steps == ["cpu", 24.0]
+
+
 def test_e2e_refuses_a_checkpoint_that_is_not_the_pinned_file(monkeypatch, tmp_path) -> None:
     # Loading runs code from the file: a file whose hash differs is refused before torch reads it.
     loads = []

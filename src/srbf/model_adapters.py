@@ -17,6 +17,7 @@ from symbolic_data.token_ops import normalize_expression, normalize_skeleton
 
 from srbf.candidates import formula_values
 from srbf.core import EvaluationModelAdapter, EvaluationResult, EvaluationSample
+from srbf.fit_memory import CARD_MEMORY_GIB
 from srbf.own_prediction import LostPrediction, own_predictions, score_answer
 from srbf.spelling import engine_spelling, written_arity
 from srbf.variable_renaming import (
@@ -24,6 +25,7 @@ from srbf.variable_renaming import (
     skeleton_variable_names)
 from srbf.metrics.numeric import fvu as _fvu
 from srbf.model_pins import DEFAULT_PINS, check_model, resolve_pin
+from srbf.worker.runner import limit_card_memory
 
 PySRRegressor: type[Any] | None  # pragma: no cover - assigned lazily
 PySRRegressor = None
@@ -346,6 +348,7 @@ class E2EAdapter(EvaluationModelAdapter):
         self.checkpoint = self.model_pin.record(check_model(self.model_pin, self.model_path))
         model = torch_mod.load(self.model_path, map_location=torch_mod.device(self.device), weights_only=False)
         model.to(self.device)
+        limit_card_memory(CARD_MEMORY_GIB)
 
         if hasattr(model, "beam_size"):
             model.beam_size = self.candidates_per_bag
@@ -486,6 +489,7 @@ class NeSymReSAdapter(EvaluationModelAdapter):
 
     def prepare(self, *, data_source: Any | None = None) -> None:  # type: ignore[override]
         self.model.to(self.device).eval()
+        limit_card_memory(CARD_MEMORY_GIB)
         cfg_params = _extract_cfg_params(self.fitfunc)
         self._fit_cfg_params = cfg_params
         if cfg_params is not None:

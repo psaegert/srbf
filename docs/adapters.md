@@ -414,6 +414,8 @@ complete config and the job array that runs it.
 | `hang_after_idle_s`, `hang_idle_cpu_s` | `600`, `1` | a fit whose processes use less than so many CPU seconds in so many seconds is hung (below); `hang_after_idle_s: null` turns the rule off |
 | `hang_overdue_factor`, `hang_overdue_floor_s` | `100`, `14400` | a fit that takes so many times the run's median fit, and at least so many seconds, is reported with a warning (below); `hang_overdue_factor: null` turns it off |
 | `hang_log` | none | a JSON-lines file with every fit that these rules end or report |
+| `fit_memory_gib` | `32` | what a fit may hold in memory and temporary files together, all its processes counted, in GiB. A fit that holds more is ended and fails (below); `null` takes the limit away |
+| `card_memory_gib` | `24` | what a worker's PyTorch may use of a graphics card, in GiB (below); `null` gives it the whole card |
 | `max_restarts` | `100` | how many crashes or timeouts in a row a run survives; the count starts over whenever the worker answers a problem. After that the run stops with an error, and the problems it has not tried stay open |
 | `selection` | none | how to pick one of a worker's `candidates`. `{mode: mdl}` takes the one with the shortest two-part code (below) |
 
@@ -451,6 +453,37 @@ A fit can also be stuck while it computes, and no measure tells that from a long
 on. `hang_log` names a file that records every fit these rules end or report, and every worker given up in a call for the
 method's own prediction ([above](#the-methods-own-prediction)). An oracle or another adapter that runs inside
 srbf's own process has no limit.
+
+**Memory limits.** A fit gets what a well-equipped desktop computer has, the same for every method and on every machine:
+
+- **32 GiB for its memory and its temporary files together** (`fit_memory_gib`). All its processes count, the worker with
+  everything it has loaded among them. A fit that holds more is ended and the problem fails: it is the method's failure, and
+  the row says how much was memory and how much files (`worker_death`).
+- **24 GiB of a graphics card** (`card_memory_gib`), for a worker that uses PyTorch. PyTorch then raises the error it
+  raises on a card that has no more, and the method does with it what it does there.
+
+What counts as a temporary file: each worker gets a folder of its own for them (`TMPDIR`, inside the one srbf was started
+with), which srbf removes with the worker. Everything a fit adds there counts, and so does every file elsewhere that one of
+its processes writes or has deleted and still holds open. What was there before the fit doesn't count: what the worker has
+loaded, compiled or left behind from an earlier fit. Files that a method writes somewhere else and closes again are not seen;
+none of the shipped workers does that with its data.
+
+Every byte counts once: memory that several processes share, a file with two names, and a file that is mapped into memory or
+lies on a file system that is itself in memory, which counts as a file.
+
+srbf looks every two seconds. Counting shared memory exactly takes the system about 25 ms per GiB, so srbf does it only when
+a quick sum is above the limit, and never looks for more than 4 % of the time. A peak between two looks stays unseen, and at
+the moment srbf ends it a fast fit holds some GiB more than the limit.
+
+**What the machine lacks is not the method's failure.** srbf ends the fits above the limit itself, so a worker that ends by
+signal 9 was ended by someone else: the system, because the job or the machine as a whole ran out of memory, a scheduler or
+a person. The same holds for signal 7, which ends a process whose mapped file finds no space on the disk, and for an error
+that says that a disk or a quota is full. Such a problem is counted as srbf's (`error_class: infra`,
+[Problems srbf itself failed](results.md#problems-srbf-itself-failed)) and the run is to be done again where there is room.
+A machine on which a fit has less than 32 GiB needs a lower `fit_memory_gib`.
+
+The card's limit holds for E2E and NeSymReS too. What these two and the oracle hold in memory and files is not limited,
+because they run inside srbf's own process.
 
 **Crashes in a row.** With `max_restarts: 100`, the default and the value in the shipped release and scaling configs, a
 few hard problems next to each other do not end a run. A method that crashes on every problem is given up only after 101

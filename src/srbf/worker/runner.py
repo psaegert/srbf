@@ -9,7 +9,7 @@ closes them, as Julia does under PySR, cannot touch the protocol.
 
 Protocol, one JSON object per line (``NaN``/``Infinity`` allowed: both ends are Python)::
 
-    -> {"type": "init", "options": {...}, "warmup": false, "stored": false}
+    -> {"type": "init", "options": {...}, "warmup": false, "stored": false, "card_memory_gib": 24.0}
     <- {"type": "ready", "python": "...", "version": "3.x.y", "worker": "...", "info": {...},
         "load_time": 0.5, "setup_time": 2.1 | null, "worker_sha256": "..." | null,
         "packages": {"numpy": "2.1.0", ...} | null, "packages_error": "..." (only when listing failed),
@@ -127,6 +127,19 @@ PREDICT_LIMIT_S = 60.0
 
 USAGE = ("usage: python runner.py --connect HOST:PORT <worker.py>\n"
          "       python runner.py --connect HOST:PORT --module <importable.module>")
+
+
+def limit_card_memory(gib):
+    """PyTorch gives this process no more than ``gib`` GiB of a graphics card's memory, and raises above it the error it raises
+    on a card that has no more. Nothing without a limit, for a process whose PyTorch doesn't use a card, or on a card that
+    has no more."""
+    torch = sys.modules.get("torch")
+    if gib is None or torch is None or not torch.cuda.is_initialized():
+        return
+    for card in range(torch.cuda.device_count()):
+        share = gib * 2.0 ** 30 / torch.cuda.get_device_properties(card).total_memory
+        if share < 1.0:
+            torch.cuda.set_per_process_memory_fraction(share, card)
 
 
 def _jsonable(value):
@@ -426,6 +439,7 @@ def serve(worker, target, rfile, wfile):
                 load = getattr(worker, "load", None)
                 state = load(options) if callable(load) else None
                 load_time = time.perf_counter() - started
+                limit_card_memory(msg.get("card_memory_gib"))
                 setup_time = None
                 setup = getattr(worker, "setup", None)
                 if callable(setup):
