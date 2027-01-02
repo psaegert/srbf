@@ -13,12 +13,12 @@ probability 0.9, the hall of fame on (weighted squared error, weighted node coun
 sets for every method:
 
 * the operators: every operator of the families that cover the benchmarks (``srbf_worker_operators.py``, the one list,
-  with the rule): ``+ - * / ^ rootn max min besselj bessely besseli besselk`` and ``neg inv abs exp log sin cos tan
-  asin acos atan sinh cosh tanh erf erfc harmonic``. TiSR takes any Julia function as an operator; its evaluator guards
-  log, sqrt, division and powers itself and stops the whole search when any other function throws, so the worker gives
-  it ``asin acos`` as total functions (NaN outside their domain, as the benchmark evaluates them), ``neg`` as ``-x``,
-  ``rootn`` with the benchmark's semantics (an integer index, NaN otherwise), and ``harmonic`` and the Bessel functions
-  (order first) as ``srbf_worker_operators.JULIA_MODULE`` defines them, NaN where they have no real value;
+  with the rule): ``+ - * / ^ rootn besselj bessely besseli besselk`` and ``neg inv abs exp log sin cos tan asin acos
+  atan sinh cosh tanh erf erfc harmonic``. TiSR takes any Julia function as an operator; its evaluator guards log, sqrt,
+  division and powers itself and stops the whole search when any other function throws, so the worker gives it ``asin
+  acos`` as total functions (NaN outside their domain, as the benchmark evaluates them), ``neg`` as ``-x``, ``rootn``
+  with the benchmark's semantics (an integer index, NaN otherwise), and ``harmonic`` and the Bessel functions (order
+  first) as ``srbf_worker_operators.JULIA_MODULE`` defines them, NaN where they have no real value;
 * the derivatives those five need in TiSR's Levenberg-Marquardt fit, which differentiates with ForwardDiff: the exact
   ones in the argument, and a central difference in a Bessel function's order. ForwardDiff's own rule returns NaN for
   the order, and one NaN ends the fit of every constant of the expression; with the difference, an order that is a
@@ -455,8 +455,7 @@ def _rootn(x, n):
 
 _NAMESPACE = {"neg": np.negative, "abs": np.abs, "inv": lambda a: 1.0 / a, "sin": np.sin, "cos": np.cos, "tan": np.tan,
               "asin": np.arcsin, "acos": np.arccos, "atan": np.arctan, "sinh": np.sinh, "cosh": np.cosh,
-              "tanh": np.tanh, "exp": np.exp, "log": np.log, "sqrt": np.sqrt, "rootn": _rootn, "max": np.maximum,
-              "min": np.minimum}
+              "tanh": np.tanh, "exp": np.exp, "log": np.log, "sqrt": np.sqrt, "rootn": _rootn}
 # The operators NumPy lacks: string_deviation evaluates them with the Julia functions (load, state["functions"]).
 JULIA_ONLY = ("erf", "erfc") + operators.JULIA_OPERATORS
 

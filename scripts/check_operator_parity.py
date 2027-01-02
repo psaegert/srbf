@@ -108,7 +108,7 @@ elif method == "tisr":
 else:
     import pyoperon
     symbols = [name for name in w.ALLOWED_SYMBOLS.split(",") if name not in ("constant", "variable")]
-    binary = ("add", "sub", "mul", "div", "pow", "fmin", "fmax")
+    binary = ("add", "sub", "mul", "div", "pow")
     names = {1: [name for name in symbols if name not in binary], 2: [name for name in symbols if name in binary]}
 
     def formula(arity, i, data):
@@ -150,11 +150,11 @@ def library_function(name: str) -> Any:
     import scipy.special as special
 
     own = {"+": np.add, "-": np.subtract, "*": np.multiply, "/": np.divide, "^": np.power, "neg": np.negative, "abs": np.abs,
-           "inv": np.reciprocal, "asin": np.arcsin, "acos": np.arccos, "atan": np.arctan, "max": np.maximum, "min": np.minimum,
-           "erf": special.erf, "erfc": special.erfc, "besselj": special.jv, "bessely": special.yv, "besseli": special.iv,
-           "besselk": special.kv, "harmonic": lambda x: special.digamma(x + 1.0) + np.euler_gamma, "rootn": None,
+           "inv": np.reciprocal, "asin": np.arcsin, "acos": np.arccos, "atan": np.arctan, "erf": special.erf,
+           "erfc": special.erfc, "besselj": special.jv, "bessely": special.yv, "besseli": special.iv, "besselk": special.kv,
+           "harmonic": lambda x: special.digamma(x + 1.0) + np.euler_gamma, "rootn": None,
            "add": np.add, "sub": np.subtract, "mul": np.multiply, "div": np.divide, "pow": np.power,
-           "cbrt": np.cbrt, "fmin": np.maximum, "fmax": np.minimum}        # pyoperon 0.6.1 binds the two names crosswise
+           "cbrt": np.cbrt}
     return own[name] if name in own else getattr(np, name)
 
 
