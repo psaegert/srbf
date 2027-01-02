@@ -11,8 +11,9 @@ import numpy as np
 import pytest
 import yaml
 
-from srbf.draw_acceptance import (ACCEPTED, RULE, TIME, OracleCheck, accept_draws, choice_outcome, cpu_time_cap,
-                                  merge_journals, oracle_adapter_config, oracle_check, problem_choice)
+from srbf.draw_acceptance import (ACCEPTED, RULE, TIME, OracleCheck, accept_draws, choice_outcome, journal_seconds,
+                                  merge_journals, oracle_adapter_config, oracle_check,
+                                  problem_choice)
 
 ROOT = Path(__file__).resolve().parents[2]
 ORACLE_CONFIG = ROOT / "configs/evaluation/scaling/oracle_srbf.yaml"
@@ -241,6 +242,100 @@ def test_shards_are_independent_runs_whose_journals_merge_into_the_whole_documen
                      **kwargs)
 
 
+def test_longest_first_orders_the_plan_by_an_earlier_runs_seconds_before_it_is_sharded(tmp_path):
+    """Shards take every N-th problem of the ordered plan: longest first, a problem without a time first of all, ties in
+    the plan's order. The order goes into the journal header, a journal resumes only under it, and the shards merge
+    into the document of a run in the plan's own order."""
+    draws = pytest.importorskip("symbolic_data.draws")
+    catalog = _toy(tmp_path)
+    settings = draws.DrawsSettings(n_support=16, n_validation=8, max_trials=4, simplipy_engine="acj-4-llm_0.15")
+    kwargs = dict(rule="r", settings=settings, log=lambda _: None)
+    accept_draws([str(catalog)], tmp_path / "whole.json", check_factory=_script(catalog, settings),
+                 journal=tmp_path / "whole.jsonl", **kwargs)
+    lines = (tmp_path / "whole.jsonl").read_text().splitlines()
+    seconds = journal_seconds([tmp_path / "whole.jsonl"])
+    a = [json.loads(line) for line in lines[1:] if json.loads(line)["eq_id"] == "a"]
+    assert set(seconds) == {("toy", eq_id, 1) for eq_id in "abcd"} and len(a) == 3
+    assert seconds[("toy", "a", 1)] == pytest.approx(sum(entry["timing"]["seconds"] for entry in a))
+    (tmp_path / "twice.jsonl").write_text("\n".join(lines + lines[1:2]) + "\n")     # an attempt journaled twice
+    assert journal_seconds([tmp_path / "twice.jsonl"]) == seconds
+    assert "plan_order" not in json.loads(lines[0])                     # the plan's own order: the header of old
+
+    times = {("toy", "d", 1): 9.0, ("toy", "b", 1): 5.0, ("toy", "a", 1): 1.0}    # c has no time: it goes first
+    judged = []
+    for k in range(2):
+        accept_draws([str(catalog)], tmp_path / f"s{k}.json", check_factory=_script(catalog, settings),
+                     journal=tmp_path / f"j{k}.jsonl", shard=(k, 2), longest_first=times, **kwargs)
+        judged.append([eq_id for eq_id, attempt in _ScriptedCheck.judged if attempt == 1])
+    assert judged == [["c", "b"], ["d", "a"]]                            # the order c, d, b, a, then every 2nd
+    headers = [json.loads((tmp_path / f"j{k}.jsonl").read_text().splitlines()[0]) for k in range(2)]
+    assert headers[0]["plan_order"] == headers[1]["plan_order"]
+    assert headers[0]["plan_order"].startswith("longest-first:")
+    merge_journals([str(catalog)], tmp_path / "merged.json", [tmp_path / "j0.jsonl", tmp_path / "j1.jsonl"],
+                   rule="r", settings=settings)
+    assert json.loads((tmp_path / "merged.json").read_text()) == json.loads((tmp_path / "whole.json").read_text())
+    accept_draws([str(catalog)], tmp_path / "again.json", check_factory=_NeverCalled, journal=tmp_path / "j0.jsonl",
+                 shard=(0, 2), longest_first=times, **kwargs)               # the same order resumes: all journaled
+    for other in ({("toy", "a", 1): 9.0}, None):                       # under another order shard 0 holds others
+        with pytest.raises(ValueError, match="another plan order"):
+            accept_draws([str(catalog)], tmp_path / "x.json", check_factory=_NeverCalled,
+                         journal=tmp_path / "j0.jsonl", shard=(0, 2), longest_first=other, **kwargs)
+
+
+def _journal_lines_but_timing(paths) -> list[dict]:
+    """Every attempt line of the journals without its seconds and CPU seconds, in problem and attempt order."""
+    entries = []
+    for path in paths:
+        for line in Path(path).read_text().splitlines()[1:]:
+            entry = json.loads(line)
+            entry["timing"] = {key: value for key, value in entry["timing"].items() if key not in ("seconds", "cpu_seconds")}
+            entries.append(entry)
+    return sorted(entries, key=lambda e: (e["catalog"], e["eq_id"], e["repeat"], e["attempt"]))
+
+
+def test_the_layout_changes_no_attempt_of_the_real_oracle(tmp_path):
+    """srbf's oracle and judge on two layouts of one plan: in the plan's order in one process, and longest first (by the
+    first run's seconds) in two shards of two worker processes each. Every journal line is the same but for its
+    seconds and CPU seconds (verdicts, restarts, the evidence with every refit the judge read), and so is the
+    document. No attempt reaches the cap, the one part of a verdict that does not repeat."""
+    draws = pytest.importorskip("symbolic_data.draws")
+    import functools
+
+    config = tmp_path / "oracle.yaml"
+    config.write_text(yaml.safe_dump({"experiments": {"toy": {
+        "data_source": {"catalog": "toy", "sampling": {"n_support": 16, "n_validation": 8, "problems_per_expression": 1}},
+        "model_adapter": {"type": "oracle", "config_provenance": "author_blessed", "simplipy_engine": "acj-4-llm_0.15",
+                          "ranking": {"mode": "mdl"}, "n_restarts": 8},
+        "runner": {"output": str(tmp_path / "out.pkl")}}}}))
+    unit = {"sample_range": [1.0, 2.0], "sample_type": ["uni", "pos"]}
+    catalog = tmp_path / "toy.yaml"
+    catalog.write_text(yaml.safe_dump({"metadata": {"name": "toy", "version": 1}, "expressions": {
+        "a": {"prepared": "v1 * v2 + 2.5", "vars": {"v1": dict(unit), "v2": dict(unit)}},
+        "b": {"prepared": "sin(v1)", "vars": {"v1": dict(unit)}},
+        "c": {"prepared": "1.5 * v1", "vars": {"v1": dict(unit)}},
+        "d": {"prepared": "v1 / 2.5", "vars": {"v1": dict(unit)}},
+        "e": {"prepared": "exp(0.7 * v1) - v2 ** 2", "vars": {"v1": dict(unit), "v2": dict(unit)}},
+        "s": {"prepared": "1 - exp(-1000 * v1)", "vars": {"v1": dict(unit)}}}}))     # a constant target: 3 attempts
+    settings = draws.DrawsSettings(n_support=32, n_validation=16, max_trials=3, simplipy_engine="acj-4-llm_0.15")
+    factory = functools.partial(oracle_check, str(config), 16, 0, "acj-4-llm_0.15")
+    kwargs = dict(check_factory=factory, rule=RULE.format(n_restarts=16, time_cap=1000), settings=settings,
+                  log=lambda _: None)
+    accept_draws([str(catalog)], tmp_path / "plain.json", journal=tmp_path / "plain.jsonl", **kwargs)
+    times = journal_seconds([tmp_path / "plain.jsonl"])
+    journals = [tmp_path / f"j{k}.jsonl" for k in range(2)]
+    for k in range(2):
+        accept_draws([str(catalog)], tmp_path / f"s{k}.json", journal=journals[k], shard=(k, 2), jobs=2,
+                     longest_first=times, **kwargs)
+    plain, laid_out = _journal_lines_but_timing([tmp_path / "plain.jsonl"]), _journal_lines_but_timing(journals)
+    assert plain == laid_out
+    assert [(e["eq_id"], e["attempt"], e["verdict"]) for e in plain if e["eq_id"] == "s"] == [
+        ("s", 1, "fvu_undefined"), ("s", 2, "fvu_undefined"), ("s", 3, "fvu_undefined")]
+    assert sum(1 for e in plain if e["verdict"] == ACCEPTED) == 5 and TIME not in {e["verdict"] for e in plain}
+    assert all(e["evidence"]["recoveries"] for e in plain if e["verdict"] == ACCEPTED)   # the refits are compared too
+    merge_journals([str(catalog)], tmp_path / "merged.json", journals, rule=kwargs["rule"], settings=settings)
+    assert json.loads((tmp_path / "merged.json").read_text()) == json.loads((tmp_path / "plain.json").read_text())
+
+
 def test_worker_processes_judge_attempt_by_attempt_and_leave_nothing_behind(tmp_path):
     """With workers, each attempt is a task and a problem's next attempt is queued when its last one comes back: the
     document and the journal hold what a serial run writes, and the workers are gone afterwards."""
@@ -274,40 +369,13 @@ def test_a_journal_cut_mid_line_is_repaired_before_it_grows(tmp_path):
     assert json.loads((tmp_path / "again.json").read_text()) == json.loads((tmp_path / "first.json").read_text())
 
 
-def _profiling_clock() -> tuple[int, float] | None:
-    """The calling process's profiling CPU clock, the clock ITIMER_PROF counts (user + system time, sampled at every
-    tick; Linux's clock id for a process's CPUCLOCK_PROF, pid 0 meaning the caller), and its resolution, one tick.
-    None where it cannot be read."""
-    clock = (~0 << 3) | 0
-    try:
-        time.clock_gettime(clock)
-        return clock, time.clock_getres(clock)
-    except (OSError, AttributeError):
-        return None
-
-
-#: Where the profiling clock cannot be read, how far below the cap time.process_time may stop: 20 ms. On a loaded
-#: 1000 Hz machine the profiling clock ran up to 14 ms ahead of process_time at a 1 s cap (2026-11-27), while it read
-#: the cap plus one tick every time.
-PROCESS_TIME_MARGIN = 0.02
-
-
-def _cap_clock() -> tuple[callable, float]:
-    """The clock to read a cap's floor on, and how far below the cap it may stop: the profiling clock with one tick of
-    tolerance, else process_time with PROCESS_TIME_MARGIN."""
-    prof = _profiling_clock()
-    if prof is None:
-        return time.process_time, PROCESS_TIME_MARGIN
-    return (lambda: time.clock_gettime(prof[0])), prof[1]
-
-
 class _SlowFirstAttempt(OracleCheck):
     """An oracle check whose first attempt would burn CPU far past its cap and whose later attempts pass at once.
-    ``capped`` receives, for every attempt that reaches the cap, the CPU time the whole capped call ran on the clock
-    the cap counts (:func:`_cap_clock`); the cap covers all of ``_check``, so a first call that loads the catalog may
-    reach it before the loop below starts. ``engine`` is the judge's loaded engine, named as the draws' engine, as
-    :func:`oracle_check` builds a check: the worker draws the catalog with it instead of loading one of its own inside
-    the first attempt's timing (:func:`test_an_attempts_journal_timing_leaves_out_the_catalogs_setup`)."""
+    ``capped`` receives, for every attempt that reaches the cap, the CPU time of the whole capped call; the cap covers
+    all of ``_check``, so a first call that loads the catalog may reach it before the loop below starts. ``engine`` is
+    the judge's loaded engine, named as the draws' engine, as :func:`oracle_check` builds a check: the worker draws the
+    catalog with it instead of loading one of its own inside the first attempt's timing
+    (:func:`test_an_attempts_journal_timing_leaves_out_the_catalogs_setup`)."""
 
     def __init__(self, catalog, settings, time_cap, capped: list[float], engine=None) -> None:
         super().__init__(adapter=None, judge_engine=engine, time_cap=time_cap,
@@ -319,11 +387,10 @@ class _SlowFirstAttempt(OracleCheck):
         return None                                  # it judges no restart: nothing for a re-check
 
     def __call__(self, problem) -> str:
-        clock, _ = _cap_clock()
-        started = clock()
+        started = time.process_time()
         verdict = super().__call__(problem)
         if verdict == TIME:
-            self.capped.append(clock() - started)
+            self.capped.append(time.process_time() - started)
         return verdict
 
     def _check(self, problem) -> str:
@@ -358,15 +425,11 @@ def test_an_attempt_that_reaches_the_cap_fails_with_time_and_the_next_one_runs(t
     chosen = json.loads((tmp_path / "attempts.json").read_text())["catalogs"]["toy"]["attempts"]["1"]
     assert all(c == {"attempt": 2, "formula_inherent": False, "failures": [TIME], "outcome": "accepted"} for c in chosen.values())
     assert summary["time"] == 4
-    # the cap stops an attempt once the profiling clock reaches it; that clock samples whole ticks and runs ahead of
-    # process_time under load, so the floor is read on it, with one tick of tolerance (its resolution)
-    _, slack = _cap_clock()
-    assert len(capped) == 4 and all(0.3 - slack <= c < 1 for c in capped)
-    # the journal records process_time, which may stop up to PROCESS_TIME_MARGIN short of the cap; the worker draws the
-    # catalog with the check's engine, so the first attempt carries no engine load either (0.31 s, against 4.2 s with an
-    # engine of its own: test_an_attempts_journal_timing_leaves_out_the_catalogs_setup)
+    assert len(capped) == 4 and all(0.3 <= c < 1 for c in capped), capped
+    # the worker draws the catalog with the check's engine, so the first attempt carries no engine load either (0.31 s,
+    # against 4.2 s with an engine of its own: test_an_attempts_journal_timing_leaves_out_the_catalogs_setup)
     first = [json.loads(line) for line in journal.read_text().splitlines()[1:] if json.loads(line)["attempt"] == 1]
-    assert all(e["verdict"] == TIME and 0.3 - PROCESS_TIME_MARGIN <= e["timing"]["cpu_seconds"] < 1 for e in first)
+    assert all(e["verdict"] == TIME and 0.3 <= e["timing"]["cpu_seconds"] < 1 for e in first), [e["timing"] for e in first]
     # nothing left behind: no thread, no process, the profiling timer off and the previous handler back
     assert _children() == before
     assert signal.getitimer(signal.ITIMER_PROF) == (0.0, 0.0) and signal.getsignal(signal.SIGPROF) == handler
@@ -404,34 +467,30 @@ def test_the_cap_abandons_the_oracle_in_the_middle_of_its_restarts(engine):
     unrecoverable = _problem(f=lambda x: 2 * x + 0.3 * np.sin(5 * x))       # would run a million restarts
     assert check(unrecoverable) == TIME                                      # warm: the engine's own pools exist now
     before, tasks = _children(), len(os.listdir("/proc/self/task"))
-    clock, slack = _cap_clock()
-    started, cap_started = time.process_time(), clock()
+    started = time.process_time()
     verdict = check(unrecoverable)
-    spent, capped = time.process_time() - started, clock() - cap_started
-    # the cap stops the attempt once the profiling clock reaches it; that clock samples whole ticks and runs ahead of
-    # process_time under load, so the floor is read on it, with one tick of tolerance (its resolution)
-    assert verdict == TIME and 1.0 - slack <= capped and spent < 6 and 0 < check.spent < 10 ** 6
+    spent = time.process_time() - started
+    assert verdict == TIME and 1.0 <= spent < 6 and 0 < check.spent < 10 ** 6, (verdict, spent, check.spent)
     assert _children() == before and len(os.listdir("/proc/self/task")) == tasks
     assert signal.getitimer(signal.ITIMER_PROF) == (0.0, 0.0)
     assert check(_problem()) == ACCEPTED                                     # the next attempt runs as usual
 
 
-def test_the_cap_needs_the_main_thread():
-    import threading
+def _compute(seconds):
+    until = time.process_time() + seconds
+    while time.process_time() < until:
+        pass
 
-    errors = []
 
-    def run():
-        try:
-            with cpu_time_cap(1.0):
-                pass
-        except RuntimeError as exc:
-            errors.append(str(exc))
+def test_the_cap_never_gets_past_the_check(engine, monkeypatch):
+    """An exception of the cap's that got past OracleCheck would end the whole run. Where the signal lands is chance, so
+    many short attempts are capped."""
+    import signal
 
-    thread = threading.Thread(target=run)
-    thread.start()
-    thread.join()
-    assert errors and "main thread" in errors[0]
+    check = OracleCheck(_oracle(engine, n_restarts=1), engine, time_cap=0.002)
+    monkeypatch.setattr(check, "_check", lambda problem: _compute(30))
+    assert [check(None) for _ in range(300)] == [TIME] * 300
+    assert signal.getitimer(signal.ITIMER_PROF) == (0.0, 0.0)
 
 
 def test_the_oracle_check_runs_from_the_oracle_config_and_counts_its_restarts(tmp_path):

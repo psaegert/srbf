@@ -9,20 +9,18 @@ The configuration is the one RILS-ROLS's first author committed for running it a
 SRBench submission, cavalab/srbench srbench_2025 commit bf17345, experiment/methods/rils-rols/regressor.py):
 ``max_complexity=50, sample_size=0`` (the sample size chosen by the method; on up to 10,000 points it takes them
 all), the size penalty at its default 0.001, without the hyperparameter grid that the benchmark's maintainers
-later searched around it. His ``verbose=True`` only prints progress and is off. srbf sets only what it sets for
-every method: the budget, a count of fitness evaluations, and the seed; the wall-clock limit is his paper's hour, a
-guard that the ladder never reaches. RILS-ROLS's operators are fixed in its C++ core and cannot be set: ``+ - * /``,
-``sin cos exp`` and the natural ``log``, ``sqrt`` and the square, all among the benchmark's operators. See
-docs/models.md.
+later searched around it. His ``verbose=True`` only prints progress and is off. srbf sets only what it sets for every
+method: the budget, a count of fitness evaluations; the wall-clock limit is his paper's hour, a guard that only a few
+fits at the ladder's largest budgets reach. srbf passes no seed, so every fit runs on the package's default,
+``random_state=0``. RILS-ROLS's operators are fixed in its C++ core and cannot be set: ``+ - * /``, ``sin cos exp`` and
+the natural ``log``, ``sqrt`` and the square, all among the benchmark's operators. See docs/models.md.
 
 ``options`` (from the config's ``model_adapter`` block):
 
 * ``max_fit_calls`` (int, 1,000,000, the author's value): the budget, the compute axis of the scaling sweeps.
   RILS-ROLS counts one call per fitness evaluation of a whole expression, those of its local search included, and
-  stops at the first check after the budget is spent (a call or two over it). It has no other stopping rule: a fit
-  spends its whole budget, also after it has fit the data exactly.
-* ``seed`` (int, 0): mixed with a hash of the problem's data into the run's ``random_state``, so a problem's fit is
-  reproducible and two draws of a law (fresh data) get different seeds.
+  stops at the first check after the budget is spent (a call or two over it). Its only other stopping rule is the
+  wall-clock limit: a fit goes on until one of the two is reached, also after it has fit the data exactly.
 * ``threads`` (int or ``"all"``, 1): accepted so that every method's benchmark config can give it the whole machine
   (``threads: all``, owner 2026-09-30); RILS-ROLS has no parallelism (its C++ core runs on one thread, without
   OpenMP), so a fit runs on one thread whatever it says, and ``extra["threads"]`` records 1. The worker caps no
@@ -46,6 +44,16 @@ evaluates without protected operators, so the string computes what the method co
 largest deviation of the string from the method's own predictions on the support points (``string_deviation``),
 the fitness evaluations used, the method's own model string, and whether the time guard stopped the run.
 
+``predict`` is the fitted regressor's own, which evaluates the model before the simplification: srbf scores what it gives.
+The child stays after it has sent the answer and predicts there, once srbf has it. Its values on the support points also
+come with the answer, for ``string_deviation``.
+
+RILS-ROLS gives sympy two seconds to simplify its model and then takes the unsimplified form. The limit cannot interrupt a
+computation inside sympy that never returns to Python in between, such as testing a very large number for being prime. A
+few formulas lead there, and the fit then goes on for minutes to hours after the search has ended, or to srbf's limit. A
+fit without an answer by then counts as failed. The digits of the constants can be the reason: the patch prints them all,
+and with the six decimals RILS-ROLS prints by itself sympy can finish the same model within a minute.
+
 Every fit runs in a child process forked for it: the method's two-second timeout for sympy leaves the thread that
 simplifies running when it passes, the C++ core exits the process on some errors, and its caches grow with the
 search, all of which stay in the child. The child dies with its parent. The returned ``fit_time`` is the method's
@@ -55,33 +63,38 @@ RILS-ROLS ends with one model and returns it alone, without ``candidates``: in s
 the problem's only candidate.
 """
 import ctypes
-import hashlib
 import multiprocessing
 import os
 import signal
+import sys
 import time
 import traceback
 
 import numpy as np
 
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # srbf_worker_helpers.py
+from srbf_worker_helpers import PredictorDied, on_arrays  # noqa: E402
+
 VERSION = "1.6.7"
 
-# The wall-clock limit, in seconds: the hour of the author's paper (SRBench 2.0 ran the same). A guard; the
-# ladder's largest budget takes a small fraction of it.
+# The wall-clock limit, in seconds: the hour of the author's paper (SRBench 2.0 ran the same). A guard: only a
+# few fits at the ladder's largest budgets reach it (``hit_time_guard``).
 TIME_GUARD = 3600
-#: The most input columns RILS-ROLS reads (``max_feat = 200``, ``rils_rols_cpp.cpp:92``): with more, it keeps the 200 with
-#: the highest R^2 against the target, each column on its own (``rils_rols_cpp.cpp:757-768``). The row records that it
-#: read 200 (``n_inputs_used``) but not which, since the method does not report its choice.
+#: The most input columns RILS-ROLS reads (``max_feat = 200``, ``rils_rols_cpp.cpp:92``): with more, it gives each column
+#: an R^2 with the column as the truth and the target, unfitted, as its prediction, and keeps the 200 with the highest
+#: (``rils_rols_cpp.cpp:757-768``). The row records that it read 200 (``n_inputs_used``) but not which, since the method
+#: does not report its choice.
 MAX_INPUTS = 200
 
 # The first author's benchmark configuration (SRBench submission, cavalab/srbench bf17345) on top of the
-# package's defaults, written out in full so that no default can change the method silently. The budget, the time
-# guard and the seed are set per fit.
+# package's defaults, written out in full so that no default can change the method silently. The budget and the time
+# guard are set per fit; random_state stays at the package's default (0).
 AUTHOR_CONFIG = {"max_complexity": 50, "sample_size": 0, "complexity_penalty": 0.001, "verbose": False}
-SET_PER_FIT = ("max_fit_calls", "max_time", "random_state")
+SET_PER_FIT = ("max_fit_calls", "max_time")
 
-# Seconds the worker waits beyond the guard for a fit's child before it stops it.
-GRACE_SECONDS = 600
+# Seconds after which the worker stops a fit's child, whatever it does: srbf's own limit, so that no fit is ended for being
+# slow. The method's guard ends the search; writing the model down comes after it (see the docstring).
+PROCESS_LIMIT = 88200
 
 # The functions a sympy expression may hold for the benchmark to read it (docs/adapters.md): RILS-ROLS's own are
 # exp, log, sin and cos (sqrt and the square are powers); simplification can rewrite them into the others.
@@ -101,16 +114,7 @@ def _require_rilsrols():
     return RILSROLSRegressor
 
 
-def run_seed(x, y, seed=0):
-    """A problem's seed: its data's hash mixed with the configured seed, in [0, 2**31)."""
-    h = hashlib.sha256()
-    h.update(np.ascontiguousarray(x, dtype=np.float64).tobytes())
-    h.update(np.ascontiguousarray(y, dtype=np.float64).tobytes())
-    h.update(str(int(seed)).encode())
-    return int.from_bytes(h.digest()[:4], "little") & 0x7FFFFFFF
-
-
-def build_params(max_fit_calls, seed, config=None):
+def build_params(max_fit_calls, config=None):
     config = dict(config or {})
     unknown = sorted(set(config) - set(AUTHOR_CONFIG))
     fixed = sorted(set(config) & set(SET_PER_FIT))
@@ -118,8 +122,7 @@ def build_params(max_fit_calls, seed, config=None):
         raise ValueError("config may replace %s; not %s" % (", ".join(sorted(AUTHOR_CONFIG)), ", ".join(unknown + fixed)))
     if not 0 < int(max_fit_calls) < 2 ** 31:
         raise ValueError("max_fit_calls must be in [1, 2**31), got %r" % max_fit_calls)
-    return {**AUTHOR_CONFIG, **config, "max_fit_calls": int(max_fit_calls), "max_time": TIME_GUARD,
-            "random_state": int(seed)}
+    return {**AUTHOR_CONFIG, **config, "max_fit_calls": int(max_fit_calls), "max_time": TIME_GUARD}
 
 
 # -- the answer in the benchmark's syntax -------------------------------------------------------------------------
@@ -218,6 +221,13 @@ def _fit_in_child(connection, parent, X, Y, names, params):
         except ValueError as exc:
             report["error"] = str(exc)
         connection.send(report)
+        while "error" not in report:                 # until the parent ends this process
+            points = connection.recv()
+            try:
+                after = {"predict": np.asarray(model.predict(points), dtype=np.float64).ravel()}
+            except Exception as exc:  # noqa: BLE001 - the parent raises it again
+                after = {"error": "%s: %s" % (type(exc).__name__, exc)}
+            connection.send(after)
     except BaseException:  # noqa: BLE001 - the parent reports it as this problem's error
         connection.send({"error": traceback.format_exc(limit=12)})
     finally:
@@ -225,31 +235,46 @@ def _fit_in_child(connection, parent, X, Y, names, params):
 
 
 def run_method(X, Y, names, params, wait):
-    """RILS-ROLS's fit in a child process forked for it; the child's report, or an ``error`` entry."""
+    """RILS-ROLS's fit in a child process forked for it. First the child's report, or an ``error`` entry; then, for points
+    handed to ``send``, what ``predict`` gives on them, or RuntimeError where it gives nothing. The child ends with this
+    generator."""
     context = multiprocessing.get_context("fork")
-    receiver, sender = context.Pipe(duplex=False)
+    receiver, sender = context.Pipe()
     child = context.Process(target=_fit_in_child, args=(sender, os.getpid(), X, Y, list(names), params), daemon=True)
     child.start()
     sender.close()
     try:
         if not receiver.poll(wait):
-            return {"error": "RILS-ROLS did not return within %d s" % wait}
-        try:
-            return receiver.recv()
-        except EOFError:
-            child.join(5)
-            return {"error": "RILS-ROLS's process ended without a result (exit code %s)" % child.exitcode}
+            report = {"error": "RILS-ROLS did not return within %d s" % wait}
+        else:
+            try:
+                report = receiver.recv()
+            except EOFError:
+                child.join(5)
+                report = {"error": "RILS-ROLS's process ended without a result (exit code %s)" % child.exitcode,
+                          "exit_code": child.exitcode}
+        points = yield report
+        while True:
+            try:
+                receiver.send(points)
+                after = receiver.recv()
+            except (EOFError, OSError):
+                child.join(5)
+                raise PredictorDied("RILS-ROLS", child.exitcode) from None
+            if "error" in after:
+                raise RuntimeError("RILS-ROLS's predict raised " + after["error"])
+            points = yield after["predict"]
     finally:
-        receiver.close()
         if child.is_alive():
             child.kill()
         child.join(5)
+        receiver.close()
 
 
 def check_full_precision():
     """Fit ``y = 6.674e-11 * x`` and require the constant back in full: the environment carries the patch."""
     X = np.linspace(1.0, 2.0, 32).reshape(-1, 1)
-    report = run_method(X, _CHECK_CONSTANT * X[:, 0], ["v1"], build_params(200, 1), wait=120)
+    report = next(run_method(X, _CHECK_CONSTANT * X[:, 0], ["v1"], build_params(200), wait=120))
     if "error" in report:
         raise RuntimeError("the check fit failed: %s" % report["error"])
     import sympy
@@ -274,9 +299,9 @@ def resolve_threads(value):
 
 def load(options):
     resolve_threads(options.get("threads", 1))      # validated; RILS-ROLS has no parallelism to give it to
-    state = {"max_fit_calls": int(options.get("max_fit_calls", 1_000_000)), "seed": int(options.get("seed", 0)),
+    state = {"max_fit_calls": int(options.get("max_fit_calls", 1_000_000)),
              "config": dict(options.get("config") or {})}
-    build_params(state["max_fit_calls"], 0, state["config"])      # a bad option fails at start, not per problem
+    build_params(state["max_fit_calls"], state["config"])      # a bad option fails at start, not per problem
     _require_rilsrols()   # imported once here, so every fit's child inherits it
     import sympy  # noqa: F401 - likewise
     check_full_precision()
@@ -294,21 +319,25 @@ def info(state):
 
 
 def fit(x, y, *, x_val, variables, meta, options, state):
-    X = np.ascontiguousarray(np.asarray(x, dtype=np.float64))
+    def points(rows):
+        return np.ascontiguousarray(np.asarray(rows, dtype=np.float64))
+
+    X = points(x)
     Y = np.ascontiguousarray(np.asarray(y, dtype=np.float64).ravel())
     names = list(variables)
-    seed = run_seed(X, Y, state["seed"])
-    params = build_params(state["max_fit_calls"], seed, state.get("config"))
-    extra = {"seed": seed, "max_fit_calls": state["max_fit_calls"], "threads": 1}
+    params = build_params(state["max_fit_calls"], state.get("config"))
+    extra = {"max_fit_calls": state["max_fit_calls"], "threads": 1}
     if X.ndim == 2 and X.shape[1] > MAX_INPUTS:
         extra["n_inputs_used"] = MAX_INPUTS          # its own choice of columns, not named
-    report = run_method(X, Y, names, params, wait=params["max_time"] + GRACE_SECONDS)
+    run = run_method(X, Y, names, params, wait=max(PROCESS_LIMIT, params["max_time"]))
+    report = next(run)
     for key in ("model", "fit_calls", "total_time", "best_time", "answer_form"):
         if key in report:
             extra["model_string" if key == "model" else key] = report[key]
     if "fit_calls" in report:
         extra["hit_time_guard"] = bool(report["fit_calls"] < params["max_fit_calls"])
     if "error" in report:
-        return {"error": report["error"], "extra": extra}
+        return {"error": report["error"], "exit_code": report.get("exit_code"), "extra": extra}
     extra["string_deviation"] = string_deviation(report["expression"], names, X, report["predict"])
-    return {"expression": report["expression"], "fit_time": report["seconds"], "extra": extra}
+    return {"expression": report["expression"], "fit_time": report["seconds"], "extra": extra,
+            "predict": on_arrays(lambda _, given: run.send(given), points)}

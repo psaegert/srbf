@@ -5,11 +5,12 @@ import numpy as np
 import pytest
 from simplipy import SimpliPyEngine
 
+from e2e_nesymres_standins import E2ERegressor, nesymres_output
 from symbolic_data import LampleChartonCatalog
 from srbf.core import EvaluationSample
 from srbf import config as run_config
 import srbf.model_adapters as model_adapters
-from srbf.model_adapters import (E2E_MODEL_SHA256, BruteForceAdapter, E2EAdapter, LampleChartonAdapter,
+from srbf.model_adapters import (BruteForceAdapter, E2EAdapter, LampleChartonAdapter,
                                  NeSymReSAdapter, _evaluate_refiner_baseline)
 
 
@@ -95,6 +96,53 @@ def _build_sample() -> EvaluationSample:
         y_validation=y_validation,
         metadata=metadata,
     )
+
+
+class _FittedPool:
+    """A baseline once it has fitted its skeletons: the prefixes it holds, best first, in its pool's variables x1, x2,
+    x3, and the values ``predict`` gives for the best (srbf/baselines/_base.py: columns it lacks are zeros)."""
+
+    n_variables = 3
+
+    def __init__(self, engine, *prefixes):
+        self.simplipy_engine, self._results = engine, [{"expression": p.split()} for p in prefixes]
+
+    def fit(self, X, y):
+        return self
+
+    def get_expression(self, nth_best=0, return_prefix=False, precision=None):
+        prefix = self._results[nth_best]["expression"]
+        return list(prefix) if return_prefix else self.simplipy_engine.prefix_to_infix(prefix)
+
+    def predict(self, X, nth_best=0):
+        from srbf.candidates import evaluate_prefix
+
+        padded = np.hstack([X, np.zeros((len(X), self.n_variables - X.shape[1]))])
+        return evaluate_prefix(self.simplipy_engine, self._results[nth_best]["expression"], ["x1", "x2", "x3"], padded)[0]
+
+
+def _named_sample(columns) -> EvaluationSample:
+    x = np.random.default_rng(0).uniform(0.5, 3.0, (24, len(columns)))
+    y = x.sum(axis=1, keepdims=True)
+    return EvaluationSample(x_support=x[:16], y_support=y[:16], x_validation=x[16:], y_validation=y[16:],
+                            metadata={"variables": list(columns), "variable_names": list(columns), "eval_row_index": 0})
+
+
+@pytest.mark.parametrize("columns, second, third", [(("v1", "v2"), "x2", "x3"), (("x1", "x3"), "x3", "x4")])
+def test_a_baseline_answers_in_the_problems_names(simplipy_engine: SimpliPyEngine, columns, second, third) -> None:
+    """The pool's x2 is the problem's second column, whatever its number, and a variable of the pool beyond the
+    problem's columns gets a name no column has."""
+    model = _FittedPool(simplipy_engine, "+ x1 x2", "* x2 x3")
+    values = _evaluate_refiner_baseline(model, _named_sample(columns), every=True).to_mapping()
+    assert values["prediction_success"] is True, values.get("error")
+    assert values["predicted_expression_prefix"] == ["+", "x1", second]
+    assert values["predicted_expression"] == model.get_expression().replace("x2", second)
+    assert values["candidate_expressions"] == [f"+ x1 {second}", f"* {second} {third}"]
+    # The second expression multiplies by a missing column, which the pool fills with zeros.
+    first, other = values["candidate_predictions"]
+    assert np.all(first.fit > 0) and np.all(first.val > 0)
+    np.testing.assert_array_equal(other.fit, np.zeros(16))
+    np.testing.assert_array_equal(other.val, np.zeros(8))
 
 
 def test_lample_charton_adapter_identity(simplipy_engine: SimpliPyEngine) -> None:
@@ -227,7 +275,7 @@ def _failed(values) -> None:
 
 
 def test_refiner_baseline_does_not_time_a_failed_fit() -> None:
-    _failed(_evaluate_refiner_baseline(_RaisingModel(), _toy_sample()).values)
+    _failed(_evaluate_refiner_baseline(_RaisingModel(), _toy_sample(), every=True).values)
 
 
 def test_e2e_adapter_does_not_time_a_failed_fit() -> None:
@@ -236,6 +284,10 @@ def test_e2e_adapter_does_not_time_a_failed_fit() -> None:
     adapter._estimator = _RaisingModel()
     adapter.debug = False
     _failed(adapter.evaluate_sample(_toy_sample()).values)
+
+
+#: SHA-256 of model1.pt as facebookresearch/symbolicregression publishes it (374,775,977 bytes).
+PUBLISHED_MODEL1 = "169569a0648ae1a4f1ac2bbb376fa5ebb70ebce4bfcf23d6666323596990ff91"
 
 
 class _E2EStub:
@@ -254,9 +306,10 @@ def test_e2e_loads_a_pickled_checkpoint_whose_hash_it_was_given(monkeypatch, tmp
     path = tmp_path / "model1.pt"
     torch.save(torch.nn.Linear(2, 1), path)
     sha = hashlib.sha256(path.read_bytes()).hexdigest()
-    adapter = E2EAdapter(model_path=str(path), simplipy_engine=object(), model_sha256=sha)
+    adapter = E2EAdapter(model_path=str(path), simplipy_engine=object(), model={"files": {"model1.pt": sha}})
     adapter.prepare()
     assert isinstance(adapter._estimator.model, torch.nn.Linear)
+    assert adapter.checkpoint == {"name": "inline", "source": None, "revision": None, "files": {"model1.pt": sha}}
 
 
 def test_e2e_refuses_a_checkpoint_that_is_not_the_pinned_file(monkeypatch, tmp_path) -> None:
@@ -276,20 +329,22 @@ def test_e2e_refuses_a_checkpoint_that_is_not_the_pinned_file(monkeypatch, tmp_p
     path = tmp_path / "model1.pt"
     path.write_bytes(b"not E2E's checkpoint")
     adapter = E2EAdapter(model_path=str(path), simplipy_engine=object())
-    with pytest.raises(ValueError, match="SHA-256 [0-9a-f]{64}, expected " + E2E_MODEL_SHA256):
+    with pytest.raises(ValueError, match="model1.pt: SHA-256 [0-9a-f]{64}, pinned " + PUBLISHED_MODEL1):
         adapter.prepare()
     assert not loads
 
 
 def test_e2e_config_pins_the_published_checkpoint(monkeypatch) -> None:
-    # The default is the SHA-256 of model1.pt as facebookresearch/symbolicregression publishes it; a config may name
-    # another file's hash explicitly.
+    # The default pin is model1.pt as facebookresearch/symbolicregression publishes it (srbf/models.json e2e/model1);
+    # a config may name another pin, inline or of the table. The key of 0.23's development, model_sha256, is refused.
     monkeypatch.setattr(run_config, "resolve_simplipy_engine", lambda cfg, adapter_name: object())
     default = run_config.build_model_adapter({"type": "e2e", "model_path": "m.pt"})
-    given = run_config.build_model_adapter({"type": "e2e", "model_path": "m.pt", "model_sha256": "ab" * 32})
-    assert default.model_sha256 == E2E_MODEL_SHA256 == (
-        "169569a0648ae1a4f1ac2bbb376fa5ebb70ebce4bfcf23d6666323596990ff91")
-    assert given.model_sha256 == "ab" * 32
+    given = run_config.build_model_adapter({"type": "e2e", "model_path": "m.pt",
+                                            "model": {"files": {"model1.pt": "ab" * 32}}})
+    assert default.model_pin.name == "e2e/model1" and default.model_pin.files == {"model1.pt": PUBLISHED_MODEL1}
+    assert given.model_pin.files == {"model1.pt": "ab" * 32}
+    with pytest.raises(ValueError, match="'model_sha256' is not a key of this adapter"):
+        run_config.build_model_adapter({"type": "e2e", "model_path": "m.pt", "model_sha256": "ab" * 32})
 
 
 def test_nesymres_adapter_does_not_time_a_failed_fit() -> None:
@@ -310,8 +365,8 @@ def test_a_baseline_reads_as_many_columns_as_its_pool_has_variables() -> None:
     x = np.ones((8, 3))
     wide = EvaluationSample(x_support=x, y_support=np.ones((8, 1)), x_validation=np.empty((0, 3)),
                             y_validation=np.empty((0, 1)), metadata={"benchmark_eq_id": "wide"})
-    assert _evaluate_refiner_baseline(model, wide).values["inputs_used"] == [0, 1]
-    assert "inputs_used" not in _evaluate_refiner_baseline(model, _toy_sample()).values   # one column: all read
+    assert _evaluate_refiner_baseline(model, wide, every=True).values["inputs_used"] == [0, 1]
+    assert "inputs_used" not in _evaluate_refiner_baseline(model, _toy_sample(), every=True).values   # one column: all read
 
 
 class _SteppedWallClock:
@@ -336,10 +391,6 @@ class _ClockSteppingModel:
     def fit(self, *args, **kwargs):
         self.clock.now -= 3600.0
         time.sleep(0.01)
-        return {}
-
-    def __call__(self, *args, **kwargs):     # the NeSymReS adapter calls a fitfunc, not a .fit
-        return self.fit(*args, **kwargs)
 
     def predict(self, *args, **kwargs):
         raise ValueError("nothing to predict with")
@@ -359,19 +410,28 @@ def _timed(values) -> None:
 
 
 def test_refiner_baseline_times_a_fit_on_the_monotonic_clock(stepped_clock) -> None:
-    _timed(_evaluate_refiner_baseline(_ClockSteppingModel(stepped_clock), _toy_sample()).values)
+    _timed(_evaluate_refiner_baseline(_ClockSteppingModel(stepped_clock), _toy_sample(), every=True).values)
 
 
 def test_e2e_adapter_times_a_fit_on_the_monotonic_clock(stepped_clock) -> None:
+    class Regressor(E2ERegressor):
+        def fit(self, *args, **kwargs):
+            _ClockSteppingModel(stepped_clock).fit()
+            super().fit(*args, **kwargs)
+
     adapter = E2EAdapter.__new__(E2EAdapter)
-    adapter._estimator = _ClockSteppingModel(stepped_clock)
+    adapter._estimator = Regressor(None)                    # E2E decoded no formula
     adapter.debug = False
     _timed(adapter.evaluate_sample(_toy_sample()).values)
 
 
 def test_nesymres_adapter_times_a_fit_on_the_monotonic_clock(stepped_clock) -> None:
+    def fitfunc(*args, **kwargs):
+        _ClockSteppingModel(stepped_clock).fit()
+        return nesymres_output(["(x_1)"], [float("nan")])   # one hypothesis, and no finite fit of it
+
     adapter = NeSymReSAdapter.__new__(NeSymReSAdapter)
-    adapter.model = adapter.fitfunc = _ClockSteppingModel(stepped_clock)
+    adapter.model, adapter.fitfunc, adapter.simplipy_engine = _ClockSteppingModel(stepped_clock), fitfunc, None
     adapter.remove_padding = False
     adapter.debug = False
     adapter._max_variables = None

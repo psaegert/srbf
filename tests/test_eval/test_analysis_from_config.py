@@ -148,3 +148,23 @@ def test_a_sharded_run_is_read_from_its_shard_files(tmp_path):
     assert runs["feynman"].snapshot["eval_row_index"] == [2, 6]
     assert runs["feynman"].snapshot["__meta__"]["shards"]["partial"] is True
     assert warned == [f"{tmp_path}/feynman/choices_000008.pkl: read 1 of 4 shards; shards [0, 1, 3] have no results yet"]
+
+
+def test_shards_that_were_not_finished_are_reported(tmp_path):
+    """Read as one or merged with ``--allow-partial``: srbf analyze reads what is there and says that it is not all."""
+    from srbf.shards import merge_shards, shard_files
+
+    out = tmp_path / "nguyen" / "choices_000008.pkl"
+    config = tmp_path / "sharded.yaml"
+    config.write_text("run:\n  data_source: {catalog: nguyen}\n  model_adapter: {type: pysr}\n"
+                      f"  runner: {{output: '{out}'}}\n")
+    _shard(out, 0, 2, [0, 2, 4])
+    _shard(out, 1, 2, [1])
+    warned = []
+    (run,) = runs_from_config(str(config), warn=warned.append, benchmarks={})
+    assert run.snapshot["eval_row_index"] == [0, 1, 2, 4]
+    assert warned == [f"{out}: not finished: shard 1 (1 of 2 problems)"]
+    merge_shards(shard_files(str(out)), str(out), allow_partial=True)
+    warned.clear()
+    runs_from_config(str(config), warn=warned.append, benchmarks={})
+    assert warned == [f"{out}: merged from shards that were missing or not finished (srbf merge --allow-partial)"]

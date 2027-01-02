@@ -15,6 +15,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping
 
+from srbf.own_prediction import no_values
 from srbf.paths import substitute_root_path
 
 PROVENANCE_HINT = "set model_adapter.config_provenance to upstream_default, author_blessed or harness_tuned (docs/fairness.md)"
@@ -65,10 +66,10 @@ def _metrics_text(record: Mapping[str, Any], engine: Any) -> str:
     return " | ".join(parts)
 
 
-def _candidates_step(record: Mapping[str, Any], sample: Any, engine: Any) -> tuple[bool, str] | None:
-    """The method's candidates judged as a run judges them: (whether every one could be read, what came of them), or
-    None when the method handed none over."""
-    from srbf.candidates import STATUS_NAMES, STATUS_UNREADABLE, judge_candidates
+def _candidates_step(record: Mapping[str, Any], sample: Any, engine: Any) -> tuple[bool, str, str] | None:
+    """The method's candidates judged as a run judges them: (whether every one could be read and predicted with, what came
+    of them, what to do about it), or None when the method handed none over."""
+    from srbf.candidates import STATUS_LOST, STATUS_NAMES, STATUS_NO_PREDICTION, STATUS_UNREADABLE, judge_candidates
 
     expressions = record.get("candidate_expressions")
     if not expressions or engine is None:
@@ -78,13 +79,18 @@ def _candidates_step(record: Mapping[str, Any], sample: Any, engine: Any) -> tup
         variables = [f"x{i + 1}" for i in range(sample.x_support.shape[1])]
     judged = judge_candidates([str(e) for e in expressions], engine=engine, variables=list(variables),
                               x_fit=sample.x_support, y_fit=sample.y_support, x_val=sample.x_validation,
-                              y_val=sample.y_validation, notation=str(record.get("candidate_notation") or "infix"))
+                              y_val=sample.y_validation, notation=str(record.get("candidate_notation") or "infix"),
+                              own=record.get("candidate_predictions"))
     counts = {STATUS_NAMES[code]: int((judged.status == code).sum()) for code in sorted(set(judged.status.tolist()))}
     detail = f"{len(expressions)} candidates: " + ", ".join(f"{n} {name}" for name, n in counts.items())
-    unreadable = [i for i, code in enumerate(judged.status) if code == STATUS_UNREADABLE]
-    if unreadable:
-        detail += f"; e.g. {_short(expressions[unreadable[0]], 60)}: {_short(judged.reasons[unreadable[0]], 160)}"
-    return not unreadable, detail
+    bad = [i for i, code in enumerate(judged.status) if code in (STATUS_UNREADABLE, STATUS_NO_PREDICTION, STATUS_LOST)]
+    if bad:
+        detail += f"; e.g. {_short(expressions[bad[0]], 60)}: {_short(judged.reasons[bad[0]], 160)}"
+    if STATUS_UNREADABLE in judged.status:
+        return False, detail, ("a candidate the judge cannot read is stored as unreadable: write every candidate in the engine's "
+                               "operators, with its fitted constants (docs/adapters.md#candidates)")
+    return not bad, detail, ("a candidate without values leaves the front: the worker's predict(candidate, x) must give one number "
+                             "per point (docs/adapters.md#the-methods-own-prediction)" if bad else "")
 
 
 def check_config(
@@ -151,20 +157,20 @@ def _check_experiment(raw: Mapping[str, Any], name: str | None, *, n_problems: i
         resolve_simplipy_engine,
         select_experiment,
     )
+    from srbf.releases import OtherRelease, check_draws_protocol
     from srbf.subprocess_adapter import resolve_worker
-    from srbf.sweep import resolve_sweeps
+    from srbf.sweep import filter_matches, resolve_sweeps, unmatched_filter_message
 
     try:
         section = select_experiment(raw, name) if name is not None else dict(raw)
-        rungs = resolve_sweeps(section)
+        every = resolve_sweeps(section)
     except Exception as exc:  # noqa: BLE001
         step("experiment", False, f"{type(exc).__name__}: {_short(exc)}", "--experiment must name a key under experiments:")
         return
-    if sweep_filter:
-        rungs = [(cfg, labels) for cfg, labels in rungs
-                 if all(str(labels.get(key)) == str(value) for key, value in sweep_filter.items())]
+    rungs = [(cfg, labels) for cfg, labels in every if filter_matches(labels, sweep_filter)]
     if not rungs:
-        step("sweep", False, "no sweep rung matches the filter", "use --sweep-filter AXIS=VALUE with a value from the config's ladder")
+        step("sweep", False, unmatched_filter_message(sweep_filter or {}, [labels for _, labels in every]),
+             "use --sweep-filter AXIS=VALUE with one of the labels listed")
         return
     resolved, labels = rungs[0]
     rung = ", ".join(f"{k}={v}" for k, v in labels.items()) or "no sweep"
@@ -247,6 +253,12 @@ def _check_experiment(raw: Mapping[str, Any], name: str | None, *, n_problems: i
     if not samples:
         step("catalog", False, "the catalog yielded no problem", "check data_source.sampling")
         return
+    draws_identities = getattr(source, "draws_identities", None)
+    try:
+        for draws in draws_identities() if callable(draws_identities) else ():
+            check_draws_protocol(draws.get("manifest_sha256"))
+    except OtherRelease as exc:
+        step("draws", False, str(exc), "srbf run refuses them too, unless it is given --allow-other-release")
 
     started = time.time()
     try:
@@ -273,12 +285,15 @@ def _check_experiment(raw: Mapping[str, Any], name: str | None, *, n_problems: i
             report.records.append(record)
             judged = _candidates_step(record, sample, engine)
             if judged is not None:
-                step("candidates", judged[0], f"{eq_id}: {judged[1]}",
-                     "" if judged[0] else "a candidate the judge cannot read is stored as unreadable: write every candidate "
-                     "in the engine's operators, with its fitted constants (docs/adapters.md#candidates)")
+                step("candidates", judged[0], f"{eq_id}: {judged[1]}", judged[2])
             if not record.get("prediction_success"):
                 step("fit", False, f"{eq_id}: {_short(record.get('error', 'prediction_success is False'), 400)}",
                      "an unparseable expression means the operator vocabulary differs from the engine's (respell_legacy_prefix for the old mult2/pow1_3 tokens); see the worker log for tracebacks")
+                continue
+            if (missing := no_values(record)) is not None:
+                step("fit", False, f"{eq_id}: {_short(missing, 400)}",
+                     "such an answer counts as a miss: the worker's predict(candidate, x) must give one number for each row of "
+                     "x, for candidate None as well (docs/adapters.md#the-methods-own-prediction)")
                 continue
             fit_time = record.get("fit_time")
             timing = f"fit {float(fit_time):.2f}s" if fit_time is not None else f"wall {wall:.2f}s"

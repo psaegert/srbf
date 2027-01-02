@@ -17,6 +17,13 @@ A run split into independent shards (one per array task, each resumable from its
 
   accept_frozen_draws.py --plan plan.json --shard K/N --journal journals/K.jsonl --out shards/K.json --jobs 16
   accept_frozen_draws.py --plan plan.json --merge journals/*.jsonl --out attempts.json
+
+Shards take every N-th problem of the plan. With ``--longest-first`` the plan is first ordered by each problem's
+seconds in an earlier run's journals, longest first, so that the shards share the long problems out evenly and start
+them first; every shard of the run must get the same journals (the order goes into each journal's header). The
+attempts document is the same in any order.
+
+  accept_frozen_draws.py --plan plan.json --shard K/N --longest-first old/journals/*.jsonl --journal journals/K.jsonl ...
 """
 from __future__ import annotations
 
@@ -32,7 +39,7 @@ DEFAULT_CONFIG = ROOT / "configs/evaluation/scaling/oracle_srbf.yaml"
 def main() -> None:
     from symbolic_data.draws import DrawsSettings
 
-    from srbf.draw_acceptance import RULE, accept_draws, merge_journals, oracle_check
+    from srbf.draw_acceptance import RULE, accept_draws, journal_seconds, merge_journals, oracle_check
     from srbf.headline import T_MAX
 
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
@@ -47,6 +54,9 @@ def main() -> None:
     ap.add_argument("--journal", help="append each problem's result here; a run started again on it resumes")
     ap.add_argument("--shard", help="K/N: judge only every N-th problem of the plan, starting at the K-th (0-based)")
     ap.add_argument("--merge", nargs="+", metavar="JOURNAL", help="write the document from these shards' journals")
+    ap.add_argument("--longest-first", nargs="+", metavar="JOURNAL",
+                    help="order the plan by each problem's seconds in these journals of an earlier run, longest first, "
+                         "before --shard splits it")
     ap.add_argument("--jobs", type=int, default=1)
     a = ap.parse_args()
     refs, ids = list(a.catalogs), {}
@@ -66,8 +76,9 @@ def main() -> None:
         k, _, n = a.shard.partition("/")
         shard = (int(k), int(n))
     factory = functools.partial(oracle_check, a.config, a.n_restarts, a.seed, a.judge_engine)
+    longest_first = journal_seconds(a.longest_first) if a.longest_first else None
     summary = accept_draws(refs, a.out, check_factory=factory, rule=rule, settings=DrawsSettings(), ids=ids, jobs=a.jobs,
-                           journal=a.journal, shard=shard)
+                           journal=a.journal, shard=shard, longest_first=longest_first)
     if a.timing:
         Path(a.timing).write_text(json.dumps({k: v for k, v in summary.items()}, indent=1) + "\n", encoding="utf-8")
     print(f"{summary['problems']} problems, {summary['checked']} checked, {summary['later_attempt']} on a later attempt, "

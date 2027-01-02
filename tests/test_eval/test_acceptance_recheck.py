@@ -24,7 +24,7 @@ import yaml
 draws = pytest.importorskip("symbolic_data.draws")
 
 from srbf.draw_acceptance import (ACCEPTED, KEPT_RECOVERIES, RULE, TRUTH_FORMS, OracleCheck, accept_draws,  # noqa: E402
-                                  engine_fingerprint, merge_journals, oracle_check, recheck_acceptance)
+                                  engine_fingerprint, journal_seconds, merge_journals, oracle_check, recheck_acceptance)
 
 ROOT = Path(__file__).resolve().parents[2]
 UNIT = {"sample_range": [1.0, 2.0], "sample_type": ["uni", "pos"]}
@@ -59,8 +59,9 @@ def _catalog(root: Path) -> Path:
     return catalog
 
 
-def _accept(root: Path, ids=None, kept: int = KEPT_RECOVERIES) -> dict:
-    """The toy catalog's draws accepted into ``root`` by the real oracle (``N_RESTARTS`` restarts) and judge (acj-4)."""
+def _accept(root: Path, ids=None, kept: int = KEPT_RECOVERIES, **plan) -> dict:
+    """The toy catalog's draws accepted into ``root`` by the real oracle (``N_RESTARTS`` restarts) and judge (acj-4);
+    ``plan``: ``shard`` and ``longest_first`` of accept_draws."""
     catalog = _catalog(root)
     config = root / "oracle.yaml"
     config.write_text(yaml.safe_dump({"experiments": {"toy": {
@@ -71,7 +72,7 @@ def _accept(root: Path, ids=None, kept: int = KEPT_RECOVERIES) -> dict:
     factory = functools.partial(oracle_check, str(config), N_RESTARTS, 0, "acj-4-llm_0.15", kept_recoveries=kept)
     run = {"catalog": catalog, "journal": root / "journal.jsonl", "attempts": root / "attempts.json", "ids": ids or {}}
     accept_draws([str(catalog)], run["attempts"], check_factory=factory, rule=RULE.format(n_restarts=N_RESTARTS, time_cap=1000),
-                 settings=_settings(), ids=ids, journal=run["journal"], log=lambda _: None)
+                 settings=_settings(), ids=ids, journal=run["journal"], log=lambda _: None, **plan)
     return run
 
 
@@ -203,6 +204,16 @@ def test_rejudging_under_the_same_engine_reproduces_every_verdict(run, acj4):
                                 "rejudged_restarts": 3, "flipped_restarts": 0}
     assert all(p["old"] == p["new"] for p in report["problems"]) and report["engine"] == _lines(run["journal"])[0]["evidence"]["judge"]
     assert {path: path.read_bytes() for path in before} == before
+
+
+def test_the_journals_of_a_run_that_went_longest_first_are_rechecked(run, acj4, tmp_path):
+    """The header of such a journal names the plan's order, which decides what its shard holds and not what run it is."""
+    seconds = journal_seconds([run["journal"]])
+    shards = [_accept(tmp_path / str(k), shard=(k, 2), longest_first=seconds) for k in range(2)]
+    assert all("plan_order" in json.loads(s["journal"].read_text().splitlines()[0]) for s in shards)
+    report = recheck_acceptance([str(run["catalog"])], [s["journal"] for s in shards], engine=acj4, engine_name="acj-4-llm_0.15",
+                                attempts=run["attempts"], log=lambda _: None)
+    assert (report["counts"]["problems"], report["counts"]["unchanged"]) == (6, 6)
 
 
 def test_the_same_judge_reproduces_the_refits_it_did_not_recognize(tmp_path, acj4, monkeypatch):

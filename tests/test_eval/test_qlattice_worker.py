@@ -6,11 +6,15 @@ and check the stand-in against it."""
 import importlib.util
 import inspect
 import signal
+import time
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
+from own_prediction_checks import check_the_own_prediction_is_scored, judged, row
+
+from srbf.metrics.numeric import fvu
 
 _PATH = Path(__file__).resolve().parents[2] / "src" / "srbf" / "worker" / "models" / "qlattice_worker.py"
 _spec = importlib.util.spec_from_file_location("qlattice_worker", _PATH)
@@ -200,13 +204,10 @@ def test_a_side_experiment_replaces_settings_and_bad_options_fail_at_load(fake):
         w.load({"n_epochs": 0})
 
 
-def test_a_problem_gets_one_seed_from_its_data_and_the_configured_seed(fake):
-    X, y = _data()
-    assert w.run_seed(X, y, 0) == w.run_seed(X.copy(), y.copy(), 0)
-    assert w.run_seed(X, y, 0) != w.run_seed(X, y + 1e-9, 0)       # a fresh draw of the law: a different run
-    assert w.run_seed(X, y, 0) != w.run_seed(X, y, 1)
-    out = _fit(w.load({"n_epochs": 1, "seed": 1}))
-    assert fake.calls["seeds"] == [w.run_seed(X, y, 1)] == [out["extra"]["seed"]]
+def test_srbf_passes_no_seed(fake):
+    """srbf seeds no method: the QLattice is made without a seed (feyn's -1: no generator is seeded)."""
+    out = _fit(w.load({"n_epochs": 1}))
+    assert fake.calls["seeds"] == [-1] and "seed" not in out["extra"]
 
 
 def test_the_time_guard_returns_the_best_so_far_and_leaves_no_alarm_behind(fake, monkeypatch):
@@ -214,6 +215,33 @@ def test_the_time_guard_returns_the_best_so_far_and_leaves_no_alarm_behind(fake,
     before = signal.getsignal(signal.SIGALRM)
     out = _fit(w.load({"n_epochs": 10, "max_time": 50}))
     assert out["extra"]["hit_time_guard"] is True and out["extra"]["epochs"] == 2 and "expression" in out
+    assert signal.getitimer(signal.ITIMER_REAL) == (0.0, 0.0) and signal.getsignal(signal.SIGALRM) == before
+
+
+@pytest.mark.parametrize("lost", [0, 1, 2])
+def test_the_time_guard_stops_the_loop_when_its_first_alarms_are_lost(fake, monkeypatch, lost):
+    """feyn's code swallows the first alarms; a later one ends the loop, and none follows while the best models are read."""
+    real, swallowed, before = signal.setitimer, [], signal.getsignal(signal.SIGALRM)
+    monkeypatch.setattr(w.signal, "setitimer", lambda which, seconds, interval=0.0: real(which, seconds / 100, interval / 100))
+
+    def fit_models(models, **kwargs):
+        while True:
+            try:
+                time.sleep(60)
+            except w.TimeGuard:
+                if len(swallowed) == lost:
+                    raise
+                swallowed.append(True)
+
+    def get_diverse_models(models, n=10):
+        until = time.perf_counter() + 0.05            # longer than the time between two alarms
+        while time.perf_counter() < until:
+            pass
+        return models[:n]
+    monkeypatch.setattr(fake, "fit_models", fit_models)
+    monkeypatch.setattr(fake, "get_diverse_models", get_diverse_models)
+    out = _fit(w.load({"n_epochs": 10, "max_time": 5}))
+    assert len(swallowed) == lost and out["extra"]["hit_time_guard"] is True and "expression" in out
     assert signal.getitimer(signal.ITIMER_REAL) == (0.0, 0.0) and signal.getsignal(signal.SIGALRM) == before
 
 
@@ -245,6 +273,30 @@ def test_the_answer_is_the_first_model_at_full_precision_in_the_given_names(fake
     assert "y_pred" not in out and out["fit_time"] >= 0
     # every model the method returns goes to srbf as a candidate, the answer first
     assert out["candidates"] == [out["expression"]] + [d["expression"] for d in extra["diverse"]]
+
+
+def test_every_model_is_scored_by_its_own_predict(fake):
+    """The method returns two models: the second is judged by its values, not by those of the first."""
+    double = _product_model(2e-6)
+    double.params[0] = {**OUT, "scale": 2 * OUT["scale"]}
+    fake.returned = [_product_model(), double]
+    X, y = _data()
+    X_val, y_val, state, names = X[:5] + 0.25, y[:5], w.load({"n_epochs": 1}), ["v1", "v2"]
+    found = row(lambda x, y, **rest: w.fit(x, y, **{**rest, "state": state}), X, y, X_val, y_val, names)
+    values = _product_model().predict(pd.DataFrame({"x0": X_val[:, 0], "x1": X_val[:, 1]}))
+    assert found["prediction_success"] is True and found["y_pred_val"].ravel().tolist() == values.tolist()
+    by = judged(found, X, y, X_val, y_val, names)
+    assert by.fvu_val.tolist() == [fvu(y_val, values), fvu(y_val, 2 * values)] and by.fvu_val[0] != by.fvu_val[1]
+
+
+def test_the_score_is_that_of_predict(fake, monkeypatch):
+    X, y = _data()
+    state = w.load({"n_epochs": 1})
+
+    def set_predict(call):              # the worker compares its string with the call's values on all points in the fit
+        monkeypatch.setattr(_Model, "predict", lambda self, table: call(table.to_numpy()))
+
+    check_the_own_prediction_is_scored(lambda x, y, **rest: w.fit(x, y, **{**rest, "state": state}), set_predict, X, y)
 
 
 def test_the_input_map_keeps_every_digit():
@@ -330,7 +382,7 @@ def test_the_calls_name_only_arguments_the_real_functions_take():
     fit_models = set(inspect.signature(feyn.fit_models).parameters)
     assert {"data", "loss_function", "criterion", "n_samples", "sample_weights", "threads"} <= fit_models
     assert set(inspect.signature(feyn.validate_data).parameters) == {"data", "kind", "output_name", "stypes"}
-    assert "random_seed" in inspect.signature(feyn.QLattice).parameters
+    assert inspect.signature(feyn.QLattice).parameters["random_seed"].default == -1   # unseeded unless given one
     from feyn._qlattice import _get_fnames
     assert len(_get_fnames(list(w.FUNCTIONS))) == len(w.FUNCTIONS)
     assert set(feyn.FNAME_MAP) - {"in-cat:0", "out-lr:1"} == {

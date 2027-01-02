@@ -53,6 +53,17 @@ def test_passes_on_the_example_worker(tmp_path, toy_catalog, capsys):
     assert (tmp_path / "out").is_dir()  # the output directory is created up front
 
 
+def test_names_draws_of_another_protocols_release(tmp_path, monkeypatch):
+    from srbf import releases
+
+    source = _ToySource()
+    source.draws_identities = lambda: [{"manifest_sha256": releases.RELEASES["2026-12"].manifest_sha256}]
+    monkeypatch.setattr(run_config, "build_catalog_source", lambda *args, **kwargs: source)
+    monkeypatch.setattr(releases, "PROTOCOL_DEV", "2026-12.dev_9")
+    failed = check_config(_write(tmp_path), log=lambda _: None).failed
+    assert [step.name for step in failed] == ["draws"] and "Release 2026-12" in failed[0].detail
+
+
 def test_names_a_missing_interpreter(tmp_path, toy_catalog):
     report = check_config(_write(tmp_path, python="/nonexistent/venv/bin/python"), log=lambda _: None)
     assert not report.ok
@@ -162,3 +173,24 @@ def test_the_candidates_are_judged_and_an_unreadable_one_is_named(tmp_path, toy_
     assert [step.name for step in report.failed] == ["candidates", "candidates"]
     assert "3 candidates: 2 judged, 1 unreadable" in report.failed[0].detail and "zeta" in report.failed[0].detail
     assert "docs/adapters.md#candidates" in report.failed[0].hint
+
+
+@pytest.mark.parametrize("fails", [False, True])
+def test_an_answer_that_the_method_cannot_predict_with_fails_the_check(tmp_path, toy_catalog, fails):
+    worker = tmp_path / "worker.py"
+    worker.write_text(textwrap.dedent('''
+        def fit(x, y, *, x_val, variables, meta, options, state):
+            def predict(candidate, points):
+                if options["fails"]:
+                    raise ValueError("no such column")
+                return [2.0 * a - 0.5 * b + 1.0 for a, b in points]
+
+            return {"expression": "2*%s - 0.5*%s + 1" % tuple(variables), "predict": predict}
+    '''))
+    said: list[str] = []
+    report = check_config(_write(tmp_path, worker=str(worker), options={"fails": fails}), log=said.append)
+    fits = [step for step in report.steps if step.name == "fit"]
+    assert [step.ok for step in fits] == [not fails] * 2, said
+    assert all("gave no values for its answer: ValueError: no such column" in step.detail for step in fits if fails)
+    assert {step.name for step in report.failed} == ({"candidates", "fit"} if fails else set()), said
+    assert all("docs/adapters.md#the-methods-own-prediction" in step.hint for step in report.failed), said

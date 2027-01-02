@@ -14,9 +14,12 @@ The configuration is the one GP-GOMEA's first author committed for running it as
 2021, cavalab/srbench commit 71ae717, experiment/methods/GPGOMEARegressor.py) without the harness's hyperparameter
 grid: GP-GOMEA with the linkage-tree FOS, linear scaling, ephemeral random constants, the interleaved multistart
 scheme off, one thread (the ``threads`` option, a resource, gives it more); everything else at the wrapper's
-defaults (population 500, initial tree height 4, elitism 1). srbf sets only what it sets for every method: the
-operators (the benchmark's operators as far as GP-GOMEA has them), the budget (a count of evaluations), the seed and
-the threads. The wall-clock limit is SRBench's 7,200 s, a guard that the ladder never reaches. See docs/models.md.
+defaults (population 500, initial tree height 4, elitism 1). srbf sets only what it sets for every method: the operators
+(the benchmark's operators as far as GP-GOMEA has them), the budget (a count of evaluations) and the threads. srbf
+passes no seed: GP-GOMEA then seeds itself from the clock in seconds (``srand(time(NULL))``), so fits started in
+different seconds draw different numbers. The wall-clock limit is the 7,200 s of SRBench 2021's general
+configuration (its configuration for the problems with known formulas has 28,800 s), a guard that no budget of the ladder
+reaches on the reference machine. See docs/models.md.
 
 ``options`` (from the config's ``model_adapter`` block):
 
@@ -28,8 +31,6 @@ the threads. The wall-clock limit is SRBench's 7,200 s, a guard that the ladder 
   configuration's provenance alone. 1 is the author's configuration; ``"all"`` is every CPU this process may run on
   (the benchmark's runs, owner 2026-09-30: every method gets the whole reference machine). With more than one thread
   the evaluation count races, so a run is not reproducible exactly.
-* ``seed`` (int, 0): mixed with a hash of the problem's data into the run's seed, so a problem's fit is
-  reproducible and two draws of a law (fresh data) get different seeds.
 * ``config`` (dict, none): settings that replace the author configuration's, ``functions`` included (not
   ``parallel``: ``threads`` sets it). For side
   experiments only, such as reproducing a published configuration; a config that sets it is ``harness_tuned``,
@@ -58,22 +59,24 @@ What the returned expression states, and why it is not GP-GOMEA's own string:
   they are drawn; their printed values are exact and are kept.
 * Variables are renamed from GP-GOMEA's ``x0, x1, ...`` to the names srbf hands over.
 
-Every fit runs in a child process forked for it, as it would in a fresh interpreter: the C library's ``rand()``,
-which GP-GOMEA uses to shuffle and which its ``--seed`` leaves alone, starts from its initial state in every fit
-(``srand(1)``), so a fit does not depend on the fits before it; the pinned commit's memory leak across repeated fits
-stays in the child; and a crash of the C++ code costs one problem, not the worker. The child dies with its parent.
-The returned ``fit_time`` is GP-GOMEA's own fit, measured in the child; forking and rewriting its string are not
-part of it. GP-GOMEA's own predictions are not returned (they come from the same tree): srbf evaluates the string.
+Every fit runs in a child process forked for it, as it would in a fresh interpreter: the pinned commit's memory leak
+across repeated fits stays in the child; and a crash of the C++ code costs one problem, not the worker. The child dies with its parent.
+The returned ``fit_time`` is GP-GOMEA's own fit, measured in the child; forking, rewriting its string and predicting are
+not part of it.
+
+``predict`` is the fitted regressor's own, which evaluates its tree with the protected operators, in double precision: srbf
+scores what it gives. The child stays after it has sent the model and predicts there, once srbf has the answer. Its values
+on the support points also come with the model, and the worker compares them with the string's.
 
 GP-GOMEA ends with one model and returns it alone, without ``candidates``: in srbf's candidate store the answer is
 the problem's only candidate.
 """
 import ctypes
-import hashlib
 import math
 import multiprocessing
 import os
 import signal
+import sys
 import time
 import traceback
 
@@ -85,6 +88,9 @@ for _variable in ("OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
 
 import numpy as np  # noqa: E402 - after the thread settings, which numpy reads when it loads
 
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # srbf_worker_helpers.py
+from srbf_worker_helpers import PredictorDied, on_arrays  # noqa: E402
+
 COMMIT = "6a92cb671c2772002b60df621a513d8b4df57887"
 
 # The benchmark's operators GP-GOMEA has, as its own function names: + - * and exp sin cos natively; division,
@@ -93,13 +99,13 @@ COMMIT = "6a92cb671c2772002b60df621a513d8b4df57887"
 # functions; neg and inv it expresses through - and p/.
 FUNCTIONS = "+_-_*_p/_plog_sqrt_exp_sin_cos_^2"
 
-# SRBench's wall-clock limit for this method, in seconds. GP-GOMEA checks it between generations. A guard: the
-# ladder's largest budget takes a small fraction of it.
+# The wall-clock limit of SRBench 2021's general configuration for this method, in seconds. GP-GOMEA checks it between
+# generations. A guard: on the reference machine the ladder's largest budget takes a small fraction of it.
 TIME_GUARD = 7200
 
 # The first author's benchmark configuration (SRBench 2021, cavalab/srbench commit 71ae717) on top of the
 # wrapper's defaults at 6a92cb6 (pyGPGOMEA/GPGOMEARegressor.py), written out in full so that no default can
-# change the method silently. The budget and the seed are set per fit.
+# change the method silently. The budget is set per fit.
 AUTHOR_CONFIG = {
     "time": TIME_GUARD, "generations": -1,
     "prob": "symbreg", "linearscaling": True, "functions": FUNCTIONS, "erc": True, "classweights": False,
@@ -111,11 +117,11 @@ AUTHOR_CONFIG = {
     "parallel": False,   # the author's one thread; the `threads` option (a resource) replaces it per run
     "caching": False, "silent": True,
 }
-SET_PER_FIT = ("evaluations", "seed", "parallel")
+SET_PER_FIT = ("evaluations", "parallel")
 
-# Seconds the worker waits beyond the guard for a fit's child before it stops it (the budget is checked only
-# between generations, and a generation of a large configuration takes a while).
-GRACE_SECONDS = 1800
+# Seconds after which the worker stops a fit's child, whatever it does: srbf's own limit, so that no fit is ended for being
+# slow. The method's guard comes first, and it returns the best formula so far.
+PROCESS_LIMIT = 88200
 
 GUARD = 1e-6                                  # p/'s guard (OpNewProtectedDivision.h)
 BINARY = ("p/", "aq", "+", "-", "*")
@@ -130,15 +136,6 @@ def _require_gpgomea():
         raise ImportError("pyGPGOMEA is required in the worker's environment: build it with "
                           "scripts/envs/build_gpgomea_env.sh") from exc
     return GPGOMEARegressor
-
-
-def run_seed(x, y, seed=0):
-    """A problem's seed: its data's hash mixed with the configured seed, in [0, 2**31)."""
-    h = hashlib.sha256()
-    h.update(np.ascontiguousarray(x, dtype=np.float64).tobytes())
-    h.update(np.ascontiguousarray(y, dtype=np.float64).tobytes())
-    h.update(str(int(seed)).encode())
-    return int.from_bytes(h.digest()[:4], "little") & 0x7FFFFFFF
 
 
 # -- reading GP-GOMEA's model string ---------------------------------------------------------------------------
@@ -339,15 +336,9 @@ def _die_with_parent(parent):
         os._exit(1)
 
 
-def _reset_c_rand():
-    """The C library's ``rand()`` to its initial state, as in a fresh process (GP-GOMEA shuffles with it)."""
-    ctypes.CDLL(None).srand(ctypes.c_uint(1))
-
-
 def _fit_in_child(connection, parent, X, Y, params):
     try:
         _die_with_parent(parent)
-        _reset_c_rand()
         GPGOMEARegressor = _require_gpgomea()
         model = GPGOMEARegressor(**params)
         started = time.perf_counter()
@@ -356,6 +347,13 @@ def _fit_in_child(connection, parent, X, Y, params):
         text = model.get_model()
         connection.send({"model": text, "seconds": seconds, "evaluations": int(model.get_evaluations()),
                          "nodes": int(model.get_n_nodes()), "predict": np.asarray(model.predict(X), dtype=float).ravel()})
+        while True:                                  # until the parent ends this process
+            points = connection.recv()
+            try:
+                after = {"predict": np.asarray(model.predict(points), dtype=float).ravel()}
+            except Exception as exc:  # noqa: BLE001 - the parent raises it again
+                after = {"error": "%s: %s" % (type(exc).__name__, exc)}
+            connection.send(after)
     except BaseException:  # noqa: BLE001 - the parent reports it as this problem's error
         connection.send({"error": traceback.format_exc(limit=12)})
     finally:
@@ -363,25 +361,40 @@ def _fit_in_child(connection, parent, X, Y, params):
 
 
 def run_method(X, Y, params, wait):
-    """GP-GOMEA's fit in a child process forked for it; the child's report, or an ``error`` entry."""
+    """GP-GOMEA's fit in a child process forked for it. First the child's report, or an ``error`` entry; then, for points
+    handed to ``send``, what ``predict`` gives on them, or RuntimeError where it gives nothing. The child ends with this
+    generator."""
     context = multiprocessing.get_context("fork")
-    receiver, sender = context.Pipe(duplex=False)
+    receiver, sender = context.Pipe()
     child = context.Process(target=_fit_in_child, args=(sender, os.getpid(), X, Y, params), daemon=True)
     child.start()
     sender.close()
     try:
         if not receiver.poll(wait):
-            return {"error": "GP-GOMEA did not return within %d s" % wait}
-        try:
-            return receiver.recv()
-        except EOFError:
-            child.join(5)
-            return {"error": "GP-GOMEA's process ended without a result (exit code %s)" % child.exitcode}
+            report = {"error": "GP-GOMEA did not return within %d s" % wait}
+        else:
+            try:
+                report = receiver.recv()
+            except EOFError:
+                child.join(5)
+                report = {"error": "GP-GOMEA's process ended without a result (exit code %s)" % child.exitcode,
+                          "exit_code": child.exitcode}
+        points = yield report
+        while True:
+            try:
+                receiver.send(points)
+                after = receiver.recv()
+            except (EOFError, OSError):
+                child.join(5)
+                raise PredictorDied("GP-GOMEA", child.exitcode) from None
+            if "error" in after:
+                raise RuntimeError("GP-GOMEA's predict raised " + after["error"])
+            points = yield after["predict"]
     finally:
-        receiver.close()
         if child.is_alive():
             child.kill()
         child.join(5)
+        receiver.close()
 
 
 def resolve_threads(value):
@@ -396,7 +409,7 @@ def resolve_threads(value):
     return value
 
 
-def build_params(max_evaluations, seed, config=None, threads=1):
+def build_params(max_evaluations, config=None, threads=1):
     config = dict(config or {})
     unknown = sorted(set(config) - set(AUTHOR_CONFIG))
     fixed = sorted(set(config) & set(SET_PER_FIT))
@@ -408,14 +421,14 @@ def build_params(max_evaluations, seed, config=None, threads=1):
         raise ValueError("the worker cannot state GP-GOMEA's %s in the benchmark's operators" % ", ".join(unstated))
     if not 0 < int(max_evaluations) < 2 ** 31:
         raise ValueError("max_evaluations must be in [1, 2**31), got %r" % max_evaluations)
-    return {**AUTHOR_CONFIG, **config, "evaluations": int(max_evaluations), "seed": int(seed),
+    return {**AUTHOR_CONFIG, **config, "evaluations": int(max_evaluations),
             "parallel": False if int(threads) == 1 else int(threads)}
 
 
 def load(options):
-    state = {"max_evaluations": int(options.get("max_evaluations", 500_000)), "seed": int(options.get("seed", 0)),
+    state = {"max_evaluations": int(options.get("max_evaluations", 500_000)),
              "config": dict(options.get("config") or {}), "threads": resolve_threads(options.get("threads", 1))}
-    build_params(state["max_evaluations"], 0, state["config"], state["threads"])   # a bad option fails at start
+    build_params(state["max_evaluations"], state["config"], state["threads"])   # a bad option fails at start
     _require_gpgomea()   # imported once here, so every fit's child inherits it (the import runs no C++ code)
     return state
 
@@ -430,16 +443,19 @@ def info(state):
 
 
 def fit(x, y, *, x_val, variables, meta, options, state):
-    X = np.ascontiguousarray(np.asarray(x, dtype=np.float64))
+    def points(rows):
+        return np.ascontiguousarray(np.asarray(rows, dtype=np.float64))
+
+    X = points(x)
     Y = np.ascontiguousarray(np.asarray(y, dtype=np.float64).ravel())
-    seed = run_seed(X, Y, state["seed"])
     threads = state.get("threads", 1)
-    params = build_params(state["max_evaluations"], seed, state.get("config"), threads)
-    extra = {"seed": seed, "max_evaluations": state["max_evaluations"], "threads": threads}
+    params = build_params(state["max_evaluations"], state.get("config"), threads)
+    extra = {"max_evaluations": state["max_evaluations"], "threads": threads}
     limit = int(params["time"])                  # seconds; not positive = no limit
-    report = run_method(X, Y, params, wait=limit + GRACE_SECONDS if limit > 0 else None)
+    run = run_method(X, Y, params, wait=max(PROCESS_LIMIT, limit) if limit > 0 else None)
+    report = next(run)
     if "error" in report:
-        return {"error": report["error"], "extra": extra}
+        return {"error": report["error"], "exit_code": report.get("exit_code"), "extra": extra}
     # the wall-clock limit stopped the run when the budget was not reached
     extra.update(evaluations=report["evaluations"], nodes=report["nodes"], model_string=report["model"],
                  hit_time_guard=bool(limit > 0 and report["evaluations"] < params["evaluations"]))
@@ -448,4 +464,5 @@ def fit(x, y, *, x_val, variables, meta, options, state):
     # the recomputed model against GP-GOMEA's own predictions on the support points: an audit of the restoration
     scale = float(np.max(np.abs(report["predict"]))) or 1.0
     extra["predict_max_relative_deviation"] = float(np.max(np.abs(values - report["predict"]))) / scale
-    return {"expression": expression, "fit_time": report["seconds"], "extra": extra}
+    return {"expression": expression, "fit_time": report["seconds"], "extra": extra,
+            "predict": on_arrays(lambda _, given: run.send(given), points)}

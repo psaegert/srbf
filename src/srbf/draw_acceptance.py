@@ -20,7 +20,10 @@ passes both, so that its verdict records the draw and not the luck of one restar
 not identifiable from the data (only their product or ratio is), restarts land on different members of the family of
 equivalent constants, and the judge recognizes some of them and not others. An attempt gets at most
 :data:`srbf.headline.T_MAX` (1,000) CPU seconds, measured on the machine that runs the check and not calibrated to the
-reference machine; at the cap the restart in flight is abandoned and the attempt fails. A failed attempt's kind is the
+reference machine; at the cap the restart in flight is abandoned and the attempt fails. The cap is the one part of a
+verdict that does not repeat: an attempt that reaches it stops at whatever restart this machine's CPU seconds allow,
+so two runs (on other machines, under another load, or with the plan laid out otherwise) can stop it at different
+restarts. Every other verdict depends only on the draw, the seeds and the software. A failed attempt's kind is the
 first check it fails: ``placeholder``, ``not_finite`` or ``fvu_undefined`` (a), ``no_prediction`` (no restart
 converged), ``numeric`` (no restart reproduced the held-out points), ``symbolic`` (some did, none was recognized) or
 ``time`` (the cap came first).
@@ -40,6 +43,14 @@ are not checked. symbolic-data never imports srbf: the two meet in
 Every problem is an independent task: a run can be split into shards (``shard=(k, n)``), each with a journal of its
 own, and :func:`merge_journals` writes the attempts document from the shards' journals. The journal holds one line per
 attempt, so a shard stopped in the middle of a problem resumes at that problem's next attempt.
+
+The layout of a run changes when an attempt is judged, never what it yields: attempt ``k`` of a problem draws from that
+problem's own seed, restart ``r`` of the oracle starts from ``(seed, r)``, and nothing is seeded by shard, worker or
+position. A problem's attempts run one after another (the first accepted one stops it; a formula-inherent problem runs
+all ``max_trials``), so the longest problem bounds a run's wall time, and every ``n``-th problem of the plan in
+catalog order hands a shard whatever long problems fall to it. ``longest_first`` orders the plan by the seconds an
+earlier run took per problem (:func:`journal_seconds`), longest first, before it is sharded: each shard then gets an
+even share of the long problems and starts them first.
 
 Re-checking with another engine. Every verdict depends on the SimpliPy engine: symbolic-data compiles the formula
 with it, the oracle fits and canonicalizes with it, and the judge reads the ground truth and the refits with it. So
@@ -67,19 +78,18 @@ lists as ``changes`` or ``rerun`` need their acceptance run again, and their dra
 """
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
 import os
-import signal
-import threading
 import time
-from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Callable, Iterator, Mapping, Sequence
+from typing import Any, Callable, Mapping, Sequence
 
 import numpy as np
 
 from srbf.headline import T_MAX
+from srbf.time_limit import run_within
 
 #: The rule, as the attempts document and the draws' manifest record it.
 RULE = ("the first seeded attempt (1..max_trials) whose targets are finite with a defined FVU on both sides, on which "
@@ -104,39 +114,6 @@ OUTCOMES = ("accepted", "formula_inherent")
 KEPT_RECOVERIES = 16
 #: The ground truth's canonical forms a journal line keeps (``evidence.truth``, :meth:`OracleCheck.truth`).
 TRUTH_FORMS = ("skeleton", "expression", "judged", "candidate")
-
-
-class AttemptTimeout(BaseException):
-    """Raised inside an attempt when it reaches its CPU-time cap. A ``BaseException``, so that no ``except Exception``
-    on the way (the oracle's candidate path has several) can swallow it."""
-
-
-@contextmanager
-def cpu_time_cap(seconds: float | None) -> Iterator[None]:
-    """Raise :class:`AttemptTimeout` in the block once the process has spent ``seconds`` of CPU time in it (the
-    profiling timer: user and system time of the whole process, on this machine). None: no cap. The timer and the
-    previous signal handler are restored on every way out; no thread or process is started. The main thread only (the
-    signal is delivered there)."""
-    if seconds is None:
-        yield
-        return
-    if threading.current_thread() is not threading.main_thread():
-        raise RuntimeError("cpu_time_cap needs the main thread, where the profiling signal is delivered")
-    armed = [True]
-
-    def expire(signum: int, frame: Any) -> None:
-        if armed[0]:
-            armed[0] = False
-            raise AttemptTimeout()
-
-    previous = signal.signal(signal.SIGPROF, expire)
-    signal.setitimer(signal.ITIMER_PROF, max(float(seconds), 1e-6))
-    try:
-        yield
-    finally:
-        armed[0] = False
-        signal.setitimer(signal.ITIMER_PROF, 0)
-        signal.signal(signal.SIGPROF, previous)
 
 
 class _One:
@@ -224,11 +201,8 @@ class OracleCheck:
     def __call__(self, problem: Any) -> str:
         self.spent = 0
         self._judged, self._truth_judged, self._unrecognized = [], None, 0
-        try:
-            with cpu_time_cap(self.time_cap):
-                return self._check(problem)
-        except AttemptTimeout:
-            return TIME
+        done, verdict = run_within(self.time_cap, functools.partial(self._check, problem), clock="cpu")
+        return verdict if done else TIME
 
     def _count(self, restarts: int) -> None:
         self.spent = restarts
@@ -522,9 +496,30 @@ def _journal(path: Path, header: dict[str, Any]) -> list[Attempt]:
         return []
     found, done = _read_journal(path)
     if found != header:
-        raise ValueError(f"{path} was written for other catalogs, settings, another rule, another shard or another "
-                         f"journal layout; use another journal")
+        raise ValueError(f"{path} was written for other catalogs, settings, another rule, another shard, another plan "
+                         f"order or another journal layout; use another journal")
     return done
+
+
+def journal_seconds(journals: Sequence[str | os.PathLike[str]]) -> dict[tuple[str, str, int], float]:
+    """Each problem's seconds over its journaled attempts, keyed by ``(catalog name, eq_id, repeat)``, from the journals
+    of an earlier run (any run: the times only order a plan, :func:`accept_draws` ``longest_first``). An attempt
+    journaled twice counts once."""
+    seconds: dict[tuple[str, str, int], float] = {}
+    for key, attempts in _by_problem([a for path in journals for a in _read_journal(Path(path), repair=False)[1]]).items():
+        seconds[key] = sum(float(a.get("timing", {}).get("seconds", 0)) for a in attempts.values())
+    return seconds
+
+
+def _longest_first(tasks: list[tuple[str, int, int]], keys: Mapping[tuple[str, int, int], tuple[str, str, int]],
+                   seconds: Mapping[tuple[str, str, int], float]) -> tuple[list[tuple[str, int, int]], str, int]:
+    """The tasks ordered by ``seconds`` (per problem key), longest first; a problem without a time goes first (its time is
+    unknown, so it is taken as the longest), and ties keep the plan's order. Also the order's id for the journal header
+    and the number of problems without a time."""
+    ranked = sorted(range(len(tasks)), key=lambda i: (-seconds.get(keys[tasks[i]], float("inf")), i))
+    ordered = [tasks[i] for i in ranked]
+    digest = hashlib.sha256(json.dumps([list(keys[task]) for task in ordered]).encode("utf-8")).hexdigest()[:16]
+    return ordered, f"longest-first:{digest}", sum(keys[task] not in seconds for task in tasks)
 
 
 def _plan(refs: Sequence[str], settings: Any, ids: Mapping[str, Sequence[str]], engine: Any = None) -> tuple[
@@ -557,13 +552,23 @@ def _plan(refs: Sequence[str], settings: Any, ids: Mapping[str, Sequence[str]], 
 
 
 def _header(settings: Any, rule: str, catalogs: Mapping[str, Any], order: Mapping[str, list[str]],
-            shard: tuple[int, int] | None) -> dict[str, Any]:
+            shard: tuple[int, int] | None, plan_order: str | None = None) -> dict[str, Any]:
+    """A journal's first line. ``plan_order`` (the id of a ``longest_first`` order) decides which problems a shard holds,
+    so a journal resumes only under the order it was written with; a run in the plan's own order writes no such key,
+    as journals always did."""
     header = {"journal": JOURNAL, "settings": settings.record(), "repeats": list(settings.repeats), "rule": rule,
               "catalogs": {name: entry["source_sha256"] for name, entry in catalogs.items()},
               "problems": {name: len(problems) for name, problems in order.items()}}
     if shard is not None:
         header["shard"] = list(shard)
+    if plan_order is not None:
+        header["plan_order"] = plan_order
     return header
+
+
+def _run_of(header: Mapping[str, Any]) -> dict[str, Any]:
+    """What a journal's header says about the run, without the keys that say which of its problems the journal holds."""
+    return {key: value for key, value in header.items() if key not in ("shard", "plan_order")}
 
 
 def _by_problem(attempts: Sequence[Attempt]) -> dict[tuple[str, str, int], dict[int, Attempt]]:
@@ -603,6 +608,7 @@ def _document(out: str | os.PathLike[str], catalogs: dict[str, Any], order: Mapp
 def accept_draws(refs: Sequence[str], out: str | os.PathLike[str], *, check_factory: Callable[[], Callable[[Any], str]],
                  rule: str, settings: Any = None, ids: Mapping[str, Sequence[str]] | None = None, jobs: int = 1,
                  journal: str | os.PathLike[str] | None = None, shard: tuple[int, int] | None = None,
+                 longest_first: Mapping[tuple[str, str, int], float] | None = None,
                  log: Callable[[str], None] = print) -> dict[str, Any]:
     """Judge every checked problem of ``refs`` and write the attempts document to ``out``; returns a summary.
 
@@ -614,13 +620,21 @@ def accept_draws(refs: Sequence[str], out: str | os.PathLike[str], *, check_fact
     journaled is not judged again, and one stopped in the middle resumes at its next attempt. ``shard=(k, n)`` judges
     only the problems ``k, k + n, k + 2n, ...`` of the plan (every problem of every catalog, repeat by repeat): shards
     are independent runs, each with a journal of its own, and :func:`merge_journals` writes the document of all of
-    them. The summary adds each problem's seconds, CPU seconds and the oracle's restarts, summed over its attempts (not
-    in the document, which a rerun with the same software reproduces), and the number of attempts that hit the cap.
+    them. ``longest_first`` (seconds per ``(catalog name, eq_id, repeat)``, as :func:`journal_seconds` reads them from
+    an earlier run) orders the plan longest first before it is sharded; the journal header records the order, and the
+    document is the same in any order (module docstring). The summary adds each problem's seconds, CPU seconds and the
+    oracle's restarts, summed over its attempts (not in the document, which a rerun with the same software reproduces),
+    and the number of attempts that hit the cap.
     """
     from symbolic_data.draws import DrawsSettings
 
     settings = settings or DrawsSettings()
     catalogs, order, tasks, keys = _plan(refs, settings, dict(ids or {}))
+    plan_order = None
+    if longest_first is not None:
+        tasks, plan_order, unknown = _longest_first(tasks, keys, longest_first)
+        log(f"plan ordered longest first by an earlier run's seconds ({plan_order}; {unknown} of {len(tasks)} problems "
+            f"without a time go first)")
     if shard is not None:
         k, n = (int(v) for v in shard)
         if not 0 <= k < n:
@@ -630,7 +644,8 @@ def accept_draws(refs: Sequence[str], out: str | os.PathLike[str], *, check_fact
     handle = None
     if journal is not None:
         mine = set(problems)
-        for key, attempts in _by_problem(_journal(Path(journal), _header(settings, rule, catalogs, order, shard))).items():
+        for key, attempts in _by_problem(_journal(Path(journal), _header(settings, rule, catalogs, order, shard,
+                                                                         plan_order))).items():
             if key in mine:
                 problems[key].update(attempts)
         handle = open(journal, "a", encoding="utf-8")
@@ -699,7 +714,7 @@ def merge_journals(refs: Sequence[str], out: str | os.PathLike[str], journals: S
     """The attempts document of a run split into shards, from the shards' journals; returns the summary.
 
     ``refs``, ``rule``, ``settings`` and ``ids`` are the run's. Every journal must have been written for them (any shard
-    of them), and together they must finish every problem of the plan; an attempt journaled twice keeps its first
+    of them, in any plan order), and together they must finish every problem of the plan; an attempt journaled twice keeps its first
     result. Raises ``ValueError`` naming what is missing or does not belong.
     """
     from symbolic_data.draws import DrawsSettings
@@ -710,7 +725,7 @@ def merge_journals(refs: Sequence[str], out: str | os.PathLike[str], journals: S
     attempts: list[Attempt] = []
     for path in journals:
         header, done = _read_journal(Path(path))
-        if {key: value for key, value in header.items() if key != "shard"} != expected:
+        if _run_of(header) != expected:
             raise ValueError(f"{path} was written for other catalogs, settings, another rule or another journal layout")
         attempts.extend(done)
     grouped = _by_problem(attempts)
@@ -872,7 +887,7 @@ def recheck_acceptance(refs: Sequence[str], journals: Sequence[str | os.PathLike
     lines: list[Attempt] = []
     for path in journals:
         header, done = _read_journal(Path(path), repair=False)
-        headers.append({key: value for key, value in header.items() if key != "shard"})
+        headers.append(_run_of(header))
         lines.extend(done)
     if not headers:
         raise ValueError("no journal to re-check")
@@ -943,6 +958,7 @@ def recheck_acceptance(refs: Sequence[str], journals: Sequence[str | os.PathLike
 
 
 __all__ = ["ACCEPTED", "JOURNAL", "KEPT_RECOVERIES", "OUTCOMES", "RECHECK_FORMAT", "RECHECK_REASONS", "RECHECK_STATUSES",
-           "REASONS", "RULE", "TIME", "TRUTH_FORMS", "UNDETERMINED", "AttemptTimeout", "OracleCheck",
-           "accept_draws", "choice_outcome", "cpu_time_cap", "engine_fingerprint", "judge_attempt", "merge_journals",
+           "REASONS", "RULE", "TIME", "TRUTH_FORMS", "UNDETERMINED", "OracleCheck",
+           "accept_draws", "choice_outcome", "engine_fingerprint", "journal_seconds", "judge_attempt",
+           "merge_journals",
            "oracle_adapter_config", "oracle_check", "problem_choice", "recheck_acceptance"]

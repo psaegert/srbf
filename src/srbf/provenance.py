@@ -213,6 +213,48 @@ def run_inputs(run: Any) -> dict[str, dict | None]:
     return {name: hash_file(path) for name, path in _run_input_files(run).items()}
 
 
+#: The runner's settings that do not say what a row holds: where the results are kept, how often they are saved, and how
+#: many of the catalog's problems are run (a run may go on with a larger limit).
+_NOT_IN_A_ROW = ("output", "save_every", "resume", "limit")
+
+
+def run_settings(run: Any) -> dict[str, Any]:
+    """What a resolved run section (its experiment selected, its sweeps resolved) asks for, as plain JSON data: all of
+    it but what no row depends on (:data:`_NOT_IN_A_ROW`)."""
+    settings = json.loads(json.dumps(run, default=str))
+    if isinstance(settings.get("runner"), dict):
+        settings["runner"] = {key: value for key, value in settings["runner"].items() if key not in _NOT_IN_A_ROW}
+    return settings
+
+
+def run_record(settings: Any, labels: Any = None) -> dict[str, Any]:
+    """The run itself, as a result file records it: its ``settings`` (:func:`run_settings`), its values on the config's
+    ``sweep`` axes, and the ``sha256`` of the two. It is the same however the config file spells the run: comments, the
+    other experiments, further rungs and the name of the file do not enter it, and another rung is another run."""
+    sweep = json.loads(json.dumps({key: value for key, value in (labels or {}).items() if key != "experiment"}, default=str))
+    text = json.dumps({"settings": settings, "sweep": sweep}, sort_keys=True)
+    return {"settings": settings, "sweep": sweep, "sha256": hashlib.sha256(text.encode()).hexdigest()}
+
+
+def run_changes(before: Any, now: Any, most: int = 5) -> str:
+    """The settings and sweep values in which two runs differ (:func:`run_record`), each as ``name: before -> now``; ""
+    where one of the two records none."""
+    def flat(node: Any, name: str) -> dict[str, Any]:
+        if isinstance(node, dict) and node:
+            return {key: value for part, below in node.items()
+                    for key, value in flat(below, f"{name}.{part}" if name else str(part)).items()}
+        return {name: node}
+
+    if not (isinstance(before, dict) and isinstance(now, dict)) or not ("settings" in before and "settings" in now):
+        return ""
+    old, new = ({**flat(run["settings"], ""), **flat(run["sweep"], "sweep")} for run in (before, now))
+    absent = object()
+    lines = [f"{name}: {'not set' if old.get(name, absent) is absent else repr(old[name])} -> "
+             f"{'not set' if new.get(name, absent) is absent else repr(new[name])}"
+             for name in sorted(old.keys() | new.keys()) if old.get(name, absent) != new.get(name, absent)]
+    return ", ".join([*lines[:most], *([f"and {len(lines) - most} more"] if len(lines) > most else [])])
+
+
 def _run_input_files(run: Any) -> dict[str, str]:
     """{name: path} of the result-affecting files a run section names."""
     run = run if isinstance(run, dict) else dict(run or {})
@@ -246,9 +288,23 @@ def _run_input_files(run: Any) -> dict[str, str]:
     return files
 
 
+def cpu_model(cpuinfo: str = "/proc/cpuinfo") -> str | None:
+    """The processor's model name (Linux's ``/proc/cpuinfo``, else what :func:`platform.processor` says; None when
+    neither names it). The libraries a method calls can pick their kernels by processor, so it can decide answers."""
+    try:
+        with open(cpuinfo) as handle:
+            for line in handle:
+                key, _, value = line.partition(":")
+                if key.strip() == "model name" and value.strip():
+                    return value.strip()
+    except OSError:
+        pass
+    return platform.processor() or None
+
+
 def system_provenance() -> dict:
     info: dict[str, Any] = {"hostname": socket.gethostname(), "platform": platform.platform(),
-                            "cpu_count": os.cpu_count()}
+                            "cpu_count": os.cpu_count(), "cpu_model": cpu_model()}
     try:
         out = subprocess.run(
             ["nvidia-smi", "--query-gpu=name,driver_version", "--format=csv,noheader"],
@@ -368,4 +424,5 @@ def emit_provenance(config_path: str | None = None, experiment: str | None = Non
     return prov
 
 
-__all__ = ["collect_provenance", "format_provenance", "emit_provenance", "run_inputs", "META_KEY"]
+__all__ = ["collect_provenance", "format_provenance", "emit_provenance", "run_changes", "run_inputs", "run_record",
+           "run_settings", "META_KEY"]

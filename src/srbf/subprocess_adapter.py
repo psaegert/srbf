@@ -5,11 +5,13 @@ local socket (the worker's own stdin/stdout/stderr are captured into the log and
 the protocol: a runtime that seizes them, as Julia does under PySR, cannot break the exchange);
 the protocol and the worker contract are documented in that file. This module is the srbf side:
 it hands each problem to the worker, reads the expression back, parses it with the run's
-SimpliPy engine, evaluates it where the worker did not, and fills the result record with the
-same fields the in-process adapters produce. A worker that ends with several candidates and no
-rule of its own for picking one (a hall of fame) gets one picked here when the config sets
-``selection`` (see :func:`check_selection`). Every candidate a worker returns, and its expression,
-goes on to the run, which judges and stores them (:mod:`srbf.candidates`).
+SimpliPy engine, and fills the result record with the same fields the in-process adapters
+produce. What is scored is what the method's own prediction gives (:mod:`srbf.own_prediction`),
+for the answer and for every candidate; the written formula is evaluated beside it, and in its
+place for a worker without a prediction call. A worker that ends with
+several candidates and no rule of its own for picking one (a hall of fame) gets one picked here
+when the config sets ``selection`` (see :func:`check_selection`). Every candidate a worker returns,
+and its expression, goes on to the run, which judges and stores them (:mod:`srbf.candidates`).
 
 Setup before the clock (docs/fairness.md): a worker's ``load`` and ``setup`` run when it starts, and
 when the run asks for it (``runner.warmup``) srbf's warm-up problem (:mod:`srbf.warmup`) goes through
@@ -22,12 +24,15 @@ from __future__ import annotations
 
 import atexit
 import collections
+import dataclasses
+import functools
 import json
 import math
 import os
 import queue
 import signal
 import socket
+import statistics
 import subprocess
 import sys
 import threading
@@ -35,15 +40,21 @@ import time
 import traceback
 import warnings
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, Callable, Iterator, Mapping, Sequence
 
 import numpy as np
 from symbolic_data.token_ops import normalize_expression, normalize_skeleton
 
 from srbf.candidates import aligned_extras, candidate_texts, evaluate_prefix, read_spelled, spell_expression
+from srbf.fit.scoring import same_predictions
+from srbf.model_pins import ModelPin, check_model
 from srbf.core import EvaluationModelAdapter, EvaluationResult, EvaluationSample
+from srbf.error_text import error_line
 from srbf.model_adapters import _compute_fvu_from_predictions
+from srbf.own_prediction import (LIMIT_S, PROBLEM_LIMIT_S, LostPrediction, OwnPrediction, one_per_point, read_prediction,
+                                 score_answer)
 from srbf.pricing import pricer
+from srbf.process_death import MethodUnavailable, WorkerStopped, death_note, death_record, oom_kills, stopped_by
 from srbf.sample_metadata import METHOD_REPORTED_FIELDS
 from srbf.variable_renaming import skeleton_variable_names
 from srbf.warmup import warmup_outcome
@@ -70,14 +81,43 @@ _REAP_S = 2.0
 _LIVE_GROUPS: set[int] = set()
 
 
-def _kill_group(pgid: int) -> None:
-    """SIGKILL every process left in ``pgid``; nothing to do when the group is already empty."""
-    if os.name != "posix":
-        return
+def _signal_group(pgid: int) -> None:
     try:
         os.killpg(pgid, signal.SIGKILL)
-    except (ProcessLookupError, PermissionError):
+    except (ProcessLookupError, PermissionError):   # the group is already empty
         pass
+
+
+def _groups_in_session(sid: int) -> set[int]:
+    """The process groups of every process in session ``sid``, from /proc (empty where /proc is unavailable)."""
+    groups: set[int] = set()
+    try:
+        entries = os.listdir("/proc")
+    except OSError:
+        return groups
+    for entry in entries:
+        if not entry.isdigit():
+            continue
+        try:
+            with open(f"/proc/{entry}/stat", encoding="utf-8") as fh:
+                fields = fh.read().rsplit(")", 1)[1].split()
+            if int(fields[3]) == sid:               # fields[2] = pgrp, fields[3] = session (fields 5, 6 of stat)
+                groups.add(int(fields[2]))
+        except (OSError, IndexError, ValueError):
+            continue                                # the process ended while we looked
+    return groups
+
+
+def _kill_session(pgid: int) -> None:
+    """SIGKILL everything left in the session a worker leads (a worker's pid is its group's and its session's id):
+    first the worker's own group, which leaves nothing in the session that starts a new group, then every group a
+    process of the session moved into (a DSO fit runs in a group of its own, so that it can be killed without its
+    worker). A group is killed at once, so a process forked meanwhile goes with it."""
+    if os.name != "posix":
+        return
+    _signal_group(pgid)
+    for group in _groups_in_session(pgid):
+        _signal_group(group)
 
 
 @atexit.register
@@ -85,8 +125,35 @@ def _kill_live_groups() -> None:
     """A worker group does not receive the terminal's Ctrl-C, so the interpreter takes its workers along when it
     exits."""
     for pgid in list(_LIVE_GROUPS):
-        _kill_group(pgid)
+        _kill_session(pgid)
     _LIVE_GROUPS.clear()
+
+
+#: The limits of one fit. A fit is ended early for one reason only: its processes do no work (under ``hang_idle_cpu_s``
+#: CPU seconds in :data:`IDLE_S`). A slow fit that computes is never ended for being slow, on whatever machine it runs. A
+#: method that can stop itself has its own limit, where it returns the best formula it has so far: 24 hours, or a shorter
+#: one (GP-GOMEA, QLattice, RILS-ROLS, Bingo; docs/adapters.md, Time limits). srbf's lies above it (:data:`FIT_LIMIT_S`),
+#: so that the method answers first.
+FIT_LIMIT_S = 90_000.0
+IDLE_S = 600.0
+#: A fit that has run ``hang_overdue_factor`` times as long as the run's median fit, and this long, is reported, not ended.
+OVERDUE_FACTOR, OVERDUE_FLOOR_S = 100.0, 14_400.0
+#: A gap between two looks at a worker that no load explains: srbf itself stood still (a suspended job, a sleeping
+#: machine), and so did the worker. The idle window starts over.
+_STOOD_STILL_S = 60.0
+
+
+#: What srbf waits for a formula's own values beyond the limit the worker keeps itself (``srbf.own_prediction.LIMIT_S``): a
+#: worker that makes the calls in a copy of itself ends such a copy at the limit, says so and goes on.
+PREDICTION_GRACE_S = 10.0
+#: The pauses in seconds before the further tries to start a worker that a prediction cost: what the last one held, such as
+#: the memory of a GPU, can take a while to be free.
+START_AGAIN_S = (5.0, 30.0, 60.0)
+
+
+#: What becomes of the problems a stopped run has not tried, for the text of its error.
+LEFT_OPEN = ("The run stops here. The problems it has not tried get no row; run the same command again and it continues with "
+             "them.")
 
 
 class WorkerError(RuntimeError):
@@ -98,17 +165,16 @@ class WorkerTimeout(WorkerError):
 
 
 class WorkerCrashed(WorkerError):
-    """The worker exited or reported a fatal error."""
+    """The worker exited or reported a fatal error. ``exit_code`` is that of a worker process that is gone (negative:
+    the signal that killed it), None for one that reported the error itself."""
+
+    def __init__(self, message: str, exit_code: int | None = None) -> None:
+        super().__init__(message)
+        self.exit_code = exit_code
 
 
 class WorkerHang(WorkerTimeout):
-    """A worker judged hung while a problem was in flight, and killed. ``kind`` says by which sign: ``idle`` (its
-    process tree stopped using the CPU) or ``overdue`` (the problem ran many times longer than the problems before
-    it -- a worker that is stuck while busy looks healthy to every CPU measure)."""
-
-    def __init__(self, message: str, kind: str = "idle") -> None:
-        super().__init__(message)
-        self.kind = kind
+    """A worker judged hung while a problem was in flight, and killed: its process tree stopped using the CPU."""
 
 
 def tree_cpu_seconds(pid: int) -> float | None:
@@ -145,7 +211,7 @@ def tree_cpu_seconds(pid: int) -> float | None:
 
 
 def resolve_worker(worker: str | Path) -> Path:
-    """A built-in worker name (``example``, ``pysr``) or a script path, as an existing file."""
+    """A built-in worker name (:data:`BUILTIN_WORKERS`, such as ``example``) or a script path, as an existing file."""
     if isinstance(worker, str) and worker in BUILTIN_WORKERS:
         return BUILTIN_WORKERS[worker]
     path = Path(worker).expanduser()
@@ -182,8 +248,8 @@ def two_part_score(fvu: float, bits: float, n_points: int) -> float:
     """The two-part code of a fit on ``n_points`` finite support points: ``(n/2) log2 FVU + bits``, written on
     Flash-ANSR's ranking scale, ``log10 FVU + bits * 2 / (n log2 10)``, which orders the same way. The scale and the
     edge cases are those of srbf's fitter (``srbf.fit.scoring``: ``two_part_strength``, ``score_from_fvu``,
-    ``order_rows``, ported from Flash-ANSR), so the rule picks among a worker's candidates what Flash-ANSR's ranking
-    picks among its own: a perfect fit is floored
+    ``order_rows``, ported from Flash-ANSR). ``bits`` is srbf's price, of the expression as written
+    (:func:`srbf.pricing.price_bits`), where Flash-ANSR's own ranking prices the canonical form. A perfect fit is floored
     at the float64 epsilon, an expression the engine cannot price scores +inf, and a non-finite or negative FVU (a fit
     that diverged) scores NaN, which sorts after everything."""
     if not np.isfinite(fvu) or fvu < 0.0:
@@ -250,9 +316,12 @@ class WorkerProcess:
         hang_after_idle_s: float | None = None,
         hang_idle_cpu_s: float = 1.0,
         warmup: bool = False,
+        stored: bool = False,
     ) -> None:
         self.python = python
         self.warmup = bool(warmup)             # whether srbf's warm-up problem follows the worker's setup (init tells it)
+        self.stored = bool(stored)             # a process that predicts with stored candidates and fits nothing
+        self.predicts_stored = False           # whether the worker says that it can (its `stored`), once it is up
         self.hang_after_idle_s = None if hang_after_idle_s is None else float(hang_after_idle_s)
         self.hang_idle_cpu_s = float(hang_idle_cpu_s)
         self.last_window_cpu_s: float | None = None   # CPU seconds of the worker tree over the last idle window
@@ -295,7 +364,9 @@ class WorkerProcess:
         threading.Thread(target=self._pump_output, daemon=True).start()
         self._accept(self.startup_timeout)
         threading.Thread(target=self._pump_socket, daemon=True).start()
-        self._send({"type": "init", "options": self.options, "warmup": self.warmup})
+        # A process that predicts goes when srbf does. The system ties it to the thread that started it, so only the main one.
+        ends = self.stored and threading.current_thread() is threading.main_thread()
+        self._send({"type": "init", "options": self.options, "warmup": self.warmup, "stored": self.stored, "end_with_srbf": ends})
         reply = self._receive(self.startup_timeout, expect="ready")
         self.info = dict(reply.get("info") or {})
         self.info["python"] = reply.get("python")
@@ -305,6 +376,7 @@ class WorkerProcess:
         self.info["packages"] = reply.get("packages")
         if reply.get("packages_error"):
             self.info["packages_error"] = reply["packages_error"]
+        self.predicts_stored = bool(reply.get("predicts_stored"))
         self.load_time = None if reply.get("load_time") is None else float(reply["load_time"])
         self.setup_time = None if reply.get("setup_time") is None else float(reply["setup_time"])
 
@@ -320,7 +392,8 @@ class WorkerProcess:
             except socket.timeout:
                 if self._proc.poll() is not None:
                     time.sleep(0.2)  # let the output pump drain the last lines
-                    raise WorkerCrashed(self._describe(f"worker exited before connecting (returncode {self._proc.returncode})")) from None
+                    raise WorkerCrashed(self._describe(f"worker exited before connecting (returncode {self._proc.returncode})"),
+                                        self._proc.returncode) from None
                 if time.monotonic() > deadline:
                     self.kill()
                     raise WorkerTimeout(self._describe(f"worker did not connect within {timeout:.0f} s")) from None
@@ -360,7 +433,7 @@ class WorkerProcess:
 
     def _kill_tree(self) -> None:
         if self._proc is not None and os.name == "posix":
-            _kill_group(self._proc.pid)
+            _kill_session(self._proc.pid)
             _LIVE_GROUPS.discard(self._proc.pid)
 
     def _cleanup(self) -> None:
@@ -419,14 +492,15 @@ class WorkerProcess:
             self._wfile.write(json.dumps(payload, allow_nan=True) + "\n")
             self._wfile.flush()
         except (BrokenPipeError, OSError, ValueError) as exc:
-            raise WorkerCrashed(self._describe(f"write to worker failed: {exc}")) from exc
+            code = self._exit_code()
+            raise WorkerCrashed(self._describe(f"write to worker failed: {exc} (returncode {code})"), code) from exc
 
-    def _receive(self, timeout: float | None, *, expect: str, watch: bool = False,
-                 overdue_s: float | None = None) -> dict[str, Any]:
+    def _receive(self, timeout: float | None, *, expect: str, watch: bool = False, overdue_s: float | None = None,
+                 on_overdue: Callable[[float], None] | None = None) -> dict[str, Any]:
         """The next ``expect`` message. With ``watch`` and an idle window set, the worker's process tree is
         sampled while it works: under ``hang_idle_cpu_s`` CPU seconds over ``hang_after_idle_s`` seconds of
         wall is a hang, whatever the hard timeout says.
-        ``overdue_s`` is the caller's second sign of a hang: a reply that has not come after that many seconds."""
+        A reply that has not come after ``overdue_s`` seconds is reported once through ``on_overdue``; the wait goes on."""
         began = time.monotonic()
         deadline = None if timeout is None else began + timeout
         window = self.hang_after_idle_s if watch else None
@@ -448,19 +522,21 @@ class WorkerProcess:
                         exited_at = time.monotonic()
                     elif time.monotonic() - exited_at >= _POLL_S:
                         self.kill()
-                        raise WorkerCrashed(self._describe(
-                            f"worker exited (returncode {code}); processes it started kept its socket open")) from None
+                        raise WorkerCrashed(self._describe(f"worker exited (returncode {code}); processes it started "
+                                                           f"kept its socket open"), code) from None
                     continue
                 if deadline is not None and time.monotonic() >= deadline:
                     self.kill()
                     raise WorkerTimeout(self._describe(f"no reply within {timeout:.0f} s")) from None
                 if overdue_s is not None and time.monotonic() - began >= overdue_s:
-                    self.kill()
-                    raise WorkerHang(self._describe(
-                        f"overdue: no reply after {time.monotonic() - began:.0f} s (limit {overdue_s:.0f} s)"), "overdue") from None
+                    if on_overdue is not None:
+                        on_overdue(time.monotonic() - began)
+                    overdue_s = None
                 cpu = tree_cpu_seconds(pid) if (window is not None and pid is not None) else None
                 if cpu is not None and window is not None:
                     now = time.monotonic()
+                    if samples and now - samples[-1][0] > _STOOD_STILL_S:
+                        samples.clear()
                     samples.append((now, cpu))
                     while len(samples) > 1 and now - samples[1][0] >= window:
                         samples.popleft()                   # keep exactly one sample at or beyond the window edge
@@ -474,7 +550,8 @@ class WorkerProcess:
                                 f"no CPU activity: {self.last_window_cpu_s:.2f} CPU s in the last {window:.0f} s")) from None
                 continue
             if line is None:
-                raise WorkerCrashed(self._describe(f"worker exited (returncode {self._exit_code()})"))
+                code = self._exit_code()
+                raise WorkerCrashed(self._describe(f"worker exited (returncode {code})"), code)
             try:
                 message = json.loads(line)
             except ValueError:
@@ -497,15 +574,135 @@ class WorkerProcess:
         except subprocess.TimeoutExpired:
             return None
 
-    def request(self, payload: Mapping[str, Any], timeout: float | None, overdue_s: float | None = None) -> dict[str, Any]:
+    def request(self, payload: Mapping[str, Any], timeout: float | None, overdue_s: float | None = None,
+                on_overdue: Callable[[float], None] | None = None) -> dict[str, Any]:
         """Send one ``fit`` request and return its ``result`` (a worker-side error is inside it)."""
         self._next_id += 1
         self._send({**payload, "type": "fit", "id": self._next_id})
         while True:
-            reply = self._receive(timeout, expect="result", watch=True, overdue_s=overdue_s)
+            reply = self._receive(timeout, expect="result", watch=True, overdue_s=overdue_s, on_overdue=on_overdue)
             if reply.get("id") == self._next_id:
                 return reply
             self._output.append(f"[protocol] stale result id {reply.get('id')!r}")
+
+    def prediction(self, timeout: float) -> dict[str, Any]:
+        """The next message with a formula's own values, for each entry in the ``to_follow`` of the ``result`` before it. The
+        rule for a worker that does no work is that of a fit and does not hold here."""
+        return self._receive(timeout, expect="prediction")
+
+    def ask_stored(self, forms: Sequence[Any], x: list[Any], x_val: list[Any]) -> None:
+        """Ask a ``stored`` process for the values of these candidates, which :meth:`prediction` then gives one by one."""
+        self._next_id += 1
+        self._send({"type": "stored", "id": self._next_id, "forms": list(forms), "x": x, "x_val": x_val})
+
+
+class StoredPredictor:
+    """A method's own prediction with candidates that a run has stored: the ``stored`` function of its worker, in the method's
+    environment and in a process that loads no more than that needs. The process starts with the first call."""
+
+    #: Candidates asked for at once: the process works on them while srbf judges the ones before.
+    AT_ONCE = 512
+
+    def __init__(self, **process: Any) -> None:
+        self._arguments = process
+        self._process: WorkerProcess | None = None
+        self._compared: list[tuple[bool, float]] = []
+
+    def __getstate__(self) -> dict[str, Any]:
+        """The predictor of another process: it starts its own."""
+        return {"_arguments": self._arguments, "_process": None, "_compared": []}
+
+    def start(self) -> WorkerProcess:
+        """The process, started if there is none; raises :class:`WorkerError` when it doesn't start."""
+        if self._process is None:
+            process = WorkerProcess(**self._arguments, stored=True)
+            try:
+                process.start()
+            except BaseException:
+                process.kill()
+                raise
+            self._process = process
+        return self._process
+
+    def predictions(self, forms: Sequence[Any], x_fit: np.ndarray, x_val: np.ndarray) -> Iterator[OwnPrediction]:
+        """The values for each of ``forms`` (what the worker stored with a candidate) on both sets of points, in order. A
+        candidate whose call ends the process, or does not return within :data:`srbf.own_prediction.LIMIT_S` seconds, has
+        none; a new process goes on with the next one. A process that is asked to stop from outside raises
+        :class:`WorkerStopped`."""
+        x, y = np.asarray(x_fit, dtype=float), np.asarray(x_val, dtype=float)
+        points, more_points = x.tolist(), y.tolist() if y.size else []
+        done = 0
+        try:
+            while done < len(forms):
+                process, end, kills = self.start(), min(done + self.AT_ONCE, len(forms)), oom_kills()
+                try:
+                    process.ask_stored(forms[done:end], points, more_points)
+                    while done < end:
+                        given = read_prediction(process.prediction(LIMIT_S + PREDICTION_GRACE_S), len(points),
+                                                len(more_points))
+                        done += 1
+                        yield given
+                    continue
+                except WorkerTimeout:
+                    why = f"the call did not return within {LIMIT_S:g} s"
+                except WorkerError as exc:
+                    code = getattr(exc, "exit_code", None)
+                    if stopped_by(code) is not None:
+                        raise WorkerStopped(f"the process that predicts was asked to stop ({stopped_by(code)})") from exc
+                    why = ("the worker's process ended in the call. "
+                           + (str(exc).splitlines()[0] if code is None else death_note(death_record(code, kills))))
+                self.close()
+                done += 1
+                yield OwnPrediction(error=why)
+        finally:
+            if done < len(forms):       # left in the middle: what the process still sends belongs to nobody
+                self.close()
+
+    def candidates(self, forms: Sequence[Any] | None, x_fit: np.ndarray, x_val: np.ndarray, *, answer: int | None,
+                   scored: OwnPrediction | None, targets: Any) -> Iterator[OwnPrediction]:
+        """:meth:`predictions` for a stored problem. The candidate ``answer`` keeps the values the run scored it by
+        (``scored``), and those of its stored form are compared with them (:meth:`compared`), in the unit of the problem's
+        ``targets``."""
+        if forms is None:
+            raise ValueError("the stored candidates have no form (candidate_extras), so the method cannot predict with them")
+        for i, given in enumerate(self.predictions(forms, x_fit, x_val)):
+            if i == answer and scored is not None:
+                if forms[i] is not None:                 # an answer that isn't among the method's candidates has none
+                    self._compared.append(_compared(scored, given, targets))
+                given = scored
+            yield given
+
+    def compared(self) -> list[tuple[bool, float]]:
+        """For every answer since the last call: whether its stored form gives the values the run scored it by
+        (:func:`srbf.fit.scoring.same_predictions`), and the largest relative difference (infinite where one of the two has
+        a value and the other has none)."""
+        out, self._compared = self._compared, []
+        return out
+
+    def add_compared(self, found: Sequence[tuple[bool, float]]) -> None:
+        self._compared.extend(found)
+
+    def close(self) -> None:
+        if self._process is not None:
+            self._process.kill()
+            self._process = None
+
+
+def _compared(scored: OwnPrediction, given: OwnPrediction, targets: Any) -> tuple[bool, float]:
+    """Whether two sets of values of one formula are the same up to rounding, and their largest relative difference."""
+    same, worst = True, 0.0
+    for pair in ((scored.fit, given.fit), (scored.val, given.val)):
+        there = [np.asarray(values, dtype=float).reshape(-1) for values in pair if values is not None and np.size(values)]
+        if not there:
+            continue
+        a, b = there if len(there) == 2 else (there[0], np.full(there[0].shape, np.nan))      # one of the two has no values
+        same = same and same_predictions(a, b, targets)
+        other = ~((a == b) | (np.isnan(a) & np.isnan(b)))
+        if other.any():
+            with np.errstate(all="ignore"):
+                apart = np.abs(a[other] - b[other]) / np.maximum(np.abs(a[other]), np.abs(b[other]))
+            worst = max(worst, float(np.where(np.isfinite(apart), apart, np.inf).max()))
+    return same, worst
 
 
 class SubprocessAdapter(EvaluationModelAdapter):
@@ -514,7 +711,7 @@ class SubprocessAdapter(EvaluationModelAdapter):
     Parameters
     ----------
     worker : str | Path
-        A built-in worker name (``example``, ``pysr``) or the path of a worker script.
+        A built-in worker name (:data:`BUILTIN_WORKERS`, such as ``example``) or the path of a worker script.
     simplipy_engine : SimpliPyEngine
         The engine the returned expressions are parsed, evaluated and judged with.
     python : str, optional
@@ -522,9 +719,19 @@ class SubprocessAdapter(EvaluationModelAdapter):
     options : mapping, optional
         Forwarded verbatim to the worker's ``load``/``fit``.
     timeout : float, optional
-        Seconds per problem; on expiry the worker is killed, the problem recorded as an error and
-        the worker restarted (``max_restarts`` times in a row: the count starts over whenever the worker
-        answers a problem). None = unlimited.
+        Seconds per problem (default :data:`FIT_LIMIT_S`, 25 hours); on expiry the worker is killed, the problem recorded
+        as an error and the worker restarted (``max_restarts`` times in a row: the count starts over whenever the worker
+        answers a problem). After that the run stops (:class:`srbf.process_death.MethodUnavailable`): a problem the
+        worker never got has no record. None = unlimited.
+    hang_after_idle_s, hang_idle_cpu_s : float
+        A fit whose processes use under ``hang_idle_cpu_s`` CPU seconds (1) in ``hang_after_idle_s`` seconds
+        (:data:`IDLE_S`, 10 minutes) is ended and tried once more in a fresh worker. ``hang_after_idle_s=None`` = never.
+    hang_overdue_factor, hang_overdue_floor_s, hang_overdue_min_history : float, float, int
+        A fit that has run ``hang_overdue_factor`` (100) times as long as the run's median fit and at least
+        ``hang_overdue_floor_s`` seconds (4 hours), once ``hang_overdue_min_history`` (10) problems are answered, is
+        reported with a warning. It goes on. ``hang_overdue_factor=None`` = no warning.
+    hang_log : str, optional
+        A JSON-lines file that gets every such event.
     drop_unused_variables : bool
         Accepted so that existing configs keep loading, and ignored: a method sees every column of a
         problem, and choosing the relevant ones is part of what is evaluated.
@@ -536,10 +743,17 @@ class SubprocessAdapter(EvaluationModelAdapter):
     them), with the expression the record judges among them (``candidate_prediction``), for the run to
     judge and store (:class:`srbf.candidates.CandidateRecorder`).
 
+    A worker hands over its method's own prediction as a function (``predict``, ``srbf/worker/runner.py``). The adapter has
+    the whole answer before it waits for the values, which come formula by formula (:meth:`_predictions`). A worker that ends
+    in such a call, or does not come back from it, is killed, and the next problem starts a new one before its clock,
+    outside ``max_restarts`` and with further tries (:data:`START_AGAIN_S`).
+
     :meth:`warm_up` arms srbf's warm-up problem: it runs at once and then in every worker the adapter starts, before
     that worker's first timed problem. :attr:`setup_events` records every worker start: why it started (``start``,
-    ``restart``, ``restart after a hang``), the seconds of its ``load`` and ``setup``, and its warm-up's seconds and
-    error, if any.
+    ``restart``, ``restart after a hang``, ``restart after a prediction``), the seconds of its ``load`` and ``setup``,
+    why a throwaway fit of the worker's own failed (``throwaway_fit_error``, and the whole text in
+    ``throwaway_fit_error_detail``), and its warm-up's seconds and error, if any (``warmup_error``, the whole text in
+    ``warmup_error_detail``).
     """
 
     def __init__(
@@ -549,36 +763,40 @@ class SubprocessAdapter(EvaluationModelAdapter):
         simplipy_engine: Any,
         python: str | None = None,
         options: Mapping[str, Any] | None = None,
-        timeout: float | None = None,
+        timeout: float | None = FIT_LIMIT_S,
         startup_timeout: float = 600.0,
         env: Mapping[str, str] | None = None,
         cwd: str | None = None,
         drop_unused_variables: bool = False,
-        max_restarts: int = 1,
+        max_restarts: int = 100,
         worker_log: str | None = None,
-        hang_after_idle_s: float | None = None,
+        hang_after_idle_s: float | None = IDLE_S,
         hang_idle_cpu_s: float = 1.0,
-        hang_overdue_factor: float | None = None,
-        hang_overdue_floor_s: float = 60.0,
+        hang_overdue_factor: float | None = OVERDUE_FACTOR,
+        hang_overdue_floor_s: float = OVERDUE_FLOOR_S,
         hang_overdue_min_history: int = 10,
         hang_log: str | None = None,
         selection: Mapping[str, Any] | None = None,
+        model_pin: ModelPin | None = None,
+        model_location: str | None = None,
     ) -> None:
         self.worker = resolve_worker(worker)
+        # The checkpoint the worker loads, checked against its pin before the first worker starts (srbf.model_pins):
+        # a file missing or different stops the run. ``checkpoint`` records the pin and the hashes read.
+        if model_pin is not None and model_location is None:
+            raise ValueError("model_pin needs model_location: where the worker reads the checkpoint")
+        self.model_pin = model_pin
+        self.model_location = model_location
+        self.checkpoint: dict[str, Any] | None = None
         self.selection = check_selection(selection)
-        # The hang policy (off unless hang_after_idle_s is set): a worker that goes idle for that long while a
-        # problem is in flight, or misses the hard timeout, is killed and the problem retried ONCE in a fresh
-        # worker; a second hang fails the row. Every hang is logged to hang_log (JSON lines) and counted in the
-        # row's `worker_hangs`; hang restarts do not spend max_restarts, which stays the budget for crashes.
+        # A worker that goes idle for hang_after_idle_s while a problem is in flight is killed and the problem retried
+        # ONCE in a fresh worker; a second hang fails the row. Every hang is logged to hang_log (JSON lines) and counted
+        # in the row's `worker_hangs`; hang restarts do not spend max_restarts, the budget for crashes and timeouts.
         self.hang_after_idle_s = None if hang_after_idle_s is None else float(hang_after_idle_s)
         self.hang_idle_cpu_s = float(hang_idle_cpu_s)
-        # The second sign of a hang: OVERDUE. A stall need not be idle -- a search can have ended while one thread
-        # is busy for minutes to hours exporting a pathological result, which is exactly what a healthy short
-        # fit looks like to a CPU counter. What gives it away is time: the
-        # problems before it took 2 s and this one has taken 60. So a problem is overdue after
-        # max(hang_overdue_floor_s, hang_overdue_factor x the median successful request of THIS run), once
-        # hang_overdue_min_history requests have answered; before that only the idle window and the hard timeout
-        # apply. The limit scales with the rung by construction. Off unless hang_overdue_factor is set.
+        # A stall need not be idle, and a CPU counter cannot tell it from a long search. A fit that has run
+        # max(hang_overdue_floor_s, hang_overdue_factor x the median successful request of THIS run) is therefore
+        # reported, once hang_overdue_min_history requests have answered, for a person to look at: it is not ended.
         self.hang_overdue_factor = None if hang_overdue_factor is None else float(hang_overdue_factor)
         self.hang_overdue_floor_s = float(hang_overdue_floor_s)
         self.hang_overdue_min_history = int(hang_overdue_min_history)
@@ -597,6 +815,8 @@ class SubprocessAdapter(EvaluationModelAdapter):
         self._process: WorkerProcess | None = None
         self._restarts = 0
         self._dead_reason: str | None = None
+        self._start_due: str | None = None             # why the next problem has to start a worker first
+        self._prediction_loss_told = False             # whether the run has been warned of the first worker a prediction cost
         self._warmup: EvaluationSample | None = None   # srbf's warm-up problem, once warm_up() armed it
         self._info: dict[str, Any] = {}                # what the last worker reported at start-up
         self.setup_events: list[dict[str, Any]] = []
@@ -615,6 +835,17 @@ class SubprocessAdapter(EvaluationModelAdapter):
         ranking = self.worker_info().get("ranking")
         return dict(ranking) if isinstance(ranking, Mapping) else None
 
+    @property
+    def predicts_stored(self) -> bool:
+        """Whether the method can predict with its candidates after the run (its worker defines ``stored``), known once a
+        worker is up."""
+        return self._process is not None and self._process.predicts_stored
+
+    def stored_predictor(self) -> "StoredPredictor":
+        """What predicts with the candidates of a run of this adapter once the run is over."""
+        return StoredPredictor(python=self.python, worker=self.worker, options=self.options, env=self.env, cwd=self.cwd,
+                               startup_timeout=self.startup_timeout, log_path=self.worker_log)
+
     def inference_precision(self) -> str | None:
         """The arithmetic a worker reports in its ``info`` under ``inference_precision`` (``bf16``, ``fp32``); None
         when it reports none."""
@@ -623,9 +854,13 @@ class SubprocessAdapter(EvaluationModelAdapter):
 
     # -- lifecycle ---------------------------------------------------------------------------
     def prepare(self, *, data_source: Any | None = None) -> None:  # type: ignore[override]
+        if self.model_pin is not None and self.checkpoint is None:
+            assert self.model_location is not None
+            self.checkpoint = self.model_pin.record(check_model(self.model_pin, self.model_location))
         self._spawn("start")
 
     def close(self) -> None:
+        self._start_due = None
         if self._process is not None:
             self._process.close()
             self._process = None
@@ -645,11 +880,23 @@ class SubprocessAdapter(EvaluationModelAdapter):
             hang_after_idle_s=self.hang_after_idle_s, hang_idle_cpu_s=self.hang_idle_cpu_s,
             warmup=self._warmup is not None,
         )
-        process.start()
-        self._process = process
+        try:
+            process.start()
+        except BaseException:
+            process.kill()                               # a worker that did not start holds nothing a further try needs
+            raise
+        self._process, self._start_due = process, None
         self._info = dict(process.info)
         self.setup_events.append({"reason": reason, "time": time.strftime("%Y-%m-%dT%H:%M:%S"),
                                   "load_time": process.load_time, "setup_time": process.setup_time})
+        if "throwaway_fit_error" in self._info:      # the worker's own throwaway fit: None when it went well
+            detail = self._info["throwaway_fit_error"]
+            error = None if detail is None else error_line(detail) or "no message"
+            self.setup_events[-1].update(throwaway_fit_error=error,
+                                         throwaway_fit_error_detail=None if detail is None else str(detail))
+            if error is not None:
+                warnings.warn(f"the throwaway fit failed in the worker {self.worker.name}, so its first timed fit may pay "
+                              f"for compiling: {error}", RuntimeWarning)
         if self._warmup is not None:
             self._warm()
 
@@ -674,6 +921,7 @@ class SubprocessAdapter(EvaluationModelAdapter):
         that takes the worker down raises :class:`WorkerError` after the worker has been killed."""
         assert self._process is not None and self._warmup is not None
         payload, *_ = self._payload(self._warmup, {"warmup": True})
+        payload["predict"] = "none"
         started = time.perf_counter()
         crashed: WorkerError | None = None
         try:
@@ -683,9 +931,11 @@ class SubprocessAdapter(EvaluationModelAdapter):
         outcome = warmup_outcome(time.perf_counter() - started, {
             "fit_time": reply.get("fit_time"),
             "prediction_success": bool(reply.get("expression") or reply.get("candidates")) and not reply.get("error"),
-            "error": str(reply["error"]).rstrip().splitlines()[-1] if reply.get("error") else None,
+            "error": error_line(reply["error"]) if reply.get("error") else None,
         }, None if crashed is None else f"{type(crashed).__name__}: {str(crashed).splitlines()[0]}")
         self.setup_events[-1].update(outcome)
+        if outcome["warmup_error"] is not None:      # the whole text beside the line, where there is one
+            self.setup_events[-1]["warmup_error_detail"] = str(reply.get("error") or crashed or "") or None
         if outcome["warmup_error"] is not None:
             warnings.warn(f"the warm-up problem failed in the worker {self.worker.name}: {outcome['warmup_error']}",
                           RuntimeWarning)
@@ -693,16 +943,19 @@ class SubprocessAdapter(EvaluationModelAdapter):
             if self._process is not None:
                 self._process.kill()
                 self._process = None
-            raise WorkerCrashed(f"the warm-up problem took the worker down: {crashed}") from crashed
+            raise WorkerCrashed(f"the warm-up problem took the worker down: {crashed}",
+                                getattr(crashed, "exit_code", None)) from crashed
 
     def _recover(self, reason: str) -> None:
-        """After a crash or timeout: restart within the budget (failures in a row), else mark the worker dead
-        so the remaining problems fail fast instead of hanging."""
+        """After a crash or timeout: restart within the budget (failures in a row), else mark the worker dead: the next
+        problem stops the run."""
         if self._process is not None:
             self._process.kill()
             self._process = None
         if self._restarts >= self.max_restarts:
-            self._dead_reason = reason
+            first, _, rest = reason.partition("\n")
+            self._dead_reason = (f"given up after {self.max_restarts + 1} crashes or timeouts in a row (max_restarts "
+                                 f"{self.max_restarts}), the last: {first}\n{rest}").rstrip()
             return
         self._restarts += 1
         try:
@@ -710,8 +963,8 @@ class SubprocessAdapter(EvaluationModelAdapter):
         except WorkerError as exc:
             self._dead_reason = str(exc)
 
-    def _restart_after_hang(self, reason: str) -> None:
-        """A hang kills the worker; its restart does not spend the crash budget (max_restarts)."""
+    def _restart_after_hang(self) -> None:
+        """A new worker after a hang. It does not spend the crash budget (max_restarts)."""
         if self._process is not None:
             self._process.kill()
             self._process = None
@@ -720,14 +973,103 @@ class SubprocessAdapter(EvaluationModelAdapter):
         except WorkerError as exc:
             self._dead_reason = str(exc)
 
+    def _start_due_worker(self, reason: str) -> None:
+        """The worker a problem needs whose predecessor's predictions cost the last one. It does not spend the crash budget
+        either. A start that fails is tried again after each pause of :data:`START_AGAIN_S`; after the last one the
+        worker is dead, and so it is at once when its process was asked to stop from outside."""
+        for pause in (*START_AGAIN_S, None):
+            try:
+                self._spawn(reason)
+                return
+            except (WorkerError, OSError) as exc:
+                failed = exc
+            stopped = stopped_by(getattr(failed, "exit_code", None))
+            if stopped is not None:
+                self._stopped(stopped)
+                return
+            if pause is not None:
+                what = error_line(str(failed).partition("\n--- worker output")[0]) or type(failed).__name__
+                warnings.warn(f"the worker {self.worker.name} could not be started again, next try in {pause:g} s: {what}",
+                              RuntimeWarning)
+                time.sleep(pause)
+        self._start_due = None
+        self._dead_reason = f"it could not be started again in {len(START_AGAIN_S) + 1} tries, the last: {failed}"
+
+    def _predictions(self, record: dict[str, Any], asked: Sequence[int | None], n_fit: int, n_val: int
+                     ) -> dict[int | None, OwnPrediction]:
+        """The values of the method's own prediction that follow an answer, for the answer (None) and for each candidate by its
+        position. A formula for which the call raises, gives something else than one number per point, ends the worker or
+        does not return within :data:`srbf.own_prediction.LIMIT_S` seconds has none. When the call has cost the worker, the
+        formulas behind it are lost: nothing is left that could predict with them. They are lost too when all calls of the
+        problem have taken :data:`srbf.own_prediction.PROBLEM_LIMIT_S` seconds together."""
+        found: dict[int | None, OwnPrediction] = {}
+        if not asked:
+            return found
+        assert self._process is not None
+        started, kills = time.monotonic(), oom_kills()
+        for i, key in enumerate(asked):
+            now = time.monotonic()
+            left = started + PROBLEM_LIMIT_S - now
+            try:
+                message = self._process.prediction(max(0.0, min(LIMIT_S + PREDICTION_GRACE_S, left)))
+                if message.get("candidate") != key:
+                    raise WorkerCrashed(f"the worker answered for candidate {message.get('candidate')} instead of {key}")
+            except WorkerTimeout:
+                if left < LIMIT_S:
+                    why = f"srbf stopped after {PROBLEM_LIMIT_S:g} s of predictions for this problem"
+                    found[key] = OwnPrediction(error=why, lost=True)
+                else:
+                    why = f"the call did not return within {LIMIT_S:g} s"
+                    found[key] = OwnPrediction(error=why)
+                self._log_hang(record, attempt=1, kind="prediction", seconds=time.monotonic() - now, window_cpu_s=None,
+                               outcome="answer kept", limit_s=LIMIT_S)
+            except WorkerError as exc:
+                self._stop_if_asked(getattr(exc, "exit_code", None))     # from outside: the problem stays open
+                code = getattr(exc, "exit_code", None)
+                death = None if code is None else death_record(code, kills)
+                why = f"the worker's process ended in the call. {str(exc).splitlines()[0] if death is None else death_note(death)}"
+                found[key] = OwnPrediction(error=why, death=death)
+            else:
+                found[key] = read_prediction(message, n_fit, n_val)
+                if (code := message.get("exit_code")) is not None:      # a process of the worker's own ended, not the worker
+                    self._stop_if_asked(code)
+                    death, kills = death_record(code, kills), oom_kills()
+                    found[key] = dataclasses.replace(found[key], error=f"{found[key].error}. {death_note(death)}", death=death)
+                continue
+            behind = f"the worker was gone after the call for {'the answer' if key is None else f'candidate {key}'}"
+            found.update({other: OwnPrediction(error=behind, lost=True) for other in asked[i + 1:]})
+            self._prediction_cost_the_worker(record, why)
+            break
+        return found
+
+    def _prediction_cost_the_worker(self, record: Mapping[str, Any], what: str) -> None:
+        """The worker goes at once. The next problem starts another one, so that none is started after the last problem."""
+        if self._process is not None:
+            self._process.kill()
+            self._process = None
+        self._start_due = "restart after a prediction"
+        if not self._prediction_loss_told:
+            self._prediction_loss_told = True
+            warnings.warn(f"{self.worker.stem}: the method's own prediction cost the worker on problem "
+                          f"{record.get('benchmark_eq_id') or record.get('eq_id')} ({what.rstrip('.')}). The next problem "
+                          f"starts a new worker, and the rows say how many candidates were lost", RuntimeWarning)
+
     def _overdue_limit(self) -> float | None:
-        """Seconds after which the problem in flight is overdue, or None while the rule is off or has too little
+        """Seconds after which the problem in flight is reported as overdue, or None while the rule is off or has too little
         to go on. The median, not the mean or the maximum: one slow fit must not move the bar."""
         if self.hang_overdue_factor is None or len(self._answered_s) < self.hang_overdue_min_history:
             return None
-        ordered = sorted(self._answered_s)
-        median = ordered[len(ordered) // 2] if len(ordered) % 2 else 0.5 * (ordered[len(ordered) // 2 - 1] + ordered[len(ordered) // 2])
-        return max(self.hang_overdue_floor_s, self.hang_overdue_factor * median)
+        return max(self.hang_overdue_floor_s, self.hang_overdue_factor * statistics.median(self._answered_s))
+
+    def _report_overdue(self, record: Mapping[str, Any], attempt: int, limit: float | None, seconds: float) -> None:
+        """Say that a fit takes far longer than the ones before it. It goes on."""
+        median = statistics.median(self._answered_s)
+        warnings.warn(f"{self.worker.stem}: the fit of problem {record.get('benchmark_eq_id') or record.get('eq_id')} has "
+                      f"run for {seconds:.0f} s, the median of this run's {len(self._answered_s)} fits is {median:.3g} s; "
+                      f"it goes on", RuntimeWarning, stacklevel=2)
+        self._log_hang(record, attempt=attempt, kind="overdue", seconds=seconds,
+                       window_cpu_s=self._process.last_window_cpu_s if self._process is not None else None,
+                       outcome="goes on", limit_s=limit)
 
     def _log_hang(self, record: Mapping[str, Any], **event: Any) -> None:
         """One JSON line per hang event (and per recovery), for the statistics reported later."""
@@ -748,23 +1090,27 @@ class SubprocessAdapter(EvaluationModelAdapter):
         """``extra_meta`` rides along in the fit payload's ``meta`` (per-problem worker inputs such as
         a caller's per-sample overrides such as initial guesses or an iteration budget); the worker decides what to do with them."""
         record = sample.clone_metadata()
+        if self._process is None and self._start_due is not None:
+            self._start_due_worker(self._start_due)      # before any clock of this problem
         if self._process is None:
-            if self._dead_reason is not None:
-                record["error"] = "worker unavailable: " + self._dead_reason.splitlines()[0]
-                record["error_detail"] = self._dead_reason
-                record["error_class"] = "infra"          # the method never saw this problem
-                record["prediction_success"] = False
-                return EvaluationResult(record)
+            if self._dead_reason is not None:            # the method never sees this problem: no record of it
+                raise MethodUnavailable(f"worker unavailable: {self._dead_reason}\n{LEFT_OPEN}")
             raise RuntimeError("SubprocessAdapter.prepare must be called before evaluation")
 
         payload, X_support, X_val, y_support, variables = self._payload(sample, extra_meta)
+        # the warm-up problem comes here when the run checks a method that fails its problems: a method whose prediction
+        # cannot work on this machine must fail the check too
+        payload["predict"] = "all" if self.predict_candidates and not record.get("warmup") else "answer"
+        payload["predict_limit"] = LIMIT_S
         hangs = 0
-        policy = self.hang_after_idle_s is not None or self.hang_overdue_factor is not None
+        policy = self.hang_after_idle_s is not None
         while True:
             started = time.monotonic()
             limit = self._overdue_limit()
+            report = functools.partial(self._report_overdue, record, hangs + 1, limit)
+            kills = oom_kills()                          # read again if the process dies on this problem
             try:
-                reply = self._process.request(payload, self.timeout, overdue_s=limit)
+                reply = self._process.request(payload, self.timeout, overdue_s=limit, on_overdue=report)
                 self._answered_s.append(time.monotonic() - started)
                 # A worker that answers works: the crash budget guards against one that cannot run at all, so it
                 # counts failures in a row. Over the whole run, two slow problems anywhere in a catalog would
@@ -772,7 +1118,11 @@ class SubprocessAdapter(EvaluationModelAdapter):
                 self._restarts = 0
                 break
             except WorkerTimeout as exc:
-                if not policy:                           # no hang policy: the historical timeout handling
+                if not isinstance(exc, WorkerHang):      # the limit: it computed all the time, so it is not tried again
+                    self._log_hang(record, attempt=hangs + 1, kind="timeout", seconds=time.monotonic() - started,
+                                   window_cpu_s=self._process.last_window_cpu_s, outcome="failed", limit_s=self.timeout)
+                    if policy:
+                        record["worker_hangs"] = hangs
                     record["error"] = f"{type(exc).__name__}: {str(exc).splitlines()[0]}"
                     record["error_detail"] = str(exc)
                     record["error_class"] = "timeout"
@@ -781,10 +1131,10 @@ class SubprocessAdapter(EvaluationModelAdapter):
                     return EvaluationResult(record)
                 hangs += 1
                 window_cpu = self._process.last_window_cpu_s if self._process is not None else None
-                self._log_hang(record, attempt=hangs, kind=exc.kind if isinstance(exc, WorkerHang) else "timeout",
-                               seconds=time.monotonic() - started, window_cpu_s=window_cpu,
-                               outcome="retry" if hangs == 1 else "failed", limit_s=limit)
-                self._restart_after_hang(str(exc))
+                self._log_hang(record, attempt=hangs, kind="idle", seconds=time.monotonic() - started,
+                               window_cpu_s=window_cpu, outcome="retry" if hangs == 1 else "failed",
+                               limit_s=self.hang_after_idle_s)
+                self._restart_after_hang()
                 if hangs >= 2 or self._process is None:
                     record["error"] = f"hung twice ({type(exc).__name__}: {str(exc).splitlines()[0]})"
                     record["error_detail"] = str(exc)
@@ -793,11 +1143,13 @@ class SubprocessAdapter(EvaluationModelAdapter):
                     record["worker_hangs"] = hangs
                     return EvaluationResult(record)
             except WorkerError as exc:
+                self._stop_if_asked(getattr(exc, "exit_code", None))
                 record["error"] = f"{type(exc).__name__}: {str(exc).splitlines()[0]}"
                 record["error_detail"] = str(exc)
                 record["error_class"] = "method"     # the worker died on this problem: the method's crash or OOM
                 record["prediction_success"] = False
                 record["worker_hangs"] = hangs
+                self._record_death(record, getattr(exc, "exit_code", None), kills)
                 self._recover(str(exc))
                 return EvaluationResult(record)
         if policy:
@@ -805,6 +1157,9 @@ class SubprocessAdapter(EvaluationModelAdapter):
             if hangs:
                 self._log_hang(record, attempt=hangs + 1, kind="answer", seconds=None, window_cpu_s=None,
                                outcome="recovered")
+
+        # What the worker still owes comes after its answer, which is in hand, and is in no time.
+        predicted = self._predictions(record, list(reply.get("to_follow") or ()), X_support.shape[0], X_val.shape[0])
 
         record["fit_time"] = reply.get("fit_time")
         # A worker's extra joins the row. A worker that names its answer (`expression`) may fill the fields that report
@@ -822,13 +1177,15 @@ class SubprocessAdapter(EvaluationModelAdapter):
             else:
                 record.setdefault("worker_extra", {})[key] = value
         if reply.get("error"):
+            self._stop_if_asked(reply.get("exit_code"))
             detail = str(reply["error"]).rstrip()
-            record["error"] = detail.splitlines()[-1] if detail else "worker error"
+            record["error"] = error_line(detail) or "worker error"
             record["error_detail"] = detail
             # the method's own error, reported by its worker; "infra" when the runner says the worker's own code failed
-            # around the method (candidate_extras that cannot be matched to the candidates)
+            # around the method (candidate_extras that cannot be matched to the candidates, an answer it cannot write)
             record["error_class"] = "infra" if reply.get("error_class") == "infra" else "method"
             record["prediction_success"] = False
+            self._record_death(record, reply.get("exit_code"), kills)     # a fit process of the worker's own that died
             return EvaluationResult(record)
 
         expression = reply.get("expression")
@@ -837,6 +1194,9 @@ class SubprocessAdapter(EvaluationModelAdapter):
         dropped += int(reply.get("candidates_dropped") or 0)
         try:
             extras = aligned_extras(reply.get("candidate_extras"), reply.get("candidates"))
+            given = reply.get("candidate_values")
+            own_fit = None if given is None else aligned_extras({"candidate_values": given},
+                                                                reply.get("candidates"))["candidate_values"]
         except (TypeError, ValueError) as exc:     # values that cannot be matched to their candidates
             record["error"] = f"{type(exc).__name__}: {exc}"
             record["error_detail"] = traceback.format_exc()
@@ -844,7 +1204,7 @@ class SubprocessAdapter(EvaluationModelAdapter):
             record["prediction_success"] = False
             return EvaluationResult(record)
         # From here on the record carries the worker's candidates and, once there is one, the answer it judges.
-        self._hand_over(record, candidates, None, variables, dropped, extras)
+        self._hand_over(record, candidates, None, variables, dropped, extras, predicted)
         if not expression and candidates:
             if self.selection is None:
                 record["error"] = (f"the worker returned {len(candidates)} candidates and no single answer; "
@@ -853,7 +1213,7 @@ class SubprocessAdapter(EvaluationModelAdapter):
                 record["prediction_success"] = False
                 return EvaluationResult(record)
             started = time.perf_counter()
-            chosen, summary = self._select(candidates, variables, names, X_support, y_support)
+            chosen, summary = self._select(candidates, variables, names, X_support, y_support, own_fit)
             record["selection"] = summary
             record["selection_time"] = time.perf_counter() - started
             # Picking the answer is part of the method: its time counts, the worker's own stays on record.
@@ -865,12 +1225,17 @@ class SubprocessAdapter(EvaluationModelAdapter):
                 record["prediction_success"] = False
                 return EvaluationResult(record)
             expression = candidates[chosen]
-            reply = {**reply, "y_pred": None, "y_pred_val": None, "constants": None}   # the worker's, if any, are no member's
+            reply = {**reply, "y_pred": None, "y_pred_val": None, "constants": None}     # if there are any, no member's
+            if chosen in predicted:
+                predicted = {**predicted, None: predicted[chosen]}
         if not expression:
             record["error"] = "worker returned no expression"
             record["prediction_success"] = False
             return EvaluationResult(record)
-        self._hand_over(record, candidates, str(expression), variables, dropped, extras)
+        own = predicted.get(None)
+        if own is None and reply.get("y_pred") is not None and (X_val.shape[0] == 0 or reply.get("y_pred_val") is not None):
+            own = self._handed_in(reply, X_support.shape[0], X_val.shape[0])     # a worker without `predict`
+        self._hand_over(record, candidates, str(expression), variables, dropped, extras, {**predicted, None: own})
         expression = self._spelling(str(expression), variables)
         record["predicted_expression"] = expression
         try:
@@ -885,30 +1250,44 @@ class SubprocessAdapter(EvaluationModelAdapter):
             record["predicted_constants"] = [float(c) for c in reply["constants"]]
 
         try:
-            y_pred_raw, y_pred_val_raw = reply.get("y_pred"), reply.get("y_pred_val")
-            if y_pred_raw is None or (X_val.shape[0] > 0 and y_pred_val_raw is None):
-                y_pred, y_pred_val = evaluate_prefix(self.simplipy_engine, prefix, names, X_support, X_val)
-            else:
-                y_pred = np.asarray(y_pred_raw, dtype=float).reshape(-1, 1)
-                y_pred_val = np.asarray(y_pred_val_raw if y_pred_val_raw is not None else [], dtype=float).reshape(-1, 1)
-            if y_pred.shape[0] != X_support.shape[0]:
-                raise ValueError(f"{y_pred.shape[0]} predictions for {X_support.shape[0]} support points")
-            if X_val.shape[0] and y_pred_val.shape[0] != X_val.shape[0]:
-                raise ValueError(f"{y_pred_val.shape[0]} predictions for {X_val.shape[0]} validation points")
+            score_answer(record, sample, own,
+                         functools.partial(evaluate_prefix, self.simplipy_engine, prefix, names, X_support, X_val))
+        except LostPrediction as exc:
+            exc.fail(record)
+            return EvaluationResult(record)
         except Exception as exc:  # noqa: BLE001 - evaluation errors vary
             record["error"] = f"Failed to evaluate worker expression: {exc}"
             record["prediction_success"] = False
             return EvaluationResult(record)
-
-        record["y_pred"] = y_pred
-        record["y_pred_val"] = y_pred_val
-        record["support_fvu"] = _compute_fvu_from_predictions(y_support.reshape(-1, 1), y_pred)
-        validation_targets = sample.y_validation_noisy if sample.y_validation_noisy is not None else sample.y_validation
-        validation_targets = np.asarray(validation_targets, dtype=float).reshape(-1, 1)
-        if validation_targets.size and y_pred_val.size:
-            record["validation_fvu"] = _compute_fvu_from_predictions(validation_targets, y_pred_val)
         record["prediction_success"] = True
         return EvaluationResult(record)
+
+    def _stop_if_asked(self, exit_code: int | None) -> None:
+        """Raise :class:`srbf.process_death.WorkerStopped` where the process that died on this problem, the worker or one
+        it ran the fit in, was asked to stop from outside. The worker goes with it."""
+        name = stopped_by(exit_code)
+        if name is None:
+            return
+        self._stopped(name)
+        raise WorkerStopped(f"{self._dead_reason}\n{LEFT_OPEN}")
+
+    def _stopped(self, name: str) -> None:
+        """No worker is started again after the signal ``name`` from outside: the next problem stops the run."""
+        if self._process is not None:
+            self._process.kill()
+            self._process = None
+        self._start_due = None
+        self._dead_reason = f"the method's process was stopped from outside ({name})"
+
+    @staticmethod
+    def _record_death(record: dict[str, Any], exit_code: int | None, kills_before: int | None) -> None:
+        """What the system says about the process that died on this problem (:mod:`srbf.process_death`), the worker or
+        a process it ran the fit in: ``worker_death``, and in words at the end of ``error_detail``. The one place that
+        reads it, whichever worker it was. Nothing for a failure without a death (``exit_code`` None)."""
+        if exit_code is None:
+            return
+        record["worker_death"] = death_record(exit_code, kills_before)
+        record["error_detail"] = f"{record['error_detail']}\n{death_note(record['worker_death'])}"
 
     @staticmethod
     def _payload(sample: EvaluationSample, extra_meta: Mapping[str, Any] | None
@@ -928,6 +1307,15 @@ class SubprocessAdapter(EvaluationModelAdapter):
                    "variables": variables, "meta": {**_json_meta(record), **dict(extra_meta or {})}}
         return payload, X_support, X_val, y_support, variables
 
+    @staticmethod
+    def _handed_in(reply: Mapping[str, Any], n_fit: int, n_val: int) -> OwnPrediction:
+        """The answer's values from a worker that sends them with it (``y_pred``, ``y_pred_val``)."""
+        try:
+            return OwnPrediction(one_per_point(reply["y_pred"], n_fit),
+                                 one_per_point(reply["y_pred_val"], n_val) if n_val else None)
+        except (TypeError, ValueError) as exc:
+            return OwnPrediction(error=f"{type(exc).__name__}: {exc}")
+
     # -- reading and picking expressions -------------------------------------------------------
     @staticmethod
     def _spelling(expression: str, variables: list[str]) -> str:
@@ -942,10 +1330,12 @@ class SubprocessAdapter(EvaluationModelAdapter):
 
     @staticmethod
     def _hand_over(record: dict[str, Any], candidates: list[str], expression: str | None, variables: list[str],
-                   dropped: int, extras: dict[str, list[Any]] | None = None) -> None:
+                   dropped: int, extras: dict[str, list[Any]] | None = None,
+                   predicted: Mapping[int | None, OwnPrediction | None] | None = None) -> None:
         """Put the worker's candidates into the record for the run to judge and store: as the worker wrote them, with
-        what the worker knows about each (``candidate_extras``), and the answer the record judges among them (added
-        when the worker did not list it, with no extras of its own)."""
+        what the worker knows about each (``candidate_extras``), the values of the method's own prediction (``predicted``:
+        by position, None for the answer), and the answer the record judges among them (added when the worker did not list
+        it, with no extras of its own)."""
         listed = list(candidates)
         extras = {name: list(values) for name, values in (extras or {}).items()}
         prediction = None
@@ -964,24 +1354,31 @@ class SubprocessAdapter(EvaluationModelAdapter):
         record["candidates_dropped"] = int(dropped)
         if extras:
             record["candidate_extras"] = extras
+        own = {(prediction if key is None else key): values for key, values in (predicted or {}).items()}
+        record["candidate_predictions"] = [own.get(i) for i in range(len(listed))]
 
     def _select(self, candidates: list[str], variables: list[str], names: list[str], X_support: np.ndarray,
-                y_support: np.ndarray) -> tuple[int | None, dict[str, Any]]:
+                y_support: np.ndarray, own: Sequence[Any] | None = None) -> tuple[int | None, dict[str, Any]]:
         """Pick one of the worker's candidates by the configured rule; returns its index (None when no candidate has a
         finite score) and the record of the choice: every candidate with its FVU on the support points, its price in
         bits and its score. The price is the table's, of the candidate as written (:func:`srbf.pricing.price_bits` on
-        the prefix :meth:`_prefix` reads). ``mdl`` is :func:`two_part_score`, with Flash-ANSR's order: the score, then a
+        the prefix :meth:`_prefix` reads). The FVU is that of the method's own values on the support points, where the worker
+        sends them with its candidates (``own``, None for a candidate the method has none for, which is never picked), and
+        otherwise the formula's. ``mdl`` is :func:`two_part_score`, with Flash-ANSR's order: the score, then a
         diverged fit last, then the shorter prefix, then the prefix's tokens."""
         finite = np.isfinite(np.asarray(y_support, dtype=float).reshape(-1))
         n_points = int(finite.sum())
         price = pricer(self.simplipy_engine)
         rows: list[dict[str, Any]] = []
         keys: list[tuple[Any, ...]] = []
-        for candidate in candidates:
+        for i, candidate in enumerate(candidates):
             row: dict[str, Any] = {"expression": candidate}
             try:
                 prefix = self._prefix(self._spelling(candidate, variables), variables)
-                (y_pred,) = evaluate_prefix(self.simplipy_engine, prefix, names, X_support)
+                if own is None:
+                    (y_pred,) = evaluate_prefix(self.simplipy_engine, prefix, names, X_support)
+                else:
+                    y_pred = one_per_point(own[i], X_support.shape[0])
                 fvu = _compute_fvu_from_predictions(np.asarray(y_support, dtype=float).reshape(-1)[finite],
                                                     y_pred.reshape(-1)[finite])
                 bits = price(prefix)

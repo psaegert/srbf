@@ -32,7 +32,9 @@ from typing import Any, Iterable, Mapping, Sequence
 import numpy as np
 import pandas as pd
 
-from srbf.aggregate import PROBLEM_TYPES, Q_DESIGN, SPLIT_DEFAULT, UNTYPED, Average, average, problem_value
+from srbf.aggregate import (PROBLEM_TYPES, Q_DESIGN, SPLIT_DEFAULT, UNTYPED, Average, average, check_types, problem_value,
+                            type_counts)
+from srbf.aggregate import IncompleteTypes  # noqa: F401  (srbf analyze's refusal, importable from here as before)
 from srbf.result_processing import derive_metrics
 from srbf.table import RATE_COLUMNS
 
@@ -131,7 +133,8 @@ class RunResult:
     or n-support), or ``None`` for a single-point benchmark. ``axis`` names which sweep it belongs to
     (so one dataset can carry several sweeps -- ``"compute"``, ``"noise"``, ``"n_support"``, ...).
     ``version`` is a provenance tag carried through to the exported records (so archived and
-    freshly-run series coexist). ``scored`` caches the derived snapshot.
+    freshly-run series coexist). ``scored`` caches the derived snapshot. ``path`` is the result file the snapshot was
+    read from (empty: none), for messages.
     """
 
     model: str
@@ -142,6 +145,7 @@ class RunResult:
     version: str = "-"
     catalog: str = ""
     scored: dict[str, Any] | None = field(default=None, repr=False)
+    path: str = ""
 
     def __post_init__(self) -> None:
         if not self.catalog:
@@ -255,34 +259,10 @@ SENSITIVITY = (Weighting("four types, square root, a split benchmark's parts on 
                Weighting("four types, each problem equal within a type", q=1.0))
 
 
-class IncompleteTypes(ValueError):
-    """An average that counts the four problem types equally, asked of runs whose problems lack one of the types.
-
-    srbf weighs each type present the same (docs/averaging.md), so on such runs the average counts the types they hold
-    and still reads as the four-type average. Release 2026-12's formula render alone held no measured problem, and an
-    average over runs on it covered three types without a word. Pass ``partial=True`` to average over the types the
-    runs hold; the outputs name them."""
-
-
 def _type_counts(found: Mapping[str, tuple[list[list[Any]], list[str | None], list[str | None]]]) -> dict[str, int]:
     """The problems of each type among ``found`` (:func:`_problems_subsets_types` per catalog), the problems without a
     type under :data:`srbf.aggregate.UNTYPED`."""
-    counts: dict[str, int] = {}
-    for _, _, kinds in found.values():
-        for kind in kinds:
-            counts[kind or UNTYPED] = counts.get(kind or UNTYPED, 0) + 1
-    return counts
-
-
-def _check_types(counts: Mapping[str, int], partial: bool) -> None:
-    """Refuse (:class:`IncompleteTypes`) a four-type average over problems that are typed and lack a type."""
-    held = [t for t in PROBLEM_TYPES if counts.get(t)]
-    missing = [t for t in PROBLEM_TYPES if not counts.get(t)]
-    if held and missing and not partial:
-        raise IncompleteTypes(
-            f"the runs hold {', '.join(f'{counts[t]:,} {t}' for t in held)} problems and no {' and no '.join(missing)} "
-            f"problems; an average that counts the four problem types equally is not defined on them. Run the missing "
-            f"types, or pass partial=True (srbf analyze --partial-types) to average over the {len(held)} types they hold")
+    return type_counts({cat: kinds for cat, (_, _, kinds) in found.items()})
 
 
 def type_coverage(counts: Mapping[str, int]) -> str:
@@ -319,7 +299,7 @@ def _summary(runs: Sequence[RunResult], metric: Metric, *, engine: Any, operator
     wt = weighting or Weighting(HEADLINE.label, q=q)
     found = _found(runs, metric, engine=engine, operator_arity=operator_arity)
     if wt.typed:
-        _check_types(_type_counts(found), partial)
+        check_types(_type_counts(found), partial)
     subsets = {cat: subs for cat, (_, subs, _) in found.items() if any(subs)}
     types = {cat: kinds for cat, (_, _, kinds) in found.items()} if wt.typed else None
     return average({cat: p for cat, (p, _, _) in found.items()}, metric_kind(metric), benchmarks=_benchmark_of(runs),
@@ -768,7 +748,7 @@ def load_runs(manifest_path: str) -> list[RunResult]:
         with open(path, "rb") as handle:
             snapshot = pickle.load(handle)
         runs.append(RunResult(model=entry["model"], benchmark=entry["benchmark"], catalog=entry.get("catalog") or "",
-                              scaling=entry.get("scaling"), snapshot=snapshot))
+                              scaling=entry.get("scaling"), snapshot=snapshot, path=path))
     return runs
 
 
@@ -792,15 +772,19 @@ def _model_name(model_cfg: Mapping[str, Any]) -> str:
 
 def _read_output(path: str, warn: Any = None, allow_differing: Sequence[str] = ()) -> dict[str, Any] | None:
     """A run's results: its output file, or where the run was sharded (``srbf run --shard``) and not merged, its shard
-    files read as one (:func:`srbf.shards.read_shards`, with ``allow_differing``; missing shards and the identity
-    entries the shards differ in are reported through ``warn``). None when neither exists yet."""
+    files read as one (:func:`srbf.shards.read_shards`, with ``allow_differing``). Shards that are missing or were not
+    finished, and the identity entries the shards differ in, are reported through ``warn``. None when neither exists
+    yet."""
     import pickle
 
     from srbf.shards import read_shards, shard_files
 
     if os.path.isfile(path):
         with open(path, "rb") as handle:
-            return pickle.load(handle)
+            snapshot = pickle.load(handle)
+        if warn is not None and ((snapshot.get("__meta__") or {}).get("shards") or {}).get("partial"):
+            warn(f"{path}: merged from shards that were missing or not finished (srbf merge --allow-partial)")
+        return snapshot
     shards = shard_files(path)
     if not shards:
         if warn is not None:
@@ -813,6 +797,9 @@ def _read_output(path: str, warn: Any = None, allow_differing: Sequence[str] = (
     if summary["missing"] and warn is not None:
         warn(f"{path}: read {len(summary['shards'])} of {summary['count']} shards; shards {summary['missing']} have no "
              "results yet")
+    if summary["unfinished"] and warn is not None:
+        warn(f"{path}: not finished: " + ", ".join(f"shard {index} ({rows} of {problems} problems)"
+                                                   for index, (rows, problems) in summary["unfinished"].items()))
     return snapshot
 
 
@@ -865,7 +852,8 @@ def runs_from_config(config: str, *, model: str | None = None, warn: Any = None,
             catalog = name or str(ref)
             refs.setdefault(catalog, ref)
             runs.append(RunResult(model=model or _model_name(run_cfg.get("model_adapter") or {}),
-                                  benchmark=catalog, catalog=catalog, snapshot=snapshot, scaling=scaling, axis=axis))
+                                  benchmark=catalog, catalog=catalog, snapshot=snapshot, scaling=scaling, axis=axis,
+                                  path=path))
     if benchmarks is None:   # the catalogs are read; a caller who names the benchmarks names the subsets too
         from srbf.suites import catalog_structure
 
@@ -900,8 +888,8 @@ def export_data(
     """Export tidy aggregated records as JSON for an interactive results page.
 
     One record per run = one ``(series, benchmark, catalog, axis, x)`` point, carrying each metric's value over that
-    run's problems with its 95 % interval (a rate: the plain rate with the Wilson interval) and the run's ``version``
-    tag. Returns the written path. The payload is::
+    run's problems with its 95 % interval (a rate: Korn and Graubard's interval, :func:`srbf.aggregate.rate_interval`)
+    and the run's ``version`` tag. Returns the written path. The payload is::
 
         {"metrics": [{"key", "label", "higher_is_better"}, ...],
          "axes":    [<axis names present>],

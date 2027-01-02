@@ -79,6 +79,20 @@ the types they hold (`--partial-types`, `partial=True` in `srbf.analysis.leaderb
 then says which types the averages cover. A view of one benchmark or one run is a selection and averages the types it
 holds.
 
+### How high average numeric recovery can get
+
+[Numeric recovery](metrics.md#numeric_recovery_fit-numeric_recovery_val) asks for a fit to float32 precision. Measured
+data carry measurement error, so practically no formula reaches it on them, and a measured problem counts as a miss for
+every method. The measured type weighs a quarter of the average. A method that returned the exact law of every problem
+that has one would therefore score about 72 % on Release 2026-12, not 100 %. The measured quarter explains
+most of the gap. Most of the rest are handcrafted problems whose data carry noise or have no known formula.
+
+This changes the level of the average and not the comparison. As long as no method recovers a measured problem, every
+method's average is three quarters of its average over the other three types, and every difference between two methods
+shrinks by the same factor. The order of the methods stays, and so does whether a difference is significant. Keep it in
+mind when you compare with an average that holds no measured problems, such as one of Release 2026-09 or of
+`suite: srbf`.
+
 ## The weights
 
 Every problem of benchmark \(b\), which has \(n_b\) problems in the average, gets the raw weight
@@ -97,30 +111,74 @@ metric of one selection, so a method cannot gain weight on the benchmarks it doe
 subset none of whose problems has a value for a metric drops out of that metric's average, and the others are scaled up
 in its place.
 
+## Why the square root
+
 The square root sits between the two plain choices. Every benchmark equal (power 0) lets three problems count as much
-as thousands; every problem equal (power 1) hands the average to the largest benchmark. Allocating by the square root
-of size is the standard compromise between the two in survey design, where it is known as a power allocation with power
-1/2 ([Bankier 1988](https://doi.org/10.1080/00031305.1988.10475556)); srbf fixed it before looking at any result. A
-benchmark four times larger counts twice as much.
+as thousands; every problem equal (power 1) hands the average to the largest benchmark. Which power in between decides
+how the uncertainty of the average is shared among the benchmarks. With fixed weights \(w_b\) and independent
+benchmarks, the average's variance is
 
-A sweep over the power, every power with the same criteria fixed before the run, measured what the choice costs
-([The evidence](#the-evidence)). On the next release's structure (113 benchmarks of 201 subsets, without types):
+$$
+\operatorname{Var}\Big(\sum_b w_b \bar y_b\Big) = \sum_b w_b^2 \, \frac{\sigma_b^2}{n_b},
+$$
 
-| power | largest benchmark's weight | effective number of benchmarks (Kish) | lowest coverage | settings below the floor (of 158) | false positives under the null |
+\(\bar y_b\) the mean of benchmark \(b\)'s problems and \(\sigma_b^2\) the spread of a problem's value in it. With
+\(w_b\) proportional to \(n_b^q\), benchmark \(b\) adds a share proportional to \(n_b^{2q-1}\,\sigma_b^2\). When the
+benchmarks are about equally spread, \(q = 1/2\) is the only power at which every benchmark adds the same share of the
+uncertainty. Below it the smallest benchmarks carry the noise: with every benchmark equal, a benchmark of one problem
+adds 3,007 times the variance of the largest. Above it the largest carry the estimate: with every problem equal, the
+largest benchmark weighs a fifth of the result. Within each problem type the same holds: at \(q = 1/2\) the
+benchmarks of a type add equal shares (a benchmark split across types in proportion to its share of problems in the
+type). Across types the shares differ, because each type weighs \(1/C\) by the ruling above, not by its size. srbf fixed the power by this argument before testing it. A benchmark four times larger counts
+twice as much. Survey design knows weights of the form \(n_b^q\) as power allocations
+([Bankier 1988](https://doi.org/10.1080/00031305.1988.10475556)), with the power chosen for each survey; the argument
+for \(1/2\) is srbf's own.
+
+The argument assumes that a benchmark's spread does not trend with its size. If \(\sigma_b^2\) grows like
+\(n_b^{\beta}\), the equal-share power moves to \((1-\beta)/2\). On the public 2026-09 results (383 fits: each method at
+its largest complete budget, each mean metric, over 8 to 22 problem sets) the slope \(\beta\) of a set's log spread
+on its log size has median 0.08 (quartiles −0.002 and 0.18), which puts the equal-share power at 0.46 (quartiles 0.41
+and 0.50).
+
+A test fixed before it was run then checked whether the intervals hold at \(q = 1/2\)
+([The evidence](#the-evidence)). It ran srbf's own averaging at 21 powers from 0 to 1, with the four types (srbf's
+average) and without types (the square root over all benchmarks), on 210 cells each, and predicted that with the four
+types the intervals hold at \(q = 1/2\) and fail at \(q = 0\). An average's intervals hold when no cell falls more than
+two Monte Carlo standard errors below the floor (94.03 % at 2,000 redraws), no more cells fall below the floor than
+chance allows (9 of 210), and a true difference of zero comes out significant at most 5.97 % of the time:
+
+| power (info only) | intervals hold, four types / no types (→ yes) | cells clearly below the floor, of 210 (→ 0) | lowest coverage (→ 95 %) | largest benchmark's weight (info only) | benchmarks sharing the uncertainty evenly, of 112 (↑) |
 |---|---|---|---|---|---|
-| 0 (each benchmark equal) | 0.9 % | 113 | 80.1 % | 18 | 7.6 % |
-| 0.25 | 3.0 % | 83 | 84.9 % | 9 | 7.4 % |
-| 0.5 (srbf) | 7.5 % | 38 | 91.0 % | 3 | 5.6 % |
-| 0.75 | 13.9 % | 19 | 93.1 % | 4 | 5.2 % |
-| 1 (each problem equal) | 21.1 % | 11 | 93.1 % | 6 | 5.2 % |
+| 0 (each benchmark equal) | no / no | 13 / 7 | 91.10 % / 90.90 % | 1.5 % / 0.9 % | 46.9 / 42.2 |
+| 0.25 | no / no | 5 / 1 | 91.65 % / 92.50 % | 3.1 % / 3.0 % | 63.4 / 71.4 |
+| 0.45 | no / yes | 2 / 0 | 92.35 % / 93.15 % | 5.8 % / 6.4 % | 75.5 / 108.3 |
+| 0.5 (srbf) | no / yes | 2 / 0 | 92.80 % / 93.70 % | 6.7 % / 7.5 % | 76.5 / 112.0 |
+| 0.55 | yes / yes | 0 / 0 | 92.95 % / 93.55 % | 7.7 % / 8.6 % | 75.7 / 107.1 |
+| 0.75 | yes / yes | 0 / 0 | 93.50 % / 93.10 % | 12.4 % / 13.9 % | 51.7 / 37.6 |
+| 1 (each problem equal) | yes / yes | 0 / 0 | 93.45 % / 93.45 % | 18.7 % / 21.1 % | 18.3 / 11.3 |
 
-Equal weights fail on srbf's structure: when every benchmark counts the same, the small benchmarks' few problems carry
-the interval, their spread rests on one to three degrees of freedom, and intervals fall short of 95 % (as low as 80 %)
-while tests on a true difference of zero come out significant 7.6 % of the time. From a power of 0.75 up the intervals
-hold, but the average rests on a handful of benchmarks: at power 1 the effective number of benchmarks is 11 of 113.
-The square root is the most even weighting whose intervals hold. The floor is 95 % minus two Monte Carlo standard
-errors (93.46 % at 800 redraws per setting); an interval that covers exactly 95 % falls below it in about 3.6 of the 158
-settings by chance.
+Each cell of the table gives the four-type average first and the average without types second. The last column is
+\(1 / \sum_b v_b^2\), \(v_b\) benchmark \(b\)'s share of the variance when all spreads are equal: 112 means that every
+benchmark adds the same share.
+
+The second prediction held: with every benchmark equal, the small benchmarks' few problems carry the interval, and with
+the four types 13 cells fall clearly below the floor, the lowest at 91.10 %. The first failed narrowly. At \(q = 1/2\)
+the four-type average misses one criterion: 2 of its 210 cells fall below the floor by more than two of their own
+standard errors, at 92.80 % and 92.85 %, where 92.87 % would have passed. Both cells redraw only the problems and give
+the subsets very different spreads (each subset's standard deviation lognormal, with standard deviation 1 on the log
+scale); one has the next release's structure, the other a synthetic one in which four of five subsets hold one to four
+problems. The other two criteria hold: 9 cells below the floor, exactly the limit, and a true difference of zero
+significant 4.4 % and 5.0 % of the time in the two designs.
+Without types the square root passes all three, with every benchmark adding the same share of the uncertainty (112 of
+112). The four types, a quarter each, make the shares unequal again (76.5 of 112 at \(q = 1/2\), still their most even
+power), and that is where the intervals come up short.
+
+srbf keeps \(q = 1/2\) (ruled on 2026-12-19). With the four types the intervals hold from \(q = 0.55\) up, and every
+larger power passes more easily, because it leans on the large benchmarks and their many problems; taking the power the
+test passes would choose by the test. The power rests on the argument, and the test reports how close its intervals
+come. On the public 2026-09 results, moving to 0.55 would barely change the outcome: the rankings agree with those at
+\(q = 1/2\) to a Kendall's \(\tau\) of at least 0.978 on each of 36 metrics, and of the 66 pairs of methods at most one
+per metric changes significance (7 metrics compared in pairs).
 
 ## Why a split benchmark shares its weight
 
@@ -242,12 +300,13 @@ weighting's weights, significant where its 95 % interval excludes 0. In Python i
 
 A pair whose order changes says as much about how much each kind of problem and each large benchmark should count as
 about the methods. A flip in significance needs more care: with every benchmark equal, a few small benchmarks carry the
-interval, and on srbf's structure a true difference of zero comes out significant 7.6 % of the time at a nominal 5 %
-(the weighting sweep, above), so a gap that is significant only with every benchmark equal is weak evidence.
+interval, and on srbf's structure its intervals fall short of 95 % (as low as 91.10 %, with 13 of 210 cells clearly
+below the floor in the test of the power, above), so a gap that is significant only with every benchmark equal is weak
+evidence.
 
 ## The evidence
 
-Six studies, each with its design, seed and criteria committed before it was run, chose and checked the method. Each
+Seven studies, each with its design, seed and criteria committed before it was run, chose and checked the method. Each
 judged an averaging by three criteria: (a) no setting more than two Monte Carlo standard errors below the coverage floor,
 (b) at most as many settings below the floor as an exact 95 % interval would give by chance, with a margin, and (c) a
 true difference of zero significant at most 6.5 % of the time.
@@ -265,8 +324,10 @@ cluster-robust errors ([Pustejovsky and Tipton 2018](https://doi.org/10.1080/073
 and srbf's earlier average, random effects over the sets, held its own value only 64.5 to 83.3 % of the time on the
 plasmode, and called a true difference of zero significant 16.8 to 22.6 % of the time.
 
-**The weighting sweep** (seed 20261202) is the table of powers above: 0, 0.25, 0.5, 0.75 and 1 on the same 150
-synthetic settings and 8 plasmode cells, 800 redraws each.
+**The weighting sweep** (seed 20261202) ran the powers 0, 0.25, 0.5, 0.75 and 1 without types on the same 150
+synthetic settings and 8 plasmode cells, 800 redraws each. At 0.5 its lowest coverage, 91.0 %, lay more than two Monte
+Carlo standard errors below that sweep's floor of 93.46 %, so the square root did not pass its criterion (a) either.
+The power test replaced it.
 
 **The rates check** (seed 20261203) is the check of the rate interval above.
 
@@ -294,7 +355,14 @@ are T4's; on the plasmode about 1.6 times as wide. Its effective number of bench
 T4 and 37.6 for G, and its largest benchmark weighs 6.7 %, against 8.2 % and 7.5 %. The power to see the plasmode's real
 difference is 63.9 % and 88.0 % in the two designs, against 69.5 % and 88.4 % for T4 and 99.5 % and 99.6 % for G.
 
-All six reproduce from merged code. `scripts/averaging_frameworks.py` holds the frameworks study and the sweep (srbf's
+**The power test** (seed 20261217) is the test of the power above: `srbf.aggregate.combine_nested` itself at the powers
+0, 0.05, ..., 1, with the four types (T4b) and without (G), each against its own target, on 200 synthetic cells (100
+settings in the two designs, over four structures, the next release's among them) and 10 plasmode cells on the next
+release's structure filled from the public 2026-09 results, 2,000 redraws each. Criterion (b)'s limit is the 95 %
+quantile of the number of cells an exact 95 % interval puts below the floor by chance (9 of 210), and (c)'s is 5.97 %.
+Of its two predictions, that T4b fails at 0 held, and that T4b passes at 1/2 failed by criterion (a), as above.
+
+All seven reproduce from merged code. `scripts/averaging_frameworks.py` holds the frameworks study and the sweep (srbf's
 earlier average is read from git history, as `RETIRED_AVERAGE` names it), `scripts/averaging_rates_check.py` the rates
 check, `scripts/averaging_frameworks_check.R` and `scripts/averaging_rates_check.R` the checks against R's lme4,
 lmerTest, pbkrtest, clubSandwich and survey, and `scripts/averaging_cells.py`, `scripts/averaging_types.py` and
@@ -335,6 +403,18 @@ file the deterministic stages (`public`, `weights`) give the same numbers and th
 `plasmode`) the same results within their Monte Carlo error. `scripts/averaging_cells.py` takes the same stages, with
 `--rows` the earlier audit's table of each problem's origin and kind of ground truth (a list of `catalog`, `benchmark`,
 `subset`, `origin` and `gt`), which srbf does not ship.
+
+`scripts/averaging_power_sweep.py` holds the power test, its design, criteria and predictions in its docstring, with
+symbolic-data v0.20.0's problem types as `TYPES`:
+
+```bash
+python scripts/averaging_power_sweep.py synthetic sweep_synthetic.jsonl --rows TYPES --workers 8
+python scripts/averaging_power_sweep.py plasmode sweep_plasmode.jsonl --rows TYPES --workers 8
+python scripts/averaging_power_sweep.py weights sweep_weights.json --rows TYPES
+python scripts/averaging_power_sweep.py public sweep_public.json --rows TYPES
+python scripts/averaging_power_sweep.py report sweep_report.md --rows TYPES --synthetic sweep_synthetic.jsonl \
+    --plasmode sweep_plasmode.jsonl --weights sweep_weights.json --public sweep_public.json
+```
 
 ## Known limitation
 

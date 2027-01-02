@@ -243,7 +243,8 @@ def paired_report(
     effect sizes, power honesty, and (given a measurement-noise ``margin``) a four-state verdict.
 
     Per expression e (joined on ids, never row order): ``delta_e = aggregate(A_e) - aggregate(B_e)``
-    over each side's draws. All statistics are computed from ONE expression-bootstrap pass.
+    over each side's draws. The estimates and intervals come from ONE expression-bootstrap pass;
+    ``p_value`` is the sign-flip test of a mean delta of 0 (:func:`_sign_flip_p`).
     Positive deltas favor A when ``higher_is_better`` (flip labels otherwise). Marginal CIs are
     never combined or subtracted — that is the point of this function.
 
@@ -333,12 +334,6 @@ def paired_report(
     report["delta_mean"] = float(np.nanmedian(boot_means))
     report["ci_lower"] = float(np.nanpercentile(boot_means, lo_q))
     report["ci_upper"] = float(np.nanpercentile(boot_means, hi_q))
-    # The gate's p: two-sided bootstrap percentile-inversion test on the MEAN delta (the
-    # estimand-matched primary procedure; Wilcoxon below is the robustness companion, never
-    # the gate). Floored at 1/(n+1): a bootstrap cannot certify smaller p than its resolution.
-    p_low = float(np.mean(boot_means <= 0.0))
-    p_high = float(np.mean(boot_means >= 0.0))
-    report["p_value"] = float(max(2.0 * min(p_low, p_high), 1.0 / (int(n) + 1)))
 
     # Effect sizes: per-expression win/tie/loss and the probability of superiority (ties half).
     n_a_better = int(np.sum(deltas > 0)) if higher_is_better else int(np.sum(deltas < 0))
@@ -437,6 +432,9 @@ def paired_report(
                                      "n_zero": n_union, "n_nonzero": 0,
                                      "zero_method": zero_method}
         report["worst_rank"] = block
+
+    # The primary test is on the MEAN delta, the quantity the report is about; Wilcoxon above is its companion on ranks.
+    report["p_value"] = _sign_flip_p(deltas, n=n, rng=rng)
 
     # Power honesty: the mean-delta magnitude detectable at 80% power (two-sided alpha from
     # `interval`) — printed next to every verdict so "undecided" is never read as "equal".
@@ -983,7 +981,7 @@ def paired_report_at_time(
     between its bracketing measured configurations (never extrapolated); an expression
     contributes only if valid at both bracketing rungs of BOTH sides. Statistics follow
     :func:`paired_report`'s conventions (expression bootstrap of the mean delta, median of the
-    bootstrap distribution, floored two-sided p, win/tie/loss, probability of superiority,
+    bootstrap distribution, two-sided p of the sign-flip test, win/tie/loss, probability of superiority,
     Wilcoxon-pratt companion, MDE₈₀, four-state verdict vs ``margin``).
 
     Ladder boundaries (``ladder_policy='plateau'``): a side whose ladder ends below ``t``
@@ -1047,9 +1045,6 @@ def paired_report_at_time(
     report["delta_mean"] = float(np.nanmedian(boot_means))
     report["ci_lower"] = float(np.nanpercentile(boot_means, lo_q))
     report["ci_upper"] = float(np.nanpercentile(boot_means, hi_q))
-    p_low = float(np.mean(boot_means <= 0.0))
-    p_high = float(np.mean(boot_means >= 0.0))
-    report["p_value"] = float(max(2.0 * min(p_low, p_high), 1.0 / (int(n) + 1)))
 
     n_tied = int(np.sum(deltas == 0))
     report["win_rate"] = {
@@ -1078,6 +1073,8 @@ def paired_report_at_time(
         w = wilcoxon(deltas, zero_method=zero_method, method="approx")
         report["wilcoxon"] = {"statistic": float(w.statistic), "p": float(w.pvalue),
                               "n_zero": n_tied, "n_nonzero": nonzero, "zero_method": zero_method}
+
+    report["p_value"] = _sign_flip_p(deltas, n=n, rng=rng)
 
     se = float(np.nanstd(deltas, ddof=1) / np.sqrt(n_pairs)) if n_pairs > 1 else float("nan")
     report["mde_80"] = float((1.959963985 + 0.8416212336) * se)
@@ -1115,6 +1112,35 @@ def paired_report_at_time(
         report["verdict"] = verdict
         report["equivalence_attainable"] = bool((hi - lo) / 2 <= m)
     return report
+
+
+def _sign_flip_p(deltas: np.ndarray, *, n: int, rng: np.random.Generator) -> float:
+    """Two-sided p of Fisher's sign-flip (randomization) test: is the mean of the paired deltas 0?
+
+    If the two methods are equally good on every expression, swapping their names changes nothing, so each delta is as
+    likely to have the other sign. The p-value is the share of all sign patterns whose mean is at least as far from 0
+    as the observed one. It is exact at every number of expressions and never above 1. A tied expression has no sign
+    to flip and does not enter. For hits and misses (deltas of -1, 0 and 1) this is McNemar's exact test
+    (:func:`srbf.metrics.mcnemar_exact`).
+
+    With at most ``n`` patterns every one is counted. With more, ``n`` random ones are drawn and the observed pattern
+    is added to them, so p is at least ``1 / (n + 1)``."""
+    moved = deltas[~np.isnan(deltas) & (deltas != 0)]
+    if not np.isfinite(moved).all():
+        return float("nan")   # an infinite delta: the mean is infinite or undefined under every pattern
+    total, scale = moved.sum(), np.abs(moved).sum()
+
+    def as_far(flips: np.ndarray) -> int:
+        """How many of these patterns (one a row, a 1 flips the sign of its delta) lie at least as far from 0."""
+        # Equal sums differ in their last digits when they are added up in another order; they count as equal.
+        return int(np.sum(np.abs(total - 2.0 * (flips @ moved)) >= abs(total) - 1e-12 * scale))
+
+    n = int(n)
+    if 2 ** moved.size <= n:
+        return as_far(np.arange(2 ** moved.size)[:, None] >> np.arange(moved.size) & 1) / 2 ** moved.size
+    # 1,000 patterns at a time: the product needs them as float64, 1.6 GB for 10,000 patterns of 20,000 expressions.
+    hits = sum(as_far(rng.integers(0, 2, size=(min(1000, n - start), moved.size), dtype=np.int8)) for start in range(0, n, 1000))
+    return (hits + 1) / (n + 1)
 
 
 def _bootstrap_triple(

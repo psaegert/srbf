@@ -1,14 +1,19 @@
-"""srbf's fitter (``srbf.fit``) reproduces flash-ansr 0.20.1's candidate path, fit by fit.
+"""srbf's fitter (``srbf.fit``) gives the fits recorded from it, on formula problems of Release 2026-12.
 
-The golden fixtures in ``tests/fixtures/fit`` were recorded from flash-ansr 0.20.1 itself, through srbf 0.22.0's oracle,
-by ``scripts/make_fitter_fixtures.py``, on formula problems of Release 2026-12. Each oracle case holds the job flash-ansr's
-worker was handed, its result, every random draw, the pool and its order under the two-part code; each refiner case one
-``Refiner.fit`` with a given optimizer and starting-value noise. The port is run on the same jobs.
+``tests/fixtures/fit`` holds problems with their data and two kinds of cases. An oracle case is one
+``srbf.oracle.refit_formula`` of a problem's formula with given settings and seed: the result of its one candidate, every
+random draw, and the answers in their order. A refiner case is one ``Refiner.fit`` with a given optimizer and noise on the
+starting values. :func:`record_oracle` and :func:`record_refiner` run them, for ``scripts/make_fitter_fixtures.py``, which
+writes the fixtures, and for the tests. A change of the fitter that moves an answer fails here; it is recorded anew
+together with its reason.
 
-Compared exactly: tokens, slots, counts, flags, which fits converged, the order of the pool, the spellings, and every
+Each problem has 50 points and at most as many constants. The search for a formula with more constants than points is
+tested in ``test_fit_levenberg_marquardt.py``.
+
+Compared exactly: tokens, slots, counts, flags, which fits converged, the order of the answers, the spellings, and every
 random draw (bit for bit: a seeded fit must draw the same starting values). Compared to 1e-12 relative: constants,
-losses, FVUs, prices, scores, predictions and the numbers written into an expression (the fits are computed by the same
-code on the same versions of numpy and scipy; the tolerance leaves room for a different CPU's last bits only).
+losses, FVUs, prices, scores, predictions and the numbers written into an expression (the tolerance leaves room for a
+different CPU's last bits only).
 
 One exception, the fitter's own floor: a perfect fit's residual is round-off, which another CPU or libm computes
 differently (an FVU of 0.0 on one machine, 1.2e-32 on another). Below the floor the scorer applies, the fitter cannot
@@ -113,10 +118,12 @@ def _floored(value: Any, loss_floor: float) -> Any:
 
 
 def _loss_floor(y: np.ndarray) -> float:
-    """The residual floor in the target's units: :data:`FLOOR` times the variance of its finite values."""
+    """The residual floor in the unit of the losses: :data:`FLOOR` times the variance of the finite targets."""
+    from srbf.fit import target_variance
+
     finite = np.asarray(y, dtype=float).ravel()
     finite = finite[np.isfinite(finite)]
-    return FLOOR * float(np.var(finite)) if finite.size else 0.0
+    return FLOOR * target_variance(finite) if finite.size else 0.0
 
 
 def _same(port: Any, reference: Any, path: str, y: np.ndarray) -> str | None:
@@ -212,152 +219,93 @@ def _recording(log: list[list[Any]]) -> Any:
     return Recording
 
 
-def _job(case: dict[str, Any], engine: Any, arrays: dict[str, np.ndarray]) -> dict[str, Any]:
-    from srbf.fit import ConstantLadderConfig
+def record_oracle(problem: dict[str, Any], X: np.ndarray, y: np.ndarray, refine: dict[str, Any], seed: Any,
+                  engine: Any) -> dict[str, Any]:
+    """The oracle's fit of a problem's formula, plain: its candidate's result and warning, the draws and the answers."""
+    import srbf.fit as fit
+    import srbf.fit.candidate as candidate
+    from srbf.oracle import refit_formula
 
-    job = json.loads(json.dumps(case["job"]))
-    ladder = job.get("constant_ladder")
-    if isinstance(ladder, dict) and "__ladder__" in ladder:
-        job["constant_ladder"] = ConstantLadderConfig.from_mapping(ladder["__ladder__"])
-    index = case["problem_index"]
-    job.update(simplipy_engine=engine, X=arrays[f"X{index}"], y=arrays[f"y{index}"])
-    return job
+    log: list[list[Any]] = []
+    recording = _recording(log)
+    found: dict[str, Any] = {"result": None, "warning": None}
+
+    def refine_candidate(job: dict[str, Any]) -> Any:
+        result, warning = candidate.refine_candidate(job)
+        found.update(result=_plain(result), warning=warning)
+        return result, warning
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(candidate, "_generator", lambda seed: None if seed is None else recording(seed))
+        patch.setattr(fit, "refine_candidate", refine_candidate)
+        answer = refit_formula(problem["expression"], X, y, engine=engine, refine=fit.RefineConfig.from_mapping(refine),
+                               seed=tuple(seed) if isinstance(seed, list) else seed,
+                               variable_names=problem["variables"] or None)
+    return {**found, "draws": log, "reason": answer.reason,
+            "candidates": _plain([{"expression": c.expression, "prefix": c.prefix, "infix": c.infix, "skeleton": c.skeleton,
+                                   "constants": c.constants, "fvu": c.fvu, "mdl": c.mdl, "score": c.score,
+                                   "n_nodes": c.n_nodes, "pareto_rank": c.pareto_rank, "spelling": c.spelling,
+                                   "typed_frozen": c.typed_frozen, "typed_thaw": c.typed_thaw}
+                                  for c in answer.candidates])}
 
 
-ORACLE = [c for c in CASES if c["kind"] == "oracle" and c.get("job") is not None]
+def record_refiner(case: dict[str, Any], X: np.ndarray, y: np.ndarray, engine: Any) -> dict[str, Any]:
+    """The refiner's fit of a case's candidate, plain: the draws, every restart, and what the first one predicts."""
+    from srbf.fit import Refiner
+
+    log: list[list[Any]] = []
+    refiner = Refiner(simplipy_engine=engine, n_variables=int(X.shape[1]))
+    out: dict[str, Any] = {"error": None, "draws": log}
+    try:
+        refiner.fit(case["candidate"], X, y, p0=None if case["p0"] is None else np.asarray(case["p0"]),
+                    p0_noise=case["p0_noise"], p0_noise_kwargs=case["p0_noise_kwargs"], n_restarts=case["n_restarts"],
+                    method=case["method"], converge_error="ignore", refine_scope="fittable",
+                    rng=_recording(log)(case["seed"]))
+    except Exception as exc:  # noqa: BLE001 - which error a fit raises is part of the record
+        return {**out, "error": f"{type(exc).__name__}: {exc}"}
+    out.update(fits=_plain([[c, cov, loss] for c, cov, loss in refiner.all_constants_values]),
+               valid_fit=bool(refiner.valid_fit), loss=float(refiner.loss))
+    if refiner.valid_fit:
+        with np.errstate(all="ignore"):
+            out["predict"] = _plain(np.asarray(refiner.predict(X[:8]), dtype=float))
+        out["transform"] = _plain(refiner.transform(case["candidate"], return_prefix=True))
+    return out
+
+
+ORACLE = [c for c in CASES if c["kind"] == "oracle"]
 REFINER = [c for c in CASES if c["kind"] == "refiner"]
 
 
 def test_the_fixtures_cover_every_stratum():
-    """The recorded cases include each kind of fit the port has to get right."""
+    """The recorded cases include each kind of fit the fitter has to get right."""
     for stratum in ("merged", "canonical_same_slots", "typed_duplicate", "ladder_replaces", "ladder_beside",
                     "constant_free", "no_fit", "combinations", "scope_all", "refiner"):
         assert DOCUMENT["strata"].get(stratum, 0) > 0, stratum
-    assert DOCUMENT["reference"] == {"srbf": "0.22.0", "flash-ansr": "0.20.1"}
+
+
+def _check(found: dict[str, Any], case: dict[str, Any], y: np.ndarray) -> None:
+    """``found`` is what ``case`` recorded."""
+    draws = _mismatch(found.pop("draws"), case["draws"], "draws", exact=True)
+    assert draws is None, draws
+    mismatch = _same(found, {key: case[key] for key in found}, "case", y)
+    assert mismatch is None, mismatch
 
 
 @pytest.mark.parametrize("case", ORACLE, ids=_case_id)
-def test_two_part_weights_match_the_reference(case, arrays):
-    from srbf.fit import two_part_weights
-
-    y = arrays[f"y{case['problem_index']}"]
-    n_points = int(np.isfinite(y[:, 0]).sum())
-    assert two_part_weights(n_points) == case["job"]["ranking_weights"]
-
-
-@pytest.mark.parametrize("case", ORACLE, ids=_case_id)
-def test_the_candidate_path_reproduces_the_reference(case, engine, arrays, monkeypatch):
-    import srbf.fit.candidate as candidate
-    from srbf.fit import Refiner, dedup_respelled, order_rows
-    from srbf.oracle import _fitted_rows
-
-    log: list[list[Any]] = []
-    recording = _recording(log)
-    monkeypatch.setattr(candidate, "_generator", lambda seed: None if seed is None else recording(seed))
-    job = _job(case, engine, arrays)
-    numpy_errors = job.get("numpy_errors")
-    with np.errstate(all=numpy_errors) if numpy_errors else np.errstate():
-        result, warning = candidate.refine_candidate(job)
-    assert warning == case["warning"]
-    y = arrays[f"y{case['problem_index']}"]
-    found = _same(_plain(result), case["result"], "result", y)
-    assert found is None, found
-    found = _mismatch(log, case["draws"], "draws", exact=True)
-    assert found is None, found
-
-    n_points = int(np.isfinite(y[:, 0]).sum())
-    pool = dedup_respelled(_fitted_rows(result))
-    if case["pool"] is None:
-        assert pool == []
-        return
-    found = _same(_plain(pool), case["pool"], "pool", y)
-    assert found is None, found
-    rows = order_rows(pool, n_points)
-    found = _same(_plain(rows), case["rows"], "rows", y)
-    assert found is None, found
-
-    # the candidates the oracle builds from the rows: the fitted expression written out
-    problem = PROBLEMS[case["problem_index"]]
-    n_inputs = int(arrays[f"X{case['problem_index']}"].shape[1])
-    names = problem["variables"]
-    mapping = {f"x{i + 1}": str(n) for i, n in enumerate(names)} if names and len(names) == n_inputs else None
-    built = []
-    for row in rows:
-        refiner = Refiner.from_serialized(simplipy_engine=engine, n_variables=n_inputs, expression=list(row["expression"]),
-                                          n_inputs=n_inputs, fits=row["fits"],
-                                          refine_scope=row.get("refine_scope", case["refine"]["scope"]))
-        if not refiner.valid_fit or not refiner.all_constants_values:
-            continue
-        built.append({"expression": list(row["expression"]),
-                      "prefix": list(refiner.transform(list(row["expression"]), return_prefix=True)),
-                      "infix": str(refiner.transform(list(row["expression"]), return_prefix=False,
-                                                     variable_mapping=mapping)),
-                      "constants": np.asarray(refiner.all_constants_values[0][0], dtype=float).ravel().tolist()})
-    reference = [{k: c[k] for k in ("expression", "prefix", "infix", "constants")} for c in case["candidates"]]
-    found = _mismatch(built, reference, "candidates")
-    assert found is None, found
+def test_the_oracle_gives_the_recorded_fit(case, engine, arrays):
+    index = case["problem_index"]
+    y = arrays[f"y{index}"]
+    _check(record_oracle(PROBLEMS[index], arrays[f"X{index}"], y, case["refine"], case["seed"], engine), case, y)
 
 
 @pytest.mark.parametrize("case", REFINER, ids=_case_id)
-def test_the_refiner_reproduces_the_reference(case, engine, arrays):
-    from srbf.fit import Refiner
-
+def test_the_refiner_gives_the_recorded_fit(case, engine, arrays):
     index = case["problem_index"]
-    X, y = arrays[f"X{index}"], arrays[f"y{index}"]
-    log: list[list[Any]] = []
-    rng = _recording(log)(case["seed"])
-    refiner = Refiner(simplipy_engine=engine, n_variables=int(X.shape[1]))
-    try:
-        refiner.fit(case["candidate"], X, y, p0=None if case["p0"] is None else np.asarray(case["p0"]),
-                    p0_noise=case["p0_noise"], p0_noise_kwargs=case["p0_noise_kwargs"], n_restarts=case["n_restarts"],
-                    method=case["method"], converge_error="ignore", refine_scope="fittable", rng=rng)
-        error = None
-    except Exception as exc:  # noqa: BLE001 - the reference's exception, recorded the same way
-        error = f"{type(exc).__name__}: {exc}"
-    assert error == case["error"]
-    found = _mismatch(log, case["draws"], "draws", exact=True)
-    assert found is None, found
-    if error is not None:
-        return
-    found = _same({"fits": _plain([[c, cov, loss] for c, cov, loss in refiner.all_constants_values])},
-                  {"fits": case["fits"]}, "", y)
-    assert found is None, found
-    assert refiner.valid_fit == case["valid_fit"]
-    assert _close(float(refiner.loss), case["loss"]) or max(float(refiner.loss), case["loss"]) <= _loss_floor(y)
-    if "predict" in case:
-        with np.errstate(all="ignore"):
-            found = _mismatch(_plain(np.asarray(refiner.predict(X[:8]), dtype=float)), case["predict"], "predict")
-        assert found is None, found
-        found = _mismatch(_plain(refiner.transform(case["candidate"], return_prefix=True)), case["transform"], "transform")
-        assert found is None, found
-
-
-@pytest.mark.parametrize("case", ORACLE, ids=_case_id)
-def test_the_oracle_reproduces_the_reference(case, engine, arrays):
-    """srbf's oracle (``refit_formula`` on srbf.fit) gives the candidates srbf 0.22.0's oracle gave on flash-ansr 0.20.1,
-    field by field, from the problem's ground truth, data and seed."""
-    from dataclasses import fields
-
-    from srbf.fit import RefineConfig
-    from srbf.oracle import refit_formula
-
-    settings = dict(case["refine"])
-    known = {f.name for f in fields(RefineConfig)}
-    # the one setting the port leaves out is a generation pool's; the reference ran it off
-    assert {k: settings.pop(k) for k in list(settings) if k not in known} == {"prune_constant_budget": 0.0}
-    problem = PROBLEMS[case["problem_index"]]
-    index = case["problem_index"]
-    seed = tuple(case["seed"]) if isinstance(case["seed"], list) else case["seed"]
-    fit = refit_formula(problem["expression"], arrays[f"X{index}"], arrays[f"y{index}"], engine=engine,
-                        refine=RefineConfig.from_mapping(settings), seed=seed,
-                        variable_names=problem["variables"] or None)
-    assert fit.reason == case["reason"]
-    built = [{"expression": c.expression, "prefix": c.prefix, "infix": c.infix, "skeleton": c.skeleton,
-              "constants": c.constants, "fvu": c.fvu, "mdl": c.mdl, "score": c.score, "n_nodes": c.n_nodes,
-              "pareto_rank": c.pareto_rank, "spelling": c.spelling, "typed_frozen": c.typed_frozen,
-              "typed_thaw": c.typed_thaw} for c in fit.candidates]
-    found = _same(_plain(built), case["candidates"], "candidates", arrays[f"y{index}"])
-    assert found is None, found
+    y = arrays[f"y{index}"]
+    found = record_refiner(case, arrays[f"X{index}"], y, engine)
+    if "loss" in found and max(found["loss"], case["loss"]) <= _loss_floor(y):
+        found["loss"] = case["loss"]
+    _check(found, case, y)
 
 
 def test_the_oracle_orders_by_the_two_part_code_only():

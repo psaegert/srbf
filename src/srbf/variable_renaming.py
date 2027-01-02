@@ -8,8 +8,9 @@ structurally impossible: symbolic recovery, the raw skeleton match, the token F1
 variable-set precision / recall / F1 all read zero. Both adapters hand the model a known block of
 columns in a known order, so the map is positional and exact.
 
-An index the model made up (a padding column, say) has no column to map onto and is left as it is:
-a prediction that reaches for a variable it was never given is a miss, not a renaming problem.
+A model can also write a variable the problem does not have: E2E knows ten and NeSymReS three, whatever the problem's
+number of columns. Such a variable gets a name in the same spelling that no column of the problem has
+(:func:`variable_name`), and :func:`missing_variables` finds it in an expression.
 """
 from __future__ import annotations
 
@@ -21,6 +22,7 @@ MODEL_TOKEN = re.compile(r"x_(\d+)")
 # The first column's index in each baseline's own spelling.
 E2E_FIRST_INDEX = 0
 NESYMRES_FIRST_INDEX = 1
+POOL_FIRST_INDEX = 1    # the sampling and enumeration baselines: their skeleton pool's x1, x2, ...
 
 
 def skeleton_variable_names(columns: Sequence[str] | None) -> list[str]:
@@ -37,28 +39,55 @@ def skeleton_variable_names(columns: Sequence[str] | None) -> list[str]:
     return [f"x{i + 1}" for i in range(len(cols))]
 
 
-def rename_variable_tokens(tokens: Sequence[str] | None, names: Sequence[str], *, first_index: int) -> list[str] | None:
-    """Rename the ``x_<i>`` tokens of a prefix expression to the ground truth's names."""
+def variable_name(names: Sequence[str], column: int) -> str:
+    """The name of a method's variable number ``column``, counted from 0, on a problem whose columns are called ``names``
+    (:func:`skeleton_variable_names`).
+
+    It is the column's name. A variable beyond the problem's columns is ``x<n>``, the count continued after the last
+    column: on ``x1, x2`` the fifth variable is ``x5``, and on ``x1, x5``, a problem whose second column is called ``x5``,
+    it is ``x8``. No column of the problem has that name. The workers name their variables by the same rule
+    (``srbf_worker_helpers.variable_names``)."""
+    if column < len(names):
+        return names[column]
+    last = max([len(names), *(int(name[1:]) for name in names if X_NAME.fullmatch(name))])
+    return f"x{last + 1 + column - len(names)}"
+
+
+def missing_variables(prefix: Sequence[str], names: Sequence[str]) -> list[str]:
+    """The variables an expression names and the problem does not have, each once, in the order of their numbers.
+
+    ``names`` are the problem's columns. Missing is a token ``x<i>`` that is no column's name and whose number is beyond
+    the number of columns. Any other name (``foo``, ``x0``, or ``x2`` on a problem with the columns ``x1, x5``) is not a
+    variable the method numbered after the problem's columns: it is an error of whoever wrote the expression."""
+    missing = {str(token) for token in prefix if X_NAME.fullmatch(str(token))} - set(names)
+    return sorted((token for token in missing if int(token[1:]) > len(names)), key=lambda token: int(token[1:]))
+
+
+def rename_variable_tokens(tokens: Sequence[str] | None, names: Sequence[str], *, first_index: int,
+                           stem: str = "x_") -> list[str] | None:
+    """Rename the ``x_<i>`` tokens of a prefix expression to the ground truth's names (:func:`variable_name`). ``stem``
+    is what the method writes before the number."""
     if tokens is None:
         return None
+    own = re.compile(re.escape(stem) + r"(\d+)")
     out: list[str] = []
     for token in tokens:
-        m = MODEL_TOKEN.fullmatch(str(token))
+        m = own.fullmatch(str(token))
         column = int(m.group(1)) - first_index if m else -1
-        out.append(names[column] if 0 <= column < len(names) else str(token))
+        out.append(variable_name(names, column) if column >= 0 else str(token))
     return out
 
 
-def rename_variables_in_infix(expression: str, names: Sequence[str], *, first_index: int) -> str:
+def rename_variables_in_infix(expression: str, names: Sequence[str], *, first_index: int, stem: str = "x_") -> str:
     """The same map on an infix string, so the stored expression and its prefix agree.
 
     The word boundary keeps an identifier that merely ends in one of these names (``mulx_0``) intact.
     """
     def sub(m: re.Match[str]) -> str:
         column = int(m.group(1)) - first_index
-        return names[column] if 0 <= column < len(names) else m.group(0)
+        return variable_name(names, column) if column >= 0 else m.group(0)
 
-    return re.sub(r"\bx_(\d+)\b", sub, expression)
+    return re.sub(rf"\b{re.escape(stem)}(\d+)\b", sub, expression)
 
 
 def rename_named_variables(tokens: Sequence[str] | None, columns: Sequence[str]) -> list[str] | None:
@@ -89,9 +118,9 @@ def rename_named_variables_in_infix(expression: str, columns: Sequence[str]) -> 
 def rename_prediction(tokens: Sequence[str] | None, columns: Sequence[str], *, first_index: int | None = None) -> list[str] | None:
     """Both maps in one pass, for a stored prediction whose spelling is not known in advance.
 
-    With ``first_index`` given, a token ``x_<i>`` is the column ``i - first_index`` (the index spelling of
-    E2E and NeSymReS); every other token that is one of the handed column names takes the skeleton's
-    name for that column. Idempotent: a prediction already in the ground truth's spelling passes
+    With ``first_index`` given, a token ``x_<i>`` is the variable number ``i - first_index`` (the index spelling of
+    E2E and NeSymReS, :func:`variable_name`); every other token that is one of the handed column names takes the
+    skeleton's name for that column. Idempotent: a prediction already in the ground truth's spelling passes
     through unchanged.
     """
     if tokens is None:
@@ -103,5 +132,5 @@ def rename_prediction(tokens: Sequence[str] | None, columns: Sequence[str], *, f
         token = str(token)
         m = MODEL_TOKEN.fullmatch(token) if first_index is not None else None
         column = int(m.group(1)) - first_index if m and first_index is not None else -1
-        out.append(names[column] if 0 <= column < len(names) else by_name.get(token, token))
+        out.append(variable_name(names, column) if column >= 0 else by_name.get(token, token))
     return out

@@ -1,7 +1,8 @@
 """The Bingo worker (srbf/worker/models/bingo_worker.py) without Bingo: a stand-in for the parts of bingo-nasa 0.5.7
 it uses.
 
-The stand-in mirrors the real attributes: ``SymbolicRegressor(**params)`` with ``fit(X, y)``,
+The stand-in mirrors the real attributes: ``SymbolicRegressor(**params)`` with ``fit(X, y)``, ``predict(X)`` (an ``(n, 1)``
+array, 0 for NaN and +-1e100 for an infinity),
 ``get_best_individual()``, ``get_pareto_front()`` and ``archipelago`` (``get_fitness_evaluation_count()``,
 ``generational_age``); the returned ``EquationRegressor`` with ``equation``, ``fitness``, ``complexity`` and
 ``__str__``; its ``AGraph`` with ``_simplified_command_array`` (rows ``node, param1, param2``), ``constants``,
@@ -14,7 +15,9 @@ import time
 
 import numpy as np
 import pytest
+from own_prediction_checks import check_the_own_prediction_is_scored, judged, row
 
+from srbf.metrics.numeric import fvu
 from srbf.worker.models import bingo_worker as w
 
 # Bingo's forward evaluation per operator code (operator_eval.py; the C++ backend computes the same)
@@ -77,6 +80,9 @@ class _EquationRegressor:
     def __str__(self):
         return "bingo's console string"
 
+    def predict(self, X):                   # equation_regressor.py
+        return np.nan_to_num(self.equation.evaluate_equation_at(X), posinf=1e100, neginf=-1e100)
+
 
 class _Island:
     def __init__(self, evaluations, generations, hall_of_fame=()):
@@ -113,6 +119,9 @@ class _Regressor:
 
     def get_pareto_front(self):
         return list(self.front)
+
+    def predict(self, X):                   # that of the best individual
+        return self.best.predict(X)
 
 
 @pytest.fixture
@@ -169,6 +178,46 @@ def test_the_answer_is_bingo_s_equation_at_full_precision_in_srbf_s_names(fake_b
     assert out["candidates"] == ["v1", out["expression"]]     # Bingo's hall of fame, the answer on it
 
 
+def test_bingo_s_numbers_for_undefined_and_infinite_points_are_scored_and_counted(fake_bingo):
+    """Where the equation is undefined or infinite ``predict`` gives a number."""
+    X, y = _data()
+    new = np.array([[1.5, 1.5], [0.0, 1.0], [2.0, 0.0], [1.0, 0.0]])          # a value, log(0), 1/0, 0/0
+    found = row(lambda x, y, **rest: w.fit(x, y, **{**rest, "state": w.load({})}), X, y, new, [1.0, 2.0, 3.0, 4.0], ["v1", "v2"])
+    assert found["y_pred"].ravel().tolist() == bingo_evaluate(*BEST, X).ravel().tolist()
+    assert found["y_pred_val"].ravel().tolist() == [bingo_evaluate(*BEST, new)[0, 0], -1e100, 1e100, 0.0]
+    assert found["points_replaced_fit"] == 0 and found["points_replaced_val"] == 3 and "worker_extra" not in found
+    assert found["validation_fvu"] > 1e100 and np.isinf(found["formula_fvu_val"])
+
+
+def test_each_member_of_the_front_is_scored_by_its_own_values(fake_bingo):
+    X, y = _data()
+    new, names = X[:5] + 0.25, ["v1", "v2"]
+    found = row(lambda x, y, **rest: w.fit(x, y, **{**rest, "state": w.load({})}), X, y, new, y[:5], names)
+    by = judged(found, X, y, new, y[:5], names)
+    assert by.fvu_val.tolist() == [fvu(y[:5], new[:, 0]), fvu(y[:5], bingo_evaluate(*BEST, new).ravel())]
+
+
+def test_values_that_are_not_one_per_point_leave_the_answer_without_any(fake_bingo, monkeypatch):
+    """Where its evaluation raises, Bingo gives NaN in the shape of the inputs (agraph.py: ``np.full(x.shape, np.nan)``), here
+    two for each point."""
+    X, y = _data()
+    evaluate, new = _AGraph.evaluate_equation_at, X[:5]
+    monkeypatch.setattr(_AGraph, "evaluate_equation_at",
+                        lambda self, X: np.full(X.shape, np.nan) if len(X) == len(new) else evaluate(self, X))
+    found = row(lambda x, y, **rest: w.fit(x, y, **{**rest, "state": w.load({})}), X, y, new, y[:5], ["v1", "v2"])
+    assert found["prediction_success"] is True and found["validation_fvu"] == np.inf and np.isnan(found["y_pred_val"]).all()
+    assert found["prediction_error"].endswith("the call returned 10 values for 5 points")
+
+
+def test_the_score_is_that_of_predict(fake_bingo, monkeypatch):
+    X, y = _data()
+
+    def set_predict(call):
+        monkeypatch.setattr(_EquationRegressor, "predict", lambda self, X: call(X))
+
+    check_the_own_prediction_is_scored(lambda x, y, **rest: w.fit(x, y, **{**rest, "state": w.load({})}), set_predict, X, y)
+
+
 def test_every_operator_is_written_as_what_bingo_computes():
     rng = np.random.default_rng(1)
     X = np.concatenate([rng.uniform(-3, 3, size=(200, 2)), [[0.0, 0.0], [-2.0, 0.5], [2.0, -1.0]]])
@@ -218,13 +267,10 @@ def test_what_cannot_be_written_is_an_error():
         w.infix([[0, 1, 1]], (), ["x"])
 
 
-def test_a_problem_gets_one_seed_from_its_data_and_the_configured_seed(fake_bingo):
-    X, y = _data()
-    assert w.run_seed(X, y, 0) == w.run_seed(X.copy(), y.copy(), 0)
-    assert w.run_seed(X, y, 0) != w.run_seed(X, y + 1e-9, 0)       # a fresh draw of the law: a different run
-    assert w.run_seed(X, y, 0) != w.run_seed(X, y, 1)
-    _fit(w.load({"seed": 1}))
-    assert fake_bingo.instances[-1].params["random_state"] == w.run_seed(X, y, 1)
+def test_srbf_passes_no_seed(fake_bingo):
+    """srbf seeds no method: Bingo gets no ``random_state`` and leaves the generators as the process seeded them."""
+    out = _fit(w.load({}))
+    assert "random_state" not in fake_bingo.instances[-1].params and "seed" not in out["extra"]
 
 
 def test_a_side_experiment_replaces_settings_and_the_default_leaves_them(fake_bingo):
@@ -315,6 +361,8 @@ def test_a_member_that_cannot_be_written_stays_with_its_reason_and_is_not_a_cand
         assert kept["expression"] is None and kept["complexity"] == 1 and kept["fitness"] == 0.25
         assert kept["error"].startswith("ValueError: Bingo's equation holds a non-finite constant")
     assert out["extra"]["front_unwritten"] == 1 and out["extra"]["hall_of_fame_unwritten"] == 1
+    points = _data()[0][:5].tolist()
+    np.testing.assert_equal(out["predict"](1, points), out["predict"](None, points))
     assert out["candidates"] == ["v1", out["expression"]]
     assert out["expression"] == "(((2.5000000000000004*log(abs(v1)))/sqrt(abs(v2))) + (-0.125))"
 

@@ -46,11 +46,13 @@ def fit(x, y, *, x_val, variables, meta, options, state):
     rows (may be empty); variables: the names of x's columns, in order (write the expression in
     them); meta: the problem's metadata (eq_id, ...); options and state: see load().
 
-    Return {"expression": "<infix string>"} at least. Optional keys: y_pred and y_pred_val (your
-    own predictions), constants, fit_time (seconds), extra (a JSON-able dict), candidates (the
-    other expressions your method ends with, e.g. its Pareto front, as infix strings with their
-    fitted constants; srbf judges and stores them), or {"error": "<message>"} to fail this problem
-    and go on with the next.
+    Return {"expression": "<infix string>"} at least. Optional keys: candidates (the other
+    expressions your method ends with, e.g. its Pareto front, as infix strings with their fitted
+    constants; srbf judges and stores them), predict (your method's own prediction, a function of a
+    position in candidates, or None for the expression, and rows like x's: one number per row. srbf
+    calls it after the answer and scores what it gives; without it srbf evaluates the string),
+    constants, fit_time (seconds), extra (a JSON-able dict), or {"error": "<message>"} to fail this
+    problem and go on with the next.
     """
     X = np.asarray(x, dtype=float)
     Y = np.asarray(y, dtype=float).reshape(-1)
@@ -66,7 +68,7 @@ def fit(x, y, *, x_val, variables, meta, options, state):
 CONFIG_TEMPLATE = '''# %NAME% on the srbf suite.
 #   srbf check -c %CONFIG_NAME%              # a few real problems end to end, before the long run
 #   srbf run   -c %CONFIG_NAME% -v           # the suite (--experiment fastsrb for one catalog)
-#   srbf analyze -c %CONFIG_NAME% -o report  # the standardized report
+#   srbf analyze -c %CONFIG_NAME% --partial-types -o report  # the standardized report
 # {{ROOT}} is SRBF_ROOT; {catalog} is filled in per experiment. See docs/adapters.md.
 suite: srbf                        # every srbf catalog; or a list, e.g. [fastsrb, feynman]
 run:
@@ -114,6 +116,7 @@ def test_%NAME%_worker_fits_a_toy_problem():
     except FileNotFoundError as missing:  # the method's interpreter is not provisioned here
         pytest.skip(str(missing))
     assert record["prediction_success"], record.get("error")
+    assert record.get("prediction_error") is None, record["prediction_error"]    # the method's own predict failed
     assert record["predicted_expression"]
     assert len(record["y_pred_val"]) == 12
 '''
@@ -207,7 +210,8 @@ def scaffold_adapter(name: str, *, directory: str | None = None, python: str | N
     if env_dir is not None:
         steps.append(f"create its environment: python -m venv \"{env_dir}\" && \"{env_dir}/bin/pip\" install -r {requirements_ref}"
                      f"   (or set python: in {config_name} to an interpreter you have)")
-    steps += [f"srbf check -c {config_name}", f"srbf run -c {config_name} -v", f"srbf analyze -c {config_name} -o report"]
+    steps += [f"srbf check -c {config_name}", f"srbf run -c {config_name} -v",
+              f"srbf analyze -c {config_name} --partial-types -o report"]
     if repo:
         steps.append("for the PR: a section in docs/models.md, then pytest tests/test_workers and pre-commit run --all-files")
     return Scaffold(name=name, files=list(files), config=config_path, next_steps=steps)

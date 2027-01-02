@@ -2,10 +2,9 @@
 
 Guards the ``BruteForceModel`` / ``LampleChartonModel`` results (shared ``_RefiningBaselineModel`` base). Fitting is
 deterministic here (``refiner_p0_noise=None`` -> no random init; ``LampleChartonModel`` is seeded), so we assert an
-exact value + schema + order match against ``tests/fixtures/golden_baseline_results.json``. The golden is recorded from
-srbf 0.22.0's baselines on flash-ansr 0.20.1's refiner (``scripts/make_fitter_fixtures.py --baseline-golden``, which
-runs :func:`fit_bruteforce` and :func:`fit_lample` below in that environment), so the test checks that srbf's own
-fitter gives the baselines the results flash-ansr's refiner gave them.
+exact value + schema + order match against ``tests/fixtures/golden_baseline_results.json``.
+``scripts/make_fitter_fixtures.py`` records the golden: it runs :func:`fit_bruteforce` and :func:`fit_lample` below. A
+change of srbf's fitter that moves a baseline's result fails here and is recorded anew on purpose.
 """
 import json
 import math

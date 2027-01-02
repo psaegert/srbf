@@ -70,15 +70,19 @@ Run one catalog of the suite, then build the report:
 
 ```bash
 srbf run     -c bench/adapters/mymethod/config.yaml --experiment nguyen -v
-srbf analyze -c bench/adapters/mymethod/config.yaml -o report
+srbf analyze -c bench/adapters/mymethod/config.yaml --partial-types -o report
 ```
+
+Published averages cover four problem types: synthetic, scientific, handcrafted and measured. Nguyen holds handcrafted
+problems only, so without `--partial-types` the command stops instead of printing an average that looks like a
+published one. The suite as a whole needs the flag too, since it has no measured problems.
 
 `report/results.md` holds one row per method, each cell the average over the benchmarks with its 95 %
 interval ([How results are averaged](averaging.md)), and `report/figures/` the plots:
 
 ```text
 | Model    | N expr | Numeric recovery (val) | Symbolic recovery    | Skeleton F1          | MDL ratio            | log10 FVU (val)         | Median R² (val)      |
-| mymethod | 12     | 0.000 [0.000, 0.000]   | 0.000 [0.000, 0.000] | 0.703 [0.648, 0.746] | 4.753 [3.242, 6.697] | -1.107 [-1.550, -0.746] | 0.910 [0.742, 0.963] |
+| mymethod | 12     | 0.000 [0.000, 0.265]   | 0.000 [0.000, 0.265] | 0.702 [0.645, 0.759] | 4.187 [2.865, 6.118] | -1.034 [-1.509, -0.558] | 0.861 [0.729, 0.959] |
 ```
 
 A straight line recovers none of the twelve Nguyen expressions, as it should. Drop `--experiment` to run
@@ -90,8 +94,8 @@ environment and what a pull request carries.
 
 ## A released model
 
-The Flash-ANSR checkpoints are on the Hugging Face Hub. A checkpoint runs as a worker in an environment that has the
-flash-ansr and SimpliPy it was trained with; the build script installs that environment from a pinned recipe
+The Flash-ANSR checkpoints are on the Hugging Face Hub. A checkpoint runs as a worker in an environment that has a
+flash-ansr and SimpliPy that read it; the build script installs that environment from a pinned recipe
 ([Models](models.md#flash-ansr)). The evaluation configs are in the repository:
 
 ```bash
@@ -104,23 +108,25 @@ envs/flash-ansr-0.19.1/bin/hf download psaegert/flash-ansr-v25.0-T8-3M --revisio
 ```
 
 The config `configs/evaluation/scaling/flash-ansr-v25.0-T8-3M_srbf.yaml` holds one experiment per
-catalog and a ladder of budgets, from 1 to 65,536 candidate expressions per problem (the model's
-`draws`). Pick one catalog and one rung:
+catalog and a ladder of budgets, from 1 to 32,768 candidate expressions per problem in steps of 8 (the
+model's `draws`). A rung is named by its budget, so `ladder=64` is the run at 64 draws, and a value the
+ladder does not have is refused with the list of rungs it does have. Pick one catalog and one rung:
 
 ```bash
 srbf run -c configs/evaluation/scaling/flash-ansr-v25.0-T8-3M_srbf.yaml \
-    --experiment nguyen --sweep-filter ladder=32 -v
+    --experiment nguyen --sweep-filter ladder=64 -v
 ```
 
-Twelve problems at 32 candidates take about half a minute on a consumer GPU, most of it starting
+Twelve problems at 64 candidates take about half a minute on a consumer GPU, most of it starting
 the worker and loading the model. The result is
-`results/evaluation/scaling/flash-ansr-v25.0-T8-3M/nguyen/choices_000032.pkl`, one row per problem.
-`srbf analyze` takes several configs and puts their methods side by side:
+`results/evaluation/scaling/flash-ansr-v25.0-T8-3M/nguyen/choices_000064.pkl`, one row per problem.
+`srbf analyze` takes several configs and puts their methods side by side. It reads the results under the current
+`SRBF_ROOT`, so repeat the first tour here before you compare (`srbf new` then writes to `adapters/mymethod/`):
 
 ```bash
-srbf analyze -c bench/adapters/mymethod/config.yaml --model mymethod \
+srbf analyze -c adapters/mymethod/config.yaml --model mymethod \
              -c configs/evaluation/scaling/flash-ansr-v25.0-T8-3M_srbf.yaml --model flash-ansr-T8-3M \
-             -o report
+             --partial-types -o report
 ```
 
 Next: [Running evaluations](running.md) explains the config, the ladder and how to split a long

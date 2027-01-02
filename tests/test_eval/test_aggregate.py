@@ -155,3 +155,34 @@ def test_every_catalog_its_own_benchmark_changes_nothing(kind):
     assert _fields(ag.average(problems, kind, benchmarks={})) == _fields(plain)
     stats = {c: ag.SetStat(len(p), float(len(p)), float(len(p))) for c, p in problems.items()}
     assert ag.merge_sets(stats, {}) == stats
+
+
+@pytest.mark.parametrize("typed", [True, False])
+def test_problem_weights_are_the_averages_own(typed):
+    """problem_weights gives every problem its weight in average(kind="mean"): weighted by them the values sum to the
+    average's value, under every weighting, typed or not, and problems without a value weigh 0."""
+    import random
+    rng = random.Random(7 if typed else 8)
+    checked = 0
+    for _ in range(150):
+        problems, benchmarks, subsets, types = {}, {}, {}, {}
+        for c in range(rng.randint(1, 6)):
+            k = rng.randint(1, 7)
+            problems[f"c{c}"] = [[rng.random()] if rng.random() > 0.2 else [None] for _ in range(k)]
+            benchmarks[f"c{c}"] = f"b{rng.randint(0, 3)}"
+            subsets[f"c{c}"] = [rng.choice(["s1", "s2", None]) for _ in range(k)]
+            types[f"c{c}"] = [rng.choice(["synthetic", "measured", "scientific", None]) for _ in range(k)]
+        for q in (0.0, 0.5, 1.0):
+            for split in ag.SPLIT_RULES:
+                kw = dict(benchmarks=benchmarks, subsets=subsets, q=q, types=types if typed else None, split=split)
+                avg = ag.average(problems, "mean", **kw)
+                w = ag.problem_weights(problems, **kw)
+                values = {c: [ag.problem_value(r, "mean") for r in rows] for c, rows in problems.items()}
+                assert all(x == 0.0 for c in w for x, v in zip(w[c], values[c]) if v is None)
+                if avg is None:
+                    assert all(x == 0.0 for ws in w.values() for x in ws)
+                    continue
+                assert math.fsum(x * v for c in w for x, v in zip(w[c], values[c]) if v is not None) == \
+                    pytest.approx(avg.value, abs=1e-13)
+                checked += 1
+    assert checked > 500

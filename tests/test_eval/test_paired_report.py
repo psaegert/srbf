@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from srbf.metrics.bootstrap import bootstrapped_metric_ci
-from srbf.reporting import PairingContractError, paired_report
+from srbf.reporting import PairingContractError, _sign_flip_p, paired_report
 
 
 def _snapshot_from(values_by_eq: dict[str, list[float]]) -> dict:
@@ -303,16 +303,69 @@ def test_significant_round_matches_ci_width():
     assert significant_round(1.234567, 0.0) == 1.234567  # zero width: no information, no rounding
 
 
+def _hits(n_a_only, n_b_only, n_tied):
+    """Two snapshots with one hit or miss per expression: A alone solves ``n_a_only``, B alone ``n_b_only``."""
+    a = [1.0] * n_a_only + [0.0] * n_b_only + [1.0] * n_tied
+    b = [0.0] * n_a_only + [1.0] * n_b_only + [1.0] * n_tied
+    return tuple(_snapshot_from({f"E{i}": [value] for i, value in enumerate(side)}) for side in (a, b))
+
+
+@pytest.mark.parametrize("counts", [(0, 0, 12), (1, 1, 28), (5, 5, 110), (7, 4, 1), (5, 0, 0), (8, 0, 3), (1, 0, 0)])
+def test_p_value_of_hits_and_misses_is_mcnemars_and_never_above_one(counts):
+    # Tied expressions once counted on both sides of the p-value: identical columns gave p = 2.
+    from srbf.metrics import mcnemar_exact
+    from srbf.reporting import paired_report_at_time
+    snap_a, snap_b = _hits(*counts)
+    exact = mcnemar_exact(snap_a["m"], snap_b["m"]).p_value
+    report = paired_report(snap_a, snap_b, "m", allow_unverified=True, n=20_000)
+    assert report["p_value"] == pytest.approx(exact, abs=1e-12)
+    series_a, series_b = ({1: dict(snap, fit_time=[5.0] * len(snap["m"]))} for snap in (snap_a, snap_b))
+    at_t = paired_report_at_time(series_a, series_b, "m", 5.0, allow_unverified=True, n=20_000)
+    assert at_t["p_value"] == pytest.approx(exact, abs=1e-12)
+
+
+def test_p_value_with_more_sign_patterns_than_draws_estimates_the_exact_one():
+    from srbf.metrics import mcnemar_exact
+    snap_a, snap_b = _hits(26, 14, 20)   # 2 ** 40 patterns: 10,000 are drawn
+    p = paired_report(snap_a, snap_b, "m", allow_unverified=True)["p_value"]
+    assert p == pytest.approx(mcnemar_exact(snap_a["m"], snap_b["m"]).p_value, abs=0.01)   # 0.081, 3.7 standard errors
+
+
+def test_the_sign_patterns_drawn_in_blocks_are_the_ones_drawn_at_once():
+    deltas = np.random.default_rng(3).normal(0.02, 1.0, 301)
+    flips = np.random.default_rng(7).integers(0, 2, size=(2500, 301), dtype=np.int8)
+    as_far = np.sum(np.abs(deltas.sum() - 2.0 * (flips @ deltas)) >= abs(deltas.sum()))
+    assert _sign_flip_p(deltas, n=2500, rng=np.random.default_rng(7)) == (as_far + 1) / 2501
+
+
+@pytest.mark.parametrize("n_expr", [5, 8, 12])
+def test_p_value_keeps_its_level_on_few_expressions(n_expr):
+    # Two equally good methods: at most 5 % of the reports may have p < 0.05. The bootstrap p had 16, 11 and 9 % here.
+    rng = np.random.default_rng(n_expr)
+    found = 0
+    for _ in range(1000):
+        snap_a, snap_b = (_snapshot_from({f"E{i}": [v] for i, v in enumerate(rng.normal(size=n_expr))}) for _ in "ab")
+        found += paired_report(snap_a, snap_b, "m", allow_unverified=True, n=4096, rng=rng)["p_value"] < 0.05
+    assert found / 1000 < 0.065   # 0.05 plus two standard errors
+
+
+def test_p_value_is_undefined_when_a_difference_is_infinite():
+    # a non-finite prediction has log10 FVU +inf: the mean difference is infinite whatever the other expressions say
+    snap_a = _snapshot_from({"E0": [np.inf], "E1": [-3.0], "E2": [-4.0]})
+    snap_b = _snapshot_from({"E0": [-2.0], "E1": [-2.0], "E2": [-2.0]})
+    assert np.isnan(paired_report(snap_a, snap_b, "m", allow_unverified=True)["p_value"])
+
+
 def test_p_value_matches_ci_semantics():
     from srbf.reporting import paired_report
     rng = np.random.default_rng(9)
     shifted_a, shifted_b = _shifted_snapshots(rng, shift=0.15, noise_sd=0.05)
     strong = paired_report(shifted_a, shifted_b, "m", allow_unverified=True, rng=1)
-    assert strong["p_value"] <= 2e-4  # floored at 1/(n+1)
+    assert strong["p_value"] <= 2e-4  # at least 1/(n+1), n the sign patterns drawn
     null_a, null_b = _shifted_snapshots(rng, shift=0.0, noise_sd=0.3)
     null = paired_report(null_a, null_b, "m", allow_unverified=True, rng=2)
     assert null["p_value"] > 0.05
-    # CI excludes zero  <=>  p < alpha (percentile duality, same resamples)
+    # on a clear difference over many expressions the interval and the test agree
     assert (strong["ci_lower"] > 0) == (strong["p_value"] < 0.05)
 
 

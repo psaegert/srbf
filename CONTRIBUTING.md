@@ -18,8 +18,11 @@ export SRBF_ROOT=$PWD                                           # models, result
 python -m venv envs/mymethod && envs/mymethod/bin/pip install -r envs/mymethod/requirements.txt
 srbf check -c configs/evaluation/mymethod_srbf.yaml             # a few real problems end to end
 srbf run -c configs/evaluation/mymethod_srbf.yaml -v            # the whole suite, or --experiment fastsrb
-srbf analyze -c configs/evaluation/mymethod_srbf.yaml -o report # the standardized report
+srbf analyze -c configs/evaluation/mymethod_srbf.yaml --partial-types -o report   # the standardized report
 ```
+
+`--partial-types` is needed because the suite has no measured problems, one of the four problem types a published
+average covers.
 
 The config's `python:` already points at that interpreter. The worker runs in its own environment,
 so any torch, simplipy or Julia version is fine; srbf never imports your code.
@@ -36,9 +39,10 @@ A pull request carries:
    not provisioned).
 
 After the merge we aim to provision the environment from your recipe on the reference machine,
-run the full suite and publish the numbers on the results site, as compute allows. Your own runs
-use the identical config, so up to sampling noise the recovery metrics you measure are the ones
-that get published; only the timings depend on the machine.
+run the method on the problems of the current release and publish the numbers on the results site, as
+compute allows. They are not the numbers of your suite run: the method's configuration is the same, but a
+release covers more problem sets and reads frozen points
+([A release's configs](docs/running.md#a-releases-configs)). Timings also depend on the machine.
 
 ## Working on srbf itself
 

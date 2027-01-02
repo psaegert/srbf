@@ -9,22 +9,27 @@ smoke test to a report:
 srbf new mymethod                    # scaffold an adapter for your method
 srbf check   -c config.yaml          # a few real problems, step by step
 srbf run     -c config.yaml -v       # the evaluation
-srbf analyze -c config.yaml -o report
+srbf analyze -c config.yaml --partial-types -o report
 ```
+
+`--partial-types` lets the report average over the problem types that were run; published averages cover all four
+([Results](results.md#the-standard-report)).
 
 The published results of the methods entered so far are on the
 [results explorer](https://psaegert.github.io/srbf/).
 
 ## What srbf gives you
 
-- **29 catalogs, 6,660 expressions.** Feynman, FastSRB, Nguyen and the other classical suites, physics
+- **29 catalogs in one suite.** Feynman, FastSRB, Nguyen and the other classical suites, physics
   collections and synthetic corpora, all served by [`symbolic-data`](https://github.com/psaegert/symbolic-data)
-  and fetched on first use. See [Benchmarks](benchmarks.md).
+  and fetched on first use. A release covers more problem sets, measured data among them, on data frozen for every
+  method. See [Benchmarks](benchmarks.md).
 - **Any method, in its own environment.** A worker is one Python file with a `fit()` function. It
   runs in the interpreter you name, with whatever torch, Julia or NumPy version your method needs.
   See [Adding your method](adapters.md).
-- **One judge.** Every prediction is parsed, evaluated on held-out points and compared with the ground truth in
-  one canonical form, so a number means the same thing for every method. See [Metrics](metrics.md).
+- **One judge.** Every method predicts on held-out points with its own formula. srbf scores these predictions, prices the
+  formula as it is written and compares it with the ground truth in one canonical form, by the same rules for every method.
+  See [Metrics](metrics.md).
 - **Evaluations that scale.** Inline `!sweep` ladders, whole-suite configs, resumable runs, and
   sharding across GPUs with a checked merge. See [Running evaluations](running.md).
 - **Statistics that fit the design.** Paired comparisons on the same expressions, rank analysis with

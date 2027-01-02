@@ -18,7 +18,6 @@ experiments:
       python: '{{ROOT}}/envs/rilsrols/bin/python'
       config_provenance: harness_tuned
       simplipy_engine: acj-4-llm_0.15
-      timeout: 4800
       options:
         max_fit_calls: 1000000
     runner:
@@ -40,7 +39,6 @@ experiments:
       python: '{{ROOT}}/envs/rilsrols/bin/python'
       config_provenance: harness_tuned
       simplipy_engine: acj-4-llm_0.15
-      timeout: 4800
       options:
         max_fit_calls: 1000000
     runner:

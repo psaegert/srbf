@@ -132,8 +132,14 @@ def test_a_srbf_works_with_flash_ansr_refused(guard_a):
     out, _ = guard_a
     assert out["needs_flash_ansr"] == [], out["needs_flash_ansr"]
     assert out["help"][0] == 0 and "rejudge" in out["help"][1]
-    # status exits 1 while a run is unfinished (none has run here); it reports every run of the experiment
-    assert out["status"][0] == 1 and out["status"][1].rstrip().endswith("0 of 16 run(s) done"), out["status"]
+    # status exits 1 while a run is unfinished (none has run here); it reports every run of the experiment, one per
+    # rung of the config's ladder
+    import yaml
+    from srbf.sweep import register_sweep_yaml
+    register_sweep_yaml()
+    config = yaml.safe_load((ROOT / "configs/evaluation/scaling/flash-ansr-v25.0-T8-3M_srbf.yaml").read_text())
+    runs = len(config["experiments"]["fastsrb"]["runner"]["output"].values)
+    assert out["status"][0] == 1 and out["status"][1].rstrip().endswith(f"0 of {runs} run(s) done"), out["status"]
     assert out["worker_adapter"] == "SubprocessAdapter"
     assert "type: flash_ansr_worker" in out["retired"]
     assert out["oracle"]["success"], out["oracle"]
@@ -154,7 +160,6 @@ def test_a_the_refusal_can_fail_a_module(tmp_path):
 ALLOWED = {
     "src/srbf/worker/models/": "the worker models: run by the method's own interpreter, in the worker environment",
     "scripts/smoke/": "the manual worker smoke's tests: run inside the worker environment (scripts/smoke_worker_env.sh)",
-    "scripts/make_fitter_fixtures.py": "records the golden fixtures in a reference environment (srbf 0.22.0 + flash-ansr)",
 }
 
 

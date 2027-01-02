@@ -1,0 +1,13 @@
+# The Operon worker's environment (scripts/envs/build_operon_env.sh): pyoperon 0.6.1 and its dependencies for
+# Python 3.12, pinned exactly; the set the 2026-12 board's Operon runs used. Installed with --no-deps, from PyPI.
+cloudpickle==3.1.2
+joblib==1.6.0
+narwhals==2.26.0
+numpy==2.5.3
+pandas==3.0.6
+pyoperon==0.6.1
+python-dateutil==2.9.0.post0
+scikit-learn==1.9.1
+scipy==1.18.1
+six==1.17.0
+threadpoolctl==3.7.0

@@ -139,7 +139,8 @@ FACADE = {
     r"\bcarved out\b|\bused to\b|\bno longer\b|\bformerly\b|\bpreviously\b|\bwe (?:now|decided|chose|moved)\b": "history or an internal decision",
     r"/home/\w+|/Users/\w+": "a path on somebody's machine",
     r"\bTODO\b|\bFIXME\b|\bWP\d+\b|\bowner\b|\binternal(?:ly)?\b": "internal vocabulary",
-    r"v25\.0-T7|v24\b|v23\.\d-(?!val)": "a model that is not the current reference",
+    # v23.0-120M ships as a method of its own (Flash-ANSR v23, the ICML 2026 paper's model); its other sizes do not
+    r"v25\.0-T7|v24\b|v23\.\d-(?!val|120M\b)": "a model that is not the current reference",
     r"—|&mdash;": "em-dash: use a colon, a semicolon, parentheses or a new sentence",
     r"(?i)\bhonest(?:ly)?\b|\bnever silently\b|\bnot aspirational\b|\bsimply\b|\bjust\b(?! as)|\bof course\b|\bobviously\b": "protesting or filler tone",
 }
