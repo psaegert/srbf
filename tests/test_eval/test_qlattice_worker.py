@@ -6,11 +6,15 @@ and check the stand-in against it."""
 import importlib.util
 import inspect
 import signal
+import time
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
+from own_prediction_checks import check_the_own_prediction_is_scored, judged, row
+
+from srbf.metrics.numeric import fvu
 
 _PATH = Path(__file__).resolve().parents[2] / "src" / "srbf" / "worker" / "models" / "qlattice_worker.py"
 _spec = importlib.util.spec_from_file_location("qlattice_worker", _PATH)
@@ -214,6 +218,33 @@ def test_the_time_guard_returns_the_best_so_far_and_leaves_no_alarm_behind(fake,
     assert signal.getitimer(signal.ITIMER_REAL) == (0.0, 0.0) and signal.getsignal(signal.SIGALRM) == before
 
 
+@pytest.mark.parametrize("lost", [0, 1, 2])
+def test_the_time_guard_stops_the_loop_when_its_first_alarms_are_lost(fake, monkeypatch, lost):
+    """feyn's code swallows the first alarms; a later one ends the loop, and none follows while the best models are read."""
+    real, swallowed, before = signal.setitimer, [], signal.getsignal(signal.SIGALRM)
+    monkeypatch.setattr(w.signal, "setitimer", lambda which, seconds, interval=0.0: real(which, seconds / 100, interval / 100))
+
+    def fit_models(models, **kwargs):
+        while True:
+            try:
+                time.sleep(60)
+            except w.TimeGuard:
+                if len(swallowed) == lost:
+                    raise
+                swallowed.append(True)
+
+    def get_diverse_models(models, n=10):
+        until = time.perf_counter() + 0.05            # longer than the time between two alarms
+        while time.perf_counter() < until:
+            pass
+        return models[:n]
+    monkeypatch.setattr(fake, "fit_models", fit_models)
+    monkeypatch.setattr(fake, "get_diverse_models", get_diverse_models)
+    out = _fit(w.load({"n_epochs": 10, "max_time": 5}))
+    assert len(swallowed) == lost and out["extra"]["hit_time_guard"] is True and "expression" in out
+    assert signal.getitimer(signal.ITIMER_REAL) == (0.0, 0.0) and signal.getsignal(signal.SIGALRM) == before
+
+
 def test_no_model_is_an_error_not_a_crash(fake):
     fake.returned = []
     out = _fit(w.load({"n_epochs": 1}))
@@ -242,6 +273,30 @@ def test_the_answer_is_the_first_model_at_full_precision_in_the_given_names(fake
     assert "y_pred" not in out and out["fit_time"] >= 0
     # every model the method returns goes to srbf as a candidate, the answer first
     assert out["candidates"] == [out["expression"]] + [d["expression"] for d in extra["diverse"]]
+
+
+def test_every_model_is_scored_by_its_own_predict(fake):
+    """The method returns two models: the second is judged by its values, not by those of the first."""
+    double = _product_model(2e-6)
+    double.params[0] = {**OUT, "scale": 2 * OUT["scale"]}
+    fake.returned = [_product_model(), double]
+    X, y = _data()
+    X_val, y_val, state, names = X[:5] + 0.25, y[:5], w.load({"n_epochs": 1}), ["v1", "v2"]
+    found = row(lambda x, y, **rest: w.fit(x, y, **{**rest, "state": state}), X, y, X_val, y_val, names)
+    values = _product_model().predict(pd.DataFrame({"x0": X_val[:, 0], "x1": X_val[:, 1]}))
+    assert found["prediction_success"] is True and found["y_pred_val"].ravel().tolist() == values.tolist()
+    by = judged(found, X, y, X_val, y_val, names)
+    assert by.fvu_val.tolist() == [fvu(y_val, values), fvu(y_val, 2 * values)] and by.fvu_val[0] != by.fvu_val[1]
+
+
+def test_the_score_is_that_of_predict(fake, monkeypatch):
+    X, y = _data()
+    state = w.load({"n_epochs": 1})
+
+    def set_predict(call):              # the worker compares its string with the call's values on all points in the fit
+        monkeypatch.setattr(_Model, "predict", lambda self, table: call(table.to_numpy()))
+
+    check_the_own_prediction_is_scored(lambda x, y, **rest: w.fit(x, y, **{**rest, "state": state}), set_predict, X, y)
 
 
 def test_the_input_map_keeps_every_digit():

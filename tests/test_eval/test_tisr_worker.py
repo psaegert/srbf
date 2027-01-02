@@ -6,11 +6,16 @@ import math
 import os
 import subprocess
 from pathlib import Path
+from unittest.mock import Mock
 
 import numpy as np
 import pytest
 import scipy.special
+from own_prediction_checks import engine, judged, row
 
+from srbf.candidates import STATUS_NO_PREDICTION
+from srbf.metrics.numeric import fvu
+from srbf.subprocess_adapter import SubprocessAdapter
 from srbf.worker import runner
 from srbf.worker.models import tisr_worker as w
 
@@ -18,11 +23,14 @@ MEASURES = ["ms_processed_e", "compl", "mse", "mae", "one_minus_abs_spearman", "
 
 
 def _report(members, stop="reached maximum number of generations", generations=8):
-    """SrbfTiSR.run's report: members in TiSR's export order, each its tree's tokens, TiSR's measures and TiSR's own
-    values of the member on the data (``members`` pairs tokens with those values)."""
-    return {"members": [{"tokens": tokens, "measures": {m: float(i + 1) for i, m in enumerate(MEASURES)},
-                         "values": list(values)} for tokens, values in members],
-            "seconds": 1.25, "stop": stop, "generations": generations, "progress": [[1, generations], [0.01, 1.2]]}
+    """SrbfTiSR.run's report: members in TiSR's export order, each its tree and the tree's tokens, TiSR's measures, TiSR's own
+    values of the member on the data and whether TiSR calls them valid (``members`` pairs tokens with those values, None for
+    the ones that are not)."""
+    return {"members": [{"tokens": tokens, "measures": {m: float(i + 1) for i, m in enumerate(MEASURES)}, "node": tokens,
+                         "values": [0.0] if values is None else list(values), "valid": values is not None}
+                        for tokens, values in members],
+            "seconds": 1.25, "stop": stop, "generations": generations, "progress": [[1, generations], [0.01, 1.2]],
+            "options": "ops"}
 
 
 class _SrbfTiSR:
@@ -42,6 +50,14 @@ class _SrbfTiSR:
         X = np.asarray(X)
         return self.fake.report(X)
 
+    def evaluate(self, node, ops, X):
+        assert ops == "ops"
+        self.fake.predicted.append(np.asarray(X).shape)
+        [member] = [m for m in self.fake.report(np.asarray(X))["members"] if m["node"] == node]
+        if not member["valid"]:
+            raise RuntimeError("TiSR's eval_equation says that the formula is not valid on these points")
+        return member["values"]
+
 
 class _Julia:
     """juliacall's Main with the worker's module loaded."""
@@ -51,8 +67,9 @@ class _Julia:
         self.threads = 1
         self.calls = []
         self.compiled = []
+        self.predicted = []
         self.sources = []
-        self.functions = {}
+        self.functions = {name: Mock(return_value=np.array([1.0])) for name in w.JULIA_ONLY}
         self.SrbfTiSR = _SrbfTiSR(self)
         # 2.5*v1*v2 + 1.0 as TiSR's tree, + (1.0) (* (2.5) (* v1 v2)), and v1*v2; binops start with + - * /
         self.report = lambda X: _report([(["b1", "p1.0", "b3", "p2.5", "b3", "v1", "v2"], 2.5 * X[:, 0] * X[:, 1] + 1.0),
@@ -108,6 +125,29 @@ def test_setup_compiles_the_constant_fits_and_a_short_run_whether_or_not_srbfs_w
     assert w.info(state)["throwaway_fit_error"] is None
 
 
+def test_setup_warms_the_julia_functions_even_if_no_member_uses_them(julia):
+    state = w.load({})
+    w.setup(state, {"warmup": False})
+    for function in julia.functions.values():
+        function.assert_not_called()
+    w.setup(state, {})
+    for name, function in julia.functions.items():
+        function.assert_called_once()
+        args = function.call_args.args
+        assert len(args) == w.OPERATORS[name][0]
+        assert all(x.dtype == np.float64 and x.ndim == 1 for x in args)
+
+
+@pytest.mark.parametrize("valid", [False, True])
+def test_setup_predicts_once_with_a_valid_member_if_there_is_one(julia, valid):
+    julia.report = lambda X: _report([(["v1"], None), (["v2"], X[:, 1] if valid else None)])
+    state = w.load({})
+    w.setup(state, {"warmup": False})
+    assert julia.predicted == []
+    w.setup(state, {})
+    assert julia.predicted == ([julia.calls[0]["X"].shape] if valid else [])
+
+
 def test_a_throwaway_fit_that_reports_an_error_is_named_in_the_info(julia, monkeypatch):
     options = {"generations": 64}
     state = w.load(options)
@@ -152,6 +192,45 @@ def test_no_member_is_picked_the_hall_of_fame_is_returned_as_candidates_in_the_b
     assert out["fit_time"] == 1.25
 
 
+def _row(X, y, new, y_new):
+    """The row of a problem with the answer picked as the configs have it."""
+    adapter = SubprocessAdapter(worker="example", simplipy_engine=engine(), selection={"mode": "mdl"})
+    state = w.load({"warmup": False})
+    return row(lambda x, y, **rest: w.fit(x, y, **{**rest, "state": state}), X, y, new, y_new, ["a", "b"], adapter=adapter)
+
+
+def test_srbf_picks_the_answer_by_tisrs_own_values_and_scores_it_by_them(julia):
+    """The text of the first member is the law, and TiSR's own values of it are far off: the second member is picked. Every
+    member is judged by what TiSR gives for it, on the new points too."""
+    X, y = _data()
+    new = X[:5] + 0.5
+    y_new = 2.5 * new[:, 0] * new[:, 1] + 1.0
+    julia.report = lambda X: _report([(["b1", "p1.0", "b3", "p2.5", "b3", "v1", "v2"], np.full(len(X), 9.0)),
+                                      (["b3", "v1", "v2"], 2.5 * X[:, 0] * X[:, 1] + 1.001)])
+    found = _row(X, y, new, y_new)
+    assert found["predicted_expression"] == "(x1*x2)" and found["scored_values"] == "own"
+    assert found["y_pred_val"].ravel().tolist() == (2.5 * new[:, 0] * new[:, 1] + 1.001).tolist()
+    by = judged(found, X, y, new, y_new, ["a", "b"])
+    assert by.fvu_val.tolist() == [fvu(y_new, np.full(5, 9.0)), found["validation_fvu"]] and by.formula_fvu_val[0] < 1e-20
+    # without the values the text would have decided
+    julia.report = lambda X: _report([(["b1", "p1.0", "b3", "p2.5", "b3", "v1", "v2"], 2.5 * X[:, 0] * X[:, 1] + 1.0),
+                                      (["b3", "v1", "v2"], X[:, 0] * X[:, 1])])
+    assert _row(X, y, new, y_new)["predicted_expression"] == "(1.0 + (2.5*(x1*x2)))"
+
+
+def test_a_member_tisr_calls_not_valid_has_no_values_and_is_not_picked(julia):
+    X, y = _data()
+    new = X[:5] + 0.5
+    julia.report = lambda X: _report([(["b1", "p1.0", "b3", "p2.5", "b3", "v1", "v2"], None),
+                                      (["b3", "v1", "v2"], X[:, 0] * X[:, 1])])
+    out = w.fit(X, y, x_val=[], variables=["a", "b"], meta={}, options={}, state=w.load({}))
+    assert out["candidate_values"][0] is None
+    found = _row(X, y, new, new[:, 0])
+    by = judged(found, X, y, new, new[:, 0], ["a", "b"])
+    assert found["predicted_expression"] == "(x1*x2)" and by.status[0] == STATUS_NO_PREDICTION and np.isnan(by.fvu_val[0])
+    assert "not valid on these points" in by.reasons[0]
+
+
 def test_a_problem_wider_than_tisrs_index_is_handed_its_first_127_columns(julia):
     rng = np.random.default_rng(0)
     for width, handed in ((127, 127), (128, 127), (130, 127)):
@@ -166,6 +245,8 @@ def test_a_problem_wider_than_tisrs_index_is_handed_its_first_127_columns(julia)
         else:
             assert "inputs_used" not in out["extra"] and "inputs_cut_by" not in out["extra"]
         assert out["candidates"][1] == "(c0*c1)"                      # the answer in the problem's own names
+        out["predict"](1, X.tolist())
+        assert julia.predicted[-1] == (16, handed)                    # and it predicts on the columns it was given
 
 
 def test_a_string_that_does_not_compute_tisrs_values_shows_in_the_deviation(julia):
@@ -355,6 +436,10 @@ import numpy as np
 spec = importlib.util.spec_from_file_location("tisr_worker", sys.argv[1])
 w = importlib.util.module_from_spec(spec); spec.loader.exec_module(w)
 state = w.load({"generations": 3, "warmup": False})
+w.setup(state, {})
+jl = state["jl"]
+before = int(jl.seval("Base.cumulative_compile_time_ns()[1]"))
+jl.seval("Base.cumulative_compile_timing(true)")
 rng = np.random.default_rng(0)
 X = rng.uniform(1.0, 2.0, size=(64, 2)); y = 2.5 * X[:, 0] * X[:, 1] + 1.0
 report = state["run"](X, y, state["make"], 3, 600.0)
@@ -365,16 +450,22 @@ print("REPORT " + json.dumps({"keys": sorted(str(k) for k in report.keys()), "me
       "progress": [[type(v).__name__ for v in part] for part in report["progress"]],
       "n_values": len(list(member["values"]))}))
 out = w.fit(X, y, x_val=[], variables=["a", "b"], meta={}, options={}, state=state)
+rows = X.tolist()
 print("FIT " + json.dumps({"error": out.get("error"), "candidates": len(out.get("candidates") or []),
+      "predicts_its_values": [None if own is None else np.array_equal(out["predict"](k, rows), own)
+                              for k, own in enumerate(out["candidate_values"])],
       "deviations": [m["string_deviation"] for m in out["extra"]["hall_of_fame"]],
       "generations_run": out["extra"]["generations_run"]}))
-w.setup(state, {})
-jl = state["jl"]; jl.seval("Base.cumulative_compile_timing(true)")
+for name in w.JULIA_ONLY:                                     # the searches may miss any of these
+    args = (X[:, 0],) if w.OPERATORS[name][0] == 1 else (1.0, X[:, 0])
+    assert np.isfinite(state["functions"][name](*args)).all()
 for n_vars, generations in ((2, 1), (3, 30), (1, 30)):          # other sizes than setup's problem
     X = rng.uniform(1.0, 2.0, size=(100, n_vars))
     w.fit(X, X[:, 0] ** 2 + 0.3 * np.exp(X[:, -1]), x_val=[], variables=["a", "b", "c"][:n_vars], meta={}, options={},
           state=dict(state, generations=generations))
-print("COMPILED " + json.dumps({"seconds": float(jl.seval("Base.cumulative_compile_time_ns()[1] / 1e9")),
+jl.seval("Base.cumulative_compile_timing(false)")
+elapsed = int(jl.seval("Base.cumulative_compile_time_ns()[1]")) - before
+print("COMPILED " + json.dumps({"seconds": elapsed / 1e9,
       "throwaway_fit_error": state["throwaway_fit_error"]}))
 """
 
@@ -398,4 +489,5 @@ def test_the_stand_in_reports_what_the_real_environment_reports(tmp_path):
     assert all(t[0] in "buvp" for t in real["tokens"])
     assert lines["FIT"]["error"] is None and lines["FIT"]["candidates"] >= 1 and lines["FIT"]["generations_run"] == 3
     assert all(d is not None and d < 1e-9 for d in lines["FIT"]["deviations"])
+    assert True in lines["FIT"]["predicts_its_values"] and False not in lines["FIT"]["predicts_its_values"]
     assert lines["COMPILED"] == {"seconds": 0.0, "throwaway_fit_error": None}     # a started worker's fits compile nothing

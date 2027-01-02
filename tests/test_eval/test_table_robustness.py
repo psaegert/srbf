@@ -11,7 +11,8 @@ import numpy as np
 import pytest
 
 from srbf import table
-from srbf.table import JUDGED_COLUMNS, JudgeJob, ResultTree, _judge_in_parts, _judge_job, build_table, judge_dependencies, judge_result_file
+from srbf.table import (JUDGED_COLUMNS, JudgeJob, ResultTree, _judge_in_parts, _judge_job, build_table, file_state, judge_dependencies,
+                        judge_result_file)
 
 ENGINE = "acj-4-llm_0.16"
 
@@ -51,6 +52,12 @@ def _hanging_judge(job):
         from srbf.table import _mark
         _mark(job.progress, "S", job.number, path)
         time.sleep(600)
+    return _judge_job(job)
+
+
+def _judge_of_a_changed_file(job):
+    """The real job, on a file that is another one by the time its worker takes it."""
+    os.utime(job.path, ns=(10**18, 10**18))
     return _judge_job(job)
 
 
@@ -268,6 +275,38 @@ def test_a_problem_that_never_finishes_is_left_out_alone(tmp_path):
     assert _rows(out) == _rows(whole) and _rows_of(out) == [*range(140), 0, 1]
     assert os.listdir(os.path.join(cache, "parts")) == []                                 # a complete file has no parts
     assert not [name for name in os.listdir(tmp_path) if name.startswith(".srbf-table-")]
+
+
+def test_a_file_that_changes_while_it_waits_to_be_judged_is_left_out(tmp_path):
+    path, other = (_write(tmp_path, "toy", f"choices_00000{i}.pkl", _snapshot(2)) for i in (1, 2))
+    tree, cache, out = ResultTree("m", 1, str(tmp_path / "tree")), str(tmp_path / "cache"), str(tmp_path / "t.csv")
+    checked = [(tree, file, file_state(file)) for file in (path, other)]
+    report = build_table([tree], out, engine=ENGINE, workers=1, cache_dir=cache, log=None, checked=checked,
+                         _judge=_judge_of_a_changed_file)
+    assert report.rows == 0 and report.missing == {"m": {table.WHOLE_FILE: 2}} and len(report.errors) == 2
+    assert all("the file has changed since it was checked, so it is not counted" in error for error in report.errors)
+    # the files as they are now, checked again; one of them is in the cache when it changes once more
+    checked = [(tree, file, file_state(file)) for file in (path, other)]
+    assert build_table([tree], out, engine=ENGINE, workers=1, cache_dir=cache, log=None, checked=checked).rows == 4
+    os.utime(other)
+    report = build_table([tree], out, engine=ENGINE, workers=1, cache_dir=cache, log=None, checked=checked)
+    assert report.rows == 2 and report.from_cache == 1 and [error.split(":")[0] for error in report.errors] == [other]
+
+
+def test_a_file_that_is_gone_is_named_and_stops_no_table(tmp_path):
+    path, other = (_write(tmp_path, "toy", f"choices_00000{i}.pkl", _snapshot(2)) for i in (1, 2))
+    trees, out = [ResultTree("m", 1, str(tmp_path / "tree")), ResultTree("n", 1, str(tmp_path / "other"))], str(tmp_path / "t.csv")
+    checked = [(trees[0], file, file_state(file)) for file in (path, other)]
+    os.remove(other)
+    report = build_table(trees, out, engine=ENGINE, workers=1, log=None, checked=checked)
+    assert report.rows == 2 and report.missing == {"m": {table.WHOLE_FILE: 1}} and report.files == 2
+    assert len(report.errors) == 1 and report.errors[0].startswith(f"{other}: the file is not there any more, so it is not counted")
+    os.symlink("nothing", other)                                         # listed, and there is no file; nothing was checked here
+    report = build_table(trees, out, engine=ENGINE, workers=1, log=None)
+    assert report.rows == 2 and report.missing == {"m": {table.WHOLE_FILE: 1}} and "not there any more" in report.errors[0]
+    # the list that was checked is the table's: a file that has come since is in the next one
+    report = build_table(trees, out, engine=ENGINE, workers=1, log=None, checked=checked[1:])
+    assert report.rows == 0 and report.files == 1 and len(report.errors) == 1
 
 
 def test_a_file_that_moves_on_is_not_stopped_however_long_it_takes(tmp_path):

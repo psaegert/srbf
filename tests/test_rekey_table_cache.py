@@ -62,7 +62,7 @@ def test_a_cache_is_carried_to_a_new_fingerprint_and_checked(tmp_path, monkeypat
     assert (len(twice["carried"]), twice["present"]) == (0, 4)
 
     # a carried entry a fresh judgment does not reproduce (as after a change that DID touch judging) is caught
-    tree_path, entry = r["carried"][0][1], table._cache_path(cache, table._cache_key(tree, r["carried"][0][1], "f" * 16))
+    tree_path, entry = r["carried"][0][1], table._cache_path(cache, table._cache_key(tree, r["carried"][0][1], "f" * 16, ENGINE))
     stored = pickle.loads(open(entry, "rb").read())
     at = table.JUDGED_COLUMNS.index("symbolic_recovery")                     # the cache holds the judged rows
     stored[0][at] = 1 - stored[0][at]

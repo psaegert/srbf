@@ -26,7 +26,8 @@ empty dict there, which states the same thing (no semantic types: every column n
   own thread pool). A resource, not a search setting. The authors' "auto" is the machine's cores minus one; ``"all"``
   is every CPU this process may run on (the benchmark's runs, owner 2026-09-30: every method gets the whole
   reference machine).
-* ``max_time`` (int, 3600): the wall-clock stop of the authors' loop, in seconds (SIGALRM).
+* ``max_time`` (int, 3600): the wall-clock stop of the authors' loop, in seconds (SIGALRM, repeated every second until
+  the loop has stopped: Python can lose an exception that a signal handler raises).
   When it fires, the best models so far are returned and ``hit_time_guard`` is set. A guard: the ladder never
   reaches it.
 * ``config`` (dict, none): settings that replace the configuration's, ``function_names`` included. For side
@@ -52,17 +53,21 @@ precision (``repr``) in the variable names srbf hands over:
 ``extra`` records the epochs run, the models tried, the answer's loss, criterion and edge count, the largest
 deviation of the string from the model's own predictions on the support and validation points
 (``string_deviation``, ``string_deviation_val``; relative to ``max(1, max |prediction|)``) and the other models the
-method returned (``diverse``). The model's own predictions are not returned: srbf evaluates the string. Every model
-the method returns (``get_diverse_models``, the answer first) is returned as ``candidates``, written like the answer,
-for srbf to judge and store.
+method returned (``diverse``). Every model the method returns (``get_diverse_models``, the answer first) is returned as
+``candidates``, written like the answer, for srbf to judge and store. ``predict`` is each model's own: srbf scores what it
+gives.
 """
 import logging
 import math
 import os
 import signal
+import sys
 import time
 
 import numpy as np
+
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # srbf_worker_helpers.py
+from srbf_worker_helpers import on_arrays  # noqa: E402
 
 # The benchmark's operators as QLattice has them (feyn's function names): + and * natively, pow as squared, rootn
 # as sqrt, inv as inverse, and exp, log, tanh; linear is the affine node through which QLattice places constants
@@ -102,10 +107,6 @@ class TimeGuard(Exception):
     """The authors' wall-clock stop (their ``InternalTimeOutException``)."""
 
 
-def _alarm(signum, frame):
-    raise TimeGuard
-
-
 def _require_feyn():
     try:
         logging.getLogger("feyn").setLevel(logging.WARNING)   # feyn logs every epoch at INFO
@@ -143,12 +144,17 @@ def build_params(n_epochs, config=None, threads=1):
 
 def authors_loop(feyn, ql, data, output_name, *, kind, stypes, n_epochs, threads, max_complexity, query_string,
                  loss_function, criterion, sample_weights, function_names, starting_models, max_time):
-    """SRBench's ``auto_run_time`` for QLattice, statement for statement, with the stypes fix (module docstring).
-    Returns the models it returns and what the run did."""
-    previous = None
+    """SRBench's ``auto_run_time`` for QLattice, statement for statement, with the stypes fix (module docstring) and an
+    alarm that repeats. Returns the models it returns and what the run did."""
+    previous, watching = None, True
+
+    def alarm(signum, frame):
+        if watching:
+            raise TimeGuard
+
     if max_time:
-        previous = signal.signal(signal.SIGALRM, _alarm)
-        signal.alarm(int(max_time))
+        previous = signal.signal(signal.SIGALRM, alarm)
+        signal.setitimer(signal.ITIMER_REAL, int(max_time), 1.0)
     try:
         feyn.validate_data(data, kind, output_name, stypes if stypes is not None else {})   # the fix
 
@@ -185,11 +191,13 @@ def authors_loop(feyn, ql, data, output_name, *, kind, stypes, n_epochs, threads
             best = feyn.get_diverse_models(models)
 
         except TimeGuard:
+            watching = False          # first, so that no second alarm follows
             hit_guard = True
             best = feyn.get_diverse_models(models)
     finally:
+        watching = False
         if max_time:
-            signal.alarm(0)       # srbf's process runs the next fit: the alarm must not outlive this one
+            signal.setitimer(signal.ITIMER_REAL, 0)     # srbf's process runs the next fit: the alarm must not outlive this one
             signal.signal(signal.SIGALRM, previous)
     return best, {"epochs": epochs, "models_tried": m_count, "hit_time_guard": hit_guard}
 
@@ -416,14 +424,21 @@ def fit(x, y, *, x_val, variables, meta, options, state):
                  string_deviation=string_deviation(internal, len(columns), X, own[:n]),
                  string_deviation_val=string_deviation(internal, len(columns), XV, own[n:]))
     diverse = []
-    candidates = [expression]
+    candidates, models = [expression], [model]
     for other in best[1:]:
         try:
             text = model_expression(other, points, columns, names, state["limits"])[0]
             candidates.append(text)
+            models.append(other)
         except Exception as exc:  # noqa: BLE001 - persistence is best-effort
             text = "unstated: %s" % exc
         diverse.append({"expression": text, "loss": float(other.loss_value),
                         "wide_parsimony": float(other.wide_parsimony), "edge_count": int(other.edge_count)})
     extra["diverse"] = diverse
-    return {"expression": expression, "candidates": candidates, "fit_time": seconds, "extra": extra}
+
+    def table(rows):
+        points = np.asarray(rows, dtype=np.float64).reshape(-1, len(columns))
+        return pd.DataFrame({column: points[:, j] for j, column in enumerate(columns)})
+
+    return {"expression": expression, "candidates": candidates, "fit_time": seconds, "extra": extra,
+            "predict": on_arrays(lambda candidate, data: models[candidate or 0].predict(data), table)}

@@ -461,11 +461,39 @@ class TestBaselineVariableDialect:
             ["+", "x_1", "*", "<constant>", "x_2"], names, first_index=variable_renaming.NESYMRES_FIRST_INDEX
         ) == ["+", "x1", "*", "<constant>", "x2"]
 
-    def test_a_column_the_model_was_never_given_keeps_its_own_name(self) -> None:
-        # NeSymReS pads the column block with zeros; a prediction that reads a padding column is a
-        # miss, and inventing a variable name for it would hide that.
-        assert variable_renaming.rename_variable_tokens(["x_9"], ["x1"], first_index=1) == ["x_9"]
-        assert variable_renaming.rename_variable_tokens(None, ["x1"], first_index=1) is None
+    def test_a_variable_the_problem_does_not_have_gets_a_name_no_column_has(self) -> None:
+        rename, infix = variable_renaming.rename_variable_tokens, variable_renaming.rename_variables_in_infix
+        assert rename(["x_9"], ["x1"], first_index=1) == ["x9"]
+        assert rename(["x_4"], ["x1", "x2"], first_index=0) == ["x5"]
+        assert rename(None, ["x1"], first_index=1) is None
+        # the second column is called x5: the model's second variable is x5, its third to fifth are x6 to x8
+        names = ["x1", "x5"]
+        assert rename(["x_1", "x_2", "x_3", "x_5"], names, first_index=1) == ["x1", "x5", "x6", "x8"]
+        assert infix("x_0 + x_1*x_4", names, first_index=0) == "x1 + x5*x8"
+        assert variable_renaming.rename_prediction(["*", "x_1", "x_4"], names, first_index=0) == ["*", "x5", "x8"]
+        # a count that starts at 1 has no variable 0
+        assert rename(["x_0"], names, first_index=1) == ["x_0"] and infix("x_0", names, first_index=1) == "x_0"
+
+    @pytest.mark.parametrize("columns", [["v1", "v2"], ["x1", "x5"], ["x3"], ["a", "x7", "b"], []])
+    def test_the_workers_name_their_variables_by_the_same_rule(self, columns) -> None:
+        from srbf.worker.srbf_worker_helpers import variable_names
+
+        written = variable_names(columns, 6)
+        assert list(written) == [f"x{i}" for i in range(1, 7)] and len(set(written.values())) == 6
+        assert list(written.values())[:len(columns)] == columns
+        if not any(c.startswith("x") for c in columns) or all(c.startswith("x") for c in columns):
+            names = variable_renaming.skeleton_variable_names(columns)
+            read = variable_renaming.rename_named_variables(list(written.values()), columns)
+            assert read == [variable_renaming.variable_name(names, i) for i in range(6)]
+        assert variable_names(columns) == {f"x{i + 1}": c for i, c in enumerate(columns)}   # no more than the columns
+
+    def test_only_a_variable_numbered_beyond_the_columns_is_missing(self) -> None:
+        missing = variable_renaming.missing_variables
+        assert missing(["+", "x12", "*", "x2", "+", "x3", "x12"], ["x1", "x2"]) == ["x3", "x12"]
+        assert missing(["+", "x1", "x5"], ["x1", "x5"]) == []                   # x5 is the second column
+        assert missing(["+", "x5", "x8"], ["x1", "x5"]) == ["x8"]
+        # no variable numbered after the columns: a name nobody gave
+        assert missing(["foo", "y", "x0", "x_7", "v3", "x2", "2.0", "<constant>"], ["x1", "x5"]) == []
 
     def test_the_infix_map_leaves_identifiers_that_merely_end_in_a_variable_alone(self) -> None:
         assert variable_renaming.rename_variables_in_infix("mulx_0 + x_0", ["x1"], first_index=0) == "mulx_0 + x1"
@@ -474,7 +502,7 @@ class TestBaselineVariableDialect:
         monkeypatch.setattr(model_adapters, "_HAVE_NESYMRES", True)
 
         def fitfunc(X_support, y_fit):  # noqa: D401 - simple stub
-            return nesymres_output(["+ x_1 x_2"], [0.0])
+            return nesymres_output(["x_1 + x_2"], [0.0])
 
         adapter = model_adapters.NeSymReSAdapter(
             model=_DummyModel(), fitfunc=fitfunc, simplipy_engine=_SplitEngine(), remove_padding=False)
@@ -488,16 +516,16 @@ class TestBaselineVariableDialect:
 
         mapping = adapter.evaluate_sample(sample).to_mapping()
 
-        assert mapping["predicted_skeleton_prefix"] == ["+", "x1", "x2"]
-        assert mapping["predicted_expression"] == "+ x1 x2"
+        # the engine stub tokenises without reordering, so this is NeSymReS's own infix, mapped
+        assert mapping["predicted_skeleton_prefix"] == ["x1", "+", "x2"]
+        assert mapping["predicted_expression"] == "x1 + x2"
 
     def test_an_answer_complex_at_some_points_is_answered_and_nan_exactly_there(self, monkeypatch) -> None:
-        """The judge evaluates the answer: a NeSymReS answer complex at some points is the method's answer, NaN where it
-        has no real value and its real part where the imaginary part is exactly 0, and the row is answered (a rerun of
-        the deterministic method would give the same answer, so it is no infrastructure failure)."""
+        """A NeSymReS answer complex at some points is the method's answer, NaN where it has no real value and its real part
+        where the imaginary part is exactly 0, and the row is answered (a rerun of the deterministic method would give the
+        same answer, so it is no infrastructure failure)."""
         import sympy
 
-        x = sympy.Symbol("x_1")
         real = model_adapters._real
         np.testing.assert_array_equal(real([1.0, 2 + 1j, 3 + 0j]), [1.0, np.nan, 3.0])
         np.testing.assert_array_equal(real(np.array([1 + 0j, 2 - 1j])), [1.0, np.nan])   # a complex numpy array too
@@ -505,20 +533,17 @@ class TestBaselineVariableDialect:
         assert real([1, 2]).dtype == np.float64
         with pytest.raises((TypeError, ValueError)):
             real([1.0, object()])                                                  # what is no number still raises
-        y, y_val = model_adapters._evaluate_symbolic_expression(sympy.I * (x - 1) + x, np.array([[1.0], [2.0]]),
-                                                                np.zeros((0, 1)))
-        np.testing.assert_array_equal(y.ravel(), [1.0, np.nan])
-        assert y.shape == (2, 1) and y_val.shape == (0, 1)
+        formula = "I*(x_1 - 1) + x_1"
+        np.testing.assert_array_equal(model_adapters._nesymres_values([formula], 0, np.array([[1.0], [2.0]])), [1.0, np.nan])
 
         monkeypatch.setattr(model_adapters, "_HAVE_NESYMRES", True)
         sample = EvaluationSample(
             x_support=np.array([[1.0, 0.0], [2.0, 0.0]]), y_support=np.array([[1.0], [2.0]]),
             x_validation=np.zeros((0, 2), dtype=float), y_validation=np.zeros((0, 1), dtype=float),
             metadata={"variables": ["v1", "v2"], "skeleton": ["+", "x1", "x2"]})
-        monkeypatch.setattr(sympy, "lambdify", lambda symbols, expr, module: lambda *cols: cols[0] + 1j * (cols[0] - 1))
         adapter = model_adapters.NeSymReSAdapter(
             model=_DummyModel(), simplipy_engine=_SplitEngine(), remove_padding=False,
-            fitfunc=lambda X, y: nesymres_output(["+ x_1 x_2"], [0.0]))
+            fitfunc=lambda X, y: nesymres_output([formula], [0.0]))
         row = adapter.evaluate_sample(sample).to_mapping()
         assert row["prediction_success"] and "error" not in row and not row.get("error_class")
         np.testing.assert_array_equal(np.asarray(row["y_pred"]).ravel(), [1.0, np.nan])
@@ -526,28 +551,20 @@ class TestBaselineVariableDialect:
         record_error_class(row)
         assert row["error_class"] is None
 
-    def test_an_answer_that_cannot_be_evaluated_is_the_methods_failure(self, monkeypatch) -> None:
-        """An answer whose values are no numbers at all fails the row as the method's failure, never as infrastructure:
-        a rerun of the deterministic method would give the same answer and fail the same way."""
-        import sympy
-
+    def test_an_answer_that_cannot_be_evaluated_has_no_values(self, monkeypatch) -> None:
+        """It is a miss of the method and never infrastructure: a rerun of the deterministic method would give the same
+        answer and fail the same way."""
         monkeypatch.setattr(model_adapters, "_HAVE_NESYMRES", True)
         sample = EvaluationSample(
             x_support=np.array([[1.0, 0.0], [2.0, 0.0]]), y_support=np.array([[1.0], [2.0]]),
             x_validation=np.zeros((0, 2), dtype=float), y_validation=np.zeros((0, 1), dtype=float),
             metadata={"variables": ["v1", "v2"], "skeleton": ["+", "x1", "x2"]})
-        monkeypatch.setattr(sympy, "lambdify",
-                            lambda symbols, expr, module: lambda *cols: np.array([object()] * len(cols[0]), dtype=object))
         adapter = model_adapters.NeSymReSAdapter(
             model=_DummyModel(), simplipy_engine=_SplitEngine(), remove_padding=False,
-            fitfunc=lambda X, y: nesymres_output(["+ x_1 x_2"], [0.0]))
+            fitfunc=lambda X, y: nesymres_output(["x_1 + k_1"], [0.0]))
         row = adapter.evaluate_sample(sample).to_mapping()
-        assert not row["prediction_success"]
-        assert row["error"].startswith("Failed to evaluate NeSymReS expression")
-        assert not row.get("error_class")
-        from srbf.benchmark import record_error_class
-        record_error_class(row)
-        assert row["error_class"] == "method"
+        assert row["prediction_success"] and not row.get("error_class") and np.isnan(row["y_pred"]).all()
+        assert row["prediction_error"].startswith("NameError") and row["support_fvu"] == np.inf
 
     def test_e2e_adapter_maps_its_prediction_onto_the_ground_truth_names(self) -> None:
         adapter = model_adapters.E2EAdapter(model_path="unused", simplipy_engine=_SplitEngine())
@@ -675,7 +692,7 @@ class _SlowPredictPySRModel(_FakePySRModel):
     """A fitted PySR model whose predictions take ``delay`` seconds each."""
     delay = 0.2
 
-    def predict(self, X):
+    def predict(self, X, index=None):
         import time
         time.sleep(self.delay)
         return np.zeros(len(X))
@@ -685,7 +702,7 @@ class _SlowPredictPySRModel(_FakePySRModel):
 
 
 def test_pysr_worker_times_the_search_and_not_the_predictions(monkeypatch):
-    """``fit_time`` is PySR's fit; srbf's two predictions (support and validation) come after the clock."""
+    """``fit_time`` is PySR's fit. The worker answers without a prediction and hands the call over for srbf to make."""
     import time
 
     from srbf.worker.models import pysr_worker
@@ -697,8 +714,8 @@ def test_pysr_worker_times_the_search_and_not_the_predictions(monkeypatch):
     started = time.perf_counter()
     out = pysr_worker.fit(X, X[:, 0], x_val=X.tolist(), variables=["x1", "x2"], meta={}, options=options, state=state)
     elapsed = time.perf_counter() - started
-    assert out["expression"] == "x1" and len(out["y_pred_val"]) == 16
-    assert elapsed - out["fit_time"] >= 2 * _SlowPredictPySRModel.delay
+    assert out["expression"] == "x1" and out["fit_time"] <= elapsed < _SlowPredictPySRModel.delay
+    assert len(out["predict"](None, X.tolist())) == 16 and time.perf_counter() - started >= _SlowPredictPySRModel.delay
 
 
 @pytest.mark.parametrize("device, variables, asked", [

@@ -50,9 +50,9 @@ can be scored by a different rule. See [Results](results.md).
 
 ## The judge
 
-Two questions are asked of every prediction. **Does it fit?** The prediction is evaluated on the
-validation points, and the fraction of variance it leaves unexplained (FVU) is compared with
-float32 precision. **Is it the ground truth?** Prediction and ground truth are both simplified by one
+Two questions are asked of every prediction. **Does it fit?** The method predicts the values at the
+validation points [with its own code](results.md#the-methods-own-prediction), and the fraction of variance they leave
+unexplained (FVU) is compared with float32 precision. **Is it the ground truth?** Prediction and ground truth are both simplified by one
 [SimpliPy](https://github.com/psaegert/simplipy) engine into a canonical form, and their
 **skeletons** are compared: the expressions with every numeric constant replaced by a placeholder,
 so that `2.1*sin(x1)` and `3*sin(x1)` are the same structure. The engine is a fixed set of rewrite

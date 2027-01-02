@@ -53,8 +53,11 @@ gave, so read them next to the share of problems it has a prediction for: the
 90 %.
 
 A problem is failed when the method reports no success (`prediction_success` is false) or, where
-it does not report, returned no expression. An expression that could be read and then failed to
-evaluate, because it divides by zero on the data, say, is a failed problem like any other.
+it does not report, returned no expression. Where the method's own prediction gives no values for an answer that srbf can
+read, the problem is not failed in this sense: the answer has a NaN at every point, so it misses in every numeric metric, and
+its length and its structure are compared as those of any other
+([The method's own prediction](results.md#the-methods-own-prediction)). A method without a prediction call has failed the
+problem when srbf cannot evaluate its expression.
 
 Placeholder rows, written when a problem could not be produced at all, carry no metric and are
 left out of every summary ([Results](results.md#failures-and-placeholders)).
@@ -69,8 +72,10 @@ $$
 \operatorname{FVU}(y, \hat y) = \frac{\sum_i (y_i - \hat y_i)^2}{\sum_i (y_i - \bar y)^2} .
 $$
 
-0 is a perfect fit, 1 is as good as predicting the mean, and the measure does not depend on the
-scale of the targets. Both sums are rescaled before they are squared, so very large and very small
+\(\hat y\) is what the method itself predicts with its answer
+([The method's own prediction](results.md#the-methods-own-prediction)), and for a method without a prediction call what
+srbf calculates from the formula. All numeric metrics follow from these values. 0 is a perfect fit, 1 is as good as
+predicting the mean, and the measure does not depend on the scale of the targets. Both sums are rescaled before they are squared, so very large and very small
 targets neither overflow nor underflow. A prediction with a non-finite value has FVU \(\infty\). On a split whose
 target is the same value on every point the FVU is not defined and the column is empty (`fit_quality_undefined_*`,
 below); elsewhere it is never NaN.
@@ -308,7 +313,7 @@ These are raw columns, written by the adapter and not recomputed:
 
 | column | meaning |
 |---|---|
-| `prediction_success` | the method returned an expression that could be parsed and evaluated |
+| `prediction_success` | the method returned an expression that srbf can read, and, for a method without a prediction call, evaluate |
 | `fit_time` | seconds for the problem, measured around the fit; one-time loading is not included |
 | `predicted_score` | the score by which the method chose its prediction, comparable only within one method |
 | `predicted_log_prob` | the log-probability of the prediction under a generative model |

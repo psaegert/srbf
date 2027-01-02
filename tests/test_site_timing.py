@@ -6,6 +6,7 @@ import importlib.util
 import json
 import pickle
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -32,21 +33,24 @@ TYPES = {"hand": "handcrafted", "meas": "measured", "sci": "scientific", "syn": 
 
 
 class Suite:
-    """A suite of four catalogs with six problems each, one per type, its timing order in a file, and result files on it."""
+    """A suite of four catalogs with ``size`` problems each, one per type, its timing order in a file, and result files on it."""
 
-    def __init__(self, root: Path) -> None:
-        self.root, self.order = root, root / "order.json"
-        self.manifest = to.build_order(to.suite_problems(dict.fromkeys(TYPES, 6), benchmarks={c: c for c in TYPES},
+    def __init__(self, root: Path, size: int = 6) -> None:
+        self.root, self.order, self.size = root, root / "order.json", size
+        self.manifest = to.build_order(to.suite_problems(dict.fromkeys(TYPES, size), benchmarks={c: c for c in TYPES},
                                                          subsets=dict.fromkeys(TYPES), types=TYPES), seed=5)
         self.order.write_text(json.dumps(self.manifest))
 
     def budget(self, budget: int, seconds: float, *, n: int = 24, failed: tuple[str, ...] = (), sha256: str | None = None,
-               name: str = "b_{:03d}.pkl") -> Path:
+               name: str = "b_{:03d}.pkl", left_out: Sequence[tuple[str, int]] = ()) -> Path:
         """A budget's result file: the first ``n`` problems of the order in ``seconds`` each, twice that on "syn"; every
-        problem of the catalogs ``failed`` without an answer, those extended to their end."""
+        problem of the catalogs ``failed`` without an answer, those extended to their end; without the problems the run
+        ``left_out``."""
         rows = to.prefix(self.manifest, n)
-        rows += [(c, r) for c in failed for r in range(6) if (c, r) not in rows]
+        rows += [(c, r) for c in failed for r in range(self.size) if (c, r) not in rows]
+        rows = [p for p in rows if p not in left_out]
         ok = [c not in failed for c, _ in rows]
+        order = {"sha256": sha256 or sha256_file(self.order), **({"left_out": list(map(list, left_out))} if left_out else {})}
         path = self.root / "ladder" / name.format(budget)
         path.parent.mkdir(exist_ok=True)
         with open(path, "wb") as fh:
@@ -54,7 +58,7 @@ class Suite:
                          "fit_time": [seconds * (2.0 if c == "syn" else 1.0) for c, _ in rows],
                          "error": [None if good else "no answer" for good in ok],
                          "error_class": [None if good else "method" for good in ok],
-                         "__meta__": {"timing_order": {"sha256": sha256 or sha256_file(self.order)}}}, fh)
+                         "__meta__": {"timing_order": order}}, fh)
         return path
 
     def build(self) -> dict[str, Any]:
@@ -76,6 +80,12 @@ def test_a_budgets_time_is_the_ladders(suite: Suite) -> None:
     assert timing["__provenance__"]["order"] == {"sha256": sha256_file(suite.order), "seed": 5, "problems": 24}
 
 
+def test_problems_left_out_are_no_fits(suite: Suite) -> None:
+    """The budget's sample stays the order's 24 problems; the count of its fits is without the two the run left out."""
+    suite.budget(1, 0.01, left_out=to.prefix(suite.manifest, 5)[3:])
+    assert suite.build()["__provenance__"]["budgets"]["m"] == {"1": {"prefix": 24, "fits": 22, "answered": 22}}
+
+
 def test_what_stands_beside_a_time_is_handed_over(suite: Suite) -> None:
     """A type that answers nothing is named by the label; a budget no type of which has enough answers has a label and no
     time, never a number."""
@@ -86,10 +96,11 @@ def test_what_stands_beside_a_time_is_handed_over(suite: Suite) -> None:
     assert timing["__labels__"] == {"m": {"1": "timed on 3 of 4 types", "2": to.TOO_FEW_ANSWERED}}
 
 
-def test_a_budget_the_ladder_has_not_finished_is_left_out_and_named(suite: Suite) -> None:
-    """At 0.01 s per problem 16 problems are not enough: the ladder goes on, so there is no time yet."""
-    suite.budget(1, 0.01, n=16)
-    suite.budget(8, 100.0, n=16)
+def test_a_budget_the_ladder_has_not_finished_is_left_out_and_named(tmp_path: Path) -> None:
+    """At 0.01 s per problem 40 of 48 problems are not enough: the ladder goes on, so there is no time yet. At 100 s they are."""
+    suite = Suite(tmp_path, size=12)
+    suite.budget(1, 0.01, n=40)
+    suite.budget(8, 100.0, n=40)
     timing = suite.build()
     assert list(timing["m"]) == ["8"] and timing["__provenance__"]["unfinished"] == {"m": [1]}
 

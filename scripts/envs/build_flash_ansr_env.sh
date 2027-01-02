@@ -5,7 +5,7 @@
 #
 #   scripts/envs/build_flash_ansr_env.sh PREFIX [VERSION]   e.g. scripts/envs/build_flash_ansr_env.sh "$SRBF_ROOT/envs/flash-ansr-0.19.1"
 #
-# VERSION (default 0.19.1, which the published T8 checkpoints were trained with) names the recipe next to this
+# VERSION (default 0.19.1, which srbf runs the published T8 checkpoints with) names the recipe next to this
 # script, flash-ansr-VERSION-requirements.txt: every package with its exact version, installed without resolving
 # anything. The script creates a virtual environment with Python 3.13 (PYTHON=... to choose the interpreter; default
 # python3.13 on PATH, else the one uv finds), installs the recipe, checks it (pip check, the versions it got) and

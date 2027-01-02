@@ -9,7 +9,11 @@
   (SimpliPy 0.14, 0.15 and 0.16 read it alike), its variables optionally renamed. It writes every operator of
   every SimpliPy engine (:data:`OPERATORS`; a test reads each engine srbf judges with against it), every number
   (non-finite ones too, :data:`NON_FINITE`), and refuses, with the token named, what it does not know.
+* :func:`variable_names` -- a model's variables ``x1, x2, ...`` mapped to the names its answer is written in.
 * :func:`substitute_placeholders` -- ``<constant>`` placeholders replaced by fitted values.
+* :func:`on_arrays` -- the method's own prediction as the runner calls it, with each set of points converted once.
+* :class:`PredictorDied` -- what that prediction raises when the process it asks ends in the call, with its exit code.
+* :class:`PredictorGone` -- what it raises once the process that could answer it has ended.
 * :class:`Unwritable` -- what a worker raises from ``fit`` when the method's answer cannot be written down.
 """
 import re
@@ -183,6 +187,50 @@ def prefix_to_infix(tokens, names=None):
     if j != len(tokens):
         raise ValueError("trailing tokens after a complete prefix expression: %r" % (list(tokens)[j:],))
     return text
+
+
+def variable_names(columns, n_variables=0):
+    """The map from a model's variables ``x1, x2, ...`` to the names its answer is written in, as :func:`prefix_to_infix`
+    takes it: the problem's columns, in order.
+
+    ``n_variables`` is the number of variables the model can write. One beyond the problem's columns gets a name that no
+    column has, ``x<n>``, the count continued after the last column: on ``v1, v2`` the fifth variable is ``x5``, and on
+    ``x1, x5`` it is ``x8``. srbf reads it as a variable the problem does not have, and names the variables of its own
+    adapters by the same rule (``srbf.variable_renaming.variable_name``)."""
+    columns = [str(column) for column in columns]
+    last = max([len(columns)] + [int(column[1:]) for column in columns if _VARIABLE.fullmatch(column)])
+    beyond = ["x%d" % (last + k) for k in range(1, int(n_variables) - len(columns) + 1)]
+    return {"x%d" % (i + 1): name for i, name in enumerate(columns + beyond)}
+
+
+class PredictorGone(RuntimeError):
+    """The call cannot be made: what the method predicts with ended in an earlier one. srbf counts the formula as lost and
+    not as one the method has no values for."""
+    lost = True
+
+
+class PredictorDied(RuntimeError):
+    """The process in which the method predicts ended in this call. ``exit_code`` is its exit code, negative for a signal."""
+
+    def __init__(self, method, exit_code):
+        self.exit_code = exit_code
+        super().__init__("%s's process ended in predict (exit code %s)" % (method, exit_code))
+
+
+def on_arrays(predict, convert):
+    """``predict(candidate, points)`` as the function a worker's ``fit`` returns under ``"predict"``. The runner calls it for
+    one formula after the other on the same two lists of rows; ``convert(rows)`` turns a list into what the method takes, once
+    per list."""
+    converted = []
+
+    def call(candidate, rows):
+        for known, points in converted:
+            if known is rows:
+                return predict(candidate, points)
+        points = convert(rows)
+        converted[:] = [*converted[-1:], (rows, points)]
+        return predict(candidate, points)
+    return call
 
 
 def substitute_placeholders(tokens, values, placeholder="<constant>"):

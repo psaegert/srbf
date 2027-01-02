@@ -159,3 +159,12 @@ def test_self_noise_skips_single_draw_expressions():
     values = {"E1": np.array([1.0]), "E2": np.array([0.4, 0.6, 0.5, 0.5])}
     result = self_noise(values, n_null=50, rng=0)
     assert result["n_expressions"] == 1 and result["n_skipped"] == 1
+
+
+def test_no_script_decides_a_recovery_itself():
+    """A margin, a table or a figure is made of the judge's scores: a script that calls the judge's fit test on its own
+    would score a problem without held-out points, or with a constant target, another way than the table does."""
+    from pathlib import Path
+
+    scripts = Path(__file__).parents[2] / "scripts"
+    assert [path.name for path in scripts.rglob("*.py") if "is_perfect_fit" in path.read_text(encoding="utf-8")] == []

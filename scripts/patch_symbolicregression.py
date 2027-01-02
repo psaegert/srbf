@@ -101,9 +101,10 @@ def _add_tree_idx_alias(repo_root: Path) -> bool:
 def _bool_eos_mask(repo_root: Path) -> bool:
     """Sampling marks finished sequences with a uint8 mask, which `masked_fill_` refuses on current torch.
 
-    `TransformerModel.generate` (the decoder's sampling path, which E2E takes for more than one candidate per bag)
-    calls `masked_fill_(unfinished_sents.byte(), ...)`; torch rejects a uint8 mask there ("masked_fill only supports
-    boolean masks"), so every fit with more than one candidate failed. A bool mask selects the same positions.
+    `TransformerModel.generate`, which decodes the greedy formula and the sampled ones, calls
+    `masked_fill_(unfinished_sents.byte(), ...)` when a formula reaches the length limit. torch rejects a uint8 mask
+    there ("masked_fill only supports boolean masks"), so without the patch every such fit fails. A bool mask selects
+    the same positions.
     """
     path = repo_root / "symbolicregression/model/transformer.py"
     if not path.exists():

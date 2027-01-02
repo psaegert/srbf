@@ -215,11 +215,11 @@ class TestJudgeTimeout:
     def _spinning_evaluation(monkeypatch, token="sin"):
         real = cand.evaluate_prefix
 
-        def evaluate(engine, prefix, *args):
+        def evaluate(engine, prefix, *args, **kwargs):
             if token in prefix:
                 while True:                    # a candidate whose evaluation never ends
                     pass
-            return real(engine, prefix, *args)
+            return real(engine, prefix, *args, **kwargs)
         monkeypatch.setattr(cand, "evaluate_prefix", evaluate)
 
     def test_a_candidate_whose_evaluation_never_ends_is_unevaluable_and_the_rest_are_judged(self, engine, monkeypatch):
@@ -251,6 +251,27 @@ class TestJudgeTimeout:
         j = _judge_with_timeout(engine, ["v1"], 0.2)
         assert time.monotonic() - started < 5.0
         assert j.status[0] == STATUS_UNEVALUABLE and np.isnan(j.bits[0]) and "longer than 0.2 s" in j.reasons[0]
+
+    @pytest.mark.parametrize("lost", [0, 1, 2])
+    def test_the_reason_is_the_same_whichever_alarm_takes_effect(self, engine, monkeypatch, lost):
+        """The candidate's code swallows the first alarms, as a failing ``int()`` or a bare ``except`` can."""
+        import srbf.time_limit as tl
+        monkeypatch.setattr(tl, "AGAIN_S", 0.02)
+        swallowed = []
+
+        def price(prefix, refusals=None):
+            while True:
+                try:
+                    time.sleep(60)
+                except tl.TimeIsUp:
+                    if len(swallowed) == lost:
+                        raise
+                    swallowed.append(True)
+        monkeypatch.setattr(cand, "pricer", lambda e: price)
+        j = _judge_with_timeout(engine, ["v1"], 0.2)
+        assert len(swallowed) == lost
+        assert (j.status[0], j.reasons[0]) == (STATUS_UNEVALUABLE, "judging it took longer than 0.2 s")
+        assert np.isnan(j.bits[0]) and np.isnan(j.fvu_fit[0]) and np.isnan(j.fvu_val[0])
 
     def test_an_alarm_set_before_survives_the_judgement(self, engine, monkeypatch):
         self._spinning_evaluation(monkeypatch)
@@ -376,6 +397,38 @@ class TestStore:
         assert list(load_candidates(tmp_path / "s.candidates", rows=[3])) == [3]
         assert [c.row for c in iter_candidates(tmp_path / "s.candidates")] == [1, 3]   # superseded records are skipped
 
+    def test_problems_of_different_catalogs_share_a_row_number_and_keep_their_own_candidates(self, engine, tmp_path):
+        """A run over the problems of many catalogs (the timing order): row 0 of one catalog is not row 0 of the next, for
+        the readers, for a second judging and for a problem that a later run leaves without candidates."""
+        def problem(seed, catalog):
+            sample = _toy(seed)
+            sample.metadata.update(catalog=catalog, eval_row_index=0 if seed < 2 else 1)
+            return sample
+
+        def run(problems, adapter):
+            Benchmark(_ListSource(problems), adapter).run(
+                output_path=str(tmp_path / "r.pkl"), progress=False, verbose=False, summary_interval=None)
+
+        run([problem(0, "a"), problem(1, "b"), problem(2, "b")], _HandingAdapter(engine))
+        stored = load_candidates(tmp_path / "r.pkl")
+        assert list(stored) == [("a", 0), ("b", 0), ("b", 1)]
+        assert [(c.catalog, c.row, c.meta["benchmark_eq_id"]) for c in iter_candidates(tmp_path / "r.pkl")] == \
+            [("a", 0, "toy-0"), ("b", 0, "toy-1"), ("b", 1, "toy-2")]
+        assert list(load_candidates(tmp_path / "r.pkl", rows=[("b", 0)])) == [("b", 0)]
+        assert not load_candidates(tmp_path / "r.pkl", rows=[0])                    # a bare row names none of them
+
+        first = {key: list(c.fvu_val) for key, c in stored.items()}
+        assert rejudge_candidates(tmp_path / "r.pkl", engine=engine) == 3           # each on its own points
+        assert {key: list(c.fvu_val) for key, c in load_candidates(tmp_path / "r.pkl").items()} == first
+
+        class Failing(_HandingAdapter):
+            def evaluate_sample(self, sample):
+                return EvaluationResult({**sample.clone_metadata(), "prediction_success": False, "error": "no answer"})
+
+        run([problem(1, "b")], Failing(engine))                                     # takes back its own, no other's
+        assert {key: len(c) for key, c in load_candidates(tmp_path / "r.pkl").items()} == \
+            {("a", 0): 2, ("b", 0): 0, ("b", 1): 2}
+
     def test_a_store_its_run_appends_to_is_read_as_it_was_when_reading_began(self, engine, tmp_path):
         store = tmp_path / "s.candidates"
         log = CandidateLog(store, "run")
@@ -411,6 +464,39 @@ class TestStore:
         flipped[-3] ^= 0xFF                        # a damaged body fails its check
         path.write_bytes(bytes(flipped))
         assert list(load_candidates(store)) == [0]
+
+    @pytest.mark.parametrize("where", ["header", "body"])
+    def test_a_damaged_record_in_front_of_others_is_an_error_and_the_log_stays(self, engine, tmp_path, where):
+        store = tmp_path / "s.candidates"
+        log, ends = CandidateLog(store, "run"), [0]
+        for row in range(3):
+            log.append(row, expressions=["v1"], judgement=_judge(engine, ["v1"]), notation="infix", variables=["v1", "v2"])
+            ends.append(log.path.stat().st_size)
+        log.close()
+        damaged = bytearray(log.path.read_bytes())
+        damaged[ends[1] + 3 if where == "header" else ends[2] - 3] ^= 0xFF
+        log.path.write_bytes(bytes(damaged))
+        for read in (load_candidates, lambda s: CandidateLog(s, "run")):
+            with pytest.raises(cand.DamagedLog, match=f"the record at byte {ends[1]} is damaged, and there are others behind it"):
+                read(store)
+        assert log.path.read_bytes() == bytes(damaged)
+
+    def test_a_record_that_is_finished_while_the_log_is_read_is_no_damage(self, engine, tmp_path, monkeypatch):
+        store = tmp_path / "s.candidates"
+        log = CandidateLog(store, "run")
+        for row in range(3):
+            log.append(row, expressions=["v1"], judgement=_judge(engine, ["v1"]), notation="infix", variables=["v1", "v2"])
+        log.close()
+        whole, real = log.path.read_bytes(), cand._begins_behind
+        log.path.write_bytes(whole[:len(whole) // 2])                       # half of the second one is there
+
+        def finished(fh, start):
+            log.path.write_bytes(whole)
+            return real(fh, start)
+
+        monkeypatch.setattr(cand, "_begins_behind", finished)
+        assert list(cand.waiting_problems(store) for _ in range(1)) == [0]
+        assert list(load_candidates(store)) == [0, 1, 2]
 
     def test_a_bad_pick_a_length_mismatch_or_an_unknown_notation_raises(self, engine, tmp_path):
         log = CandidateLog(tmp_path / "s.candidates", "run")
@@ -997,6 +1083,22 @@ def test_the_judge_fingerprint_names_the_candidate_judge_and_not_the_table():
     json.dumps(cand.judge_identity("acj-4-llm_0.16"))
 
 
+def test_each_judge_names_the_modules_and_libraries_it_uses_and_no_others():
+    """One import, inside a function too, can make most of srbf part of a judge: from then on every release judges all results
+    again, and stores of two computers with another pandas have different judges. Whoever adds a module here wants that."""
+    import srbf
+    from srbf.table import judge_dependencies
+    root = Path(srbf.__file__).resolve().parent
+    of_the_table = {"frozen_draws.py", "judge_environment.py", "metrics/numeric.py", "metrics/symbolic.py",
+                    "metrics/token_prediction.py", "metrics/zss.py", "paths.py", "pricing.py", "result_processing.py", "spelling.py",
+                    "table.py", "variable_renaming.py"}
+    of_the_candidates = of_the_table | {"candidates.py", "error_text.py", "own_prediction.py", "time_limit.py"}
+    for entry, modules in (("srbf.table", of_the_table), ("srbf.candidates", of_the_candidates)):
+        sources, libraries = judge_dependencies(root, entry=entry)
+        assert {path.relative_to(root).as_posix() for path in sources} == modules
+        assert libraries == ["editdistance", "numpy", "simplipy", "symbolic_data", "sympy", "torch", "yaml", "zss"]
+
+
 def test_the_two_judges_are_named_where_they_are_recorded(tmp_path):
     """A store names its judge the candidate judge, and srbf table reports the table judge's fingerprint by that name:
     two fingerprints that differ by design are never read as one judge's two versions (the 2026-12-01 smoke test found
@@ -1009,3 +1111,51 @@ def test_the_two_judges_are_named_where_they_are_recorded(tmp_path):
     report = build_table([], str(tmp_path / "rows.csv"), engine="acj-4-llm_0.16", workers=1, log=said.append)
     assert report.table_judge == judge_fingerprint("acj-4-llm_0.16") != identity["fingerprint"]
     assert any(line.startswith(f"table judge {report.table_judge}") for line in said)
+
+
+def test_the_only_candidate_keeps_the_answers_prediction_error(engine, tmp_path):
+    sample = _toy()
+    record = dict(prediction_success=True, predicted_expression_prefix=["x1"], eval_row_index=0,
+                  scored_values="own", prediction_error="no prediction", y_pred=np.full(len(sample.x_support), np.nan),
+                  y_pred_val=np.full(len(sample.x_validation), np.nan))
+    recorder = CandidateRecorder(tmp_path, engine=engine)
+    try:
+        assert recorder.record(sample, record) == 1
+    finally:
+        recorder.close()
+    [answer] = iter_candidates(tmp_path)
+    assert answer.status.tolist() == [cand.STATUS_NO_PREDICTION]
+    assert "no prediction" in answer.reasons[0]
+
+
+def test_an_old_record_has_only_formula_scores_and_new_counts_keep_their_sample(tmp_path):
+    path = tmp_path / "run.log"
+    columns = dict(bits=np.array([4.]), fvu_fit=np.array([0.3]), fvu_val=np.array([0.4]),
+                   status=np.array([STATUS_JUDGED], dtype=np.uint8))
+    old = cand._encode(columns, dict(row=0, n=1, format=1))
+    new = cand._encode(dict(columns, own=np.array([True]), replaced_fit=np.array([2]), replaced_val=np.array([1])),
+                       dict(row=1, n=1, format=2))
+    path.write_bytes(old + new)
+    first, second = iter_candidates(tmp_path)
+    assert not first.own[0] and first.formula_fvu_fit[0] == 0.3 and first.replaced_fit[0] == 0
+    assert second.own[0] and second.replaced_fit[0] == 2 and second.replaced_val[0] == 1
+
+
+def test_a_record_beginning_across_a_read_boundary_is_not_lost(tmp_path):
+    path = tmp_path / "run.log"
+    # The scan after the damaged byte reads a MiB at a time. The magic starts in its last byte.
+    path.write_bytes(bytes(1 << 20) + cand._encode({}, dict(row=1, n=0)))
+    with pytest.raises(cand.DamagedLog):
+        list(cand._scan(path))
+
+
+def test_a_busy_store_when_dropping_an_earlier_record_warns_and_keeps_the_answer():
+    from types import SimpleNamespace
+
+    def busy(record):
+        raise cand.StoreInUse("locked")
+
+    row = {"prediction_success": True}
+    with pytest.warns(RuntimeWarning, match="still in the store.*locked"):
+        Benchmark._record_candidates(SimpleNamespace(record=lambda *a: 0, drop=busy), _toy(), row)
+    assert row == {"prediction_success": True}

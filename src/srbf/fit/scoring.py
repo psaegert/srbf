@@ -15,8 +15,8 @@ import numpy as np
 from simplipy.utils import is_numeric_string
 
 __all__ = ["FLOAT64_EPS", "MILLIBITS_PER_BIT", "PARETO_RANK_NOT_COMPUTED", "RankingError", "compute_fvu",
-           "count_constants", "error_unit", "is_constant_token", "normalize_variance", "order_rows", "score_from_fvu", "score_row",
-           "target_variance", "two_part_strength", "two_part_weights"]
+           "count_constants", "error_unit", "is_constant_token", "normalize_variance", "order_rows", "same_predictions",
+           "score_from_fvu", "score_row", "target_variance", "two_part_strength", "two_part_weights"]
 
 FLOAT64_EPS: float = float(np.finfo(np.float64).eps)
 #: Prices are kept in thousandths of a bit; the score weighs bits.
@@ -50,6 +50,12 @@ def error_unit(y: Any) -> float:
     y = np.asarray(y, dtype=float)
     largest = float(np.max(np.abs(y[np.isfinite(y)]), initial=0.0))
     return 1.0 if largest == 0.0 else float(2.0 ** min(np.frexp(largest)[1], 1023))
+
+
+def same_predictions(one: np.ndarray, other: np.ndarray, y: Any) -> bool:
+    """Whether two spellings of a fit predict the targets ``y`` alike, up to rounding: at every point both are finite and
+    within 1e-12 of the targets' unit (:func:`error_unit`) plus a relative 1e-9, or both NaN, or the same infinity."""
+    return one.shape == other.shape and bool(np.allclose(one, other, rtol=1e-9, atol=1e-12 * error_unit(y), equal_nan=True))
 
 
 def target_variance(y: Any) -> float:
@@ -104,7 +110,8 @@ def score_from_fvu(fvu: float, n_nodes: int, constant_count: int, log_prob: floa
 def is_constant_token(token: str) -> bool:
     """Whether ``token`` is a constant of a prefix expression: ``<constant>``, ``C_i``, a named literal (``0``, ``1``,
     ``(-1)``, ``np.pi``, ``np.e``, the float specials), any number SimpliPy spells (a decimal or a one-token rational
-    such as ``3/2``: :func:`simplipy.utils.is_numeric_string`), and flash-ansr's IEEE-754 span opener (one constant per span: its byte tokens and its closing tag are not counted)."""
+    such as ``3/2``: :func:`simplipy.utils.is_numeric_string`), and flash-ansr's IEEE-754 span opener (one constant per
+    span: its byte tokens and its closing tag are not counted)."""
     if token in ("<constant>", "<float>", _IEEE754_START_TOKEN):
         return True
     if token == _IEEE754_END_TOKEN or token in _BYTE_TOKEN_SET:

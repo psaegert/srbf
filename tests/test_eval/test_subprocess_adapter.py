@@ -1,5 +1,6 @@
 """The out-of-process adapter: a worker script in its own interpreter, the JSON-lines protocol,
 the srbf-side record, and the failure handling (per-sample errors, timeouts, crashes, restarts)."""
+import base64
 import json
 import os
 import socket
@@ -74,7 +75,12 @@ class TestRunnerProtocol:
         result = json.loads(rfile.readline())
         assert result["type"] == "result" and result["id"] == 1 and result["error"] is None
         assert "x1" in result["expression"] and isinstance(result["fit_time"], float)
-        assert len(result["y_pred"]) == 10 and len(result["y_pred_val"]) == 2
+        assert result["to_follow"] == [None] and result["y_pred"] is None
+        follows = json.loads(rfile.readline())                        # what the method itself predicts with its answer
+        assert (follows["type"], follows["id"], follows["candidate"], follows["error"]) == ("prediction", 1, None, None)
+        values = [np.frombuffer(base64.b64decode(follows[key]), dtype="<f8") for key in ("fit", "val")]
+        np.testing.assert_allclose(values[0], y, atol=1e-6)
+        np.testing.assert_allclose(values[1], y[:2], atol=1e-6)
         _send(wfile, {"type": "close"})
         assert json.loads(rfile.readline())["type"] == "closed"
         assert proc.wait(timeout=10) == 0
@@ -125,6 +131,27 @@ class TestAdapterEndToEnd:
         finally:
             adapter.close()
         assert adapter._process is None
+
+    def test_a_rows_own_errors_are_against_the_clean_targets(self, engine) -> None:
+        """The worker is given the noisy targets, and an error is measured against the clean ones, as in every metric."""
+        from dataclasses import replace
+
+        from srbf.metrics.numeric import fvu
+
+        clean = _sample()
+        noise = np.random.default_rng(1).normal(0.0, 0.1, (len(clean.y_support) + len(clean.y_validation), 1))
+        noisy = replace(clean, y_support_noisy=clean.y_support + noise[:len(clean.y_support)],
+                        y_validation_noisy=clean.y_validation + noise[len(clean.y_support):])
+        adapter = SubprocessAdapter(worker="example", simplipy_engine=engine, options={"ridge": 0.0})
+        adapter.prepare()
+        try:
+            record = adapter.evaluate_sample(noisy).to_mapping()
+        finally:
+            adapter.close()
+        assert record["prediction_success"], record.get("error")
+        assert not np.allclose(record["y_pred"], clean.y_support, atol=1e-6)            # the fit read the noise
+        assert record["support_fvu"] == fvu(clean.y_support, record["y_pred"])
+        assert record["validation_fvu"] == fvu(clean.y_validation, record["y_pred_val"])
 
     def test_worker_powers_arrive_in_the_engine_grammar(self, engine, tmp_path) -> None:
         # A worker speaks infix ('^', '**', a negative literal); the record must carry the engine's own

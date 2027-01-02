@@ -8,6 +8,8 @@ candidates a run stored again with this srbf's candidate judge; ``decontaminatio
 training catalog's holdout covers the benchmark set (fail-closed; see ``srbf.decontamination``).
 """
 import argparse
+import json
+import math
 import os
 import sys
 from datetime import datetime
@@ -81,7 +83,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     table_parser = subparsers.add_parser("table", help="Judge result trees into one table: a row per problem and rung, every metric")
     table_parser.add_argument('--tree', action='append', required=True, metavar='METHOD:DRAW:PATH',
-                              help='A result tree (PATH/<catalog>/choices_<rung>.pkl) of one method and draw; repeat for more')
+                              help='A result tree (PATH/<catalog>/<budget>_<rung>.pkl, such as choices_000064.pkl) of one method and draw; repeat for more')
     table_parser.add_argument('-o', '--out', type=str, required=True, help='The CSV to write. A table in which problems are missing is written to OUT.incomplete instead')
     table_parser.add_argument('--engine', type=str, default='acj-4-llm_0.16', help='SimpliPy engine the predictions are judged with')
     table_parser.add_argument('--workers', type=int, default=4, help='Processes that judge files in parallel (default: 4)')
@@ -107,6 +109,14 @@ def build_parser() -> argparse.ArgumentParser:
                               help='Judge files of one catalog that read other draws or ran under another protocol; '
                                    'without it they are refused, since their rows do not answer the same problems '
                                    'under the same rules')
+    judged = table_parser.add_mutually_exclusive_group()
+    judged.add_argument('--allow-mixed-judges', action='store_true',
+                        help='Write the table although candidates stored beside its files were judged by another judge '
+                             "than this command's (srbf's judging code, its libraries, SimpliPy or its rules); without it "
+                             'they are refused: judge them here with srbf rejudge')
+    judged.add_argument('--one-environment', action='store_true',
+                        help='Refuse also candidates that were judged with another math library, Python or processor '
+                             'kernels than this command, or that do not record it; without it the command warns of them')
     table_parser.add_argument('--catalog', action='append', default=None, metavar='NAME=PATH',
                               help="The catalog file of the result directories named NAME; it must be the catalog their runs "
                                    "recorded (same sha256). Repeat for more")
@@ -122,6 +132,7 @@ def build_parser() -> argparse.ArgumentParser:
     rejudge_parser.add_argument('results', type=str, nargs='+', help='Result files whose stored candidates to judge again (a shard file judges its shard)')
     rejudge_parser.add_argument('--engine', type=str, default=None,
                                 help='SimpliPy engine to judge with (default: the engine the store names)')
+    rejudge_parser.add_argument('--workers', type=int, default=1, help='Processes that share the problems of a file (default: 1)')
 
     new_parser = subparsers.add_parser("new", help="Scaffold an adapter: a worker, its suite config, requirements and a smoke test")
     new_parser.add_argument('name', type=str, help='The method name, a lowercase identifier (e.g. mymethod)')
@@ -200,6 +211,7 @@ def main(argv: list[str] | None = None) -> None:
 
             from srbf.provenance import collect_provenance, format_provenance, run_inputs
             from srbf.releases import OtherRelease
+            from srbf.candidates import StoreInUse
             from srbf.result_checks import RUN_AGAIN, OtherRun, infra_message, infra_rows, listed
             from srbf.result_report import format_report, report_rows
             # code, system and environment once; the input files are every run's own (below)
@@ -262,7 +274,7 @@ def main(argv: list[str] | None = None) -> None:
                     results = benchmark.result_store.snapshot()
                     if benchmark.completed or not infra_rows(results):
                         results = benchmark.run(verbose=args.verbose, progress=args.verbose, meta=provenance(benchmark))
-                except (MethodUnavailable, OtherRun) as exc:   # the method cannot work here, or the file is another's
+                except (MethodUnavailable, OtherRun, StoreInUse) as exc:   # no method here, or another works on the file
                     earlier = f"\nrun: not done: {infra_message(infra)}\n{RUN_AGAIN}." if any(infra.values()) else ""
                     sys.exit(f"run: {label}{exc}{earlier}")
                 destination = substitute_root_path(str(benchmark.output_path)) if benchmark.output_path else 'memory'
@@ -301,7 +313,7 @@ def main(argv: list[str] | None = None) -> None:
                 else:
                     state = "started" if run.existing_results else "not started"
                 print(f"{state:15}  {run.existing_results:>6} / {total:<6}  {tag}")
-                if report.unanswered:
+                if report.missed or report.hung:
                     print("\n".join(f"{'':17}{line}" for line in format_report(report)))
             for line in budget_table([(run.label, report) for run, report in zip(runs, reports)]):
                 print(line)
@@ -361,9 +373,11 @@ def main(argv: list[str] | None = None) -> None:
         case 'table':
             from srbf.suites import (UnreadableCatalogs, UntypedCatalogs, catalog_problem_ids, catalog_problem_types,
                                      catalog_structure)
-            from srbf.result_checks import file_facts, missing_message, mixed_catalogs
+            from srbf.candidates import DamagedLog
+            from srbf.result_checks import (file_facts, hung_lines, missing_message, mixed_catalogs, mixed_judges,
+                                            not_stored_message, waiting_message)
             from srbf.table import (CatalogNotRecorded, ResultTree, build_table, parse_index_bases, result_files,
-                                    run_catalogs, tree_catalogs)
+                                    run_catalogs)
 
             try:
                 bases = parse_index_bases(args.index_variables)
@@ -372,27 +386,50 @@ def main(argv: list[str] | None = None) -> None:
             except ValueError as exc:
                 parser.error(str(exc))
             trees = [ResultTree(t.method, t.draw, t.path, bases.get(t.method)) for t in trees]
-            facts = file_facts(sorted({f for t in trees for f in result_files(t, max_rung=args.max_rung)}), args.cache)
+            tree_files = [(t, f) for t in trees for f in result_files(t, max_rung=args.max_rung)]      # once: the table is made of these
+            facts = file_facts(sorted({f for _tree, f in tree_files}), args.cache)
             _check_infra("table", {name: fact["infra"] for name, fact in facts.items()}, args.allow_infra)
             missing = missing_message(facts)
             if missing is not None:
                 print(f"WARN {missing}")
+            for t in trees:
+                for line in hung_lines({f: facts[f] for tree, f in tree_files if tree is t and f in facts}):
+                    print(f"SECOND TRY {t.method}, draw {t.draw}, {line}")
             mixed = mixed_catalogs(facts)
             if mixed is not None:
                 if not args.allow_mixed:
                     sys.exit(f"table: {mixed}\nLeave the files of one side out, or pass --allow-mixed")
                 print(f"WARN {mixed}")
+            try:
+                waiting, mixed_judging = waiting_message(facts), mixed_judges(facts, args.engine)
+                not_stored = not_stored_message(facts)
+            except DamagedLog as exc:
+                sys.exit(f"table: {exc}")
+            if waiting is not None:
+                sys.exit(f"table: {waiting}")
+            if not_stored is not None:
+                print(f"WARN {not_stored}")
+            remedy = "Judge these candidates here with `srbf rejudge RESULT_FILE ...`"
+            refused = [found for found, stop in ((mixed_judging.judges, not args.allow_mixed_judges),
+                                                 (mixed_judging.environments, args.one_environment)) if found and stop]
+            if refused:
+                sys.exit("table: " + "\n".join(refused) + f"\n{remedy}" + (
+                    ", or pass --allow-mixed-judges" if not args.one_environment else ""))
+            for found in mixed_judging:
+                if found:
+                    print(f"WARN {found}\n{remedy} to have all from one computer")
             # every catalog's benchmark, from its metadata, and every problem's subset within it: the units the site
             # and srbf analyze average over. The catalog is the one the runs read, by the sha256 they recorded, never
             # one of the same name from elsewhere
             try:
-                catalogs = run_catalogs(trees, overrides=overrides, search=args.catalog_dir or (), cache_dir=args.cache,
-                                        max_rung=args.max_rung, lenient=args.lenient_metadata,
-                                        warn=lambda text: print(f"WARN {text}"))
+                catalogs = run_catalogs(trees, overrides=overrides, search=args.catalog_dir or (), max_rung=args.max_rung,
+                                        lenient=args.lenient_metadata,
+                                        warn=lambda text: print(f"WARN {text}"),
+                                        recorded={f: fact["catalog"] for f, fact in facts.items()})
             except CatalogNotRecorded as exc:
                 sys.exit(f"table: {exc}. Pass --lenient-metadata to write the table with their benchmark, subset and "
                          "type cells empty")
-            unresolved = sorted(set(tree_catalogs(trees)) - set(catalogs))
+            unresolved = sorted({os.path.basename(os.path.dirname(f)) for _tree, f in tree_files} - set(catalogs))
             # strict by default: a published table must not guess a catalog's benchmark, subsets or problem types;
             # with --lenient-metadata an unreadable catalog's cells stay empty, and so does a problem's missing type,
             # which the site export refuses unless told
@@ -419,7 +456,12 @@ def main(argv: list[str] | None = None) -> None:
             partial = f"{args.out}.incomplete"
             report = build_table(trees, partial, engine=args.engine, workers=args.workers, cache_dir=args.cache,
                                  max_rung=args.max_rung, stall_timeout=args.stall_timeout, progress_path=args.progress,
-                                 benchmarks=benchmarks, subsets=subsets, types=types, problem_ids=problem_ids)
+                                 benchmarks=benchmarks, subsets=subsets, types=types, problem_ids=problem_ids,
+                                 checked=[(t, f, facts[f]["state"] if f in facts else None) for t, f in tree_files])
+            how = {"table": os.path.basename(args.out), "rows": report.rows, "table_judge": report.table_judge,
+                   "environment": report.environment, "one_environment": args.one_environment, **mixed_judging._asdict()}
+            with open(f"{partial}.judge.json", "w", encoding="utf-8") as fh:
+                json.dump(how, fh, indent=1)
             if report.missing and not args.allow_missing:      # what is missing was said at the end
                 print(f"INCOMPLETE: the table is in {partial}, not in {args.out}. Run the same command again to judge what is "
                       "missing, or pass --allow-missing")
@@ -428,6 +470,7 @@ def main(argv: list[str] | None = None) -> None:
                     print(f"OLD TABLE: {args.out} is from an earlier call ({written}) and was not changed")
                 sys.exit(1)
             os.replace(partial, args.out)
+            os.replace(f"{partial}.judge.json", f"{args.out}.judge.json")
             if report.missing:
                 print(f"INCOMPLETE: {args.out} lacks the problems above (--allow-missing)")
                 sys.exit(1)
@@ -435,11 +478,15 @@ def main(argv: list[str] | None = None) -> None:
         case 'rejudge':
             from simplipy import SimpliPyEngine
 
-            from srbf.candidates import candidate_store_path, read_manifests, rejudge_candidates
+            from srbf.candidates import (DamagedLog, JudgingKilled, StoreInUse, candidate_store_path, read_manifests,
+                                         rejudge_candidates, waiting_problems)
+            from srbf.result_checks import file_facts, listed, not_stored_message
+            from srbf.config import build_model_adapter, load_existing_meta
             from srbf.paths import substitute_root_path
 
             engines: dict[str, object] = {}
             without = 0
+            left: list[str] = []
             for result_file in args.results:
                 path = substitute_root_path(result_file)
                 if not os.path.isfile(path):
@@ -457,12 +504,47 @@ def main(argv: list[str] | None = None) -> None:
                 name = args.engine or named[0]
                 if name not in engines:
                     engines[name] = SimpliPyEngine.load(name, install=True)
-                judged = rejudge_candidates(path, engine=engines[name], engine_name=name)
+                predictor, compared = None, []
+                try:
+                    waiting = waiting_problems(path)
+                except DamagedLog as exc:
+                    print(f"{result_file}: not judged: {exc}", flush=True)
+                    left.append(result_file)
+                    continue
+                if waiting:                        # the run left them to this command: the method itself predicts with them
+                    block = (((load_existing_meta(path) or {}).get("run") or {}).get("settings") or {}).get("model_adapter")
+                    if not block:
+                        sys.exit(f"rejudge: the candidates of {waiting} problem(s) of {result_file} wait for their judgement, "
+                                 "and the file does not say which method they are of")
+                    predictor = build_model_adapter(block).stored_predictor()
+                try:
+                    judged = rejudge_candidates(path, engine=engines[name], engine_name=name, predictor=predictor,
+                                                workers=args.workers)
+                except (StoreInUse, DamagedLog, JudgingKilled) as exc:
+                    print(f"{result_file}: not judged: {exc}", flush=True)
+                    left.append(result_file)
+                    continue
+                finally:
+                    if predictor is not None:
+                        compared = predictor.compared()
+                        predictor.close()
+                if compared:
+                    other = [worst for same, worst in compared if not same]
+                    print(f"{result_file}: {len(compared) - len(other)} of {len(compared)} answers have the values the run "
+                          f"scored them by when the method predicts with their stored form"
+                          + (f"; {len(other)} differ, " + (f"by a relative {max(other):.2g} at most" if max(other) < math.inf else
+                             "at least one of them at a point where only one side has a finite value") + ". The candidates beside them may differ alike"
+                             if other else ""))
                 if judged:
                     print(f"{result_file}: judged the candidates of {judged} problem(s) again with {name} ({store})")
                 else:
                     print(f"{result_file}: none of its problems has stored candidates in {store}")
                     without += 1
+                if (gone := not_stored_message(file_facts([path]))) is not None:
+                    print(gone)
+                    without += 1
+            if left:
+                sys.exit(f"rejudge: {len(left)} of {len(args.results)} result file(s) not judged:\n{listed(left)}")
             if without:
                 sys.exit(1)
         case 'new':
@@ -492,7 +574,6 @@ def main(argv: list[str] | None = None) -> None:
             if not report.ok:
                 sys.exit(1)
         case 'decontamination':
-            import json
 
             from srbf.decontamination import verify_decontamination
             from symbolic_data.paths import substitute_root_path as substitute_sd_root_path

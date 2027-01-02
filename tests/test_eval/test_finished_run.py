@@ -376,3 +376,17 @@ def test_srbf_run_compares_every_finished_file_before_it_fits_anything(suite, tm
     main(["run", "-c", str(suite.path), "--allow-differing", "run.sha256"])
     with (tmp_path / "first.pkl").open("rb") as handle:
         assert len(pickle.load(handle)["eval_row_index"]) == 3
+
+
+def test_a_busy_candidate_store_ends_the_run_with_one_line(suite, monkeypatch):
+    from srbf.__main__ import main
+    from srbf.candidates import StoreInUse
+
+    def busy(self, **kwargs):
+        raise StoreInUse("busy candidate store")
+
+    monkeypatch.setattr(Benchmark, "run", busy)
+    with pytest.raises(SystemExit) as refused:
+        main(["run", "-c", str(suite.path)])
+    message = str(refused.value)
+    assert message.startswith("run: ") and message.endswith("busy candidate store") and len(message.splitlines()) == 1

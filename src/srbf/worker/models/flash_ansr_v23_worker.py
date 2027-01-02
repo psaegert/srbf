@@ -27,14 +27,21 @@ and collects the fits in the order they finish, as the paper ran it.
 
 Inference is fp32 (flash-ansr 0.4.5 has no other mode). The model reads the first ``n_variables`` input columns
 its encoder was trained on and drops the rest (``extra.n_inputs_used``); it sees a problem with fewer columns
-zero-padded, so a variable it writes beyond the problem's columns is written as 0.
+zero-padded, and a variable it writes beyond the problem's columns gets a name no column has
+(``srbf_worker_helpers.variable_names``).
 
 The answer is the model's best candidate; ``candidates`` are every candidate it fitted, best first. Each is an
 infix string in the problem's column names with its fitted constants at full precision. The checkpoint writes
 v23's operators (``pow2``, ``pow1_3``, ``mult4``, ``div2``, ...); they are respelled into the current vocabulary
 (``x**2``, ``rootn(x, 3)``, ``4*x``, ``x/2``) by ``srbf_worker_helpers``, which computes the same values (odd
-roots of negative numbers are real in both). ``fit_time`` is measured with ``time.perf_counter`` around the model's fit; loading the model
-is ``load``'s work, before the clock.
+roots of negative numbers are real in both). ``fit_time`` is measured with ``time.perf_counter`` around the model's fit;
+loading the model is ``load``'s work, before the clock.
+
+``predict`` is the fitted model's ``predict`` with the candidate's rank (``nth_best_beam``): srbf scores what it gives. It
+evaluates a candidate in double precision on the columns the model reads, padded with zeros to the model's width as in the
+fit, so a variable the model writes beyond the problem's columns counts as 0. A candidate's ``form`` holds the tokens and the
+constants its refiner predicts with, from which :func:`stored` makes that refiner again (``Refiner.from_serialized``), so a
+run may leave its candidates to ``srbf rejudge``.
 """
 import hashlib
 import os
@@ -100,6 +107,39 @@ def load(options):
     }
 
 
+def _form(entry):
+    """What a candidate's refiner predicts with: its tokens and, behind a bar, its best constants at full precision."""
+    refiner = entry["refiner"]
+    return " ".join([*map(str, refiner.input_expression), "|",
+                     *(repr(float(v)) for v in refiner._all_constants_values[0][0])])
+
+
+def stored(options):
+    """The prediction with a stored candidate: the package's own refiner, made again from the candidate's form with the
+    checkpoint's engine and width (its ``model.yaml``). The weights are not read."""
+    import numpy as np
+    import yaml
+    from flash_ansr.refine import Refiner
+    from flash_ansr.utils.tensor_ops import pad_input_set
+    from simplipy import SimpliPyEngine
+
+    model_path = os.path.expanduser(str(options["model_path"]))
+    with open(os.path.join(model_path, "model.yaml"), encoding="utf-8") as fh:
+        config = yaml.safe_load(fh)
+    engine = str(config["simplipy_engine"])
+    engine = SimpliPyEngine.load(os.path.join(model_path, engine) if engine.startswith(".") else engine, install=True)
+    width = int(config["encoder_max_n_variables"]) - 1
+
+    def of_form(form):
+        tokens = form.split()
+        bar = tokens.index("|")
+        constants = np.array([float(v) for v in tokens[bar + 1:]])
+        refiner = Refiner.from_serialized(engine, width, tokens[:bar], width, [(constants, None, 0.0)])
+        return lambda x: refiner.predict(pad_input_set(np.asarray(x, dtype=float)[:, :width], width))
+
+    return of_form
+
+
 def info(state):
     import importlib.metadata as md
 
@@ -151,6 +191,7 @@ def fit(x, y, *, x_val, variables, meta, options, state):
     import numpy as np
     import torch
     from flash_ansr.refine import ConvergenceError
+    from srbf_worker_helpers import on_arrays, variable_names
 
     model = state["model"]
     X = np.asarray(x, dtype=float)
@@ -159,10 +200,7 @@ def fit(x, y, *, x_val, variables, meta, options, state):
     used = {"n_inputs_used": min(int(n_columns), int(model.n_variables)),
             "refiner_workers": int(model.refiner_workers), "omp_num_threads": os.environ.get("OMP_NUM_THREADS"),
             "torch_threads": torch.get_num_threads()}
-    # The model reads its input zero-padded to n_variables columns, so a variable beyond the problem's columns is
-    # the constant 0 in the function it fitted: written as 0, the answer is that function on the problem's inputs.
-    names = {"x%d" % (i + 1): (str(variables[i]) if i < len(variables) else "0")
-             for i in range(max(len(variables), int(model.n_variables)))}
+    names = variable_names(variables, model.n_variables)
     started = time.perf_counter()
     try:
         model.fit(X, Y, variable_names=None, converge_error="ignore")
@@ -173,14 +211,16 @@ def fit(x, y, *, x_val, variables, meta, options, state):
     results = list(model._results)
     if not results:
         return {"error": "Model produced no results.", "fit_time": fit_time, "extra": used}
-    candidates, best_constants, unwritable, best_reason = [], None, {}, None
+    candidates, forms, best_constants, unwritable, best_reason = [], [], None, {}, None
     for rank, entry in enumerate(results):
         try:
             prefix, constants = _with_constants(entry)
             candidates.append(_infix(prefix, names))
+            forms.append(_form(entry))
         except (ValueError, IndexError, KeyError) as exc:
             # counted among the dropped candidates by the protocol, with the reason it cannot be written
             candidates.append(None)
+            forms.append(None)
             constants = None
             reason = "%s: %s" % (type(exc).__name__, exc)
             unwritable[reason] = unwritable.get(reason, 0) + 1
@@ -208,6 +248,7 @@ def fit(x, y, *, x_val, variables, meta, options, state):
     return {
         "expression": candidates[0],
         "candidates": candidates,
+        "candidate_extras": {"form": forms},
         "constants": best_constants,
         "fit_time": fit_time,
         "extra": {
@@ -221,4 +262,6 @@ def fit(x, y, *, x_val, variables, meta, options, state):
             "predicted_prefix_v23": [str(t) for t in best["expression"]],
             "inference_precision": "fp32",
         },
+        "predict": on_arrays(lambda rank, points: model.predict(points, nth_best_beam=rank or 0),
+                             lambda rows: np.asarray(rows, dtype=float)),
     }

@@ -24,15 +24,15 @@ others are Julia's or PySR's own. PySR searches in Float32; the Julia definition
   juliacall (PySR's own default, Julia's ``auto``, is left to Julia's reading of the machine), checks the count Julia
   started with, and records it in every row (``extra["julia_threads"]``).
 
-The result carries PySR's own predictions (``y_pred``/``y_pred_val`` from ``predict``), the best
-equation as ``expression`` (in the variable names srbf handed over), PySR's hall of fame (its
+The result carries the best equation as ``expression`` (in the variable names srbf handed over), PySR's hall of fame (its
 Pareto front of loss against complexity, ``equations_``) as ``candidates``, which srbf judges and
-stores, and the hall of fame with PySR's own measures under ``extra["equations"]``.
+stores, and the hall of fame with PySR's own measures under ``extra["equations"]``. ``predict`` is PySR's own, for the best
+equation and, with ``index``, for each row of the hall of fame: srbf scores what it gives. Where it raises, the error is the
+cause PySR wraps in a message that is always the same.
 
 ``fit_time`` is PySR's ``fit``. That includes PySR writing its hall of fame inside the fit (``get_hof``: each
 equation's string, its sympy form and a compiled function), which the worker cannot separate from the search without
-changing PySR. The predictions the worker asks of PySR for srbf (``predict`` on the support and validation
-points) and the copies of the equations' strings come after the clock.
+changing PySR. The predictions and the copies of the equations' strings come after the clock.
 """
 import os
 import sys
@@ -43,6 +43,7 @@ import numpy as np
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # srbf_worker_operators.py
 import srbf_worker_operators as operators  # noqa: E402
+from srbf_worker_helpers import on_arrays  # noqa: E402
 
 
 def _require_pysr():
@@ -211,14 +212,18 @@ def fit(x, y, *, x_val, variables, meta, options, state):
         kwargs.update(overrides)
         model = create_model(**kwargs)
     X = np.asarray(x, dtype=float)
-    X_val = np.asarray(x_val, dtype=float).reshape(-1, X.shape[1]) if x_val else np.empty((0, X.shape[1]))
     target = np.asarray(y, dtype=float).ravel()
     started = time.perf_counter()
     model.fit(X, target, variable_names=list(variables))
     fit_time = time.perf_counter() - started   # PySR's fit; the predictions for srbf and copying its strings are not timed
-    y_pred = np.asarray(model.predict(X), dtype=float).ravel()
-    y_pred_val = np.asarray(model.predict(X_val), dtype=float).ravel() if X_val.shape[0] else []
     extra = {"julia_threads": state["julia_threads"]}
+
+    def predict(candidate, points):
+        try:
+            return model.predict(points) if candidate is None else model.predict(points, index=candidate)
+        except Exception as exc:
+            raise (exc.__cause__ or exc)       # PySR wraps the error of its SymPy form in one that is always the same
+
     candidates = None
     try:
         hof = model.equations_
@@ -230,5 +235,5 @@ def fit(x, y, *, x_val, variables, meta, options, state):
         extra["n_guesses"] = len(overrides.get("guesses") or [])
         extra["niterations_used"] = int(overrides.get("niterations", options.get("niterations", 100)))
     best = model.get_best()
-    return {"expression": str(best["equation"]), "candidates": candidates, "y_pred": y_pred, "y_pred_val": y_pred_val,
-            "fit_time": fit_time, "extra": extra}
+    return {"expression": str(best["equation"]), "candidates": candidates, "fit_time": fit_time, "extra": extra,
+            "predict": on_arrays(predict, lambda rows: np.asarray(rows, dtype=float).reshape(-1, X.shape[1]))}

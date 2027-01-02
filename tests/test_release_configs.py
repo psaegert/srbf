@@ -140,6 +140,26 @@ def test_every_run_checks_whether_the_method_still_works(configs):
             assert experiment["runner"].get("check_failures") is True, f"{name}: {catalog}"
 
 
+def test_the_flash_ansr_models_and_no_other_method_are_judged_after_the_run(configs):
+    """They end with thousands of candidates on a GPU. `srbf rejudge` can only judge a method later whose worker has
+    `stored`; a run of any other method would stop before its first fit."""
+    from srbf.config import build_model_adapter
+
+    def can(name):
+        run, *_ = next(iter(resolve_sweeps({"experiments": dict([next(iter(configs[name]["experiments"].items()))])})))
+        block = next(iter(run["experiments"].values()))["model_adapter"]
+        if block["type"] not in ("flash_ansr_worker", "pysr", "subprocess"):       # it runs in srbf's own process
+            return False
+        return "\ndef stored(options):" in build_model_adapter(block).worker.read_text()
+
+    later = {name for name, config in configs.items() for experiment in config["experiments"].values()
+             if experiment["runner"].get("judge_candidates", True) is False}
+    assert later == {name for name in configs if name.startswith("flash-ansr-")} and len(later) == 6
+    for name in later:
+        assert {experiment["runner"]["judge_candidates"] for experiment in configs[name]["experiments"].values()} == {False}, name
+    assert {name for name in configs if can(name)} == later
+
+
 def test_no_method_is_ended_for_being_slow(configs):
     """Every method that runs in a worker gets srbf's own limits, which no config changes: 25 hours, and 10 minutes without
     work. A method that can stop itself does so before, where it returns its best formula so far."""
