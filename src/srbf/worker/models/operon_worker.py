@@ -22,36 +22,41 @@ as Operon has them) and the budget, a count of evaluations. See docs/models.md.
   ``harness_tuned``, and published results never set it.
 
 Operon searches in float32 and always wraps its model in a fitted scale and offset (``a * f(x) + b``) with a weight
-on every variable; the returned string carries every digit of those float32 constants. Operon's own predictions
-are float32, so they are not returned: srbf evaluates the string.
+on every variable; the returned string writes those float32 constants with 40 decimals, which is every digit of the
+ones of about 1e-31 and larger. ``predict`` is the fitted regressor's own for the answer and its ``evaluate_model``, which
+``predict`` calls, for each member of the front. Both give float32 numbers, which srbf scores. Operon ends the whole process
+on a tree it cannot evaluate, so the calls are made in a copy of it (``predict_in_fork``).
 
 The answer is the model Operon picks from its Pareto front (``model_``); the whole front (``pareto_front_``) is
 returned as ``candidates``, each member written like the answer, which srbf judges and stores. ``extra["front"]``
 keeps the front with Operon's own measures.
 
 ``fit_time`` is the noise estimate and Operon's fit, which ends with the front and its measures (pyoperon writes each
-member at six digits inside its fit; that stays timed). Writing the answer and the front at full precision in srbf's
+member at six digits inside its fit; that stays timed). Writing the answer and the front with 40 decimals in srbf's
 names comes after the clock.
 """
 import os
+import sys
 import time
 
 import numpy as np
 
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # srbf_worker_helpers.py
+from srbf_worker_helpers import on_arrays  # noqa: E402
+
 # Operon's list of built-in operators, cut to the families that cover the benchmarks (srbf_worker_operators.FAMILIES).
 # rootn is there for n = 2 and 3, as sqrt and cbrt (with rootn's semantics: principal square root, signed cube root).
-# Left out: ceil and floor (rounding, a family the benchmarks do not need) and the protected variants (aq, powabs,
-# sqrtabs, logabs), which stand beside the plain operator. Operon has no node for other roots, erf, erfc, harmonic or the
-# Bessel functions, and none can be registered from Python. square is a power and log1p, log(x + 1), a logarithm.
-#
-# fmin and fmax stay together: pyoperon 0.6.1 binds the two names crosswise (NodeType.Fmin is Operon's maximum), so one
-# alone would allow the other. The strings are right: a node is printed as the function it computes.
-ALLOWED_SYMBOLS = ("add,sub,mul,div,pow,abs,sin,cos,tan,asin,acos,atan,sinh,cosh,tanh,exp,log,sqrt,cbrt,fmin,fmax,"
-                   "square,log1p,constant,variable")
+# Left out: ceil, floor, fmin and fmax (rounding, maximum and minimum: no formula of the benchmarks uses them) and the
+# protected variants (aq, powabs, sqrtabs, logabs), which stand beside the plain operator. Operon has no node for other
+# roots, erf, erfc, harmonic or the Bessel functions, and none can be registered from Python. square is a power and
+# log1p, log(x + 1), a logarithm.
+ALLOWED_SYMBOLS = ("add,sub,mul,div,pow,abs,sin,cos,tan,asin,acos,atan,sinh,cosh,tanh,exp,log,sqrt,cbrt,square,log1p,"
+                   "constant,variable")
 
 # The first author's benchmark configuration (SRBench 2024/25 submission, cavalab/srbench srbench_2025,
 # experiment/methods/operon/regressor.py, minus Optuna; max_length at 50, its library default and the top of
-# his search range). Written out in full so a changed library default cannot change the method silently.
+# his search range). What it does not name, such as the crossover and mutation probabilities, is pyoperon's default, which
+# the environment's pinned version holds in place (scripts/envs/operon-requirements.txt).
 AUTHOR_CONFIG = {
     "objectives": ["r2", "length"],
     "optimizer": "lm",
@@ -206,4 +211,11 @@ def fit(x, y, *, x_val, variables, meta, options, state):
         candidates = [member["expression"] for member in extra["front"]]
     except Exception:  # noqa: BLE001 - persistence is best-effort
         pass
-    return {"expression": expression, "candidates": candidates, "fit_time": fit_time, "extra": extra}
+
+    def predict(candidate, points):
+        if candidate is None:
+            return model.predict(points)
+        return model.evaluate_model(model.pareto_front_[candidate]["tree"], points)
+
+    return {"expression": expression, "candidates": candidates, "fit_time": fit_time, "extra": extra, "predict_in_fork": True,
+            "predict": on_arrays(predict, lambda rows: np.asarray(rows, dtype=float).reshape(-1, X.shape[1]))}

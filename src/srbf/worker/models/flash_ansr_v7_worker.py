@@ -34,8 +34,8 @@ That is the v23 policy (flash-ansr 0.4.5's ``fit`` also hands every row to the m
 
 Columns: the encoder takes 3 input columns. The class's own ``fit`` keeps the first 3 of a wider problem
 (``_truncate_input``, with a warning): the method's rule, reported as ``extra.inputs_used`` (those first indices; srbf
-records ``inputs_cut_by: method``). A narrower problem is zero-padded, so a variable the model writes beyond the
-problem's columns is written as 0.
+records ``inputs_cut_by: method``). A narrower problem is zero-padded, and a variable the model writes beyond the
+problem's columns gets a name no column has (``srbf_worker_helpers.variable_names``).
 
 Identity with the class, measured 2026-12-07 on 200 problems from the four test sets the thesis code evaluates on (the
 first 50 of each of Feynman, SOOSE-NC, Nguyen and ``pool_15``, each on its 512 fit points; every run seeded Python's,
@@ -67,8 +67,13 @@ worker reports that as the row's error, as a user gets it. v7's operators are wr
 v7 (nsrops, numpy): ``pow1_2``..``pow1_5`` as ``x**(1/2)``..``x**(1/5)``, real powers that are NaN for x < 0 (never
 a real root such as rootn: srbf scores what the user's v7 expression computes); ``inv`` as ``1/x``; ``neg`` as
 ``-x``; ``pow2``..``pow5`` as ``x**2``..``x**5``. ``fit_time`` is measured with ``time.perf_counter`` around the
-class's ``fit``; loading the model is ``load``'s work, before the clock. The worker sends no predictions: srbf
-evaluates every answer itself.
+class's ``fit``; loading the model is ``load``'s work, before the clock.
+
+``predict`` is the class's ``predict`` with the beam's rank (``nth_best_beam``): srbf scores what it gives. It evaluates a
+beam in double precision on the columns the model reads, padded with zeros to the model's width as in the fit, so a variable
+the model writes beyond the problem's columns counts as 0. A candidate's ``form`` holds the tokens and the constants its
+refiner predicts with, from which :func:`stored` makes that refiner again, so a run may leave its candidates to
+``srbf rejudge``.
 """
 import hashlib
 import os
@@ -192,6 +197,50 @@ def code_sha256(package_dir):
     return digest.hexdigest()
 
 
+def _form(refiner):
+    """What a beam's refiner predicts with: its tokens and, behind a bar, its best constants at full precision."""
+    return " ".join([*map(str, refiner.input_expression), "|",
+                     *(repr(float(v)) for v in refiner._all_constants_values[0][0])])
+
+
+def stored(options):
+    """The prediction with a stored candidate: the package's own refiner, given the candidate's tokens and constants through
+    the steps with which its ``fit`` turns tokens into a function (this version has no call of its own for that), with the
+    checkpoint's expression space and width (its ``nsr.yaml``). The weights are not read."""
+    import numpy as np
+    import yaml
+    from flash_ansr.expressions.expression_space import ExpressionSpace
+    from flash_ansr.refine import Refiner, codify, num_to_constants
+
+    model_path = os.path.expanduser(str(options["model_path"]))
+    with open(os.path.join(model_path, "nsr.yaml"), encoding="utf-8") as fh:
+        config = yaml.safe_load(fh)
+    space = str(config["expression_space"])
+    space = ExpressionSpace.from_config(os.path.join(model_path, space) if space.startswith(".") else space)
+    width = int(config["encoder_max_n_variables"]) - 1
+
+    def of_form(form):
+        tokens = form.split()
+        bar = tokens.index("|")
+        constants = np.array([float(v) for v in tokens[bar + 1:]])
+        refiner = Refiner(expression_space=space)
+        refiner.input_expression = tokens[:bar]
+        refiner.prefix_expression_with_constants, refiner.constants_symbols = num_to_constants(refiner.input_expression)
+        refiner.code_string = space.prefix_to_infix(refiner.prefix_expression_with_constants, realization=True)
+        refiner.expression_code = codify(code_string=refiner.code_string,
+                                         variables=space.variables + refiner.constants_symbols)
+        refiner.expression_lambda = space.code_to_lambda(refiner.expression_code)
+        refiner._all_constants_values, refiner.constants_values = [(constants, None, 0.0)], constants
+
+        def predict(rows):
+            x = np.asarray(rows, dtype=float)[:, :width]
+            return refiner.predict(np.pad(x, ((0, 0), (0, width - x.shape[1])), mode="constant", constant_values=0))
+
+        return predict
+
+    return of_form
+
+
 def info(state):
     import importlib.metadata as md
     import sys
@@ -243,6 +292,7 @@ def fit(x, y, *, x_val, variables, meta, options, state):
     import numpy as np
     import torch
     from flash_ansr.refine import ConvergenceError
+    from srbf_worker_helpers import on_arrays, variable_names
 
     model, counts = state["model"], state["counts"]
     X = np.asarray(x, dtype=float)
@@ -253,7 +303,7 @@ def fit(x, y, *, x_val, variables, meta, options, state):
     used = {"inputs_used": list(range(min(int(X.shape[1]), n_model))),   # the class keeps the first columns
             "n_points": int(X.shape[0]),   # every training point goes in (v7 trained on 16-512)
             "torch_threads": torch.get_num_threads(), "omp_num_threads": os.environ.get("OMP_NUM_THREADS")}
-    names = {"x%d" % (i + 1): (str(variables[i]) if i < len(variables) else "0") for i in range(n_model)}
+    names = variable_names(variables, n_model)
     counts["beams"] = counts["invalid"] = 0
     started = time.perf_counter()
     try:
@@ -273,7 +323,7 @@ def fit(x, y, *, x_val, variables, meta, options, state):
     fit_time = time.perf_counter() - started
 
     results = list(model._results)
-    candidates, best_constants, unwritable, fit_failed = [], None, 0, 0
+    candidates, forms, best_constants, unwritable, fit_failed = [], [], None, 0, 0
     reasons, best_unwritable = {}, None
     for rank, (refiner, beam) in enumerate(results):
         if refiner.constants_values is None:
@@ -293,6 +343,7 @@ def fit(x, y, *, x_val, variables, meta, options, state):
                 unwritable += 1
                 reasons[reason] = reasons.get(reason, 0) + 1
         candidates.append(text)
+        forms.append(None if text is None else _form(refiner))
         if rank == 0:
             best_constants = constants
 
@@ -329,5 +380,8 @@ def fit(x, y, *, x_val, variables, meta, options, state):
     if not results or candidates[0] is None:
         return {"error": "the class's answer could not be written: %r" % (extra["predicted_prefix_v7"],),
                 "fit_time": fit_time, "extra": extra}
-    return {"expression": candidates[0], "candidates": candidates, "constants": best_constants,
-            "fit_time": fit_time, "extra": extra}
+    return {"expression": candidates[0], "candidates": candidates, "candidate_extras": {"form": forms},
+            "constants": best_constants,
+            "fit_time": fit_time, "extra": extra,
+            "predict": on_arrays(lambda rank, points: model.predict(points, nth_best_beam=rank or 0),
+                                 lambda rows: np.asarray(rows, dtype=float).reshape(-1, X.shape[1]))}

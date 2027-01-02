@@ -11,8 +11,10 @@ import sys
 from pathlib import Path
 
 import pytest
+from own_prediction_checks import check_the_own_prediction_is_scored, engine, judged, row
 
 import srbf.config as run_config
+from srbf.metrics.numeric import fvu
 from srbf.worker import srbf_worker_helpers as helpers
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -251,7 +253,15 @@ class _Candidate:
         self.score, self.log_prob, self.mdl, self.n_nodes, self.pareto_rank = 0.1, -1.0, 12000, 3, 0
 
 
-def _t8_fit(monkeypatch, best, others, **model_attrs):
+def _padded_product(X, rank=0):
+    """``FitResult.predict`` of ``2*x1 + x3`` on two columns: (n, 1), a column the problem lacks read as 0."""
+    import numpy as np
+
+    X = np.pad(np.asarray(X, dtype=float), ((0, 0), (0, 2)))
+    return (2.0 * X[:, 0] + X[:, 2]).reshape(-1, 1)
+
+
+def _t8_fit(monkeypatch, best, others, x_val=(), predict=_padded_product, **model_attrs):
     import types
     from types import SimpleNamespace
 
@@ -264,11 +274,93 @@ def _t8_fit(monkeypatch, best, others, **model_attrs):
     monkeypatch.setitem(sys.modules, "flash_ansr.refine", refine)
     monkeypatch.syspath_prepend(str(RUNNER_PATH.parent))       # where the runner puts srbf_worker_helpers
     result = SimpleNamespace(best=_Candidate(best), candidates=[_Candidate(best)] + [_Candidate(p) for p in others],
-                             generation_time=0.1, refinement_time=0.2)
+                             generation_time=0.1, refinement_time=0.2, predict=predict)
     model = SimpleNamespace(fit=lambda *args, **kwargs: result, n_variables=4, **model_attrs)
     state = {"model": model, "autocast": False, "complexity": None, "precision": "fp32", "refiner_workers": 3}
-    return worker.fit([[1.0, 2.0], [3.0, 4.0]], [1.0, 2.0], x_val=[], variables=["a", "b"], meta={}, options={},
+    return worker.fit([[1.0, 2.0], [3.0, 4.0]], [1.0, 2.0], x_val=list(x_val), variables=["a", "b"], meta={}, options={},
                       state=state)
+
+
+def test_the_score_is_that_of_the_models_predict(monkeypatch):
+    import numpy as np
+
+    calls = []
+    check_the_own_prediction_is_scored(
+        lambda x, y, x_val, **rest: _t8_fit(monkeypatch, ["+", "*", "2.0", "x1", "x2"], [["x2"]], x_val=x_val,
+                                            predict=lambda points, rank: calls[-1](points)),
+        calls.append, np.array([[1.0, 2.0], [3.0, 4.0]]), np.array([4.0, 10.0]), ["a", "b"])
+
+
+def test_an_answer_with_a_variable_the_problem_lacks_is_scored_by_the_models_values_and_stays_as_written(monkeypatch, tmp_path):
+    """The model read the missing column as 0, and so does its ``predict``: these values are scored. The text keeps the
+    variable. It is priced as written, srbf has no value for it, and it is never the law."""
+    import numpy as np
+
+    from srbf.candidates import STATUS_JUDGED, CandidateRecorder, iter_candidates
+    from srbf.core import EvaluationSample
+    from srbf.pricing import price_bits
+
+    x, y = np.array([[1.0, 2.0], [3.0, 4.0]]), np.array([2.0, 6.0])
+    x_val, y_val = np.array([[5.0, 6.0], [7.0, 8.0]]), np.array([10.0, 14.0])
+
+    def predict(points, rank):                                   # the first formula as the model reads it, then 2*x1
+        return _padded_product(points)
+
+    found = row(lambda x, y, x_val, **rest: _t8_fit(monkeypatch, ["+", "*", "2.0", "x1", "x3"], [["*", "2.0", "x1"]],
+                                                    x_val=x_val, predict=predict), x, y, x_val, y_val, ["a", "b"])
+    assert found["prediction_success"] is True and found["predicted_expression"] == "((2.0 * x1) + x3)"
+    assert found["support_fvu"] == found["validation_fvu"] == 0.0 and found["scored_values"] == "own"
+    assert "x3" in found["formula_error"] and "formula_fvu_val" not in found
+    assert found["points_replaced_fit"] == found["points_replaced_val"] == 2 and "x3" in found["predicted_expression_prefix"]
+    recorder = CandidateRecorder(tmp_path / "run.candidates", engine=engine())
+    recorder.record(EvaluationSample(x_support=x, y_support=y.reshape(-1, 1), x_validation=x_val, y_validation=y_val.reshape(-1, 1),
+                                     metadata={"variables": ["a", "b"]}), {**found, "eval_row_index": 0})
+    recorder.close()
+    (stored,) = iter_candidates(tmp_path / "run.candidates")
+    assert stored.predicted == 0 and list(stored.status) == [STATUS_JUDGED, STATUS_JUDGED]
+    assert stored.bits.tolist() == [price_bits(engine(), prefix) for prefix in stored.prefixes]
+    assert np.isfinite(stored.bits).all() and "x3" in stored.prefixes[0]
+    assert stored.fvu_val.tolist() == [0.0, 0.0] and stored.own.tolist() == [True, True]
+    assert np.isnan(stored.formula_fvu_val[0]) and stored.formula_fvu_val[1] == 0.0 and "x3" in stored.formula_reasons[0]
+
+
+def test_every_candidate_is_scored_by_the_prediction_with_its_rank(monkeypatch):
+    import numpy as np
+
+    x, y = np.array([[1.0, 2.0], [3.0, 4.0]]), np.array([1.0, 3.0])
+    problem = (x, y, x + 1.0, y + 1.0, ["a", "b"])
+    found = row(lambda x, y, x_val, **rest: _t8_fit(monkeypatch, ["x1"], [["gamma", "x1"], ["x2"]], x_val=x_val,
+                                                    predict=lambda points, rank: np.asarray(points)[:, 0] + rank), *problem)
+    by = judged(found, *problem)
+    # the second of the model's three can't be written and is no candidate; the third keeps its rank
+    assert found["candidate_expressions"] == ["a", "b"] and found["candidate_extras"] == {"form": ["x1", "x2"]}
+    assert by.fvu_val.tolist() == [0.0, fvu(problem[3], problem[3] + 2.0)] and by.formula_fvu_val[1] == fvu(problem[3], problem[2][:, 1])
+
+
+def test_the_stored_form_is_predicted_with_by_flash_ansrs_own_function(monkeypatch, tmp_path):
+    """With the engine and the width of the checkpoint's config, and without its weights: the directory has none."""
+    import sys as system
+    import types
+
+    from srbf.worker.models import flash_ansr_worker as worker
+
+    calls = []
+
+    def evaluate_prefix(engine, prefix, X, n_variables):
+        calls.append((engine, prefix, X.shape, n_variables))
+        return X[:, 0]
+
+    inference, simplipy = types.ModuleType("flash_ansr.inference"), types.ModuleType("simplipy")
+    inference.evaluate_prefix = evaluate_prefix
+    simplipy.SimpliPyEngine = types.SimpleNamespace(load=lambda name, install: (name, install))
+    monkeypatch.setitem(system.modules, "flash_ansr", types.ModuleType("flash_ansr"))
+    monkeypatch.setitem(system.modules, "flash_ansr.inference", inference)
+    monkeypatch.setitem(system.modules, "simplipy", simplipy)
+    for named, loaded in (("acj-4-llm_0.15", "acj-4-llm_0.15"), ("./engine", f"{tmp_path}/./engine")):
+        (tmp_path / "model.yaml").write_text(f"simplipy_engine: {named}\nencoder_max_n_variables: 17\n")
+        of_form = worker.stored({"model_path": str(tmp_path)})
+        assert of_form("+ 2.5 x1")([[1.0, 2.0], [3.0, 4.0]]).tolist() == [1.0, 3.0]
+        assert calls[-1] == ((loaded, True), ["+", "2.5", "x1"], (2, 2), 16)
 
 
 def test_the_worker_writes_every_operator_and_counts_what_it_cannot_write(monkeypatch):
@@ -376,6 +468,18 @@ def test_an_answer_the_worker_cannot_write_is_srbfs_error_never_a_dropped_row(mo
     with pytest.raises(Unwritable, match="^the best candidate cannot be written as infix: unknown token 'gamma'") as got:
         _t8_fit(monkeypatch, ["gamma", "x1"], [["sin", "x1"]])
     assert got.value.fit_time >= 0.0 and got.value.extra == {"inputs_used": [0, 1], "refiner_workers": 3}
+
+
+def test_a_variable_the_problem_does_not_have_is_written_with_a_name_of_its_own(monkeypatch):
+    """The model writes any of its variables on any problem. The one beyond the columns never carries a column's name:
+    with a second column called x4 the model's fourth variable is x6."""
+    assert _t8_fit(monkeypatch, ["+", "x2", "x4"], [["sin", "x3"]])["candidates"] == ["(b + x4)", "sin(x3)"]
+    from srbf.worker.models import flash_ansr_worker as worker
+
+    fit = worker.fit
+    monkeypatch.setattr(worker, "fit", lambda *args, **kwargs: fit(*args, **{**kwargs, "variables": ["x1", "x4"]}))
+    out = _t8_fit(monkeypatch, ["+", "x2", "x4"], [["sin", "x3"]])
+    assert out["candidates"] == ["(x4 + x6)", "sin(x5)"]
 
 
 def test_the_worker_names_the_first_columns_the_encoder_reads():

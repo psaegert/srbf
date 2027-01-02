@@ -27,8 +27,9 @@ The published results of the methods entered so far are on the
 - **Any method, in its own environment.** A worker is one Python file with a `fit()` function. It
   runs in the interpreter you name, with whatever torch, Julia or NumPy version your method needs.
   See [Adding your method](adapters.md).
-- **One judge.** Every prediction is parsed, evaluated on held-out points and compared with the ground truth in
-  one canonical form, so a number means the same thing for every method. See [Metrics](metrics.md).
+- **One judge.** Every method predicts on held-out points with its own formula. srbf scores these predictions, prices the
+  formula as it is written and compares it with the ground truth in one canonical form, by the same rules for every method.
+  See [Metrics](metrics.md).
 - **Evaluations that scale.** Inline `!sweep` ladders, whole-suite configs, resumable runs, and
   sharding across GPUs with a checked merge. See [Running evaluations](running.md).
 - **Statistics that fit the design.** Paired comparisons on the same expressions, rank analysis with

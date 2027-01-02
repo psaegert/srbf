@@ -96,6 +96,10 @@ class EvaluationDataSource(Protocol):
 class EvaluationModelAdapter(Protocol):
     """Protocol for adapting arbitrary model APIs to evaluation engine."""
 
+    #: Whether the method's own prediction is wanted for every candidate, or for the answer only: a run sets it to False when
+    #: it stores no candidates or leaves their judging to ``srbf rejudge``.
+    predict_candidates: bool = True
+
     def prepare(self, *, data_source: EvaluationDataSource | None = None) -> None:
         """Hook executed before the first sample is evaluated."""
 

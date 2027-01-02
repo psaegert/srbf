@@ -146,6 +146,89 @@ def test_a_set_of_derivatives_counts_as_one_evaluation_per_constant(engine, monk
     assert len(calls) == 200        # 200 (2 + 1) evaluations: one for the errors, two for the derivatives, 200 times
 
 
+#: A constant times each of these reaches the ends of every operator's domain.
+ENDS = np.asarray([[-1.0], [0.0], [1.0]])
+
+
+def _columns(engine, monkeypatch, tokens: list[str], constants: list[float], X: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """The derivatives the search is given at ``constants``, and the expression's values there."""
+    found = {}
+
+    def once(errors, p0, Dfun=None, maxfev=0, **options):
+        found["values"], found["columns"] = errors(p0), Dfun(p0)
+        return p0, None, {"fvec": found["values"]}, "", 1
+
+    monkeypatch.setattr(refiner_module, "leastsq", once)
+    with np.errstate(all="ignore"):
+        _fit(engine, tokens, np.zeros(len(X)), constants, X=X)
+    return found["columns"], found["values"]
+
+
+@pytest.mark.parametrize("operator, second, exponent", [("sqrt", [], 1 / 2), ("rootn", ["2"], 1 / 2), ("rootn", ["3"], 1 / 3),
+                                                        ("pow", ["0.5"], 0.5), ("pow", ["1.5"], 1.5), ("pow", ["0"], 0.0)])
+def test_a_power_of_zero_does_not_change_with_the_factor_inside(engine, monkeypatch, operator, second, exponent):
+    """``sqrt(c x)`` is 0 at ``x = 0`` for every ``c``: its derivative with respect to ``c`` is 0 there, where the chain
+    rule says infinity times 0."""
+    columns, values = _columns(engine, monkeypatch, [operator, "*", "<constant>", "x1", *second], [2.7], np.asarray([[0.0], [1.0]]))
+    assert np.isfinite(values).all()
+    assert columns[0, 0] == 0.0
+    assert columns[1, 0] == pytest.approx(exponent * 2.7 ** (exponent - 1), rel=1e-12)
+
+
+@pytest.mark.parametrize("tokens", [[op, "*", "<constant>", "x1"] for op in sorted(derivatives._UNARY)]
+                         + [["pow", "*", "<constant>", "x1", b] for b in ("-1", "0", "0.5", "1.5", "2", "3")]
+                         + [["pow", "+", "x1", "1", "<constant>"], ["pow", "+", "<constant>", "-1", "+", "x1", "1.5"]]
+                         + [["rootn", "*", "<constant>", "x1", n] for n in ("2", "3")]
+                         + [["logn", "2.5", "*", "<constant>", "x1"], ["/", "x1", "<constant>"], ["/", "<constant>", "x1"]],
+                         ids=" ".join)
+def test_a_value_has_a_derivative_at_the_ends_of_every_domain(engine, monkeypatch, tokens):
+    """At the constant 1 the arguments are -1, 0 and 1. Where the expression has no value nothing is filled in: the search
+    sees no finite error there."""
+    columns, values = _columns(engine, monkeypatch, tokens, [1.0], ENDS)
+    assert np.isfinite(columns[np.isfinite(values), 0]).all()
+
+
+def test_the_difference_is_taken_downwards_where_the_domain_ends(engine, monkeypatch):
+    """``asin(c x)`` has no value above ``c = 1`` at ``x = 1``."""
+    for operator, sign in (("asin", 1.0), ("acos", -1.0)):
+        columns, _ = _columns(engine, monkeypatch, [operator, "*", "<constant>", "x1"], [1.0], np.asarray([[0.5], [1.0]]))
+        assert columns[0, 0] == pytest.approx(sign * 0.5 / math.sqrt(0.75), rel=1e-12)
+        assert np.isfinite(columns[1, 0]) and sign * columns[1, 0] > 1e3
+
+
+def test_a_numerical_difference_counts_as_one_evaluation(engine, monkeypatch):
+    calls = []
+
+    def endless(errors, p0, Dfun=None, maxfev=0, **options):
+        while True:
+            errors(p0)
+            Dfun(p0)
+            calls.append(1)
+
+    monkeypatch.setattr(refiner_module, "leastsq", endless)
+    X = np.asarray([[0.0], [1.0], [2.0]])
+    assert _fit(engine, ["sqrt", "*", "<constant>", "x1"], np.sqrt(2.7 * X[:, 0]), [1.0], X=X).valid_fit
+    assert len(calls) == 200 * (1 + 1) // 3     # the errors, the derivative, the difference at x = 0
+
+
+@pytest.mark.parametrize("seed", range(4))
+def test_a_root_with_a_point_at_zero_is_solved_from_start_to_end(engine, seed):
+    from srbf.oracle import refit_formula
+
+    x = np.linspace(0.0, 3.0, 40)
+    fit = refit_formula(["sqrt", "*", "2.7", "x1"], x.reshape(-1, 1), np.sqrt(2.7 * x), engine=engine,
+                        refine={"n_restarts": 8}, seed=seed)
+    assert fit.best is not None and fit.best.fvu < 1e-30
+    assert "2.7 * x1" in fit.best.infix
+
+
+def test_a_solution_at_the_end_of_the_domain_is_reached(engine):
+    """``asin(0.4 x)`` with a point at ``x = 2.5``: there the derivative is infinite, and no constant above 0.4 has a value."""
+    x = np.linspace(-1.0, 2.5, 40)
+    found = _fit(engine, ["asin", "*", "<constant>", "x1"], np.arcsin(0.4 * x), [0.3], X=x.reshape(-1, 1))
+    np.testing.assert_allclose(found.all_constants_values[0][0], [0.4], rtol=1e-7)
+
+
 def test_a_search_that_never_saw_a_finite_error_fails(engine, monkeypatch):
     def endless(errors, p0, Dfun=None, maxfev=0, **options):
         for _ in range(maxfev + 1):

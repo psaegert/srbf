@@ -3,11 +3,13 @@ constructor and the fitted surface of rils-rols 1.6.7's RILSROLSRegressor (fit; 
 model; model_string(), its sympy simplification; fit_calls, total_time, best_time; predict). Every fit runs in a
 forked child, so the stand-in reports what it was given through a file."""
 import json
+import multiprocessing
 import os
 import re
 
 import numpy as np
 import pytest
+from own_prediction_checks import check_the_own_prediction_is_scored, row
 
 from srbf.worker.models import rilsrols_worker as w
 
@@ -130,6 +132,53 @@ def test_the_answer_carries_every_digit_and_the_benchmark_s_variable_names(fake_
     assert "y_pred" not in out
     values = eval(out["expression"], {"sin": np.sin, "v1": X[:, 0], "v2": X[:, 1]})
     assert np.allclose(values, y, rtol=1e-12, atol=0)
+
+
+def test_the_scored_values_are_those_of_the_model_before_the_simplification(fake_rilsrols, monkeypatch):
+    """``predict`` evaluates the model as fitted, whatever the written formula computes."""
+    state = w.load({})
+    monkeypatch.setattr(_Regressor, "simplified", "x0*sin(x1)/8")       # what sympy made of 0.1234...*x0*sin(x1)
+    X, y = _data()
+    new = np.array([[3.0, 0.5], [0.25, 4.0]])
+    of_new = A * new[:, 0] * np.sin(new[:, 1]) + B
+    found = row(lambda x, y, **rest: w.fit(x, y, **{**rest, "state": state}), X, y, new, of_new, ["v1", "v2"])
+    assert np.allclose(found["y_pred"].ravel(), y, rtol=1e-12, atol=0) and found["string_deviation"] > 1e-3
+    assert np.allclose(found["y_pred_val"].ravel(), of_new, rtol=1e-12, atol=0)
+    assert found["validation_fvu"] < 1e-20 < 1e-6 < found["formula_fvu_val"]
+
+
+def test_the_score_is_that_of_predict(fake_rilsrols, monkeypatch):
+    X, y = _data()
+    state = w.load({})
+
+    def set_predict(call):
+        monkeypatch.setattr(_Regressor, "predict", lambda self, X: call(X))
+
+    check_the_own_prediction_is_scored(lambda x, y, **rest: w.fit(x, y, **{**rest, "state": state}), set_predict, X, y)
+
+
+def test_a_predict_that_ends_the_fits_process_leaves_the_answer_without_values(fake_rilsrols, monkeypatch):
+    predict = _Regressor.predict
+    monkeypatch.setattr(_Regressor, "predict", lambda self, X: os._exit(1) if len(X) == 2 else predict(self, X))
+    X, y = _data()
+    state = w.load({})
+    found = row(lambda x, y, **rest: w.fit(x, y, **{**rest, "state": state}), X, y, X[:2], y[:2], ["v1", "v2"])
+    assert found["prediction_success"] is True and found["validation_fvu"] == np.inf and np.isnan(found["y_pred_val"]).all()
+    assert found["prediction_error"] == ("PredictorDied: RILS-ROLS's process ended in predict (exit code 1). The process ended with "
+                                         "exit code 1.")
+    assert found["worker_death"]["exit_code"] == 1 and found["worker_death"]["signal"] is None
+    [own] = found["candidate_predictions"]
+    assert len(own.fit) == 64 and own.val is None
+
+
+def test_the_fits_process_ends_with_the_answer_when_nobody_asks_for_a_prediction(fake_rilsrols, monkeypatch):
+    """srbf asks for none on its warm-up problem."""
+    X, y = _data()
+    others = multiprocessing.active_children()               # from other tests
+    out = w.fit(X.tolist(), y.tolist(), x_val=X[:2].tolist(), variables=["v1", "v2"], meta={}, options={}, state=w.load({}))
+    [child] = [c for c in multiprocessing.active_children() if c not in others]
+    del out
+    assert child not in multiprocessing.active_children()
 
 
 def test_an_environment_without_the_precision_patch_is_refused(fake_rilsrols, monkeypatch):

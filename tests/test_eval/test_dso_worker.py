@@ -1,13 +1,15 @@
 """The DSO worker (srbf/worker/models/dso_worker.py) without DSO: a stand-in for the parts of DSO v3.0.0 it uses.
 
-The stand-in mirrors the real attributes: ``DeepSymbolicOptimizer(config)`` with ``setup()``, ``train_one_step()``,
-``trainer`` (``done``, ``nevals``, ``iteration``, ``p_r_best``), ``gp_controller.algorithm.logbook`` (records with
+The stand-in mirrors the real attributes: ``DeepSymbolicOptimizer(config)`` with ``setup()``, ``train_one_step()``
+(the iteration, ``checkpoint.update()`` and, once done, ``finish()``), ``trainer`` (``run_one_step()``, ``done``,
+``nevals``, ``iteration``, ``p_r_best``), ``gp_controller.algorithm.logbook`` (records with
 ``nevals`` and ``uncached_size``) and ``sess``; ``Program.cache`` and ``Program.clear_cache()``; programs with
 ``traversal``, ``r``, ``complexity``, ``invalid``, ``evaluate`` and ``execute(X)``; tokens with ``name``, ``arity``,
 ``input_var`` and, for constants, ``value`` (``poly``: ``exponents`` and ``coef``); ``gp.utils.Individual`` and
 ``task.regression.polyfit.inverse_function_map``.
 """
 import copy
+import itertools
 import os
 import signal
 import subprocess
@@ -17,7 +19,9 @@ import types
 
 import numpy as np
 import pytest
+from own_prediction_checks import check_the_own_prediction_is_scored, judged, row
 
+from srbf.metrics.numeric import fvu
 from srbf.worker.models import dso_worker as w
 
 REAL_RUN_IN_CHILD = w.run_in_child   # the stand-in tests run fits in-process; the fork tests use the real one
@@ -103,10 +107,22 @@ class Optimizer:
         self.sess = Session()
         gp = self.config["gp_meld"].get("run_gp_meld")
         self.gp_controller = types.SimpleNamespace(algorithm=types.SimpleNamespace(logbook=[])) if gp else None
-        self.trainer = types.SimpleNamespace(done=False, nevals=0, iteration=0, p_r_best=None, r_best=-np.inf)
+        self.trainer = types.SimpleNamespace(done=False, nevals=0, iteration=0, p_r_best=None, r_best=-np.inf,
+                                             run_one_step=self.iterate)
+        self.checkpoint = types.SimpleNamespace(update=lambda: None)
         self.batch = self.config["training"]["batch_size"]
 
     def train_one_step(self):
+        assert not self.trainer.done, "Training has already completed!"
+        self.trainer.run_one_step()
+        self.checkpoint.update()
+        if self.trainer.done:
+            return self.finish()
+
+    def finish(self):
+        return {"expression": "the answer as SymPy reads it"}
+
+    def iterate(self):
         trainer = self.trainer
         p = Optimizer.programs[trainer.iteration % len(Optimizer.programs)]
         p.evaluate["success"] = trainer.iteration == Optimizer.success_at
@@ -155,7 +171,21 @@ def _modules():
     return {"dso": types.SimpleNamespace(__file__="/nonexistent/dso/dso/__init__.py"),
             "DeepSymbolicOptimizer": Optimizer, "Program": Program,
             "gp_utils": types.SimpleNamespace(Individual=_individual_class()),
-            "polyfit": types.SimpleNamespace(inverse_function_map={"exp": np.log, "n2": np.sqrt})}
+            "polyfit": types.SimpleNamespace(inverse_function_map={"exp": np.log, "n2": np.sqrt}, PolyOptimizerData=PolyData,
+                                             DSOLeastSquaresData=least_squares_data)}
+
+
+class PolyData:
+    """polyfit.PolyOptimizerData: the monomials of ``X`` up to ``degree``, a column each."""
+    def __init__(self, X, degree):
+        exponents = [e for e in itertools.product(range(degree + 1), repeat=X.shape[1]) if sum(e) <= degree]
+        self.all_monomials_data = np.stack([np.prod(X ** np.asarray(e), axis=1) for e in exponents], axis=1)
+
+
+def least_squares_data(X, compute_inv=False):
+    """polyfit.DSOLeastSquaresData's check, with the rank in place of the condition number."""
+    if compute_inv and np.linalg.matrix_rank(X) < X.shape[1]:
+        raise AssertionError("X^t * X should always be invertible.")
 
 
 @pytest.fixture
@@ -167,6 +197,28 @@ def fake_dso(monkeypatch):
     monkeypatch.setattr(w, "run_in_child", lambda func, *args, timeout=None, **kwargs: func(*args, **kwargs))
     monkeypatch.setattr(w, "_cache_numba", lambda cache_dir=None: None)
     return modules
+
+
+@pytest.fixture
+def forked(monkeypatch):
+    """The process ids that ``os.fork`` has returned here. A test asks about its fit's process by number: this process can
+    have other children, from other tests."""
+    pids, fork = [], os.fork
+
+    def recorded():
+        pid = fork()
+        if pid:
+            pids.append(pid)
+        return pid
+
+    monkeypatch.setattr(os, "fork", recorded)
+    return pids
+
+
+def check_it_is_gone(pid):
+    """The child ``pid`` has ended and its exit status has been read."""
+    with pytest.raises(ChildProcessError):
+        os.waitpid(pid, os.WNOHANG)
 
 
 def _data(n=64, d=2):
@@ -262,6 +314,114 @@ def test_a_fit_runs_to_the_budget_and_returns_the_best_expression_with_its_recor
     assert Program.cache == {} and Optimizer.instances[-1].sess.closed   # nothing left behind for the next fit
 
 
+def _row(state, X, y, new):
+    return row(lambda x, y, **rest: w.fit(x, y, **{**rest, "state": state}), X, y, new, y[:len(new)], ["v1", "v2"])
+
+
+@pytest.mark.parametrize("in_a_child", [False, True])
+def test_the_answer_and_every_candidate_are_scored_by_what_their_own_program_gives(fake_dso, monkeypatch, forked, in_a_child):
+    """The values come after the answer, from the fit's own process, which then ends."""
+    if in_a_child:
+        monkeypatch.setattr(w, "run_in_child", REAL_RUN_IN_CHILD)
+    X, y = _data()
+    new = X[:5] + 1
+    found = _row(w.load({"arm": "udsr", "n_samples": 26000, "warmup": False}), X, y, new)
+    assert np.array_equal(found["y_pred"].ravel(), execute(P2.traversal, X))
+    assert np.array_equal(found["y_pred_val"].ravel(), execute(P2.traversal, new)) and found["scored_values"] == "own"
+    by = judged(found, X, y, new, y[:5], ["v1", "v2"])
+    assert by.fvu_val.tolist() == [fvu(y[:5], execute(program.traversal, new)) for program in (P2, P1)]
+    assert by.fvu_val[0] != by.fvu_val[1] and len(forked) == in_a_child
+    if in_a_child:
+        check_it_is_gone(forked[0])
+
+
+def test_of_two_programs_with_one_text_the_one_with_the_higher_reward_gives_the_values(fake_dso):
+    """Both are on the front, where the simpler one comes first. The hall of fame decides, as it does for the candidates."""
+    class Shifted(Program):
+        def execute(self, X):
+            return super().execute(X) + 1
+
+    better, simpler = Program([var(0)], r=0.4, complexity=2), Shifted([var(0)], r=0.3, complexity=1)
+    X, y = _data()
+    for Optimizer.programs in ([better, simpler, P2], [simpler, P2, better]):
+        found = _row(w.load({"arm": "udsr", "n_samples": 39000, "warmup": False}), X, y, X[:5])
+        front = [(member["expression"], member["reward"]) for member in found["front"]]
+        assert front[:2] == [("v1", 0.3), ("v1", 0.4)] and found["candidate_expressions"].count("v1") == 1
+        values = found["candidate_predictions"][found["candidate_expressions"].index("v1")]
+        assert np.array_equal(np.ravel(values.fit), X[:, 0]) and np.array_equal(np.ravel(values.val), X[:5, 0])
+
+
+@pytest.mark.parametrize("arm", ["dsr", "udsr"])
+def test_the_score_is_that_of_execute(fake_dso, monkeypatch, arm):
+    X, y = _data()
+    monkeypatch.setattr(w, "run_in_child", REAL_RUN_IN_CHILD)
+    state = w.load({"arm": arm, "n_samples": 26000, "warmup": False})
+
+    def set_predict(call):
+        monkeypatch.setattr(Program, "execute", lambda self, X: call(X))
+
+    check_the_own_prediction_is_scored(lambda x, y, **rest: w.fit(x, y, **{**rest, "state": state}), set_predict, X, y)
+
+
+def test_a_program_without_inputs_has_its_value_at_every_point(fake_dso, monkeypatch):
+    """DSO computes ``tanh(1.0)`` in single precision and returns it once, whatever the number of points."""
+    value = np.tanh(np.array([1.0], dtype=np.float32))
+    monkeypatch.setattr(Program, "execute", lambda self, X: value)
+    Optimizer.programs = [Program([op("tanh"), Token("1.0", value=1.0)], r=0.5, complexity=2)]
+    X, y = _data()
+    found = _row(w.load({"arm": "udsr", "n_samples": 13000}), X, y, X[:5])
+    assert found["y_pred"].ravel().tolist() == [float(value[0])] * 64
+    assert found["y_pred_val"].ravel().tolist() == [float(value[0])] * 5 and float(value[0]) != np.tanh(1.0)
+
+
+@pytest.mark.parametrize("shape", ["a column", "a table"])
+def test_the_values_of_a_program_with_a_polynomial_without_terms_are_one_per_point(fake_dso, monkeypatch, shape):
+    """library.py: such a polynomial is ``np.zeros((n, 1))``, and a program's values with it ``(n, 1)`` or ``(n, n)``."""
+    monkeypatch.setattr(Program, "execute", lambda self, X: execute(self.traversal, X).reshape(-1, 1) if shape == "a column"
+                        else np.zeros((len(X), 1)) + execute(self.traversal, X))
+    X, y = _data()
+    found = _row(w.load({"arm": "udsr", "n_samples": 26000}), X, y, X[:5])
+    assert found["prediction_success"] is True and np.array_equal(found["y_pred"].ravel(), execute(P2.traversal, X))
+    assert np.array_equal(found["y_pred_val"].ravel(), execute(P2.traversal, X[:5]))
+
+
+def test_an_execute_that_ends_the_fits_process_costs_its_candidate_and_loses_those_behind_it(fake_dso, monkeypatch, forked):
+    """The programs live in the fit's process. The answer comes first and has its values; the candidates behind the one that
+    ended the process can't be asked any more, which says nothing about them."""
+    third = Program([var(0)], r=0.4, complexity=1)
+    Optimizer.programs = [third, P1, P2]
+
+    def call(self, X):
+        if self is P1:
+            os.kill(os.getpid(), signal.SIGKILL)
+        return execute(self.traversal, X)
+
+    monkeypatch.setattr(w, "run_in_child", REAL_RUN_IN_CHILD)
+    X = _data()[0]
+    y = X[:, 0]
+    monkeypatch.setattr(w, "string_deviation", lambda *args: 0.0)
+    monkeypatch.setattr(Program, "execute", call)
+    found = _row(w.load({"arm": "udsr", "n_samples": 39000, "warmup": False}), X, y, X[:5])
+    values = dict(zip(found["candidate_expressions"], found["candidate_predictions"]))
+    assert found["prediction_success"] is True and len(values) == 3
+    of_p1, of_third = (values[w.infix(program.traversal, ["v1", "v2"])] for program in (P1, third))
+    assert "the fit process died in execute (killed by signal 9). The process was killed by signal 9, " in of_p1.error
+    assert of_p1.lost is False and of_p1.death["exit_code"] == -9
+    assert of_third.lost is True and "ended in an earlier call" in of_third.error
+    check_it_is_gone(forked[0])
+
+
+def test_the_fits_process_ends_with_the_answer_when_nobody_asks_for_a_prediction(fake_dso, monkeypatch, forked):
+    monkeypatch.setattr(w, "run_in_child", REAL_RUN_IN_CHILD)
+    X, y = _data()
+    out = w.fit(X, y, x_val=X[:5], variables=["v1", "v2"], meta={}, options={},
+                state=w.load({"arm": "dsr", "n_samples": 2000, "warmup": False}))
+    [pid] = forked
+    assert "error" not in out and os.waitpid(pid, os.WNOHANG) == (0, 0)         # it waits for a call
+    del out
+    check_it_is_gone(pid)
+
+
 def test_an_exact_fit_stops_early_and_the_guard_returns_the_best_so_far(fake_dso):
     Optimizer.programs = [P1, P2]
     X, y = _data()
@@ -277,6 +437,29 @@ def test_an_exact_fit_stops_early_and_the_guard_returns_the_best_so_far(fake_dso
     assert out["expression"] == "(0.12345678900000578 * v1)"
 
 
+def test_a_run_ends_without_dsos_summary_and_checkpoints(fake_dso, monkeypatch):
+    """Both are for DSO's log directory, which a worker has none of. The summary has SymPy read the answer, which can take
+    hours; a checkpoint raises without the directory, 23 hours into a fit."""
+    steps = []
+    setup = Optimizer.setup
+
+    def setup_that_watches_the_checkpoints(self):
+        setup(self)
+        self.checkpoint = types.SimpleNamespace(update=lambda: steps.append("checkpoint"))
+
+    monkeypatch.setattr(Optimizer, "setup", setup_that_watches_the_checkpoints)
+    monkeypatch.setattr(Optimizer, "finish", lambda self: steps.append("summary"))
+    X, y = _data()
+    out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=w.load({"arm": "dsr", "n_samples": 2000}))
+    assert out["extra"]["iterations"] == 2 and out["extra"]["nevals"] == 2000 and out["expression"]
+    assert steps == []
+    model = Optimizer(Optimizer.instances[-1].config)   # what DSO's own step does, so that the check above can fail
+    model.setup()
+    while not model.trainer.done:
+        model.train_one_step()
+    assert steps == ["checkpoint", "checkpoint", "summary"]
+
+
 def test_linear_is_flagged_when_its_basis_outgrows_the_data(fake_dso):
     Optimizer.programs = [P1]
     X, y = _data(n=16, d=2)                       # C(2 + 3, 3) = 10 monomials <= 16 rows
@@ -284,7 +467,22 @@ def test_linear_is_flagged_when_its_basis_outgrows_the_data(fake_dso):
     assert not w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=state)["extra"]["linear_underdetermined"]
     X, y = _data(n=16, d=3)                       # C(3 + 3, 3) = 20 > 16
     extra = w.fit(X, y, x_val=[], variables=["v1", "v2", "v3"], meta={}, options={}, state=state)["extra"]
-    assert extra["linear_underdetermined"]
+    assert extra["linear_underdetermined"] and extra["linear_refused"] == "fewer points than monomials"
+
+
+def test_a_row_says_why_dso_refuses_the_inputs_of_its_polynomial(fake_dso):
+    Optimizer.programs = [P1]
+    X, y = _data(n=64, d=2)
+    two_values, equal = X.copy(), X.copy()
+    two_values[:, 1] = np.arange(64) % 2
+    equal[:, 1] = X[:, 0]
+    reason = "AssertionError: X^t * X should always be invertible."
+    for arm, inputs, wanted in (("udsr", X, None), ("udsr", two_values, reason), ("udsr", equal, reason)):
+        extra = w.fit(inputs, y, x_val=[], variables=["v1", "v2"], meta={}, options={},
+                      state=w.load({"arm": arm, "n_samples": 1}))["extra"]
+        assert extra["linear_refused"] == wanted and not extra["linear_underdetermined"]
+    dsr = w.fit(two_values, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=w.load({"arm": "dsr", "n_samples": 1}))
+    assert "linear_refused" not in dsr["extra"]        # DSR has no polynomial
 
 
 def test_the_patches_restore_gp_meld_and_complete_linears_inverse_table(fake_dso):
@@ -491,7 +689,67 @@ def test_the_front_keeps_the_non_dominated_valid_expressions():
              Program([op("add"), var(0), var(1)], r=0.9, complexity=3)]
     front = w.pareto_front(progs, ["v1", "v2"])
     assert [(e["expression"], e["reward"]) for e in front] == [("v1", 0.2), ("(v1 + v2)", 0.9)]
-    assert list(w.pareto_mask(np.array([[1, 0], [0, 1], [1, 1], [0, 1]]))) == [True, True, False, True]
+    assert list(w.pareto_mask(np.array([[1, 0], [0, 1], [1, 1], [0, 1]]))) == [True, True, False, False]   # the first of a tie
+
+
+def is_pareto_efficient(costs):
+    """dso/utils.py in v3.0.0, line for line."""
+    is_efficient = np.arange(costs.shape[0])
+    n_points = costs.shape[0]
+    next_point_index = 0
+    while next_point_index < len(costs):
+        nondominated_point_mask = np.any(costs < costs[next_point_index], axis=1)
+        nondominated_point_mask[next_point_index] = True
+        is_efficient = is_efficient[nondominated_point_mask]
+        costs = costs[nondominated_point_mask]
+        next_point_index = np.sum(nondominated_point_mask[:next_point_index]) + 1
+    is_efficient_mask = np.zeros(n_points, dtype=bool)
+    is_efficient_mask[is_efficient] = True
+    return is_efficient_mask
+
+
+def test_the_front_is_the_one_dso_draws_ties_included():
+    rng = np.random.default_rng(0)
+    for n in (1, 5, 40, 300):
+        # few different complexities and rewards, so that many expressions tie
+        progs = [Program([op("sin")] * k + [var(0)], r=float(rng.integers(8)) / 8, complexity=int(rng.integers(1, 9)))
+                 for k in range(n)]
+        dsos = [p for keep, p in zip(is_pareto_efficient(np.array([(p.complexity, -p.r) for p in progs])), progs) if keep]
+        dsos.sort(key=lambda p: p.complexity)
+        assert w.front_programs(progs) == dsos
+
+
+def test_the_expressions_a_tie_drops_from_the_front_are_kept_beside_it_and_not_scored(fake_dso, monkeypatch):
+    # four expressions of complexity 3 and reward 0.5, one of them invalid, one of reward 0.4 and the answer; a hall of
+    # fame of two holds the answer and the last of the four
+    first, second, third = (Program([op(name), var(0)], r=0.5, complexity=3) for name in ("sin", "cos", "exp"))
+    broken = Program([op("log"), var(0)], r=0.5, complexity=3)
+    broken.invalid = True
+    worse = Program([var(1)], r=0.4, complexity=3)
+    Optimizer.programs = [first, second, broken, worse, third, P2]
+    whole = w.hall_of_fame_programs
+    monkeypatch.setattr(w, "hall_of_fame_programs", lambda programs: whole(programs, 2))
+    X, y = _data()
+    out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=w.load({"arm": "udsr", "n_samples": 6 * 13000}))
+    extra = out["extra"]
+    assert [e["expression"] for e in extra["front"]] == ["sin(v1)", out["expression"]]
+    assert [(e["expression"], e["complexity"], e["reward"]) for e in extra["front_ties"]] == [
+        ("cos(v1)", 3.0, 0.5), ("exp(v1)", 3.0, 0.5)]
+    assert out["candidates"] == [out["expression"], "exp(v1)", "sin(v1)"] and extra["candidate_sets"] == ["both", "hof", "front"]
+    assert "front_ties_error" not in extra
+
+
+def test_ties_that_cannot_be_listed_leave_the_front_and_the_answer(fake_dso, monkeypatch):
+    Optimizer.programs = [P1, P2]
+    X, y = _data()
+
+    def broken(*args):
+        raise RuntimeError("no list today")
+
+    monkeypatch.setattr(w, "front_ties", broken)
+    out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=w.load({"arm": "dsr", "n_samples": 26000}))
+    assert out["extra"]["front_ties_error"] == "RuntimeError: no list today" and "front_ties" not in out["extra"]
+    assert len(out["extra"]["front"]) == 2 and out["expression"] and out["candidates"]
 
 
 def test_threads_are_a_resource_default_one_and_all_means_every_cpu(fake_dso):
@@ -790,7 +1048,7 @@ def test_a_search_that_raises_still_stops_its_pools_and_closes_its_session(fake_
         raise AttributeError("'NoneType' object has no attribute 'evaluate'")
 
     monkeypatch.setattr(Optimizer, "setup", setup_with_a_pool)
-    monkeypatch.setattr(Optimizer, "train_one_step", raises)
+    monkeypatch.setattr(Optimizer, "iterate", raises)
     with pytest.raises(AttributeError):
         w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=state)
     assert calls == ["terminate", "join"]

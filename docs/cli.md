@@ -144,23 +144,28 @@ srbf table --tree mymethod:1:results/evaluation/scaling/mymethod \
 
 | flag | meaning |
 |---|---|
-| `--tree` | `METHOD:DRAW:PATH`, the result files of one method and draw: `PATH/<catalog>/choices_<rung>.pkl`, shards included. Repeat the flag for more (required) |
+| `--tree` | `METHOD:DRAW:PATH`, the result files of one method and draw: `PATH/<catalog>/<budget>_<rung>.pkl`, shards included. `<budget>` is `choices`, `niter`, `evals`, `samples`, `restarts`, `generations`, `epochs`, `beam_width` or `candidates_per_bag`, after what the method's budget counts. Repeat the flag for more (required) |
 | `-o`, `--out` | the CSV to write (required) |
 | `--engine` | the SimpliPy engine the predictions are judged with; by default `acj-4-llm_0.15` |
 | `--workers` | processes that judge files in parallel; by default 4 |
-| `--cache` | a directory that keeps the rows of every judged file; a file is judged again only when it or the judge changed (the judge is the installed srbf source, the simplipy, sympy and numpy versions and the engine) |
+| `--cache` | a directory that keeps the rows of every judged file; a file is judged again only when it or the judge changed (the judge is the installed srbf source, the simplipy, sympy and numpy versions and the engine) or the environment did |
 | `--index-variables` | `METHOD=FIRST`: the method's result files spell the variables `x_<i>` by column index, counted from `FIRST` (E2E counts from 0, NeSymReS from 1). srbf renames them when it records a prediction, so only files written by older versions need it |
 | `--max-rung` | leave out the rungs above this one |
 | `--allow-infra` | judge result files that hold problems srbf itself failed (`error_class: infra`) and count those as misses; without it such files are refused and named, before anything is judged ([Results](results.md#problems-srbf-itself-failed)) |
 | `--allow-mixed` | judge the files of one catalog although they read different draws or ran under different protocol ids; without it they are refused and named, before anything is judged ([Results](results.md#one-table-for-every-problem)) |
-| `--stall-timeout` | seconds without a finished file before the workers are stopped and the table is written with what was judged; the exit code is then 1 |
+| `--allow-mixed-judges` | write the table although [candidates](adapters.md#candidates) stored beside its files were judged by another judge than this command's: other judging code or libraries of srbf, another SimpliPy, engine or rule set. Without it they are refused and named with what differs, before anything is judged; [`srbf rejudge`](#srbf-rejudge) judges them here. Candidates stored by an earlier version of srbf's judging code are another judge's, so a tree of older results is refused until it is judged again. An engine is compared by the checksum of its rules, so its name and its path are one engine |
+| `--one-environment` | refuse also candidates that this judge judged with another math library, Python or processor kernels, or that record no environment. Without it the command warns of them. The numeric metrics of a prediction rest on the values its run stored, on whichever computer that was ([Candidates](adapters.md#candidates)). Not together with `--allow-mixed-judges` |
+| `--allow-missing` | write a table in which problems are missing to `-o` all the same; without it such a table goes to `<out>.incomplete`. The exit code is 1 either way ([Results](results.md#one-table-for-every-problem)) |
+| `--stall-timeout` | seconds a part of a file (64 problems) may take (default: 1800). The problems of a part still running are then judged one by one, and one that does not finish alone either is left out |
 | `--progress` | a file that records every result file as it starts and finishes, so a stall names the files in flight |
 | `--catalog` | `NAME=PATH`: the catalog file of the result directories named `NAME`; it must have the sha256 their runs recorded. Repeat the flag for more |
 | `--catalog-dir` | a directory to look for a catalog in when the path its runs recorded is gone, as `<catalog>.npz` (or `.yaml`, `.yml`, `.json`), by sha256. Repeat the flag for more |
 | `--lenient-metadata` | write a catalog whose runs did not record it, whose benchmark and subsets cannot be read, or a problem without a type, with those cells empty instead of stopping (for local use) |
 
-A file that cannot be read, such as one that is still being written, is reported and left out. See
-[Results](results.md#one-table-for-every-problem) for the columns.
+`OUT.judge.json` beside the table names the table judge and the environment it judged in.
+
+The table is made of the result files that are there when the command starts. A file that cannot be read, such as one that is
+still being written, is reported and left out, and so is one that changes or disappears after its checks. See [Results](results.md#one-table-for-every-problem) for the columns.
 
 ## `srbf rejudge`
 
@@ -174,11 +179,32 @@ srbf rejudge results/evaluation/scaling/mymethod/fastsrb/niter_*.pkl
 | flag | meaning |
 |---|---|
 | `--engine` | the SimpliPy engine to judge with; by default the engine the store names |
+| `--workers` | how many processes share the problems of a file (default 1) |
 
 Each result file judges the candidates of its own problems, from the strings in the store and the
 points the result file keeps; a shard's file judges its shard. The store's logs are rewritten in
-place, and every record then carries the fingerprint of this judge. The exit code is 1 when a file
-has no stored candidates.
+place, and every record then carries the fingerprint of this judge and the
+[environment](adapters.md#candidates) it judged in. The exit code is 1 when a file
+has no stored candidates or could not be judged; the other files are judged all the same.
+
+It also judges what a run with `runner.judge_candidates: false` has left unjudged
+([Judging after the run](adapters.md#judging-after-the-run)). The method's environment must be there: the command starts the
+worker that the result file names, which predicts with the stored formulas. It prints how many answers have the values the
+run scored them by, of those it has judged itself. A call that is stopped keeps what it has judged in files beside the
+store's logs (`.judging`), and the same command goes on from there. So does a call that ends because one of its processes
+was killed, which happens when the memory runs out: `--workers` then needs a smaller number. On a file system without file
+locks a call begins from the start.
+
+**The run has to be over**, and two calls can't judge the same problems at once: the store has one writer at a time. While a
+run or another call works on one of the logs of a result file, the command judges nothing of that file and says so, and a run
+doesn't start while a call judges its candidates. Two shards of a run can be judged side by side. A log with a damaged record
+in front of others is left as it is. If a problem's row counts candidates that the store does not hold, because the store was
+not copied whole or its last record is damaged, the command says how many there are, and the exit code is 1.
+
+**Where nothing is locked, let nothing else work on the candidates.** Some file systems can't lock files, which the command
+says, and a run that an earlier version of srbf has started locks nothing. A log that has changed meanwhile is noticed and
+stays as it is, but candidates stored at the moment in which the command replaces the log are lost. On such a file system a
+call that is stopped begins from the start.
 
 ## `srbf decontamination`
 

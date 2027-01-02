@@ -8,6 +8,77 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **One table, one judging environment.** Every judged problem of a candidate store records what its values depend on
+  besides srbf's code: the math library, the versions of Python, NumPy and SimpliPy, NumPy's processor kernels, a
+  checksum of what the math functions return at fixed points, the engine and the SHA-256 of its rules
+  (`srbf.judge_environment`). `srbf table` compares the candidates stored beside its files with its own judge and
+  environment and names what differs. It refuses those of another judge (srbf's judging code, its libraries, SimpliPy,
+  the engine or its rules) unless `--allow-mixed-judges` is given, and warns of those from another math library, Python
+  or processor kernels, and of those that record no environment; `--one-environment` refuses these too. **Candidates
+  stored by an earlier version of srbf are another judge's: `srbf table` refuses them until `srbf rejudge` has judged
+  them again.** Such a store holds no values of the method's own prediction, so its candidates keep the FVU of their formulas
+  (`CandidateSet.own` is false). An engine is compared by the checksum of its rules, whether a run named it or gave its path. The cache
+  of `srbf table` keeps the rows of different environments apart, and `OUT.judge.json` beside a table names its judge
+  and environment. No answer and no score changes; the fingerprints of both judges move, and the answer-path
+  fingerprint of every method, because its run writes the store.
+- **Every method is scored by its own prediction, for its answer and for every candidate.** A formula and the method that
+  found it need not give the same numbers: a method can protect its division, calculate in single precision, scale its
+  inputs, or simplify the text it hands out. srbf now asks the method itself, after the clock, and takes what it gives as
+  it is. The price, Symbolic Recovery and the other metrics of a formula come from its text, as before. **Scores move**, those
+  of the answers of every method that was scored by its text, and the front of every method.
+  - A worker returns the call as a function, `predict(candidate, x)`
+    ([The method's own prediction](docs/adapters.md#the-methods-own-prediction)). It is made once srbf has the whole answer,
+    counts towards no time and no limit of a fit, and has 60 seconds per formula, plus 10 in which the values have to
+    arrive, and an hour per problem.
+  - A candidate for which the call raises, doesn't return or gives something else than one number per point has no values
+    and leaves the front (status `no prediction`). An answer then counts as NaN at every point: it misses, `prediction_error`
+    says why, and the front of the problem's other candidates stays. `srbf run` and `srbf status` count such answers,
+    `srbf check` fails on one, and so does the test that `srbf new` writes. This
+    also decides what becomes of a formula with a variable that the problem doesn't have: a method that can predict with it
+    is scored by what it gives, and otherwise the formula has no values.
+  - A call that ends the worker's process takes the other formulas with it. srbf counts those behind it apart
+    (`lost`, `candidates_lost`), since nothing is known of them. Operon predicts in a copy of its process
+    (`predict_in_fork`), so that nothing is lost there. The next problem starts a new worker, with its setup and
+    warm-up before the clock and outside `max_restarts`; a start that fails is tried three more times, after 5, 30 and 60
+    seconds, before the run stops.
+  - The row says which values were scored (`scored_values`) and keeps the FVU of the written formula beside them
+    (`formula_fvu_fit`, `formula_fvu_val`, `formula_error`), with the number of points at which the method gives a number and
+    the formula none (`points_replaced_fit`, `points_replaced_val`). The candidate store keeps the same for every candidate;
+    its format is 2, and stores of format 1 can be read.
+  - Where srbf itself picks a method's answer among its formulas, it picks by the method's own values, so such an answer can
+    change too.
+  - With `runner.check_failures`, a method whose prediction doesn't work on a machine fails the check, and the run stops.
+  - NeSymReS has no call that predicts. Its values are calculated as its constant fit does, on PyTorch tensors.
+  - Which call it is for each method: [Results](docs/results.md#the-methods-own-prediction).
+  - A worker of your own without `predict` is scored as before: by `y_pred` and `y_pred_val` where it returns them, and by its
+    texts otherwise.
+  - The answer-path fingerprint of every method moves, and that of the judge of candidates.
+- **Candidates can be judged after the run (`runner.judge_candidates: false`).** The run then scores and stores its answers as
+  always, and stores the candidates without a judgement. `srbf rejudge` judges them on another computer: it starts the
+  method's worker, whose `stored` predicts with the formulas in the method's own words, without weights and without a
+  graphics card ([Judging after the run](docs/adapters.md#judging-after-the-run)). `srbf rejudge --workers N` shares a
+  file's problems among N processes, those of all its shards, and a call that was stopped goes on where it was. The three
+  Flash-ANSR workers can be run this way, and their release configs say so. Until the candidates are judged, whoever
+  reads them gets an error that names the command, and `srbf table` refuses the file.
+- **`srbf table` says when stored candidates are missing.** It warns of result files with problems whose candidates were stored
+  and are not in the store beside the file, for example because the store was not copied; `srbf rejudge` ends with exit
+  code 1 there.
+- **`srbf table` counts a result file only in the state in which it checked it.** A file that was still being copied ended the
+  command, and one whose copy ended right after the checks was counted without them. Now such a file is named and left out,
+  like one that changes or disappears later, the table is made of the others, and the exit code is 1.
+- **A candidate store has one writer at a time.** A run holds the log it writes, and `srbf rejudge` the logs it judges. The
+  second one stops with an error that says so (`srbf.candidates.StoreInUse`), so that neither loses what the other stores.
+  This rests on file locks: [where there are none](docs/cli.md#srbf-rejudge), or while a run of an earlier srbf goes on, let
+  nothing else work on the candidates that are judged.
+- **A damaged record of a candidate store is an error (`srbf.candidates.DamagedLog`).** With other records behind it, readers
+  gave the problems in front of it and said nothing, and `srbf rejudge` and a run that was continued dropped those behind it.
+  Now they stop and leave the log as it is. The unfinished record that a killed run leaves at the end is still cut off.
+- **`srbf table` looks only at the stored candidates of the problems that its result files hold.** A run that was killed can have
+  stored more, and these are never judged again, so the table refused such files for good.
+- **A row of uDSR\* says why DSO fits no polynomial (`linear_refused`).** DSO's check refuses inputs with too few points, a
+  column of two values, two equal columns, or columns of very different sizes, and the polynomial token is then the
+  constant 1 in the whole run. The reason is in DSO's words. No answer changes; the answer-path fingerprints of DSR and
+  uDSR\* move.
 - **A failed throwaway fit is recorded (`throwaway_fit_error`).** The PySR, TiSR and DSO workers make a small fit of their
   own before the clock, unless srbf's warm-up problem follows. srbf warns when that fit fails and writes the reason into
   `__meta__['setup']['events']`, at the worker's start it belongs to: the line that names the error, and the whole text
@@ -22,6 +93,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `srbf status` prints it for every run that holds problems without an answer, and puts the unanswered share of every
   budget of a ladder side by side. Until now both said only that a run was done. In Python:
   `srbf.result_report.report_rows`.
+- **srbf counts the problems it fitted twice.** A fit that hangs is stopped and its problem fitted once more. Until now only
+  `worker_hangs` in the result file told such a row from others. The report of `srbf run` and `srbf status` now says how
+  many problems hung and how that ended, and `srbf table` says it per method, draw and budget before it judges. The
+  documentation says that `fit_time` is the time of the second try alone. No answer, score or time changes, and no
+  fingerprint: neither a judge's nor any method's.
 - **What killed a method's process (`worker_death`).** A process that used more memory than its job may hold and one
   that a person stopped both end with signal 9. When a method's process dies on a problem, its row now records the exit
   code, the signal, how many processes the system killed for memory in the run's control group during the fit
@@ -74,6 +150,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   merge` says when shards do not record how many problems they have, so that their end could not be checked; `srbf
   table` warns of files that do not hold every problem of their run; `srbf analyze` names the shard that holds a problem
   srbf itself failed; and the report of a result file names processes ended by SIGTERM, SIGINT, SIGHUP and SIGXCPU.
+- **The candidate store tells the problems of different catalogs apart.** A run over the timing order holds problems of
+  many catalogs, whose row numbers repeat. The store files each of its problems under its catalog and its row:
+  `load_candidates` maps `(catalog, eval_row_index)` to the candidates for such a run, `rows=` takes the same pairs,
+  `CandidateSet.catalog` and `CandidateSet.key` name the problem, and `srbf.candidates.rejudge_candidates` judges each one
+  on its own points. A run over one catalog is stored and read by `eval_row_index`.
 - **A problem run again without candidates no longer keeps those of the earlier run.** A result file that is run again
   from scratch keeps its candidate store, in which the newest record of a problem counts. A problem that the method
   failed the second time wrote no record, so the first run's candidates stood beside the new row. The run now writes an
@@ -95,7 +176,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   average (`srbf.aggregate.problem_weights`), and the type's order sorts the keys: sequential Poisson sampling
   (Ohlsson 1998), whose first m problems are a sample with inclusion probabilities lambda(m) = min(1, c w), capped
   iteratively to sum to m (`inclusion`). The four types take turns in alphabetical order, a type that runs out
-  leaving its turns to the others, so the prefixes 16, 128, 1,024 and 8,192 hold 4, 32, 256 and 2,048 problems of
+  leaving its turns to the others, so the prefixes 40, 128, 1,024 and 8,192 hold 10, 32, 256 and 2,048 problems of
   each type until the small types are exhausted, and every prefix contains every smaller one. The manifest records
   per type each problem's catalog, row, subset, weight, key and lambda at every prefix, the counts per prefix and
   each catalog's benchmark and size. `check_order` is its gate: it refuses a manifest that is not exactly the
@@ -116,13 +197,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   seed is a new release of the order, with its reason stated here.
 - **The timing ladder times a budget on the timing order (`scripts/run_timing_ladder.py --order FILE`).** A slow budget
   is timed on few problems and a fast one on many. `srbf.timing_order.next_step` is the rule: a budget starts on the
-  first 16 problems of the order and moves on to 128, 1,024, 8,192 and all problems while its time is below 64 s, 8 s,
+  first 40 problems of the order and moves on to 128, 1,024, 8,192 and all problems while its time is below 64 s, 8 s,
   1 s and 1/8 s; in each prefix a type with fewer than 4 answered fits goes on along its own order, one problem at a
   time, until it has 4 or has run its part of the next prefix. The time is the mean of the types' mean log10 times
   (weights w / lambda within a type, the types' weights between them) over the types with 4 answered fits; a type left
   out is named by the label "timed on k of 4 types", and a budget without any such type has no time. The rule is a
   function of the recorded fits alone, so an interrupted ladder takes the same decisions again from its result file and
-  no state is kept beside it. All catalogs of a budget run in one process: starting a method costs seconds each time (a
+  no state is kept beside it. `--at-least RUNG=N` and `--at-least RUNG=TYPE:N` add problems named beforehand, the order's
+  first N or a type's first N, where the rule has stopped; all of them make the budget's time, each with its chance of being
+  in the larger sample, and later calls keep them. `--leave-out FILE` does not time the problems a CSV file lists (columns
+  `catalog`, `row`, `eq_id`; row and eq_id must name the same problem): they keep their place in the order, count like
+  problems without an answer, and are named in the budget's mark (`left_out`). `--save-every N` is handed to `srbf run`: a fast budget with
+  thousands of problems is done sooner when its result file is written less often. All catalogs of a budget run in one process: starting a method costs seconds each time (a
   median of 8 to 13 s in the result files of two models), and one start per catalog would cost a fast budget more time
   than its fits. The new `data_source.timing_order` reads the frozen draws of many catalogs in the order's sequence
   (`srbf.data_sources.OrderSource`); each row is the one its catalog's own run reads, with the same `eval_row_index`,
@@ -272,6 +358,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   package when they are installed and leaves out pip alone: torch requires setuptools, which a virtual environment of
   Python 3.12 or newer lacks, so a lock without it fails the build's pip check.
 
+- **The runner environments follow their checkout.** `scripts/envs/build_runner_env.sh` installs srbf with
+  `scripts/envs/install_srbf.sh PYTHON`: a link to the checkout, so the environment runs the commit the checkout stands
+  on, and every result file names it. The script stops when the environment takes srbf from anywhere else. In a source
+  archive, which holds no commit, it installs srbf and says that results will name none; `--need-commit`, which both
+  scripts take as their first argument, makes that an error.
+
 - **Every method environment is built from a lock, and the build checks that it got the lock.** Each build script
   installs an exact package list without resolving anything and then compares the environment with it
   (`scripts/envs/check_lock.py`: a package missing, one extra, or one at another version fails the build).
@@ -325,7 +417,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   checkpoint's three, TiSR the first 127 (its variable index is an 8-bit integer), and their rows say
   `inputs_cut_by: srbf`, also when the fit then fails. A worker reports its columns in `extra` (`inputs_used` and
   `inputs_cut_by`); one that chooses its columns without naming them reports only `n_inputs_used`, and its row
-  leaves `inputs_used` empty (RILS-ROLS keeps 200 of a wider problem's columns by their R^2). One that reports
+  leaves `inputs_used` empty (RILS-ROLS keeps 200 of a wider problem's columns). One that reports
   nothing on a problem it answered had every column read. A report naming columns the problem lacks, a cut by srbf
   with only a count, or an unknown `inputs_cut_by`, raises (owner ruling 2026-12-06).
 - **What a method knows about each candidate is stored with it.** A worker may return `candidate_extras` beside
@@ -351,8 +443,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   most float64's epsilon; a loss at most epsilon times the target's variance, with its covariance): the fitter reads
   none of them, and they differ between CPUs.
 - **The Flash-ANSR worker environment, pinned and checked.** `scripts/envs/flash-ansr-0.19.1-requirements.txt` pins
-  the environment the T8 checkpoints were trained with (flash-ansr 0.19.1, torch 2.14.1, Python 3.13; SimpliPy 0.14.8,
-  the security release of the 0.14.7 they were trained with), every package at its exact version; `scripts/envs/build_flash_ansr_env.sh PREFIX [VERSION]` installs a recipe
+  the environment srbf runs the T8 checkpoints in (flash-ansr 0.19.1, torch 2.14.1, Python 3.13; SimpliPy 0.14.8,
+  the security release of the 0.14 line), every package at its exact version; `scripts/envs/build_flash_ansr_env.sh PREFIX [VERSION]` installs a recipe
   without resolving anything and checks it. `scripts/smoke_worker_env.sh PREFIX` is the manual smoke of the worker and
   its environment: it builds the environment, fetches T8-3M at a pinned revision and checks its weights' SHA-256, runs
   the worker's tests inside the environment and the checkpoint through srbf's subprocess adapter. No CI job builds a
@@ -396,6 +488,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **A time limit's signal repeats until the limit has taken effect** (`srbf.time_limit.run_within`). The judge's 300 s
+  for one candidate and the 1,000 CPU seconds of an acceptance attempt end the work with an exception that a signal
+  handler raises. Python can lose such an exception, CPython 3.12 and 3.13 for instance one that arrives while an
+  `int("x")` fails. The signal comes again every second until the call has been left, however many were lost, and the
+  reason stored (`judging it took longer than 300 s`, the kind `time`) does not depend on which one it was. Limits can
+  lie inside one another: each ends its own call only. The length of both limits stands. The QLattice worker's
+  `max_time` repeats its signal in the same way. The candidate judge's fingerprint and the answer-path fingerprint of
+  every method move; the table's judge does not.
+- **A DSR or uDSR\* fit ends with its search.** The worker calls DSO's iteration itself and leaves out the two steps that DSO's
+  `train_one_step` adds for its log directory, which a worker has none of: a checkpoint every 23 hours, which raises
+  without that directory, and the summary at the end, for which SymPy reads the answer. SymPy can take hours and many
+  gigabytes to read a short expression. The answer srbf records is DSO's token sequence and needs neither step, and
+  `fit_time` covers the search and the choice of the candidates. The answer-path fingerprints of DSR and uDSR\* move.
+- **The tree edit distance of long formulas takes seconds.** srbf computes `zss_edit_distance` itself (`srbf.metrics.zss`):
+  Zhang and Shasha's recurrence for many subtrees at a time, with the costs of the `zss` package, and every value is that
+  package's. Two formulas of 90 tokens take 0.1 s on one processor, and Release 2026-12's longest formula (2,871 tokens)
+  against another of its length about 8 s. Both judges' fingerprints move; no value does.
+- **`srbf table` judges a result file in parts of 64 problems.** `--stall-timeout` counts from the start of a part, so a file
+  may take as long as it needs while its problems get done. A part that does not finish in time, or whose worker dies, is
+  judged again problem by problem. A problem that does not finish alone either, or that raises an error, is left out alone,
+  and the command names its file, row and eq_id. Each finished part is stored, for its file and judge, and the next call
+  with the same `--cache` judges what is missing. The table judge's fingerprint moves; no value does.
+- **`srbf table` ends with exit code 1 when anything is missing from the table,** a file that cannot be read included. Its last
+  lines say how many problems are missing, for which reason and for which method.
+- **A table that lacks problems does not get the name asked for.** `srbf table -o table.csv` writes it to
+  `table.csv.incomplete`, so nothing that reads `table.csv` averages over fewer problems unnoticed. A `table.csv` from an
+  earlier call stays as it is, and the last line names it with its date. `--allow-missing` writes the table to `table.csv` all
+  the same; the exit code stays 1.
 - **No fit is ended for being slow.** Every limit of time per fit that srbf sets is now 24 hours: PySR's, Operon's
   (which had none), TiSR's, DSR's and uDSR\*'s own limits, where the method returns its best formula so far. srbf's
   `timeout` lies an hour above them and is the default for every worker. A fit ends earlier for one reason only: its
@@ -409,6 +529,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The judge spends up to 5 minutes on one candidate, instead of 10 seconds.** A candidate usually takes half a millisecond;
   the limit is there for one that would never finish, and a slow machine must not decide it. The fingerprint of the judge
   of candidates moves, and with it the answer-path fingerprint of every method; the table judge's does not.
+- **A variable the problem does not have carries a name of its own.** A trained model can write any of its variables on a
+  problem with fewer columns. srbf numbers such a variable after the problem's columns, for every method alike: the
+  fifth variable of Flash-ANSR (T8, v23 and v7), E2E, NeSymReS or a sampling baseline is `x5` on a problem with two
+  columns, and `x8` where the two columns are called `x1` and `x5`, so that it never carries a column's name. The
+  v23 and v7 workers write the variable into the formula and no number in its place. The judge reads and prices a
+  candidate of E2E or NeSymReS that names one. A baseline's answer and candidates name the problem's columns as the
+  ground truth does, also where these are not numbered from 1 on. A worker gets the names from
+  `srbf_worker_helpers.variable_names`
+  ([Variables the problem does not have](docs/adapters.md#variables-the-problem-does-not-have)). The fingerprints of both
+  judges and of every method move.
 - **A problem the method has not worked on gets no row.** When a worker cannot be started again, or has crashed or timed out
   more than `max_restarts` times in a row, the run stops with an error, saves its rows and leaves the other problems open;
   the same command continues with them. The run also stops when someone outside asks the method's process to stop
@@ -433,10 +563,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   run after three failures in a row when the method fails its warm-up problem too. The error of a problem that was not
   tried now says that the worker was given up, after how many crashes, and names the setting.
 - **PySR, TiSR and Operon search over the operators of the families that cover the benchmarks.** srbf groups its
-  judge's operators into families (`src/srbf/worker/srbf_worker_operators.py`; docs/models.md, "The operators a method
-  searches over"). PySR and TiSR, which take any function as an operator, gain `max min erf erfc harmonic besselj
-  bessely besseli besselk` and lose `asinh acosh atanh`, a family no formula of the suite uses. Operon, whose operators
-  are chosen from a built-in list, gains its maximum, minimum, square and `log(x + 1)` and loses none. `harmonic` and
+  judge's operators into families (`src/srbf/worker/srbf_worker_operators.py`). A family covers the benchmarks when at
+  least one formula of the suite uses one of its operators; docs/models.md, "The operators a method searches over", gives
+  the number of problems for each. Five families have none: inverse hyperbolic functions, rounding, maximum and minimum,
+  modulo and the two-argument arctangent. PySR and TiSR, which take any function as an operator, gain `erf erfc harmonic
+  besselj bessely besseli besselk` and lose `asinh acosh atanh`. Operon, whose operators are chosen from a built-in
+  list, gains its square and `log(x + 1)` and loses none; its maximum and minimum are left out. `harmonic` and
   the Bessel functions are defined in Julia as the judge evaluates them and return NaN outside their domain, since an
   error would end a search. They call the library SpecialFunctions.jl loads, which both environments hold already: no
   lock changes. TiSR's constant fits get their derivatives, a Bessel function's order included. The answer-path
@@ -543,8 +675,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   208,000), RILS-ROLS 2^6 to 2^22 fitness evaluations, GP-GOMEA 2^14, 2^17 and 2^21 evaluations (was 2^14 to 2^22 with
   quarter and sixteenth steps between 2^16 and 2^18), Operon 2^10 to 2^28 evaluations (to 2^27), Bingo 2^14, 2^17 and
   2^21 evaluations (to 2^20), NeSymReS beam widths 1, 8 and 64 (was 1 to 512), the T8 models 1 to 32,768 draws and
-  their training prior 1 to 4,096 (both to 65,536). E2E stops at 512 candidates per bag (was 32,768): above 512 its
-  config holds the candidates times the longest formula it may write near 100,000 tokens, so a larger budget only
+  their training prior 1 to 4,096 (both to 65,536). E2E stops at 512 candidates per bag (was 32,768): it
+  takes at most 100,000 for the candidates times the longest formula it may write, in tokens, so a larger budget only
   shortens the formulas (195 tokens at 512 against the default 200, 3 at 32,768). The oracle takes 1, 8, 64 and 512
   restarts (was 1 to 1,024). Flash-ANSR v23 (1 to 32,768 choices) and v7 (beam widths 1 to 4,096) already stepped by
   8. tests/test_release_configs.py fails when a board ladder takes another step, and when a rung's result file is
@@ -617,16 +749,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   config says `mode: mdl`). The run records the same ranking as before, `{mode: mdl, mdl_strength: null}`.
 - **The oracle and the refining baselines fit with exact derivatives.** The Levenberg-Marquardt search of `srbf.fit`
   gets the derivatives with respect to all constants from the formula, in one pass (`srbf.fit.derivatives`). A
-  derivative counts as zero where a small step of its constant (a relative 1.5e-8) changes no prediction. A formula with
-  an operator that has no derivative there, such as a Bessel function, is fitted with numerical differences.
+  derivative counts as zero where a small step of its constant (a relative 1.5e-8) changes no prediction. At a point
+  where the rules of differentiation give no number although the formula has a value (`sqrt(c x)` at `x = 0`), a
+  numerical difference takes its place. A formula with an operator that has no derivative there, such as a Bessel
+  function, is fitted with numerical differences throughout.
 - **That search ends when the constants stop moving** (by a relative 1.5e-8): its `ftol` is float64's epsilon, so a
   step that brings little does not end it. With k constants it may spend 200 (k + 1) evaluations, a set of derivatives
-  counting as k, and when they are used up it returns the best constants it has seen.
+  counting as k and each numerical difference beside them as one more; when they are used up it returns the best
+  constants it has seen.
 - **The constant ladder leaves a short constant as it is.** Where it spells one constant shorter it fits the others
   again, except those that have at most eight digits already.
 - **The fitter squares errors in a unit of the targets' size**, the power of two above the largest |y|, so the oracle
   and the refining baselines can fit targets beyond 1e154, whose squares overflow. `srbf.fit.scoring.target_variance` is
   the variance in that unit.
+- **The fitter compares two spellings of a fit in that unit too** (`srbf.fit.scoring.same_predictions`): a simplified
+  formula takes over the fitted constants only where it predicts the same up to 1e-12 of the unit and a relative 1e-9.
 - **The oracle and the refining baselines can fit a formula with more constants than points.** The search is then scipy's
   trust-region one (`least_squares`, `trf`), with the same derivatives, tolerances and limit; the constants are not
   determined, and the covariance is empty. In Release 2026-12 this concerns seven formulas of
@@ -634,8 +771,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The recorded fits of the fitter's tests are srbf's own** and recorded anew for the four changes above. The oracle's
   first answer moves in 47 of 295 recorded cases, `brute_force`'s in 2 of 38 results and `lample_charton`'s in none of
   4. The answer-path fingerprints of these three methods move; the judges' do not.
-- **Flash-ANSR runs only as a worker**, in an environment of its own with the flash-ansr and SimpliPy its checkpoint
-  was trained with. The four T8 configs (`flash-ansr-v25.0-T8-{3M,20M,120M,prior}_srbf.yaml`) are
+- **Flash-ANSR runs only as a worker**, in an environment of its own with a flash-ansr and a SimpliPy that load its
+  checkpoint. The four T8 configs (`flash-ansr-v25.0-T8-{3M,20M,120M,prior}_srbf.yaml`) are
   `type: flash_ansr_worker` with `python: {{ROOT}}/envs/flash-ansr-0.19.1/bin/python`;
   `flash-ansr-v25.0-T8-3M-worker_srbf.yaml`, the same block with another environment path, is folded into
   `flash-ansr-v25.0-T8-3M_srbf.yaml`. srbf's tests run without flash-ansr only, and the CI matrix has no flash-ansr leg.
@@ -686,11 +823,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The docs, the config comments and the scripts' texts say what the code does.** Among other things they give both
+  reasons why PySR's `predict` can differ from its formula, when a Bingo run stops before its budget, how RILS-ROLS sets
+  its constants and picks 200 of more columns, the limits of uDSR\*'s polynomial token, where E2E's settings come from,
+  the versions the T8 checkpoints were trained with, and that Recovery can depend on the machine where a limit in
+  seconds ends a fit. No setting changes. The comments of five scaling configs change, and with them these files' hash
+  (`config_sha`). The docstrings and comments in `src/srbf` agree with the docs. With them the answer-path fingerprints
+  of the oracle and of every method that runs as a worker move, and both judges'; what they compute stays.
 - **TiSR's times contain no compiling.** Julia compiles TiSR's constant fit once per operator and number of constants,
   each when a search first meets the pair. The worker's `setup` runs the constant fit for every operator with every
   number of constants, then one short search, whether or not srbf's warm-up problem follows, and a test in the real
-  environment holds that the fits of a started worker compile nothing. The setup takes about 130 CPU seconds instead of
-  80. No setting of a search changes; TiSR's answer-path fingerprint moves.
+  environment holds that the fits of a started worker compile nothing. The setup takes one and a half to two minutes of
+  CPU time. No setting of a search changes; TiSR's answer-path fingerprint moves.
+- **srbf warns of a problem whose names can make a right answer count as wrong.** srbf judges every answer in `x1, x2, ...` by
+  column position. The symbolic scores of a problem are wrong if its law uses other names, such as `temp, pressure`. If a
+  column is called like another one's position (`x1` as the second column) or like an operator, and the law uses this
+  position or this operator, the FVU that srbf computes from a worker's formula is wrong or missing as well; a worker that
+  returns its own predictions is scored by them. Columns called `v1, v2, ...` always work; PySR refuses some other names.
+  A run that reads such a problem warns, whether the catalog is a file, a published one or an object. In one process, the
+  first problem of each group of scores is explained, the next one is named with the remark that further problems are
+  concerned, and the others give no line. Nothing is said of an operator that the law doesn't have. The warning never
+  refuses a run, and no score changes ([Benchmarks](docs/benchmarks.md#bringing-your-own-catalog)). No problem of the
+  release's catalogs gives it. The answer-path fingerprint of every method moves; the judges' do not.
+- **The site's export publishes every budget of E2E's release ladder**, up to 512 candidates per bag (`E2E_MAX_RUNG`),
+  and gives the reason why the ladder ends there.
+- **The front of DSR and uDSR\* is the one DSO draws, ties included.** Of several formulas with the same complexity and the
+  same reward DSO keeps the first one its run found, and so do the stored front and the front's part of the candidates.
+  The others are stored in the `front_ties` column with their rewards and are not scored; one of them is a candidate only
+  where DSO's hall of fame holds it. The answer is the formula of the highest reward. The answer-path
+  fingerprints of DSR and uDSR\* move.
 - **Operon's times contain no loading of libraries.** The worker imports pyoperon and scikit-learn's random forest in
   `load`, before any fit's clock. Operon's answer-path fingerprint moves.
 - **The T8 prior runs again, and holds out what it held out in training.** The training prior beside the T8 checkpoints
@@ -701,9 +862,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that is not exactly the prior's own benchmarks, each with a version.
 - **PySR predicts with the root its search uses.** PySR's predictions come from a SymPy form of the answer. `rootn` in it
   is now the function the search calls: the signed root of a negative number at an odd index, NaN at an index that is
-  no whole number, and an index above 2^24 counts as whole, as in the search's single precision. The answer-path
-  fingerprints of `pysr` and `subprocess:pysr` move. What the judge makes of a candidate does not change: it evaluates
-  the candidate's text.
+  no whole number, and an index above 2^24 counts as whole, as in the search's single precision. Before, such a
+  root had no value, and PySR's `predict` raised for a formula such as `erf(rootn(-8, 3))*x1`. This changes the values
+  of PySR's answer and of every formula of its hall of fame that has such a root. The answer-path fingerprints of
+  `pysr` and `subprocess:pysr` move.
 - **PySR gets `rootn` by its name.** Julia has no `rootn`, so the worker defines it. It now does so once, when Julia
   starts, and names it in PySR's list of operators. Before, the list held the definition itself, which PySR evaluates
   in every fit. The search and the predictions are computed as before.
@@ -711,14 +873,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ends its run.** The config generated for the release had lost PySR's hang policy: a fit whose search had ended but
   whose worker still ran had no limit. It is back with the values of the earlier suite config (hung after 60 seconds
   without CPU or past 30 times the run's median fit, never under a minute, retried once), a `timeout` 10 minutes past
-  PySR's own limit, and a log of every hang. Every shipped config of a worker now sets `max_restarts: 100`. The
+  PySR's own limit, and a log of every hang. Every scaling and release config of a worker sets `max_restarts: 100`. The
   default of 1 gave up a run at the second crash or timeout in a row and recorded every later problem as failed
   without trying it. The time limits of the other methods stay as they were.
 - **A broken machine stops a run and is no longer recorded as the method's failures** (`runner.check_failures`, on in
   every shipped scaling and release config, off by default). A method on a lost GPU fails every problem, and each
   failure counted against it. After three problems in a row without an answer the run now sends the method srbf's
-  warm-up problem. If the method answers it, the failures are its own. If it does not, the run stops and keeps none of
-  the rows since the last confirmed one ([Running](docs/running.md#when-a-run-stops-itself)).
+  warm-up problem until it is answered, at most 32 times and for ten minutes, since a method that tries one random
+  formula per problem can miss it by chance. If the method answers it, the failures are its own. If it does not, the run
+  stops and keeps none of the rows since the last confirmed one ([Running](docs/running.md#when-a-run-stops-itself)).
+  The log names every check with its number of tries, and every failure that nothing confirms yet: a run that is killed
+  before that fits it again.
 
 - **A long suite no longer overwrites a result file that another job finished meanwhile.** `srbf run` reads the result
   files of all its runs at the start. A file that another job had finished after that was written over with fewer rows
@@ -901,9 +1066,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   machines, and the merge kept the system of the first shard only; `__meta__.shards.systems` now lists every shard's
   `system` in shard order. A continued file lists each earlier run's `system` under `__meta__.runs`.
 
-- **E2E answers with more than one candidate per bag on a current torch.** E2E's sampling decoder marks finished
-  sequences with a uint8 mask, which `masked_fill_` refuses on current torch ("masked_fill only supports boolean
-  masks"), so every E2E fit above one candidate per bag failed. `scripts/patch_symbolicregression.py` turns that mask
+- **E2E answers on a current torch when a formula reaches its length limit.** E2E's decoder then ends the unfinished
+  formulas through a uint8 mask, which `masked_fill_` refuses on current torch ("masked_fill only supports boolean
+  masks"), so every such E2E fit failed. `scripts/patch_symbolicregression.py` turns that mask
   into a bool mask, which selects the same positions; it refuses a checkout whose `generate()` differs.
 - **NeSymReS installs with the Hydra its patch names.** docs/models.md installed the NeSymReS clone before
   `patch_nesymres.py` rewrote its pins, so pip resolved the clone's `hydra-core==1.0.0` and the patch changed no
@@ -975,9 +1140,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   interrupt) left the start of a record in the store, and a reader stops at the first broken record, so the
   problems appended after it were lost. `CandidateLog.append` now cuts the file back to where the record began
   and raises; a store it cannot cut back refuses every later record with an `OSError` naming the first failure.
+- **The re-check of an acceptance run reads journals written longest first** (`accept_frozen_draws.py --longest-first`), as
+  the merge of its journals does.
+- **The guide's adapter for srbf's own process reads its method's answer as a worker's answer is read**: `E` is the
+  constant e, and a function or a variable the judge doesn't know is an error ([Adapters](docs/adapters.md)).
+- **The columns `support_fvu` and `validation_fvu` of a run with added noise are against the clean targets**, as every
+  metric is. The judge calculates its own values and doesn't read them. The answer-path fingerprints of NeSymReS and of
+  every method that runs in a worker move; the judges' do not.
+- **A seed in a Flash-ANSR settings file is refused.** An `evaluation_config` given as a file is checked for a seed like
+  the block itself. The answer-path fingerprint of the Flash-ANSR models that run in the shipped worker moves
+  (`flash_ansr_worker`); the judges' do not.
+- **E2E refuses more candidates than it decodes at once.** `candidates_per_bag` times `max_generated_output_len` may be at
+  most 100,000, or every fit fails: above 500 candidates the longest formula has to be set below its default of 200
+  tokens. The shipped configs stay within it. E2E's answer-path fingerprint moves; the judges' do not.
 
 ### Removed
 
+- **`srbf.draw_acceptance.cpu_time_cap` and `AttemptTimeout`.** `srbf.time_limit.run_within(seconds, call, clock="cpu")`
+  limits a call's CPU time.
 - **`env.flash_ansr` is not part of a run's identity.** srbf's environment holds no flash-ansr, so the entry is
   None in every run of this version, and `srbf merge` and a resumed run do not compare it. A Flash-ANSR worker's
   version stays in the identity as `worker.flash_ansr`.
@@ -990,12 +1170,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `srbf.candidate_store.CandidateStoreReader` still reads the stores the in-process adapter wrote.
 - `LampleChartonModel.save_results` and `load_results`, which wrote and read flash-ansr's results file. Nothing in
   srbf called them.
+- **`scripts/derive_noise_margins.py`.** Margins come from judged tables: `srbf.reporting.draw_values`, `self_noise` and
+  `pair_margin` ([Paired comparisons](docs/paired.md#verdicts-against-the-benchmarks-own-noise)).
 
 ### Security
 
 - **The Flash-ANSR worker environment pins SimpliPy 0.14.8**, the security release of the 0.14 line
   ([GHSA-9wrh-8xx4-gmh5](https://github.com/psaegert/simplipy/security/advisories/GHSA-9wrh-8xx4-gmh5)), in place of
-  the 0.14.7 the T8 checkpoints were trained with; flash-ansr 0.19.1 accepts it (`simplipy>=0.14.6,<0.15`). Checked
+  0.14.7; flash-ansr 0.19.1 accepts it (`simplipy>=0.14.6,<0.15`). Checked
   on a fresh build: the manual smoke passes (`scripts/smoke_worker_env.sh`), and seeded fits of T8-3M through srbf's
   subprocess adapter on six problems return the same answers and the same candidates, string for string and in
   order (1,927 candidates), under 0.14.8 and 0.14.7. The generated T8 scaling configs say so in their header comment;

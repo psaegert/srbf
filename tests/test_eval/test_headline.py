@@ -558,7 +558,7 @@ def test_a_sampled_budget_has_the_ladders_time():
         assert t.log10_time == pytest.approx(timed.sample.log10_time, abs=1e-12)
         assert (t.prefix, t.sizes, t.answered) == (timed.sample.prefix, timed.sample.sizes, timed.sample.answered)
         prefixes.add(t.prefix)
-    assert prefixes == {16, 128, 1024, sum(SIZES.values())}
+    assert prefixes == {40, 128, 1024, sum(SIZES.values())}
 
 
 def test_a_sample_estimates_the_time_over_the_whole_type():

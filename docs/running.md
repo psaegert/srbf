@@ -53,6 +53,7 @@ run:
 | `resume` | `true` | continue an existing result file instead of starting over |
 | `limit` | `null` | the number of problems to evaluate |
 | `candidates` | `true` | where every problem's [candidates](adapters.md#candidates) are judged and stored: next to `output` (`true`), in a directory you name, or nowhere (`false`). A store that cannot be opened, or an adapter without an engine to judge with, stops the run before the method fits anything |
+| `judge_candidates` | `true` | `false` stores the candidates without judging them, and `srbf rejudge` does it later on another computer ([Judging after the run](adapters.md#judging-after-the-run)). The answers are scored in the run either way |
 | `warmup` | `false` | send srbf's warm-up problem through the method before the first timed problem, and again after every worker restart ([Setup before the clock](fairness.md#setup-before-the-clock)). The timing runs turn it on |
 | `check_failures` | `false` | tell a broken machine from a method that fails its problems ([When a run stops itself](#when-a-run-stops-itself)). The shipped configs turn it on |
 
@@ -172,6 +173,14 @@ python scripts/make_scaling_configs.py --draws "$SRBF_ROOT/data/draws"   # refus
 srbf run -c configs/evaluation/release-2026-12/pysr.yaml --experiment feynman --sweep-filter ladder=64
 ```
 
+The configs of the Flash-ANSR models say `judge_candidates: false`, so that no graphics card waits while srbf judges
+thousands of candidates. Their results need one more command before a table or a front can be made of them, on any
+computer whose root holds the model's environment ([Judging after the run](adapters.md#judging-after-the-run)):
+
+```bash
+srbf rejudge "$SRBF_ROOT"/results/evaluation/release-2026-12/flash-ansr-v7.0/*/*.pkl --workers 16
+```
+
 **Comparing with the published values.** `srbf analyze` averages the way the
 [results explorer](https://psaegert.github.io/srbf/) does:
 
@@ -192,12 +201,13 @@ in `srbf.releases` and a rerun of the script.
 
 ### The board's ladders
 
-Each method's ladder multiplies its budget by 8 from one rung to the next and ends at the first rung whose time on the
-reference machine passes 100 s per problem. A rung's time is its place on the results site's time axis
-(`scripts/site_timing.py`): the geometric mean of the fit times over the problems the method answered, weighted as
-[Fairness](fairness.md#how-time-is-measured) describes, not the median. Where a step of 8 would land short of 100 s and a step of 16
-reaches it, the last step is 16: one larger step instead of an 8 followed by a 2 or a 4. The top rung costs the most and
-the end of a recovery curve is flat, so the time axis, which interpolates between rungs in log time, loses little.
+Each method's ladder multiplies its budget by 8 from one rung to the next and ends at the first rung whose median fit
+time on the reference machine passes 100 s, over the problems the method answered, weighted as
+[Fairness](fairness.md#how-time-is-measured) describes. A rung's place on the results site's time axis
+(`scripts/site_timing.py`) is another number, the geometric mean of the same times, so a ladder can end a little before
+or after 100 s on that axis. Where a step of 8 would land short of 100 s and a step of 16 reaches it, the last step is
+16: one larger step instead of an 8 followed by a 2 or a 4. The top rung costs the most and the end of a recovery curve
+is flat, so the time axis, which interpolates between rungs in log time, loses little.
 Each step is decided on the time at the budget it would add: measured on the reference machine, or, where it has not
 run that budget, extrapolated in proportion to the budget from the nearest budget below it that it has run.
 
@@ -220,12 +230,21 @@ run that budget, extrapolated in proportion to the budget from the nearest budge
 | Flash-ANSR v7 | beam width | 1, 8, 64, 512, 4,096 |
 | Oracle | refiner restarts | 1, 8, 64, 512 |
 
-Two ladders end below 100 s. Above 512 candidates per bag, E2E's budget buys no more computation: its config holds the
-candidates times the longest formula it may write near 100,000 tokens, so a larger budget only shortens the formulas
-(200 tokens, E2E's default, up to 256 candidates; 195 at 512, 97 at 1,024, 3 at 32,768). The oracle is no method's
-answer but the ceiling of the fitting stage, and its recovery levels off near 64 restarts. Bingo's last two rungs are
-placed by its times on a cluster core, which the reference machine has not measured yet. `tests/test_release_configs.py`
-fails when a board ladder takes another step.
+Two ladders end below 100 s. E2E takes at most 100,000 for its candidates per bag times the longest formula it may write,
+in tokens. Its config therefore allows 200 tokens, E2E's default, up to 64 candidates and 195 at 512. A larger budget
+would only shorten the formulas (97 tokens at 1,024 candidates, 3 at 32,768) and buy no more computation. The oracle is
+no method's answer but the ceiling of the fitting stage, and its recovery levels off near 64 restarts.
+`tests/test_release_configs.py` fails when a board ladder takes another step.
+
+The median is taken over formula problems, which is what the reference machine has timed. RILS-ROLS's last rung has a
+median of 103 s and GP-GOMEA's one of 105 s, so with the release's measured data, which may take another time, either can
+lie a little below 100 s. Three last rungs rest on something else:
+
+- **uDSR\*** stops early once an expression fits the data almost exactly, which it does on most formula problems, and at
+  832,000 expressions its median over them is below 100 s. The rung holds for the release's mix of formula problems and
+  measured data, by calculation: none of ten fits on measured data stopped early, at 52,000 expressions.
+- **T8's training prior** is timed up to 2,048 draws; 4,096 is extrapolated.
+- **Bingo**'s last two rungs are placed by its times on a cluster core, which the reference machine has not measured yet.
 
 ## Checking a config first
 
@@ -290,8 +309,11 @@ Two runs of one config must not share a result file. Where the runs that a comma
 Reading results asks for none of this. `srbf status`, `srbf analyze` and `srbf table` read the files of any earlier
 run or srbf as they are.
 
-A problem whose fit failed is a result like any other: it is stored with its error, counts as a miss and is not
-tried again. To evaluate a run afresh, for example after fixing a bug in your worker, pass `--no-resume`, or delete
+A problem whose fit failed is a result like any other: it is stored with its error, counts as a miss, and the same
+command later does not fit it again. Within a run, only a fit that hangs is tried once more
+([Time limits](adapters.md#the-config-keys)).
+
+To evaluate a run afresh, for example after fixing a bug in your worker, pass `--no-resume`, or delete
 its result file together with the directory `<name>.candidates/` beside it, which holds the candidates of its
 problems ([Candidates](adapters.md#candidates)). With `--no-resume` the directory stays, and each problem's new
 candidates take the place of the old ones as the run reaches it; problems that the new run does not reach, such as
@@ -314,22 +336,27 @@ cases:
 A lost GPU or a broken environment looks like a method that fails every problem. With
 `runner.check_failures: true`, srbf asks which of the two it is. After three problems in a row without
 an answer it sends the method its warm-up problem, an easy law of two inputs
-([Setup before the clock](fairness.md#setup-before-the-clock)):
+([Setup before the clock](fairness.md#setup-before-the-clock)). A method that tries one random formula per
+problem can miss it by chance, so srbf sends it until it is answered: at most 32 times, and no further
+try starts after ten minutes.
 
 - The method answers it: the failures are the method's own, and the run goes on. While the failures
   go on srbf asks again, after 6, 12, 24 and 48 in a row and then every 48.
-- The method does not answer it: the machine or the environment is at fault. The run stops with an
+- The method answers none of the tries: the machine or the environment is at fault. The run stops with an
   error, and the rows since the last confirmed one are not kept. They are no failures of the method.
   Run the same command where the method works, and it continues from there.
 
 A run whose last problems have no answer is checked once more at its end. An answered problem confirms
 every row before it. A save in the middle of a run leaves out the rows that nothing confirms yet, so a
-run that is killed runs those problems again. An answer is any expression srbf can read and evaluate, not
-the true law. Each check costs one fit at the run's budget. A method that cannot answer the warm-up
-problem at all needs `check_failures: false`.
+run that is killed runs those problems again. The log names each of them with its error as it is held
+back, and every check with its number of tries. An answer is any expression srbf can read and score,
+not the true law. One for which the method's
+[own prediction](adapters.md#the-methods-own-prediction) fails counts as none here, because that
+prediction may not work on this machine. Each try costs one fit at the run's budget. A method that
+cannot answer the warm-up problem at all needs `check_failures: false`.
 
 No row goes missing silently. The error of a stopped run names the number of rows it dropped and the row it
-continues after. The result file records every check in `__meta__['setup']['checks']`, with the rows it
+continues after. The result file records every check in `__meta__['setup']['checks']`, with its tries and the rows it
 dropped, and in `rows_held_back` how many rows at the end of a save were left out.
 
 ## Progress
@@ -350,17 +377,17 @@ to be run again      12 / 12      experiment=nguyen, ladder=4
                        1 x method: worker returned no expression
 started               1 / 2       experiment=koza, ladder=1
 not started           0 / 2       experiment=koza, ladder=4
-Problems without an answer by budget: count / problems posed so far, share (↓ lower is better)
+Problems without an answer, or without values for it, by budget: count / problems posed so far, share (↓ lower is better)
 run (info only)  ladder=1 ↓   ladder=4 ↓
 nguyen           1/12 8.3 %  6/12 50.0 %
-1 more with an answer to every problem posed so far
+1 more with an answer and its values for every problem posed so far
 1 run(s) to be run again: they hold problems that srbf itself failed (error_class infra). Fix the cause, move each file
 and its directory <name>.candidates/ aside, and give the command that wrote it again: it then starts from the first
 problem.
 1 of 4 run(s) done
 ```
 
-Under a run that holds problems without an answer stands its report: how many, by class, and each distinct error text
+Under a run that holds problems without an answer, or without values for it, stands its report: how many, by class, and each distinct error text
 with its count ([Results](results.md#the-report-of-a-result-file)). `srbf run` prints the same report as each run ends.
 The table at the end puts the budgets of a ladder side by side, so that a share that jumps from one budget to the next
 can be seen; srbf shows the numbers and does not judge them. A budget without rows reads `no rows`, and with two or more
