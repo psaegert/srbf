@@ -6,6 +6,7 @@ import pytest
 from simplipy import SimpliPyEngine  # noqa: E402
 
 from srbf import config as run_config  # noqa: E402
+from srbf.candidates import evaluate_prefix  # noqa: E402
 from srbf.core import EvaluationSample  # noqa: E402
 from srbf.metrics.numeric import is_perfect_fit  # noqa: E402
 from srbf.model_adapters import OracleAdapter  # noqa: E402
@@ -180,8 +181,9 @@ def test_the_adapter_answers_the_warm_up_problem(engine):
     adapter = OracleAdapter(engine, refine=refine_config({"n_restarts": 4}), ranking=TWO_PART, seed=0)
     sample = warmup_sample()
     record = adapter.evaluate_sample(sample).to_mapping()
-    assert record["prediction_success"] is True
-    assert is_perfect_fit(sample.y_validation, record["y_pred_val"])
+    assert record["prediction_success"] is True and is_perfect_fit(sample.y_validation, record["y_pred_val"])
+    written = evaluate_prefix(engine, record["predicted_expression_prefix"], ["x1", "x2"], sample.x_validation)[0]
+    assert is_perfect_fit(sample.y_validation, written)
 
 
 def test_the_config_builds_the_oracle_from_an_engine_alone():

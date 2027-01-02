@@ -17,9 +17,10 @@ from simplipy import SimpliPyEngine
 
 from srbf.benchmark import Benchmark, check_warmup_setting
 from srbf.core import EvaluationResult, EvaluationSample
+from srbf.error_text import error_line
 from srbf.process_death import MethodUnavailable
 from srbf.store import ResultStore
-from srbf.subprocess_adapter import SubprocessAdapter, error_line
+from srbf.subprocess_adapter import SubprocessAdapter
 from srbf.warmup import WARMUP_EXPRESSION, WARMUP_ID, run_warmup, warmup_sample
 from srbf.worker import RUNNER_PATH
 

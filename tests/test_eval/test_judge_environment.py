@@ -134,6 +134,19 @@ def test_another_rule_is_another_environment(tmp_path):
     assert env._rules(str(config)) != before
 
 
+def _facts(*names):
+    """What `srbf table` knows of result files that hold two problems each."""
+    return {name: {"problems": [0, 1]} for name in names}
+
+
+def test_only_the_problems_of_the_result_files_are_compared(tmp_path):
+    """The store of a run that was killed can hold one more, which `srbf rejudge` leaves as it is."""
+    out = str(tmp_path / "toy" / "choices_000001.pkl")
+    _store(out, [judge_identity(ENGINE), _elsewhere(simplipy="0.1")])
+    assert mixed_judges({out: {"problems": [0]}}, ENGINE) == (None, None)
+    assert "simplipy 0.1: 1 problem(s)" in mixed_judges({out: {"problems": [1]}}, ENGINE).judges
+
+
 def test_every_judged_problem_carries_its_environment(tmp_path):
     out = tmp_path / "choices_000001.pkl"
     here, there = judge_identity(ENGINE), _elsewhere(math_library="glibc 2.28")
@@ -161,7 +174,7 @@ def test_stores_judged_otherwise_are_named_with_what_differs(tmp_path, facts, ki
     ours, other, bare = (str(tmp_path / f"m{k}" / "toy" / "choices_000001.pkl") for k in range(3))
     _store(ours, [judge_identity(ENGINE)] * 2)
     _store(other, [_elsewhere(**facts)])
-    found = mixed_judges([ours, other, bare], ENGINE)._asdict()        # `bare` has no store: it is not asked
+    found = mixed_judges(_facts(ours, other, bare), ENGINE)._asdict()        # `bare` has no store: it is not asked
     message = found.pop(kind) if kind else None
     assert not any(found.values())
     if kind:
@@ -184,7 +197,7 @@ def test_an_engine_is_known_by_its_rules_and_not_by_its_name(tmp_path, monkeypat
     identity["environment"] = dict(identity["environment"], rules=rules if theirs == "known" else env.UNKNOWN)
     assert identity["environment"]["engine"] == path
     _store(out, [identity])
-    found = mixed_judges([out], ENGINE)
+    found = mixed_judges(_facts(out), ENGINE)
     assert (found.judges is not None) == refused and found.environments is None
     assert not refused or f"engine {path}" in found.judges
 
@@ -194,7 +207,7 @@ def test_a_store_of_another_judge_and_one_without_an_environment(tmp_path):
     _store(other, [dict(judge_identity(ENGINE), fingerprint="f" * 16)])
     _store(old, [{"fingerprint": judge_identity(ENGINE)["fingerprint"]}])
     _store(older, [{"fingerprint": "e" * 16}])
-    found = mixed_judges([other, old, older], ENGINE)
+    found = mixed_judges(_facts(other, old, older), ENGINE)
     assert f"  candidate judge {'f' * 16}: 1 problem(s)" in found.judges
     assert f"  candidate judge {'e' * 16}, no environment recorded: 1 problem(s)" in found.judges
     assert "\n  no environment recorded: 1 problem(s)" in found.environments and str(candidate_store_path(old)) not in found.judges
@@ -242,6 +255,23 @@ def test_a_table_refuses_candidates_of_another_judge(tmp_path, table):
     assert code == 0 and "WARN stored candidates were judged by another judge" in text and out.exists()
     said = json.loads(how.read_text())
     assert "0" * 16 in said["judges"] and said["environments"] is None
+
+
+def test_a_table_refuses_candidates_that_wait_for_their_judgement(tmp_path, table):
+    """A run with ``runner.judge_candidates: false`` stores its candidates unjudged. Without them a table has no front."""
+    result, run = table
+    out, log = tmp_path / "t.csv", CandidateLog(candidate_store_path(result), "choices_000001", judge=judge_identity(ENGINE))
+    for row, judgement in enumerate([_judgement(1), Judgement.waiting(1), Judgement.waiting(1)]):
+        log.append(row, expressions=["x1"], judgement=judgement, notation="infix", variables=["x1"])
+    for flags in ((), ("--allow-mixed-judges",)):
+        code, _ = run(*flags)
+        assert code.startswith("table: the candidates of these stores wait for their judgement") and not out.exists()
+        assert f"{candidate_store_path(result)}: 2 problem(s)" in code and "`srbf rejudge RESULT_FILE ...`" in code
+    for row in (1, 2):                                    # judged later, in the same store
+        log.append(row, expressions=["x1"], judgement=_judgement(1), notation="infix", variables=["x1"])
+    log.close()
+    code, _ = run()
+    assert code == 0 and out.exists()
 
 
 @pytest.mark.parametrize("elsewhere", ["another computer", "nothing recorded"])

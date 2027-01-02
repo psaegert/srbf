@@ -19,8 +19,9 @@ import types
 
 import numpy as np
 import pytest
-from own_values_checks import check_the_score_does_not_depend_on_predict, own_values
+from own_prediction_checks import check_the_own_prediction_is_scored, judged, row
 
+from srbf.metrics.numeric import fvu
 from srbf.worker.models import dso_worker as w
 
 REAL_RUN_IN_CHILD = w.run_in_child   # the stand-in tests run fits in-process; the fork tests use the real one
@@ -313,33 +314,53 @@ def test_a_fit_runs_to_the_budget_and_returns_the_best_expression_with_its_recor
     assert Program.cache == {} and Optimizer.instances[-1].sess.closed   # nothing left behind for the next fit
 
 
+def _row(state, X, y, new):
+    return row(lambda x, y, **rest: w.fit(x, y, **{**rest, "state": state}), X, y, new, y[:len(new)], ["v1", "v2"])
+
+
 @pytest.mark.parametrize("in_a_child", [False, True])
-def test_the_programs_own_values_are_those_of_execute_on_both_sets_of_points(fake_dso, monkeypatch, forked, in_a_child):
-    """The values on the new points come after the answer, from the fit's own process, which then ends."""
+def test_the_answer_and_every_candidate_are_scored_by_what_their_own_program_gives(fake_dso, monkeypatch, forked, in_a_child):
+    """The values come after the answer, from the fit's own process, which then ends."""
     if in_a_child:
         monkeypatch.setattr(w, "run_in_child", REAL_RUN_IN_CHILD)
-    Optimizer.programs = [P1, P2]
     X, y = _data()
-    out = w.fit(X, y, x_val=(X[:5] + 1).tolist(), variables=["v1", "v2"], meta={}, options={},
-                state=w.load({"arm": "udsr", "n_samples": 26000, "warmup": False}))
-    values, values_val = own_values(out)
-    assert np.array_equal(values, execute(P2.traversal, X)) and np.array_equal(values_val, execute(P2.traversal, X[:5] + 1))
-    assert len(forked) == in_a_child
+    new = X[:5] + 1
+    found = _row(w.load({"arm": "udsr", "n_samples": 26000, "warmup": False}), X, y, new)
+    assert np.array_equal(found["y_pred"].ravel(), execute(P2.traversal, X))
+    assert np.array_equal(found["y_pred_val"].ravel(), execute(P2.traversal, new)) and found["scored_values"] == "own"
+    by = judged(found, X, y, new, y[:5], ["v1", "v2"])
+    assert by.fvu_val.tolist() == [fvu(y[:5], execute(program.traversal, new)) for program in (P2, P1)]
+    assert by.fvu_val[0] != by.fvu_val[1] and len(forked) == in_a_child
     if in_a_child:
-        del out
         check_it_is_gone(forked[0])
 
 
+def test_of_two_programs_with_one_text_the_one_with_the_higher_reward_gives_the_values(fake_dso):
+    """Both are on the front, where the simpler one comes first. The hall of fame decides, as it does for the candidates."""
+    class Shifted(Program):
+        def execute(self, X):
+            return super().execute(X) + 1
+
+    better, simpler = Program([var(0)], r=0.4, complexity=2), Shifted([var(0)], r=0.3, complexity=1)
+    X, y = _data()
+    for Optimizer.programs in ([better, simpler, P2], [simpler, P2, better]):
+        found = _row(w.load({"arm": "udsr", "n_samples": 39000, "warmup": False}), X, y, X[:5])
+        front = [(member["expression"], member["reward"]) for member in found["front"]]
+        assert front[:2] == [("v1", 0.3), ("v1", 0.4)] and found["candidate_expressions"].count("v1") == 1
+        values = found["candidate_predictions"][found["candidate_expressions"].index("v1")]
+        assert np.array_equal(np.ravel(values.fit), X[:, 0]) and np.array_equal(np.ravel(values.val), X[:5, 0])
+
+
 @pytest.mark.parametrize("arm", ["dsr", "udsr"])
-def test_the_score_does_not_depend_on_the_programs_own_values(fake_dso, monkeypatch, arm):
-    """The call on the new points comes after the answer; the one on the fitting points is part of it."""
+def test_the_score_is_that_of_execute(fake_dso, monkeypatch, arm):
     X, y = _data()
     monkeypatch.setattr(w, "run_in_child", REAL_RUN_IN_CHILD)
     state = w.load({"arm": arm, "n_samples": 26000, "warmup": False})
-    check_the_score_does_not_depend_on_predict(
-        lambda x, y, **rest: w.fit(x, y, **{**rest, "state": state}),
-        lambda call: monkeypatch.setattr(Program, "execute", lambda self, X: call(X)), X, y, about=("string_deviation",),
-        in_the_fit=True)
+
+    def set_predict(call):
+        monkeypatch.setattr(Program, "execute", lambda self, X: call(X))
+
+    check_the_own_prediction_is_scored(lambda x, y, **rest: w.fit(x, y, **{**rest, "state": state}), set_predict, X, y)
 
 
 def test_a_program_without_inputs_has_its_value_at_every_point(fake_dso, monkeypatch):
@@ -348,10 +369,9 @@ def test_a_program_without_inputs_has_its_value_at_every_point(fake_dso, monkeyp
     monkeypatch.setattr(Program, "execute", lambda self, X: value)
     Optimizer.programs = [Program([op("tanh"), Token("1.0", value=1.0)], r=0.5, complexity=2)]
     X, y = _data()
-    out = w.fit(X, y, x_val=X[:5], variables=["v1", "v2"], meta={}, options={},
-                state=w.load({"arm": "udsr", "n_samples": 13000}))
-    assert [values.tolist() for values in own_values(out)] == [[float(value[0])] * 64, [float(value[0])] * 5]
-    assert float(value[0]) != np.tanh(1.0)
+    found = _row(w.load({"arm": "udsr", "n_samples": 13000}), X, y, X[:5])
+    assert found["y_pred"].ravel().tolist() == [float(value[0])] * 64
+    assert found["y_pred_val"].ravel().tolist() == [float(value[0])] * 5 and float(value[0]) != np.tanh(1.0)
 
 
 @pytest.mark.parametrize("shape", ["a column", "a table"])
@@ -359,34 +379,45 @@ def test_the_values_of_a_program_with_a_polynomial_without_terms_are_one_per_poi
     """library.py: such a polynomial is ``np.zeros((n, 1))``, and a program's values with it ``(n, 1)`` or ``(n, n)``."""
     monkeypatch.setattr(Program, "execute", lambda self, X: execute(self.traversal, X).reshape(-1, 1) if shape == "a column"
                         else np.zeros((len(X), 1)) + execute(self.traversal, X))
-    Optimizer.programs = [P1, P2]
     X, y = _data()
-    out = w.fit(X, y, x_val=X[:5], variables=["v1", "v2"], meta={}, options={},
-                state=w.load({"arm": "udsr", "n_samples": 26000}))
-    assert [values.shape for values in own_values(out)] == [(64,), (5,)] and "error" not in out
-    assert np.array_equal(out["own_values"], execute(P2.traversal, X))
+    found = _row(w.load({"arm": "udsr", "n_samples": 26000}), X, y, X[:5])
+    assert found["prediction_success"] is True and np.array_equal(found["y_pred"].ravel(), execute(P2.traversal, X))
+    assert np.array_equal(found["y_pred_val"].ravel(), execute(P2.traversal, X[:5]))
 
 
-@pytest.mark.parametrize("asked", [True, False])
-def test_an_execute_that_ends_or_holds_the_fits_process_costs_only_the_new_points(fake_dso, monkeypatch, forked, asked):
-    """A process that dies in the call is reported. One that is still in it goes with an answer nobody asks for more."""
+def test_an_execute_that_ends_the_fits_process_costs_its_candidate_and_loses_those_behind_it(fake_dso, monkeypatch, forked):
+    """The programs live in the fit's process. The answer comes first and has its values; the candidates behind the one that
+    ended the process can't be asked any more, which says nothing about them."""
+    third = Program([var(0)], r=0.4, complexity=1)
+    Optimizer.programs = [third, P1, P2]
+
     def call(self, X):
-        if len(X) == 5:
-            time.sleep(60) if not asked else os.kill(os.getpid(), signal.SIGKILL)
+        if self is P1:
+            os.kill(os.getpid(), signal.SIGKILL)
         return execute(self.traversal, X)
 
     monkeypatch.setattr(w, "run_in_child", REAL_RUN_IN_CHILD)
+    X = _data()[0]
+    y = X[:, 0]
+    monkeypatch.setattr(w, "string_deviation", lambda *args: 0.0)
     monkeypatch.setattr(Program, "execute", call)
+    found = _row(w.load({"arm": "udsr", "n_samples": 39000, "warmup": False}), X, y, X[:5])
+    values = dict(zip(found["candidate_expressions"], found["candidate_predictions"]))
+    assert found["prediction_success"] is True and len(values) == 3
+    of_p1, of_third = (values[w.infix(program.traversal, ["v1", "v2"])] for program in (P1, third))
+    assert "the fit process died in execute (killed by signal 9). The process was killed by signal 9, " in of_p1.error
+    assert of_p1.lost is False and of_p1.death["exit_code"] == -9
+    assert of_third.lost is True and "ended in an earlier call" in of_third.error
+    check_it_is_gone(forked[0])
+
+
+def test_the_fits_process_ends_with_the_answer_when_nobody_asks_for_a_prediction(fake_dso, monkeypatch, forked):
+    monkeypatch.setattr(w, "run_in_child", REAL_RUN_IN_CHILD)
     X, y = _data()
     out = w.fit(X, y, x_val=X[:5], variables=["v1", "v2"], meta={}, options={},
                 state=w.load({"arm": "dsr", "n_samples": 2000, "warmup": False}))
-    assert "error" not in out and len(out["own_values"]) == 64
     [pid] = forked
-    if asked:
-        with pytest.raises(w.FitProcessDied, match=r"the fit process died in execute \(killed by signal 9\)"):
-            out["own_values_val"]()
-    else:
-        assert os.waitpid(pid, os.WNOHANG) == (0, 0)         # it runs
+    assert "error" not in out and os.waitpid(pid, os.WNOHANG) == (0, 0)         # it waits for a call
     del out
     check_it_is_gone(pid)
 

@@ -28,7 +28,8 @@ srbf's judge gives every candidate formula \(c\) two numbers:
 - \(L(c)\), its **length** in bits: the description length the SimpliPy engine prices it at, constants included, on
   the formula exactly as the method wrote it, nothing simplified
   ([Metrics](metrics.md#formula-length-predicted_mdl-ground_truth_mdl-mdl_ratio));
-- \(F(c)\), its **error**: the FVU on the validation points (on the fitting points for a problem without them,
+- \(F(c)\), its **error**: the FVU of what the method [itself predicts](results.md#the-methods-own-prediction) with the
+  formula on the validation points (on the fitting points for a problem without them,
   [below](#which-points-the-error-is-measured-on)), floored at \(\varepsilon = 2^{-52}\), the float64 machine
   epsilon, as for `log10_fvu_val` ([Metrics](metrics.md#log10_fvu_fit-log10_fvu_val)).
 
@@ -263,7 +264,11 @@ An index of 1 is the corner of the box over the whole time range: a formula as s
 number that reproduces the validation targets to 26 bits, from 1 ms on. No method reaches it, and the scale is not
 built to be reached: below about 1 ms not even the true formula's constants can be fitted
 ([The time range](#the-time-range)), a formula reaches the left edge only if it costs no more than the mean written as
-a number, and noise in the targets keeps the FVU above \(\varepsilon\). What the fixed scale gives is that its axes
+a number, and noise in the targets keeps the FVU above \(\varepsilon\). So does a prediction in single precision
+([The method's own prediction](results.md#the-methods-own-prediction)). The exact laws of the problems of the December 2026
+results, calculated in single precision at every step, have a median FVU of about \(2.5 \cdot 10^{-14}\), and half of them lose more
+than 0.12 of front area against the same laws in double precision, a law whose values hang on the last digit up to all of
+it. What the fixed scale gives is that its axes
 are logarithmic and the same for every method and release: a tenfold drop in error moves a formula the same distance
 along its axis at an FVU of \(10^{-2}\) as at \(10^{-12}\), so good methods stay apart instead of crowding against
 a ceiling.
@@ -408,7 +413,9 @@ above is kept.
 
 The definitions are `srbf.headline`, and every price goes through `srbf.pricing.price_bits`, the function the judge's
 MDL columns use. It prices a candidate as written: the expression the method returned, read by the engine's reader,
-with nothing simplified (the data flow is in [Metrics](metrics.md#formula-length-predicted_mdl-ground_truth_mdl-mdl_ratio)):
+with nothing simplified (the data flow is in [Metrics](metrics.md#formula-length-predicted_mdl-ground_truth_mdl-mdl_ratio)).
+A candidate's FVU is that of what the method itself predicts with it
+([The method's own prediction](results.md#the-methods-own-prediction)):
 
 ```python
 from srbf.headline import (Measurements, Run, Timed, average_over_problems, best_known_index, box_edges, budget_times,

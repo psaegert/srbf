@@ -1,6 +1,7 @@
 """``srbf new``: the scaffold writes a worker, a suite config, requirements and a test, in the bench
 layout under the asset root or in the repo layout of a pull request, and the worker it writes runs."""
 import sys
+import textwrap
 from pathlib import Path
 from types import ModuleType
 
@@ -79,6 +80,32 @@ def test_the_scaffolded_worker_fits_the_toy_problem(tmp_path, monkeypatch):
     assert record["prediction_success"], record.get("error")
     assert "x1" in record["predicted_expression"] and "x2" in record["predicted_expression"]
     assert len(record["y_pred_val"]) == 12
+
+
+def _run_the_test(path):
+    """The test that ``srbf new`` wrote, called as pytest calls it."""
+    module: dict = {"__file__": str(path)}
+    exec(compile(path.read_text(), str(path), "exec"), module)
+    [test] = [value for name, value in module.items() if name.startswith("test_")]
+    test()
+
+
+def test_the_test_that_comes_with_the_worker_fails_when_the_methods_own_prediction_does(tmp_path, monkeypatch):
+    monkeypatch.setenv("SRBF_ROOT", str(tmp_path))
+    scaffold = scaffold_adapter("linear", python=sys.executable)
+    worker, test = scaffold.files[0], scaffold.files[3]
+    _run_the_test(test)
+    worker.write_text(worker.read_text() + textwrap.dedent('''
+
+        written = fit
+
+        def fit(*args, **kwargs):
+            def predict(candidate, x):
+                raise ValueError("no such column")
+            return {**written(*args, **kwargs), "predict": predict}
+    '''))
+    with pytest.raises(AssertionError, match="ValueError: no such column"):
+        _run_the_test(test)
 
 
 def _example(before: str, language: str) -> str:

@@ -9,22 +9,26 @@ closes them, as Julia does under PySR, cannot touch the protocol.
 
 Protocol, one JSON object per line (``NaN``/``Infinity`` allowed: both ends are Python)::
 
-    -> {"type": "init", "options": {...}, "warmup": false}
+    -> {"type": "init", "options": {...}, "warmup": false, "stored": false}
     <- {"type": "ready", "python": "...", "version": "3.x.y", "worker": "...", "info": {...},
         "load_time": 0.5, "setup_time": 2.1 | null, "worker_sha256": "..." | null,
-        "packages": {"numpy": "2.1.0", ...} | null, "packages_error": "..." (only when listing failed)}
+        "packages": {"numpy": "2.1.0", ...} | null, "packages_error": "..." (only when listing failed),
+        "predicts_stored": true}                     (whether the worker defines "stored")
     -> {"type": "fit", "id": 7, "x": [[...], ...], "y": [...], "x_val": [[...], ...],
         "variables": ["x1", ...], "meta": {...},
-        "own_values": false (only when the functions below are not to be called)}
+        "predict": "all" | "answer" | "none", "predict_limit": 60.0}
     <- {"type": "result", "id": 7, "expression": "...", "fit_time": 1.23,
         "y_pred": [...] | null, "y_pred_val": [...] | null, "constants": [...] | null,
-        "own_values": [...] | null, "own_values_val": [...] | null,
-        "candidates": ["...", ...] | null, "candidates_dropped": 0, "extra": {...}, "error": null | "...",
+        "candidates": ["...", ...] | null, "candidates_dropped": 0, "candidate_values": [[...] | null, ...] | null,
+        "extra": {...}, "error": null | "...",
         "exit_code": -9 (only when a process the fit ran in died),
-        "to_follow": ["own_values", ...] (only when the worker handed over functions for them),
-        "not_called": ["own_values", ...] (instead of it, when the request said not to call them)}
-    <- {"type": "own_values", "id": 7, "name": "own_values", "values": [...] | null, "extra": {...},
-        "error": null | "..."}                              (one for each name in "to_follow", in this order)
+        "to_follow": [null, 0, 1, ...] (only when the worker returned "predict": the formulas whose values follow, null
+        for the answer and the position of a candidate in "candidates")}
+    <- {"type": "prediction", "id": 7, "candidate": null | 0, "fit": "<base64>" | null, "val": "<base64>" | null,
+        "error": null | "...", "lost": false}      (one for each entry of "to_follow", in this order; the values on "x"
+                                     and on "x_val", one little-endian float64 per point)
+    -> {"type": "stored", "id": 8, "forms": ["...", ...], "x": [[...], ...], "x_val": [[...], ...]}
+                                     (only after an "init" with "stored": true; one "prediction" follows for each form)
     -> {"type": "close"}
     <- {"type": "closed"}
 
@@ -38,7 +42,7 @@ Worker contract -- a Python file (or module) defining:
     calls for unary operators) with numeric constants, in the operator vocabulary of the SimpliPy
     engine the run is judged with (``srbf_worker_helpers.respell_legacy_prefix`` converts the
     pre-0.12 vocabulary). Optional keys: ``y_pred`` and ``y_pred_val`` (the model's own
-    predictions, which are scored; srbf evaluates the expression itself when they are absent), ``constants``,
+    predictions for the answer, for a worker without ``predict``), ``constants``,
     ``fit_time`` (seconds, until the method holds its answer and candidates; writing them as text is not part
     of it; measured around the call when absent), ``extra`` (a JSON-serializable
     dict merged into the result record), ``error`` (a message; the sample counts as failed; the failure is the
@@ -62,15 +66,21 @@ Worker contract -- a Python file (or module) defining:
     "multiplicity": [...]}``); srbf stores them with the candidates, as they are. What the method
     knows about the problem as a whole (counts of invalid or unconverged candidates) goes in
     ``extra``.
-    ``own_values`` and ``own_values_val``: what the method's own prediction call gives on ``x`` and on
-    ``x_val``, for a worker whose expression is scored; srbf records their error and scores none of it. Each is
-    a list of numbers, or a function without arguments that returns one. The runner calls a function once the
-    whole answer has been sent, and sends what it gives in a message of its own, so that a call that raises,
-    ends the process or does not return costs these values and never the answer, and is part of no time. A
-    function may also return ``{"values": [...], "extra": {...}}``, with columns that describe the values
-    (names that start with ``own_`` or ``predict_``). It is not called for srbf's warm-up problem, nor
-    ``own_values_val`` without validation points, nor in the rest of a run in which the calls of three problems
-    in a row ended the process or did not return.
+    ``"candidate_values"``: the method's own values of every candidate on ``x`` (a list per entry of ``candidates``, None
+    for one it has no values for), from a worker that names no answer and has them when its fit ends: srbf picks the answer
+    by them. A method that computes them for this alone does so within its ``fit_time``.
+    ``"predict"``: the method's own prediction, a function ``predict(candidate, x)`` that gives one number for each row of
+    ``x``. ``candidate`` is a position in ``candidates``, or None for ``expression``. **srbf scores what it gives**, for the
+    answer and for every candidate, and stores the FVU of the written formula beside it. The runner calls it on ``x`` and on
+    ``x_val`` once the whole answer has been sent, so it is part of no time: first for the answer, then for every candidate
+    that is not None and not the answer itself. A call that raises, or that gives something else than one number per row,
+    fails that formula and no other. Where it raises because a process of the worker's own ended in it, the exception says so
+    in ``exit_code`` (``srbf_worker_helpers.PredictorDied``), and srbf records the death. So does one that ends the process or does not return within ``predict_limit`` seconds,
+    but the candidates behind it then have no process to answer for them, and srbf counts them as lost, as it does where the
+    function raises an exception with a true attribute ``lost`` (``srbf_worker_helpers.PredictorGone``). A worker whose
+    method can end the process sets ``"predict_in_fork": True`` where a copy of it (``os.fork``) can predict: the calls are
+    then made in a copy, and a new copy goes on behind a formula that ended the last one. Without ``predict`` the answer is
+    scored by ``y_pred`` and ``y_pred_val``, if they are there, and every other candidate by the values of its text.
 ``load(options) -> state``
     Optional. Called once after ``init`` with the config's ``options``; the returned object is
     passed to every ``fit`` as ``state``.
@@ -84,22 +94,36 @@ Worker contract -- a Python file (or module) defining:
     why it failed); srbf records it with the worker's start and warns about a failure.
 ``info(state) -> dict``
     Optional. Versions and provenance for the ``ready`` message.
+``stored(options) -> function``
+    Optional, for a run whose candidates are judged after it (``srbf rejudge``). It returns a function that turns the
+    ``form`` of a stored candidate into the method's own prediction with it, ``predict(x)``: one number for each row of
+    ``x``. The worker hands the forms over as ``candidate_extras["form"]``, one JSON value per candidate: the formula in the
+    words of the method's own package. srbf calls ``stored`` in a process of its own, in place of ``load`` and ``setup``, so
+    it loads what a formula needs and no more.
 
 ``ready`` reports the seconds ``load`` and ``setup`` took (``setup_time`` is null without a
 ``setup``); srbf records them in the run's metadata, never in a fit time. srbf's own warm-up
 problem, when the run asks for one, arrives as an ordinary ``fit`` whose ``meta`` says
 ``"warmup": true``; its answer is discarded.
 """
+import array
+import base64
 import hashlib
 import importlib
 import importlib.util
 import inspect
 import json
 import os
+import select
+import signal
 import socket
 import sys
 import time
 import traceback
+import warnings
+
+#: The seconds a formula has for its values where the request names no limit.
+PREDICT_LIMIT_S = 60.0
 
 USAGE = ("usage: python runner.py --connect HOST:PORT <worker.py>\n"
          "       python runner.py --connect HOST:PORT --module <importable.module>")
@@ -181,25 +205,122 @@ def _unwritable(exc):
                for cls in type(exc).__mro__)
 
 
-#: What a worker may hand over as a function, which is called once the answer has been sent.
-OWN_VALUES = ("own_values", "own_values_val")
-
-
 def _result(msg_id):
     return {"type": "result", "id": msg_id, "expression": None, "fit_time": None, "y_pred": None,
-            "y_pred_val": None, "own_values": None, "own_values_val": None, "constants": None, "candidates": None,
-            "candidates_dropped": 0, "extra": {}, "error": None}
+            "y_pred_val": None, "constants": None, "candidates": None, "candidates_dropped": 0, "candidate_values": None,
+            "extra": {}, "error": None}
 
 
-def _own_values(call):
-    """What a worker's function gives: its values and the columns that describe them, or why it raised."""
+def _packed(values, points):
+    """One number per point as the base64 text of its little-endian float64 bytes; raises where ``values`` is not that."""
+    if values is None:
+        raise ValueError("the call returned None")
+    if hasattr(values, "detach"):
+        values = values.detach().cpu().numpy()
+    elif hasattr(values, "to_numpy"):
+        values = values.to_numpy()
+    if hasattr(values, "dtype") and hasattr(values, "astype"):
+        if getattr(values.dtype, "kind", "") == "c":
+            raise TypeError("the call returned complex numbers")
+        values = values.astype("<f8").reshape(-1)
+        given, data = int(values.size), values.tobytes()
+    else:
+        numbers = array.array("d", [float(v[0]) if isinstance(v, (list, tuple)) and len(v) == 1 else float(v)
+                                    for v in values])
+        if sys.byteorder == "big":
+            numbers.byteswap()
+        given, data = len(numbers), numbers.tobytes()
+    if given != points:
+        raise ValueError("the call returned %d values for %d points" % (given, points))
+    return base64.b64encode(data).decode("ascii")
+
+
+def _prediction(predict, candidate, x, x_val):
+    """What the method's own prediction gives for one formula on both sets of points, or why it gives nothing."""
+    out = {"fit": None, "val": None, "error": None, "lost": False, "exit_code": None}
     try:
-        given = call()
-        values, extra = (given["values"], given.get("extra")) if isinstance(given, dict) else (given, None)
-        return {"values": _jsonable(values), "extra": _jsonable(extra or {}),
-                "error": "the call returned None" if values is None else None}
-    except Exception as exc:  # noqa: BLE001 - the answer has been sent: this costs the values only
-        return {"values": None, "extra": {}, "error": "%s: %s" % (type(exc).__name__, exc)}
+        for name, rows in (("fit", x), ("val", x_val)):
+            if rows:
+                out[name] = _packed(predict(candidate, rows), len(rows))
+    except Exception as exc:  # noqa: BLE001 - this formula has no values; the others are asked for theirs
+        out["error"] = "%s: %s" % (type(exc).__name__, exc)
+        out["lost"] = bool(getattr(exc, "lost", False))
+        code = getattr(exc, "exit_code", None)
+        out["exit_code"] = code if isinstance(code, int) else None
+    return out
+
+
+def _stored_prediction(of_form, form, x, x_val):
+    """:func:`_prediction` for a candidate that srbf stored, whose own prediction ``of_form(form)`` gives back."""
+    try:
+        predict = of_form(form)
+    except Exception as exc:  # noqa: BLE001 - this formula has no values; the others are asked for theirs
+        return {"fit": None, "val": None, "error": "%s: %s" % (type(exc).__name__, exc), "lost": False}
+    return _prediction(lambda _, rows: predict(rows), None, x, x_val)
+
+
+def _predictions_in_copies(predict, wanted, x, x_val, limit):
+    """:func:`_prediction` for each of ``wanted``, made in a copy of this process. A copy that ends, or does not answer within
+    ``limit`` seconds, costs the formula it was asked for, and a new copy goes on with the next one. No copy and no pipe is
+    left behind, also when the caller stops before the last formula."""
+    done = 0
+    while done < len(wanted):
+        reading, writing = os.pipe()
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")      # Python warns of a copy of a process with threads; this one only predicts
+            pid = os.fork()
+        if pid == 0:
+            code = 1
+            try:
+                os.close(reading)
+                with os.fdopen(writing, "w", encoding="utf-8") as out:
+                    for candidate in wanted[done:]:
+                        out.write(json.dumps(_prediction(predict, candidate, x, x_val)) + "\n")
+                        out.flush()
+                code = 0
+            finally:
+                os._exit(code)
+        os.close(writing)
+        received, late, ended = b"", False, False
+        try:
+            while done < len(wanted) and not (late or ended):
+                until = time.monotonic() + limit
+                while b"\n" not in received and not (late or ended):
+                    left = until - time.monotonic()
+                    late = left <= 0 or not select.select([reading], [], [], left)[0]
+                    if not late:
+                        more = os.read(reading, 1 << 20)
+                        ended, received = not more, received + more
+                if b"\n" in received:
+                    line, received = received.split(b"\n", 1)
+                    done += 1
+                    yield json.loads(line.decode("utf-8"))
+        finally:
+            os.close(reading)
+            if done < len(wanted) and not ended:     # it hangs, or nobody asks for the rest
+                os.kill(pid, signal.SIGKILL)
+            _, status = os.waitpid(pid, 0)
+        if done < len(wanted):
+            code = None
+            if late:
+                why = "the call did not return within %g s" % limit
+            elif os.WIFSIGNALED(status):
+                code, why = -os.WTERMSIG(status), "the process ended in the call (signal %d)" % os.WTERMSIG(status)
+            else:
+                code, why = os.WEXITSTATUS(status), "the process ended in the call (exit code %d)" % os.WEXITSTATUS(status)
+            done += 1
+            yield {"fit": None, "val": None, "error": why, "lost": False, "exit_code": code}
+
+
+def _end_with_srbf():
+    """Have the system kill this process as soon as the one that started it is gone: in a call that never returns it would
+    not notice. On Linux; elsewhere it ends when it finds nothing to read any more."""
+    try:
+        import ctypes
+
+        ctypes.CDLL(None).prctl(1, int(signal.SIGKILL))      # PR_SET_PDEATHSIG
+    except Exception:  # noqa: BLE001 - not Linux
+        pass
 
 
 def _texts(candidates):
@@ -231,6 +352,23 @@ def _extras(extras, candidates):
     return out
 
 
+def _wanted(reply, listed, which):
+    """The formulas whose own values follow an answer, each as srbf's name for it (None for the answer, else its position
+    among the candidates sent) and the worker's (None, else its position in ``candidates``). ``which`` is ``all``, ``answer``
+    or ``none``. The candidate that is the answer is not asked for again. A worker that names no answer is asked for every
+    candidate, since srbf picks the answer among them by these values."""
+    if which == "none":
+        return []
+    positions = [i for i, candidate in enumerate(listed) if candidate is not None]
+    if reply["expression"] is None:
+        return list(enumerate(positions))
+    if which == "answer":
+        return [(None, None)]
+    texts = reply["candidates"] or []
+    answer = texts.index(reply["expression"]) if reply["expression"] in texts else None
+    return [(None, None)] + [(k, i) for k, i in enumerate(positions) if k != answer]
+
+
 def _takes_warmup(setup):
     """Whether a worker's ``setup`` takes the ``warmup`` keyword (``setup(state, options, *, warmup)``)."""
     try:
@@ -251,8 +389,10 @@ def serve(worker, target, rfile, wfile):
     if not callable(fit):
         send({"type": "error", "error": "worker %s defines no fit()" % target})
         return 3
+    stored = getattr(worker, "stored", None)
 
     state = None
+    of_form = None
     options = {}
     for line in rfile:
         line = line.strip()
@@ -264,7 +404,22 @@ def serve(worker, target, rfile, wfile):
             send({"type": "error", "error": "malformed request: %s" % exc})
             continue
         kind = msg.get("type")
-        if kind == "init":
+        if kind == "init" and msg.get("stored"):
+            if msg.get("end_with_srbf"):
+                _end_with_srbf()
+            try:
+                if not callable(stored):
+                    raise TypeError("worker %s defines no stored(), which predicts with stored candidates" % target)
+                started = time.perf_counter()
+                of_form = stored(msg.get("options") or {})
+                load_time = time.perf_counter() - started
+            except Exception:  # noqa: BLE001 - the whole traceback goes back to srbf
+                send({"type": "error", "error": traceback.format_exc()})
+                return 1
+            send(dict({"type": "ready", "python": sys.executable, "version": sys.version.split()[0], "worker": target,
+                       "info": {}, "load_time": load_time, "setup_time": None, "predicts_stored": True},
+                      **_environment(worker)))
+        elif kind == "init":
             options = msg.get("options") or {}
             try:
                 started = time.perf_counter()
@@ -289,11 +444,15 @@ def serve(worker, target, rfile, wfile):
                 return 1
             ready = {"type": "ready", "python": sys.executable, "version": sys.version.split()[0],
                      "worker": target, "info": _jsonable(info or {}), "load_time": load_time,
-                     "setup_time": setup_time}
+                     "setup_time": setup_time, "predicts_stored": callable(stored)}
             ready.update(_environment(worker))
             send(ready)
+        elif kind == "stored" and of_form is not None:
+            x, x_val = msg["x"], msg.get("x_val") or []
+            for i, form in enumerate(msg["forms"]):
+                send(dict(_stored_prediction(of_form, form, x, x_val), type="prediction", id=msg.get("id"), candidate=i))
         elif kind == "fit":
-            reply, calls = _result(msg.get("id")), []
+            reply, predict, wanted, in_copies = _result(msg.get("id")), None, [], False
             started = time.perf_counter()
             try:
                 out = fit(msg["x"], msg["y"], x_val=msg.get("x_val") or [], variables=msg.get("variables") or [],
@@ -304,25 +463,25 @@ def serve(worker, target, rfile, wfile):
                                     "key to fail the problem), got %r" % type(out).__name__)
                 for key in ("expression", "y_pred", "y_pred_val", "constants"):
                     reply[key] = _jsonable(out.get(key))
-                for key in OWN_VALUES:
-                    if callable(out.get(key)):
-                        calls.append((key, out[key]))
-                    else:
-                        reply[key] = _jsonable(out.get(key))
                 if reply["expression"] is not None:
                     reply["expression"] = str(reply["expression"])
+                listed = []
                 if out.get("candidates") is not None:
                     listed = list(out["candidates"])
                     reply["candidates"], reply["candidates_dropped"] = _texts(listed)
-                    if out.get("candidate_extras") is not None:
-                        try:
+                    try:
+                        if out.get("candidate_extras") is not None:
                             reply["candidate_extras"] = _extras(out["candidate_extras"], listed)
-                        except (TypeError, ValueError):
-                            # values that cannot be matched to their candidates: the worker's code, not the method
-                            reply["error_class"] = "infra"
-                            raise
+                        if out.get("candidate_values") is not None:
+                            values = {"candidate_values": out["candidate_values"]}
+                            reply["candidate_values"] = _extras(values, listed)["candidate_values"]
+                    except (TypeError, ValueError):
+                        # values that cannot be matched to their candidates: the worker's code, not the method
+                        reply["error_class"] = "infra"
+                        raise
                 reply["fit_time"] = float(out.get("fit_time", elapsed))
                 reply["extra"] = _jsonable(out.get("extra") or {})
+                predict, in_copies = out.get("predict"), bool(out.get("predict_in_fork"))
                 if out.get("error") is not None:
                     reply["error"] = str(out["error"])
                     if out.get("exit_code") is not None:
@@ -336,19 +495,19 @@ def serve(worker, target, rfile, wfile):
                     if exc.fit_time is not None:
                         reply["fit_time"] = float(exc.fit_time)
                     reply["extra"] = _jsonable(exc.extra)
-            if reply["error"] is not None or (msg.get("meta") or {}).get("warmup"):
-                calls = []
-            calls = [(key, call) for key, call in calls if key != "own_values_val" or msg.get("x_val")]
-            if calls:
-                called = msg.get("own_values") is not False
-                reply["to_follow" if called else "not_called"] = [key for key, _ in calls]
-                calls = calls if called else []
+            if callable(predict) and reply["error"] is None:
+                wanted = _wanted(reply, listed, msg.get("predict", "all"))
+            if wanted:
+                reply["to_follow"] = [key for key, _ in wanted]
             send(reply)
-            for key, call in calls:
-                follows = {"type": "own_values", "id": reply["id"], "name": key}
-                follows.update(_own_values(call))
-                send(follows)
-            out = calls = call = None   # a function can hold a process or a model, which goes before the next problem
+            if wanted:
+                asked = [candidate for _, candidate in wanted]
+                x, x_val, limit = msg["x"], msg.get("x_val") or [], float(msg.get("predict_limit") or PREDICT_LIMIT_S)
+                given = (_predictions_in_copies(predict, asked, x, x_val, limit) if in_copies and hasattr(os, "fork")
+                         else (_prediction(predict, candidate, x, x_val) for candidate in asked))
+                for values, (key, _) in zip(given, wanted):     # `given` first: it then runs to its end and tidies up
+                    send(dict(values, type="prediction", id=reply["id"], candidate=key))
+            out = predict = given = None    # the function can hold a process or a model, which goes before the next problem
         elif kind == "close":
             send({"type": "closed"})
             return 0

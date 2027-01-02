@@ -34,8 +34,8 @@ srbf analyze -c config.yaml --partial-types -o report
   covers more problem sets, measured data among them, on data frozen for every method.
 - **Any method, in its own environment**: a worker is one Python file with a `fit()` function, run
   in the interpreter you name, with whatever torch, Julia or NumPy version your method needs.
-- **One judge**: every prediction is parsed, evaluated on held-out points and compared with the ground truth in
-  one canonical form.
+- **One judge**: every method predicts on held-out points with its own formula. srbf scores these predictions, prices the
+  formula as it is written and compares it with the ground truth in one canonical form.
 - **Evaluations that scale**: inline `!sweep` ladders, whole-suite configs, resumable runs, and
   sharding across GPUs with a checked merge.
 - **Statistics that fit the design**: paired comparisons on the same expressions, rank analysis with

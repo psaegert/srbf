@@ -18,6 +18,7 @@ from typing import Any, Callable, Mapping
 import numpy as np
 
 from srbf.core import EvaluationSample
+from srbf.own_prediction import no_values
 
 #: The seed the warm-up problem's points are drawn with: the problem is the same in every run, on every machine.
 WARMUP_SEED = 0
@@ -58,10 +59,12 @@ def warmup_sample() -> EvaluationSample:
 def warmup_outcome(seconds: float, record: Mapping[str, Any] | None, error: str | None = None) -> dict[str, Any]:
     """The record of one warm-up: ``warmup_time`` (seconds around the fit, srbf's side included),
     ``warmup_fit_time`` (the fit time the method reported for it) and ``warmup_error`` (None, or why the method did
-    not answer the warm-up problem: an exception, a reported error or no prediction)."""
+    not answer the warm-up problem: an exception, a reported error, no prediction, or an answer the method itself gets no
+    values for)."""
     record = record or {}
     if error is None and not record.get("prediction_success", False):
         error = str(record.get("error") or "the method returned no prediction")
+    error = error or no_values(record)
     fit_time = record.get("fit_time")
     return {"warmup_time": float(seconds), "warmup_fit_time": None if fit_time is None else float(fit_time),
             "warmup_error": error}

@@ -173,3 +173,24 @@ def test_the_candidates_are_judged_and_an_unreadable_one_is_named(tmp_path, toy_
     assert [step.name for step in report.failed] == ["candidates", "candidates"]
     assert "3 candidates: 2 judged, 1 unreadable" in report.failed[0].detail and "zeta" in report.failed[0].detail
     assert "docs/adapters.md#candidates" in report.failed[0].hint
+
+
+@pytest.mark.parametrize("fails", [False, True])
+def test_an_answer_that_the_method_cannot_predict_with_fails_the_check(tmp_path, toy_catalog, fails):
+    worker = tmp_path / "worker.py"
+    worker.write_text(textwrap.dedent('''
+        def fit(x, y, *, x_val, variables, meta, options, state):
+            def predict(candidate, points):
+                if options["fails"]:
+                    raise ValueError("no such column")
+                return [2.0 * a - 0.5 * b + 1.0 for a, b in points]
+
+            return {"expression": "2*%s - 0.5*%s + 1" % tuple(variables), "predict": predict}
+    '''))
+    said: list[str] = []
+    report = check_config(_write(tmp_path, worker=str(worker), options={"fails": fails}), log=said.append)
+    fits = [step for step in report.steps if step.name == "fit"]
+    assert [step.ok for step in fits] == [not fails] * 2, said
+    assert all("gave no values for its answer: ValueError: no such column" in step.detail for step in fits if fails)
+    assert {step.name for step in report.failed} == ({"candidates", "fit"} if fails else set()), said
+    assert all("docs/adapters.md#the-methods-own-prediction" in step.hint for step in report.failed), said

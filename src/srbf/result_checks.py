@@ -15,6 +15,9 @@ problem by problem, by a hash of the arrays the file itself holds.
 **Numbers judged in two places.** A run judges its candidates where it runs, a table is judged where ``srbf table`` runs,
 so the candidates stored beside its files can come from another judge, or from a computer that gives a value other last
 digits (:mod:`srbf.judge_environment`). :func:`mixed_judges` tells the two apart.
+
+**Second tries.** A fit that hung is stopped and the problem fitted once more (docs/adapters.md, "Time limits"). Such a row
+looks like any other, so ``srbf table`` counts them per method and budget (:func:`hung_lines`).
 """
 from __future__ import annotations
 
@@ -29,6 +32,8 @@ from typing import Any, Iterable, Mapping, NamedTuple, Sequence
 import numpy as np
 
 from srbf.releases import release_of
+from srbf.result_report import hung_line, report_rows
+from srbf.rungs import RESULT_FILE
 
 #: What to do with a file that holds problems srbf itself failed. Not ``--no-resume``: its first save overwrites the
 #: answers the file does hold.
@@ -42,7 +47,7 @@ class OtherRun(ValueError):
 
 
 #: Part of the key under which :func:`file_facts` keeps a file's facts: raised whenever the facts change.
-_FACTS_VERSION = 3
+_FACTS_VERSION = 7
 #: The columns of a result file that hold a problem's points, without and with noise.
 _POINTS = ("x", "y", "y_noisy", "x_val", "y_val", "y_noisy_val")
 
@@ -124,40 +129,75 @@ def missing_message(facts: Mapping[str, Mapping[str, Any]]) -> str | None:
     return f"{len(held)} result file(s) do not hold every problem of their run:\n{listed(held)}" if held else None
 
 
+def hung_lines(facts: Mapping[str, Mapping[str, Any]]) -> list[str]:
+    """The problems of one method's result files ``facts`` (:func:`file_facts`) whose fit hung and that were fitted
+    again: one line per budget that has any."""
+    budgets: dict[int, tuple[Counter[str], Counter[str]]] = {}
+    for name, fact in facts.items():
+        named = RESULT_FILE.search(os.path.basename(name))
+        if named is None:
+            continue
+        posed, hung = budgets.setdefault(int(named.group(1)), (Counter(), Counter()))
+        posed["posed"] += fact["posed"]
+        hung.update(fact["hung"])
+    return [f"budget {budget}: of {posed['posed']} problems, {hung_line(hung)}"
+            for budget, (posed, hung) in sorted(budgets.items()) if hung]
+
+
 def _facts(path: str) -> dict[str, Any]:
+    from srbf.candidates import problem_key
+    from srbf.table import recorded_catalog
+
     with open(path, "rb") as handle:
         snapshot = pickle.load(handle)
     meta = snapshot.get("__meta__") or {}
     draws = meta.get("draws") or {}
     manifest = draws.get("manifest_sha256")
-    return {"infra": infra_rows(snapshot), "missing": _missing(snapshot, meta), "manifest": manifest, "protocols": _protocols(meta),
+    report = report_rows(snapshot)
+    rows = snapshot.get("eval_row_index") or ()
+    catalogs = snapshot.get("catalog") or [None] * len(rows)
+    candidates = snapshot.get("n_candidates") or [None] * len(rows)
+    return {"infra": infra_rows(snapshot), "posed": report.posed, "hung": dict(report.hung),
+            "missing": _missing(snapshot, meta), "manifest": manifest, "protocols": _protocols(meta), "catalog": recorded_catalog(meta),
+            "problems": [problem_key(row, catalog) for row, catalog in zip(rows, catalogs) if row is not None],
+            "stored": [problem_key(row, catalog) for row, catalog, n in zip(rows, catalogs, candidates) if row is not None and n],
             "points": _points(snapshot, draws.get("repeat")) if manifest else {}}
 
 
 def file_facts(files: Iterable[str], cache_dir: str | None = None) -> dict[str, dict[str, Any]]:
     """What ``srbf table`` checks of every result file before it judges any: ``infra``, the rows srbf itself failed;
+    ``posed``, its problems, and ``hung``, how many of them were fitted again after a hang and how that ended;
     ``missing``, what the file says about problems it does not hold (None: nothing);
     ``manifest``, the SHA-256 of its draws' manifest (None for problems drawn in the run); ``protocols``, the protocol
-    ids its rows ran under; ``points``, a hash of each problem's points. Reading them means reading the file; with
-    ``cache_dir`` they are kept per file (path, size, modification time) under ``<cache_dir>/checks``. A file that
-    cannot be read (one that is still being copied) is left out: the table reports it."""
+    ids its rows ran under; ``catalog``, the catalog its run read (:func:`srbf.table.recorded_catalog`); ``problems``, the key
+    of each problem (:data:`srbf.candidates.ProblemKey`), and ``stored``, of those whose candidates were stored; ``points``,
+    a hash of each problem's points; ``state``, the file's when all this was read (:func:`srbf.table.file_state`). Reading them means
+    reading the file; with ``cache_dir`` they are kept per file (path and state) under ``<cache_dir>/checks``. A file that
+    cannot be read, or changes meanwhile (one that is still being copied), is left out: the table does not count it and says so."""
+    from srbf.table import file_state
+
     out: dict[str, dict[str, Any]] = {}
     for name in files:
-        stat = os.stat(name)
-        state = f"{_FACTS_VERSION}|{os.path.abspath(name)}|{stat.st_size}|{stat.st_mtime_ns}"
-        key = hashlib.sha256(state.encode()).hexdigest()
+        try:
+            state = file_state(name)
+        except OSError:                       # gone since it was listed, or a link to nothing
+            continue
+        key = hashlib.sha256(f"{_FACTS_VERSION}|{os.path.abspath(name)}|{state[0]}|{state[1]}".encode()).hexdigest()
         side = Path(cache_dir, "checks", key[:2], f"{key}.json") if cache_dir else None
         if side is not None and side.exists():
-            out[name] = json.loads(side.read_text(encoding="utf-8"))
+            out[name] = dict(json.loads(side.read_text(encoding="utf-8")), state=state)
             continue
         try:
-            out[name] = _facts(name)
+            fact = _facts(name)
+            if file_state(name) != state:
+                continue
         except (OSError, EOFError, pickle.UnpicklingError):
             continue
+        out[name] = dict(fact, state=state)
         if side is not None:
             side.parent.mkdir(parents=True, exist_ok=True)
             tmp = side.with_name(f"{side.name}.{os.getpid()}.tmp")
-            tmp.write_text(json.dumps(out[name]), encoding="utf-8")
+            tmp.write_text(json.dumps(fact), encoding="utf-8")
             os.replace(tmp, side)
     return out
 
@@ -213,6 +253,49 @@ def mixed_catalogs(facts: Mapping[str, Mapping[str, Any]]) -> str | None:
             "same problems under the same rules:\n" + "\n".join(lines))
 
 
+def _stores(facts: Mapping[str, Mapping[str, Any]]) -> dict[str, set[Any]]:
+    """The candidate stores beside the result files ``facts`` (:func:`file_facts`), each with the problems that these files
+    hold. A store can hold more: a run that was killed has stored candidates of problems it had not saved yet."""
+    from srbf.candidates import candidate_store_path
+
+    out: dict[str, set[Any]] = {}
+    for name, fact in facts.items():
+        store = str(candidate_store_path(name))
+        if os.path.isdir(store):
+            out.setdefault(store, set()).update(tuple(key) if isinstance(key, list) else key for key in fact["problems"])
+    return dict(sorted(out.items()))
+
+
+def waiting_message(facts: Mapping[str, Mapping[str, Any]]) -> str | None:
+    """The stores beside the result files ``facts`` (:func:`file_facts`) whose candidates a run has left unjudged
+    (``runner.judge_candidates: false``), as a message, or None. They have no front yet, and no price."""
+    from srbf.candidates import waiting_problems
+
+    counts = {store: waiting_problems(store, problems) for store, problems in _stores(facts).items()}
+    waiting = [f"{store}: {problems} problem(s)" for store, problems in counts.items() if problems]
+    if not waiting:
+        return None
+    return ("the candidates of these stores wait for their judgement (runner.judge_candidates: false):\n"
+            + listed(waiting, most=5) + "\nJudge them with `srbf rejudge RESULT_FILE ...`")
+
+
+def not_stored_message(facts: Mapping[str, Mapping[str, Any]]) -> str | None:
+    """The result files ``facts`` (:func:`file_facts`) with problems whose candidates were stored, by the count in their row,
+    and are not in the store beside the file: it was not copied with the file, or it is damaged. As a message, or None."""
+    from srbf.candidates import candidate_store_path, problems_not_stored
+
+    missing = []
+    for name, fact in sorted(facts.items()):
+        stored = [tuple(key) if isinstance(key, list) else key for key in fact["stored"]]
+        if stored and (gone := problems_not_stored(name, stored)):
+            missing.append(f"{name}: {len(gone)} of {len(stored)} problem(s) are not in {candidate_store_path(name)}")
+    if not missing:
+        return None
+    return ("the candidates of these files are missing in the stores beside them, so no front can be measured on them:\n"
+            + listed(missing, most=5) + "\nCopy the whole store with its result file. A run that was given another folder "
+            "(runner.candidates) has its candidates there")
+
+
 class MixedJudges(NamedTuple):
     """What :func:`mixed_judges` found, each as a message or None: candidates of another judge, and candidates of this one
     that were judged on another computer or do not say where."""
@@ -221,21 +304,21 @@ class MixedJudges(NamedTuple):
     environments: str | None
 
 
-def mixed_judges(files: Iterable[str], engine_name: str) -> MixedJudges:
-    """How the candidates stored beside the result files ``files`` were judged otherwise than a table made here with the
+def mixed_judges(facts: Mapping[str, Mapping[str, Any]], engine_name: str) -> MixedJudges:
+    """How the candidates stored beside the result files ``facts`` (:func:`file_facts`) were judged otherwise than a table made here with the
     engine ``engine_name``. **Another judge** has other source or libraries (its fingerprint), another SimpliPy, engine or
     rules (:data:`srbf.judge_environment.JUDGE_FACTS`): labels can differ. **Another environment** has another math
     library, another Python or a processor with other kernels: last digits can. A store that records no environment
     counts as the second. An engine is known by the checksum of its rules where both sides have one, and by its name
     otherwise. Files without a store are not asked."""
-    from srbf.candidates import candidate_store_path, judge_identity, judged_with
+    from srbf.candidates import judge_identity, judged_with
     from srbf.judge_environment import JUDGE_FACTS, UNKNOWN
 
     identity = judge_identity(engine_name)
     here, judge = identity["environment"], identity["fingerprint"]
     groups: tuple[dict[str, dict[str, int]], dict[str, dict[str, int]]] = ({}, {})
-    for store in sorted({str(candidate_store_path(name)) for name in files}):
-        for (fingerprint, text), problems in judged_with(store).items() if os.path.isdir(store) else ():
+    for store, held in _stores(facts).items():
+        for (fingerprint, text), problems in judged_with(store, held).items():
             environment = json.loads(text) if text else None
             other = [] if environment is None else [n for n in {**here, **environment} if environment.get(n) != here.get(n)]
             if "rules" not in other and here["rules"] != UNKNOWN:   # one engine, by its name here and by its path there
@@ -263,5 +346,5 @@ def mixed_judges(files: Iterable[str], engine_name: str) -> MixedJudges:
                            "table, or do not say with which, and the last digits of a value can differ:"))
 
 
-__all__ = ["MixedJudges", "OtherRun", "RUN_AGAIN", "file_facts", "infra_by_file", "infra_message", "infra_rows", "listed",
-           "missing_message", "mixed_catalogs", "mixed_judges"]
+__all__ = ["MixedJudges", "OtherRun", "RUN_AGAIN", "file_facts", "hung_lines", "infra_by_file", "infra_message",
+           "infra_rows", "listed", "missing_message", "mixed_catalogs", "mixed_judges", "not_stored_message", "waiting_message"]

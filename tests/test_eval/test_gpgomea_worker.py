@@ -9,7 +9,7 @@ import time
 
 import numpy as np
 import pytest
-from own_values_checks import check_the_score_does_not_depend_on_predict, own_values
+from own_prediction_checks import check_the_own_prediction_is_scored, row
 
 from srbf.worker.models import gpgomea_worker as w
 
@@ -126,39 +126,43 @@ def test_the_answer_states_the_method_s_function_with_the_intercept_and_slope_at
 
 
 @pytest.mark.parametrize("new", [[[3.0, 0.5], [0.5, 0.0]], [[1.5, 1.5]]])
-def test_gp_gomea_s_own_values_are_those_of_predict_on_both_sets_of_points(fake_gpgomea, new):
+def test_the_scored_values_are_those_of_gp_gomea_s_predict_on_both_sets_of_points(fake_gpgomea, new):
     """At a new point where a divisor is 0 or changes its sign, the protected division has a value that the written formula
     need not have."""
     X, y = _data()
-    out = w.fit(X.tolist(), y.tolist(), x_val=new, variables=["v1", "v2"], meta={}, options={}, state=w.load({}))
-    values, values_val = own_values(out)
-    assert np.array_equal(values, _Regressor.predict(None, X)) and np.array_equal(values_val, _Regressor.predict(None, np.array(new)))
+    state = w.load({})
+    found = row(lambda x, y, **rest: w.fit(x, y, **{**rest, "state": state}), X, y, new, [1.0, 2.0][:len(new)], ["v1", "v2"])
+    assert found["scored_values"] == "own" and found["points_replaced_fit"] == 0
+    assert found["y_pred"].ravel().tolist() == _Regressor.predict(None, X).tolist()
+    assert found["y_pred_val"].ravel().tolist() == _Regressor.predict(None, np.array(new)).tolist()
 
 
-def test_the_score_does_not_depend_on_gp_gomea_s_own_values(fake_gpgomea, monkeypatch):
-    """The call on the new points comes after the answer; the one on the fitting points is part of it."""
+def test_the_score_is_that_of_predict(fake_gpgomea, monkeypatch):
     X, y = _data()
     state = w.load({})
-    check_the_score_does_not_depend_on_predict(
-        lambda x, y, **rest: w.fit(x, y, **{**rest, "state": state}),
-        lambda call: monkeypatch.setattr(_Regressor, "predict", lambda self, X: call(X)), X, y, about=("predict_max_relative_deviation",),
-        in_the_fit=True)
+
+    def set_predict(call):
+        monkeypatch.setattr(_Regressor, "predict", lambda self, X: call(X))
+
+    check_the_own_prediction_is_scored(lambda x, y, **rest: w.fit(x, y, **{**rest, "state": state}), set_predict, X, y)
 
 
-def test_a_predict_that_ends_the_fits_process_on_the_new_points_costs_only_these_values(fake_gpgomea, monkeypatch):
+def test_a_predict_that_ends_the_fits_process_leaves_the_answer_without_values(fake_gpgomea, monkeypatch):
     predict = _Regressor.predict
     monkeypatch.setattr(_Regressor, "predict", lambda self, X: os._exit(1) if len(X) == 2 else predict(self, X))
     X, y = _data()
-    out = w.fit(X.tolist(), y.tolist(), x_val=X[:2].tolist(), variables=["v1", "v2"], meta={}, options={}, state=w.load({}))
-    assert "error" not in out and len(out["own_values"]) == 64
-    with pytest.raises(RuntimeError, match=r"GP-GOMEA's process ended in predict \(exit code 1\)"):
-        out["own_values_val"]()
+    state = w.load({})
+    found = row(lambda x, y, **rest: w.fit(x, y, **{**rest, "state": state}), X, y, X[:2], y[:2], ["v1", "v2"])
+    assert found["prediction_success"] is True and found["validation_fvu"] == np.inf and np.isnan(found["y_pred_val"]).all()
+    assert found["prediction_error"] == ("PredictorDied: GP-GOMEA's process ended in predict (exit code 1). The process ended with "
+                                         "exit code 1.")
+    assert found["worker_death"]["exit_code"] == 1 and found["worker_death"]["signal"] is None
+    [own] = found["candidate_predictions"]
+    assert len(own.fit) == 64 and own.val is None
 
 
-def test_the_fits_process_ends_with_the_answer_when_nobody_asks_for_the_new_points(fake_gpgomea, monkeypatch):
-    """srbf's warm-up problem and a fit that failed call no function: a predict that is still running goes with the answer."""
-    predict = _Regressor.predict
-    monkeypatch.setattr(_Regressor, "predict", lambda self, X: time.sleep(60) if len(X) == 2 else predict(self, X))
+def test_the_fits_process_ends_with_the_answer_when_nobody_asks_for_a_prediction(fake_gpgomea, monkeypatch):
+    """srbf asks for none on its warm-up problem."""
     X, y = _data()
     others = multiprocessing.active_children()               # from other tests
     out = w.fit(X.tolist(), y.tolist(), x_val=X[:2].tolist(), variables=["v1", "v2"], meta={}, options={}, state=w.load({}))

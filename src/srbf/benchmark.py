@@ -24,6 +24,7 @@ all of it go into ``__meta__['setup']``.
 """
 from __future__ import annotations
 
+import dataclasses
 import os
 import time
 import traceback
@@ -35,12 +36,14 @@ from typing import Any, Callable, Iterable, Mapping, Optional, Sequence
 import numpy as np
 from tqdm import tqdm
 
-from srbf.candidates import CANDIDATE_FIELDS, CandidateRecorder, Judgement, ProblemKey, _newest, candidate_store_path, problem_key
+from srbf.candidates import (CANDIDATE_FIELDS, CandidateRecorder, Judgement, ProblemKey, StoreInUse, _newest, candidate_store_path,
+                             problem_key)
 from srbf.process_death import MethodUnavailable
 from srbf.provenance import run_changes, run_record, run_settings
 from srbf.result_checks import OtherRun, listed
 from srbf.store import ResultStore
 from srbf.shards import shard_logs, shard_output_path, shard_share
+from srbf.own_prediction import no_values
 from srbf.paths import substitute_root_path
 
 
@@ -127,6 +130,14 @@ def check_warmup_setting(value: Any) -> bool:
     raise ValueError(f"runner.warmup is true or false, got {value!r}")
 
 
+def check_judge_candidates_setting(value: Any) -> bool:
+    """``runner.judge_candidates``: whether the run judges the candidates it stores (true, the default) or leaves that to
+    ``srbf rejudge`` (false), which predicts with each of them again. The answers are scored in the run either way."""
+    if isinstance(value, bool):
+        return value
+    raise ValueError(f"runner.judge_candidates is true or false, got {value!r}")
+
+
 def check_failures_setting(value: Any) -> bool:
     """``runner.check_failures``: whether a run asks, after problems in a row without an answer, if the method still
     works (:class:`_FailureCheck`). False by default; the configs of a release turn it on."""
@@ -140,29 +151,36 @@ def check_failures_setting(value: Any) -> bool:
 #: check (fewer than the 100 crashes in a row a release config allows, a count that an answered check resets).
 CHECK_AFTER = 3
 CHECK_EVERY = 48
+#: How often a check asks before the machine is at fault. A method that tries a single random formula per problem misses
+#: the warm-up problem by chance too: with one draw a prior sampler does so in 126 of 200 tries, so one question would
+#: stop a run that works, and 32 in a row do it less than once in a million checks.
+CHECK_TRIES = 32
+#: Seconds after which a check starts no further try. Fits that take minutes search long enough to find the warm-up law.
+CHECK_SECONDS = 600.0
 
 
 class _FailureCheck:
     """Tells a method that fails its problems from a machine it cannot work on (``runner.check_failures``).
 
     A lost GPU or a broken environment looks like a method that fails every problem. So after :data:`CHECK_AFTER`
-    problems in a row without an answer the method gets srbf's warm-up problem, an easy law of two inputs. When it
-    answers, the failures are its own. When it does not, they say nothing about the method: :class:`MethodUnavailable`
-    stops the run, and their rows are not kept. While the failures go on the question comes again, at growing distances
-    (:data:`CHECK_EVERY`), and once more at the end of the run.
+    problems in a row without an answer the method gets srbf's warm-up problem, an easy law of two inputs, until it
+    answers: at most :data:`CHECK_TRIES` times, and no further try after :data:`CHECK_SECONDS`. When it answers, the
+    failures are its own. When it does not, they say nothing about the method: :class:`MethodUnavailable` stops the run,
+    and their rows are not kept. While the failures go on the question comes again, at growing distances
+    (:data:`CHECK_EVERY`), and once more at the end of the run. The log names every check with the number of tries.
 
     ``confirmed`` is the number of the store's rows that count: all but the failures not asked about yet. Only these are
     saved, so a run that is killed in the middle runs the others again."""
 
-    def __init__(self, evaluate: Callable[[Any], Any], rows: int) -> None:
-        self.evaluate, self.confirmed = evaluate, rows
+    def __init__(self, evaluate: Callable[[Any], Any], rows: int, log: Callable[[str], None] = lambda line: None) -> None:
+        self.evaluate, self.confirmed, self.log = evaluate, rows, log
         self.unanswered, self.next_check = 0, CHECK_AFTER
         self.checks: list[dict[str, Any]] = []
 
     def row(self, record: Mapping[str, Any], rows: int) -> None:
         """The run has recorded ``record``; the store holds ``rows`` rows. A placeholder is no problem the method was
-        given."""
-        if record.get("prediction_success"):
+        given. An answer the method cannot predict with is none here: its prediction may not work on this machine."""
+        if record.get("prediction_success") and not no_values(record):
             self.unanswered, self.next_check = 0, CHECK_AFTER
         elif not record.get("placeholder"):
             self.unanswered += 1
@@ -173,22 +191,47 @@ class _FailureCheck:
             self.confirmed = rows
 
     def ask(self, rows: int) -> None:
-        """Send the warm-up problem when there are failures that nothing confirms yet."""
+        """Send the warm-up problem, until it is answered, when there are failures that nothing confirms yet."""
         from srbf.warmup import run_warmup, warmup_sample
 
         if self.confirmed == rows:
             return
-        outcome = run_warmup(self.evaluate, warmup_sample())
-        broken = outcome["warmup_error"] is not None
-        self.checks.append({"after_unanswered": self.unanswered, "rows": rows,
+        gone = False
+
+        def evaluate(sample: Any) -> Any:
+            nonlocal gone
+            try:
+                return self.evaluate(sample)
+            except MethodUnavailable:                          # no worker is left to ask, or someone stopped it
+                gone = True
+                raise
+
+        started, tries, broken = time.monotonic(), 0, True
+        while broken and not gone and tries < CHECK_TRIES and (not tries or time.monotonic() - started < CHECK_SECONDS):
+            outcome = run_warmup(evaluate, warmup_sample())
+            tries, broken = tries + 1, outcome["warmup_error"] is not None
+        self.checks.append({"after_unanswered": self.unanswered, "rows": rows, "tries": tries,
                             "rows_dropped": rows - self.confirmed if broken else 0, **outcome})
+        times = f"{tries} {'try' if tries == 1 else 'tries'}"
+        self.log(f"[Benchmark] Check after {self.unanswered} problem(s) without an answer: warm-up problem "
+                 f"{'not answered' if broken else 'answered'} in {times}")
         if broken:
             raise MethodUnavailable(
                 f"the method answered none of the last {self.unanswered} problem(s), nor srbf's warm-up problem "
-                f"({outcome['warmup_error']}). The machine or the method's environment is at fault, so the run stops and "
-                f"keeps none of the {rows - self.confirmed} row(s) since the last confirmed one. Run it again where the "
-                f"method works; it continues after row {self.confirmed}")
+                f"in {times} ({outcome['warmup_error']}). The machine or the method's environment is at fault, so the "
+                f"run stops and keeps none of the {rows - self.confirmed} row(s) since the last confirmed one. Run it "
+                f"again where the method works; it continues after row {self.confirmed}")
         self.confirmed = rows
+
+
+def _held_back_line(record: Mapping[str, Any]) -> str:
+    """The log line of a problem without an answer that :class:`_FailureCheck` holds back: a run killed now fits it
+    again."""
+    names = (("row", "eval_row_index"), ("catalog", "catalog"), ("problem", "benchmark_eq_id"))
+    where = ", ".join(f"{name} {record[key]}" for name, key in names if record.get(key) is not None) or "a problem"
+    error = (str(record.get("error") or no_values(record) or "no error text").splitlines() or [""])[0]
+    return (f"[Benchmark] Held back, not saved yet: {where} has no answer ({record.get('error_class') or 'method'}: {error}). "
+            f"If the run is killed before a check or an answer confirms it, the next run fits it again.")
 
 
 class RunRecorder(CandidateRecorder):
@@ -268,6 +311,7 @@ class Benchmark:
         resumed_from: Optional[Mapping[str, Any]] = None,
         allow_differing: Sequence[str] = (),
         check_failures: bool = False,
+        judge_candidates: bool = True,
     ) -> None:
         self.source = source
         # The __meta__ of the result file this run continues (None for a fresh run), and the identity entries
@@ -306,6 +350,8 @@ class Benchmark:
         # (<output stem>.candidates), a path = there, False = nowhere. `engine_name` names the judge's engine in the store.
         self.candidates = check_candidates_setting(candidates)
         self.engine_name = engine_name
+        # Whether the run judges them, or stores them for `srbf rejudge`. What the run doesn't judge it doesn't predict with.
+        self.judge_candidates = check_judge_candidates_setting(judge_candidates)
         # Setup before the clock: srbf's warm-up problem before the first timed problem (srbf.warmup), and the seconds
         # spent building the adapter (set by `from_config`), preparing it and warming it up, for __meta__['setup'].
         self.warmup = check_warmup_setting(warmup)
@@ -390,6 +436,7 @@ class Benchmark:
             candidates = substitute_root_path(candidates)
         warmup = check_warmup_setting(runner_cfg.get("warmup", False))
         check_failures = check_failures_setting(runner_cfg.get("check_failures", False))
+        judge_candidates = check_judge_candidates_setting(runner_cfg.get("judge_candidates", True))
         engine_name = model_cfg.get("simplipy_engine")
 
         from srbf.shards import identity_keys
@@ -489,7 +536,8 @@ class Benchmark:
                         limit=remaining, completed=False, total_limit=total_limit, existing_results=existing,
                         config_provenance=config_provenance, shard=shard, candidates=candidates,
                         engine_name=None if engine_name is None else str(engine_name), warmup=warmup,
-                        resumed_from=resumed_from, allow_differing=allow_differing, check_failures=check_failures)
+                        resumed_from=resumed_from, allow_differing=allow_differing, check_failures=check_failures,
+                        judge_candidates=judge_candidates)
         benchmark.build_time = build_time
         return built(benchmark)
 
@@ -681,8 +729,12 @@ class Benchmark:
 
         # Before the method is prepared or fits anything: a run that cannot keep its candidates fails here.
         recorder = self._candidate_recorder(resolved_output, meta)
+        self.model_adapter.predict_candidates = recorder is not None and self.judge_candidates
         try:
             self._set_up(meta)
+            if recorder is not None and not self.judge_candidates and not getattr(self.model_adapter, "predicts_stored", False):
+                raise RuntimeError("runner.judge_candidates: false leaves the candidates to `srbf rejudge`, which needs a method "
+                                   "that can predict with a stored formula (a worker that defines `stored`); this one can not")
             self._continue_runs(meta)
         except BaseException:
             if recorder is not None:
@@ -714,7 +766,8 @@ class Benchmark:
             )
             tracker.print_summary("Starting state")
 
-        check = _FailureCheck(self.model_adapter.evaluate_sample, existing_results) if self.check_failures else None
+        check = (_FailureCheck(self.model_adapter.evaluate_sample, existing_results,
+                               lambda line: self._log_message(line, progress_bar)) if self.check_failures else None)
         if check is not None:
             self._setup["checks"] = check.checks
 
@@ -739,6 +792,8 @@ class Benchmark:
                 self.result_store.append(result)
                 if check is not None:
                     check.row(result, self.result_store.size)
+                    if check.confirmed < self.result_store.size and not result.get("placeholder"):
+                        self._log_message(_held_back_line(result), progress_bar)
                 if tracker is not None:
                     tracker.record(result)
 
@@ -944,7 +999,8 @@ class Benchmark:
                                                            "draws")}
         try:
             return RunRecorder(directory, engine=engine, tag=output.stem if output is not None else "run",
-                               engine_name=self.engine_name, run_meta={**run_meta, **self.label})
+                               engine_name=self.engine_name, run_meta={**run_meta, **self.label},
+                               judge=self.judge_candidates)
         except OSError as exc:
             raise RuntimeError(
                 f"runner.candidates: the candidate store {directory} cannot be opened ({exc}); make it writable, name "
@@ -972,16 +1028,19 @@ class Benchmark:
             else:
                 stored = recorder.record(problem, record)
         except Exception as exc:  # noqa: BLE001 - the method's answer is recorded whatever happens to its candidates
-            for key in ("n_candidates", "candidates_judge_time"):
+            for key in ("n_candidates", "candidates_judge_time", "candidates_unpredicted", "candidates_lost"):
                 record.pop(key, None)
             record.update(returned)
+            if returned.get("candidate_predictions") is not None:      # plain values, which any reader of the file can load
+                record["candidate_predictions"] = [None if own is None else dataclasses.asdict(own)
+                                                   for own in returned["candidate_predictions"]]
             record["candidates_error"] = f"{type(exc).__name__}: {exc}"
             warnings.warn(f"the candidates of this problem were not stored ({type(exc).__name__}: {exc}); its row keeps "
                           f"them as the method returned them", RuntimeWarning)
         if not stored:
             try:
                 recorder.drop(record)
-            except OSError as exc:
+            except (OSError, StoreInUse) as exc:
                 warnings.warn(f"the candidates an earlier run stored for this problem are still in the store, and are "
                               f"not this run's ({exc})", RuntimeWarning)
 

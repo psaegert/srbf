@@ -519,11 +519,25 @@ def judge_fingerprint(engine_name: str) -> str:
     return h.hexdigest()[:16]
 
 
-def _cache_key(tree: ResultTree, path: str, fingerprint: str, engine_name: str) -> str:
-    """Names the rows of a file as this judge judges them here: rows from another environment
-    (:mod:`srbf.judge_environment`) have another key, so a cache that computers share never mixes them."""
-    st = os.stat(path)
-    ident = (f"{tree.method}|{tree.draw}|{tree.first_index}|{os.path.abspath(path)}|{st.st_size}|{st.st_mtime_ns}|{fingerprint}"
+def file_state(file: str | int) -> tuple[int, int]:
+    """The size and the modification time of a file (a path or an open file's number): what ``srbf table`` tells by whether
+    a file is still the one it checked."""
+    stat = os.stat(file)
+    return stat.st_size, stat.st_mtime_ns
+
+
+def _state_or_none(path: str) -> tuple[int, int] | None:
+    try:
+        return file_state(path)
+    except OSError:            # gone, or a link to nothing
+        return None
+
+
+def _cache_key(tree: ResultTree, path: str, fingerprint: str, engine_name: str, state: tuple[int, int] | None = None) -> str:
+    """Names the rows of a file, in ``state`` (the one it has now), as this judge judges them here: rows from another
+    environment (:mod:`srbf.judge_environment`) have another key, so a cache that computers share never mixes them."""
+    size, modified = state or file_state(path)
+    ident = (f"{tree.method}|{tree.draw}|{tree.first_index}|{os.path.abspath(path)}|{size}|{modified}|{fingerprint}"
              f"|{environment_id(judge_environment(engine_name))}")
     return hashlib.sha1(ident.encode()).hexdigest()
 
@@ -595,6 +609,7 @@ class JudgeJob(NamedTuple):
     fingerprint: str = ""                   # the judge's, for the name of this file's folder in it
     slow: frozenset[int] = frozenset()      # rows (`eval_row_index`) that did not finish once: each is judged alone
     left_out: frozenset[int] = frozenset()  # rows that did not finish alone either: not judged
+    state: tuple[int, int] | None = None    # the file's when it was checked (`file_state`): it is judged in no other
 
 
 class Judged(NamedTuple):
@@ -618,17 +633,34 @@ def _mark(progress_path: str | None, tag: str, index: int, text: str) -> None:
         pass
 
 
+_AGAIN = "so it is not counted. If it is still being copied or a run still writes it, run this command again when that has ended"
+_CHANGED = f"the file has changed since it was checked, {_AGAIN}"
+_GONE = f"the file is not there any more, {_AGAIN}"
+_UNCHECKED = f"the file was not there or could not be read when the files were checked, {_AGAIN}"
+
+
+def _why_left_out(state: tuple[int, int] | None, then: tuple[int, int] | None, checked: bool) -> str | None:
+    """Why a file in ``state`` (None: it is not there) does not count, None where it does. ``then`` is its state when the files
+    were checked (None: it could not be read), if they were."""
+    if checked and then is None:
+        return _UNCHECKED
+    return _GONE if state is None else _CHANGED if checked and state != then else None
+
+
 def _judge_in_parts(job: JudgeJob, engine: Any) -> tuple[list[list[Any]], dict[int, tuple[str, str]]]:
     """The rows of ``job``'s file, judged ``PART_ROWS`` problems at a time, and the problems that raised an error (as in
     :class:`Judged`). Every part is marked (``P``) as it starts and stored as it ends. A part of which some rows are
     stored, slow or left out is judged problem by problem, and so is one that raises an error."""
-    folder = os.path.join(job.parts, _cache_key(job.tree, job.path, job.fingerprint, job.engine)) if job.parts else None
+    folder = os.path.join(job.parts, _cache_key(job.tree, job.path, job.fingerprint, job.engine, job.state)) if job.parts else None
     try:
         with open(job.path, "rb") as fh:
             snap = pickle.load(fh)
+            state = file_state(fh.fileno())
     except Exception as e:
         raise ValueError(f"the file cannot be read ({type(e).__name__}: {e}). If a run is still writing it, run this command "
                          "again when the run has ended") from e
+    if job.state is not None and state != job.state:
+        raise ValueError(_CHANGED)
     ids = [int(row) for row in snap.get("eval_row_index", [])]
     names = snap.get("benchmark_eq_id") or []
     done = _stored_parts(folder)
@@ -797,6 +829,7 @@ def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-4-l
                 benchmarks: Mapping[str, str] | None = None, subsets: Mapping[str, Sequence[str] | None] | None = None,
                 types: Mapping[str, Sequence[str | None] | str | None] | None = None,
                 problem_ids: Mapping[str, Sequence[str] | None] | None = None,
+                checked: Sequence[tuple[ResultTree, str, tuple[int, int] | None]] | None = None,
                 _judge: Callable[[JudgeJob], Judged] = _judge_job) -> TableReport:
     """Judge every result file of ``trees`` and write the table to ``out`` (CSV, written atomically).
 
@@ -807,6 +840,11 @@ def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-4-l
     maps a catalog to the eq_id of each of its problems, in the same order (:func:`srbf.suites.catalog_problem_ids`):
     a row's labels are its problem's, found by the eq_id its run recorded, so a catalog with a label for each problem
     needs its ids, and a ValueError says which do not have them.
+
+    ``checked`` gives the files instead of a look into ``trees``: each with its tree and its state when it was checked
+    (:func:`file_state`), None for one that could not be read. A file is counted only in that state. Every other one is
+    reported in ``errors`` and left out, so that no file stands in the table that nobody checked and none is missing without
+    a word. A caller that checks files lists them once (:func:`result_files`) and hands that list on.
 
     Files are judged by ``workers`` processes, largest first, and taken as they finish. A worker judges a file in parts of
     ``PART_ROWS`` problems and stores each finished part: with the cache, for this file and this judge only, or in a
@@ -833,28 +871,32 @@ def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-4-l
     say = log or (lambda _msg: None)
     problem_rows = _problem_rows(subsets, types, problem_ids)
     t0 = time.time()
-    jobs: list[tuple[ResultTree, str]] = []
-    for tree in trees:
-        jobs += [(tree, f) for f in result_files(tree, max_rung=max_rung)]
-    jobs.sort(key=lambda j: (-os.path.getsize(j[1]), j[1], j[0].method, j[0].draw))
+    files = checked if checked is not None else [(tree, f, None) for tree in trees for f in result_files(tree, max_rung=max_rung)]
+    found = {f: _state_or_none(f) for f in {f for _tree, f, _then in files}}
+    files = sorted(files, key=lambda j: (-(found[j[1]] or (0, 0))[0], j[1], j[0].method, j[0].draw))
+    jobs = [(tree, f) for tree, f, _then in files]
+    states = [then for _tree, _f, then in files]
     cached: set[int] = set()
     keys: dict[int, str] = {}
     fingerprint = judge_fingerprint(engine)
     say(f"table judge {fingerprint} (srbf.table with engine {engine}; not the candidate judge of the candidate stores)")
-    if cache_dir:
-        for i, (tree, path) in enumerate(jobs):
-            keys[i] = _cache_key(tree, path, fingerprint, engine)
+    errors: list[str] = []
+    failed: set[int] = set()
+    for i, (tree, path) in enumerate(jobs):
+        if (reason := _why_left_out(found[path], states[i], checked is not None)) is not None:
+            errors.append(f"{path}: {reason}")
+            failed.add(i)
+        elif cache_dir:
+            keys[i] = _cache_key(tree, path, fingerprint, engine, found[path])
             if os.path.exists(_cache_path(cache_dir, keys[i])):
                 cached.add(i)
-    pending = [i for i in range(len(jobs)) if i not in cached]
+    pending = [i for i in range(len(jobs)) if i not in cached and i not in failed]
     say(f"{len(jobs)} files: {len(pending)} to judge, {len(cached)} from the cache")
     scratch = tempfile.mkdtemp(prefix=".srbf-table-", dir=os.path.dirname(os.path.abspath(out)))
     progress = progress_path or os.path.join(scratch, "progress")
     parts = os.path.join(cache_dir, "parts") if cache_dir else scratch
     open(progress, "w").close()
-    errors: list[str] = []
     held: dict[int, list[list[Any]]] = {}      # rows judged now that do not enter the cache
-    failed: set[int] = set()
     slow: dict[int, set[int]] = {}             # rows of a file that did not finish once ...
     left_out: dict[int, set[int]] = {}         # ... and those that did not finish alone either, or raised an error
     missing: dict[str, dict[str, int]] = {}
@@ -896,7 +938,7 @@ def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-4-l
             try:
                 results = pool.imap_unordered(
                     _judge, [JudgeJob(i, *jobs[i], engine, progress, parts, fingerprint, frozenset(slow.get(i, ())),
-                                      frozenset(left_out.get(i, ()))) for i in queue], chunksize=1)
+                                      frozenset(left_out.get(i, ())), states[i]) for i in queue], chunksize=1)
                 while remaining:
                     try:
                         i, rows, err, raised = results.next(timeout=poll)  # type: ignore[attr-defined]
@@ -992,7 +1034,7 @@ def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-4-l
                     if stored is not None and i in cached:
                         from_cache += 1
                 if stored is None:                             # a cache entry that cannot be read is a miss
-                    _i, stored, err, raised = _judge_job(JudgeJob(i, *jobs[i], engine, None))
+                    _i, stored, err, raised = _judge_job(JudgeJob(i, *jobs[i], engine, None, state=states[i]))
                     keep(i, stored, err, raised)
                     held.pop(i, None)
                     judged += 1
@@ -1020,11 +1062,6 @@ def build_table(trees: Iterable[ResultTree], out: str, *, engine: str = "acj-4-l
     for line in missing_lines(missing):
         say(line)
     return report
-
-
-def tree_catalogs(trees: Iterable[ResultTree]) -> list[str]:
-    """The catalogs the trees hold result files for: the names of their catalog directories, sorted."""
-    return sorted({os.path.basename(os.path.dirname(f)) for tree in trees for f in result_files(tree)})
 
 
 # ---- the catalogs the runs read --------------------------------------------------------------------------------------
@@ -1063,43 +1100,18 @@ def _file_catalog(path: str) -> dict[str, Any] | None:
     return recorded_catalog(meta) if isinstance(meta, Mapping) else None
 
 
-def _recorded_catalogs(files: Sequence[str], cache_dir: str | None) -> dict[str, dict[str, Any] | None]:
-    """{result file: recorded_catalog of its __meta__}. Reading a file's __meta__ means reading the file; with
-    ``cache_dir`` the answer is kept per file (path, size, modification time) under ``<cache_dir>/catalogs``."""
-    import json
-
-    out: dict[str, dict[str, Any] | None] = {}
-    store = os.path.join(cache_dir, "catalogs") if cache_dir else None
-    for f in files:
-        st = os.stat(f)
-        key = hashlib.sha256(f"{os.path.abspath(f)}|{st.st_size}|{st.st_mtime_ns}".encode()).hexdigest()
-        side = os.path.join(store, key[:2], key + ".json") if store else None
-        if side and os.path.exists(side):
-            try:
-                with open(side, encoding="utf-8") as fh:
-                    out[f] = json.load(fh)["catalog"]
-                continue
-            except (OSError, ValueError, KeyError):
-                pass
-        out[f] = _file_catalog(f)
-        if side:
-            os.makedirs(os.path.dirname(side), exist_ok=True)
-            tmp = f"{side}.{os.getpid()}.tmp"
-            with open(tmp, "w", encoding="utf-8") as fh:
-                json.dump({"catalog": out[f]}, fh)
-            os.replace(tmp, side)
-    return out
-
-
 def run_catalogs(trees: Iterable[ResultTree], *, overrides: Mapping[str, str] | None = None,
-                 search: Sequence[str] = (), cache_dir: str | None = None, max_rung: int | None = None,
-                 lenient: bool = False, warn: Callable[[str], None] | None = None) -> dict[str, str]:
+                 search: Sequence[str] = (), max_rung: int | None = None,
+                 lenient: bool = False, warn: Callable[[str], None] | None = None,
+                 recorded: Mapping[str, dict[str, Any] | None] | None = None) -> dict[str, str]:
     """{catalog: the catalog file its runs read} for every catalog directory of ``trees``.
 
-    Every result file of a catalog directory must record the same catalog (:func:`recorded_catalog`). Its file is the
-    first with that sha256 among: ``overrides[catalog]`` (``srbf table --catalog NAME=PATH``), the path the runs
-    recorded, and ``<dir>/<catalog><suffix>`` for each directory of ``search`` (``--catalog-dir``, suffixes
-    :data:`CATALOG_SUFFIXES`); an override with another sha256 is refused, not passed over. Raises
+    Every result file of a catalog directory must record the same catalog (:func:`recorded_catalog`). ``recorded`` gives the
+    files with what each of them records where that is known (``srbf table`` has it from its checks): then ``trees`` is not
+    looked into and no file is read. The catalog's file is the first with that sha256 among: ``overrides[catalog]`` (``srbf
+    table --catalog NAME=PATH``), the path the runs recorded, and ``<dir>/<catalog><suffix>`` for each directory of
+    ``search`` (``--catalog-dir``, suffixes :data:`CATALOG_SUFFIXES`); an override with another sha256 is refused, not
+    passed over. Raises
     :class:`CatalogNotRecorded` naming every catalog that fails; with ``lenient`` (``--lenient-metadata``) such a catalog
     is reported through ``warn`` and left out instead, so that its benchmark, subset and type cells stay empty. A
     catalog is never read by its name alone."""
@@ -1107,11 +1119,11 @@ def run_catalogs(trees: Iterable[ResultTree], *, overrides: Mapping[str, str] | 
     from srbf.paths import substitute_root_path
 
     overrides = dict(overrides or {})
+    if recorded is None:
+        recorded = {f: _file_catalog(f) for tree in trees for f in result_files(tree, max_rung=max_rung)}
     by_catalog: dict[str, list[str]] = {}
-    for tree in trees:
-        for f in result_files(tree, max_rung=max_rung):
-            by_catalog.setdefault(os.path.basename(os.path.dirname(f)), []).append(f)
-    recorded = _recorded_catalogs(sorted({f for fs in by_catalog.values() for f in fs}), cache_dir)
+    for f in recorded:
+        by_catalog.setdefault(os.path.basename(os.path.dirname(f)), []).append(f)
     hashes: dict[str, str | None] = {}
 
     def local(path: str) -> str:

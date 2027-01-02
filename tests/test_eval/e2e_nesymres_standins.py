@@ -10,6 +10,7 @@ Written after the pinned sources (scripts/envs/build_runner_env.sh), with their 
 """
 import copy
 import math
+from types import SimpleNamespace
 
 import numpy as np
 
@@ -84,6 +85,15 @@ def e2e_tree(prefix):
     return NodeList([read(iter(part.split())) for part in prefix.split("|")])
 
 
+def tree_to_numexpr_fn(tree):
+    """``envs/simplifiers.py``: a formula as a function of the columns it was fitted on. A variable beyond them is 0."""
+    def numexpr_fn(x):
+        with np.errstate(all="ignore"):
+            return tree.val(np.pad(x, ((0, 0), (0, E2ERegressor.max_input_dimension - x.shape[1]))))
+
+    return numexpr_fn
+
+
 class E2ERegressor:
     """``SymbolicTransformerRegressor`` once its transformer and its refinement are done: ``fit`` selects the columns as
     E2E does and files the candidates it is given, ``(refinement_type, prefix)`` in the order of E2E's ranking, written
@@ -93,6 +103,7 @@ class E2ERegressor:
 
     def __init__(self, candidates):
         self.candidates = candidates
+        self.model = SimpleNamespace(env=SimpleNamespace(simplifier=SimpleNamespace(tree_to_numexpr_fn=tree_to_numexpr_fn)))
 
     def fit(self, X, Y, verbose=False):
         if not isinstance(X, list):
@@ -141,7 +152,7 @@ class E2ERegressor:
     def predict(self, X, refinement_type=None, tree_idx=0, batch=False):
         X = X[:, self.top_k_features[tree_idx]]
         tree = self.retrieve_tree(refinement_type=refinement_type, tree_idx=tree_idx)
-        return None if tree is None else tree.val(X)[:, 0]
+        return None if tree is None else self.model.env.simplifier.tree_to_numexpr_fn(tree)(X)[:, 0]
 
 
 def nesymres_output(beams, losses):

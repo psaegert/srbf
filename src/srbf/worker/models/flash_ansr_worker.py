@@ -30,10 +30,11 @@ string in the problem's column names with its fitted constants at full precision
 0.15 both read (``srbf_worker_helpers.prefix_to_infix``). ``fit_time`` is measured around the model's fit;
 loading the model is ``load``'s work, before the clock.
 
-srbf evaluates the string and scores it. ``own_values`` and ``own_values_val`` call ``predict`` of the fit's result: srbf
-records the error of what it gives. It evaluates the best candidate in double precision on the columns the model reads,
-padded with zeros to the model's width as in the fit, so a variable the model writes beyond the problem's columns counts as
-0; the string keeps it as written, and srbf cannot evaluate it.
+``predict`` is ``predict`` of the fit's result with the candidate's rank: srbf scores what it gives. It evaluates a candidate
+in double precision on the columns the model reads, padded with zeros to the model's width as in the fit, so a variable the
+model writes beyond the problem's columns counts as 0; the string keeps it as written, and srbf cannot evaluate it.
+A candidate's ``form`` is its prefix as flash-ansr holds it, and :func:`stored` evaluates it with the function that
+``predict`` calls (``evaluate_prefix``), so a run may leave its candidates to ``srbf rejudge``.
 """
 import hashlib
 import os
@@ -174,6 +175,23 @@ def load(options):
     }
 
 
+def stored(options):
+    """The prediction with a stored candidate: flash-ansr's own function on its prefix, with the checkpoint's engine and
+    width (its ``model.yaml``). The weights are not read."""
+    import numpy as np
+    import yaml
+    from flash_ansr.inference import evaluate_prefix
+    from simplipy import SimpliPyEngine
+
+    model_path = os.path.expanduser(str(options["model_path"]))
+    with open(os.path.join(model_path, "model.yaml"), encoding="utf-8") as fh:
+        config = yaml.safe_load(fh)
+    engine = str(config["simplipy_engine"])
+    engine = SimpliPyEngine.load(os.path.join(model_path, engine) if engine.startswith(".") else engine, install=True)
+    width = int(config["encoder_max_n_variables"]) - 1
+    return lambda form: lambda x: evaluate_prefix(engine, form.split(), np.asarray(x, dtype=float), n_variables=width)
+
+
 def _ranking_dict(model):
     ranking = getattr(model, "ranking", None)
     as_dict = getattr(ranking, "as_dict", None)
@@ -258,12 +276,14 @@ def fit(x, y, *, x_val, variables, meta, options, state):
     import numpy as np
     import torch
     from flash_ansr.refine import ConvergenceError
+    from srbf_worker_helpers import on_arrays, variable_names
 
     model = state["model"]
     X = np.asarray(x, dtype=float)
     Y = np.asarray(y, dtype=float).reshape(-1, 1)
     used = {**inputs_used(model, X.shape[1] if X.ndim == 2 else 1), "refiner_workers": state["refiner_workers"]}
-    names = {"x%d" % (i + 1): str(name) for i, name in enumerate(variables)}
+    # the model may write any of its variables on any problem: one beyond the columns gets a name no column has
+    names = variable_names(variables, getattr(model, "n_variables", None) or 0)
     numpy_errors = getattr(model, "numpy_errors", None)
     precision = torch.autocast(device_type="cuda", dtype=torch.bfloat16) if state["autocast"] else nullcontext()
     started = time.perf_counter()
@@ -293,6 +313,7 @@ def fit(x, y, *, x_val, variables, meta, options, state):
     return {
         "expression": expression,
         "candidates": candidates,
+        "candidate_extras": {"form": [" ".join(map(str, c.expression_prefix)) for c in result.candidates]},
         "constants": [float(c) for c in best.constants] if best.constants is not None else None,
         "fit_time": fit_time,
         "extra": {
@@ -314,6 +335,6 @@ def fit(x, y, *, x_val, variables, meta, options, state):
             "predicted_typed_thaw": getattr(best, "typed_thaw", None),
             "predicted_spelling": getattr(best, "spelling", None),
         },
-        "own_values": lambda: result.predict(X),
-        "own_values_val": lambda: result.predict(np.asarray(x_val, dtype=float)),
+        "predict": on_arrays(lambda rank, points: result.predict(points, rank=rank or 0),
+                             lambda rows: np.asarray(rows, dtype=float)),
     }

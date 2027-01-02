@@ -164,8 +164,8 @@ srbf table --tree mymethod:1:results/evaluation/scaling/mymethod \
 
 `OUT.judge.json` beside the table names the table judge and the environment it judged in.
 
-A file that cannot be read, such as one that is still being written, is reported and left out. See
-[Results](results.md#one-table-for-every-problem) for the columns.
+The table is made of the result files that are there when the command starts. A file that cannot be read, such as one that is
+still being written, is reported and left out, and so is one that changes or disappears after its checks. See [Results](results.md#one-table-for-every-problem) for the columns.
 
 ## `srbf rejudge`
 
@@ -179,12 +179,32 @@ srbf rejudge results/evaluation/scaling/mymethod/fastsrb/niter_*.pkl
 | flag | meaning |
 |---|---|
 | `--engine` | the SimpliPy engine to judge with; by default the engine the store names |
+| `--workers` | how many processes share the problems of a file (default 1) |
 
 Each result file judges the candidates of its own problems, from the strings in the store and the
 points the result file keeps; a shard's file judges its shard. The store's logs are rewritten in
 place, and every record then carries the fingerprint of this judge and the
 [environment](adapters.md#candidates) it judged in. The exit code is 1 when a file
-has no stored candidates.
+has no stored candidates or could not be judged; the other files are judged all the same.
+
+It also judges what a run with `runner.judge_candidates: false` has left unjudged
+([Judging after the run](adapters.md#judging-after-the-run)). The method's environment must be there: the command starts the
+worker that the result file names, which predicts with the stored formulas. It prints how many answers have the values the
+run scored them by, of those it has judged itself. A call that is stopped keeps what it has judged in files beside the
+store's logs (`.judging`), and the same command goes on from there. So does a call that ends because one of its processes
+was killed, which happens when the memory runs out: `--workers` then needs a smaller number. On a file system without file
+locks a call begins from the start.
+
+**The run has to be over**, and two calls can't judge the same problems at once: the store has one writer at a time. While a
+run or another call works on one of the logs of a result file, the command judges nothing of that file and says so, and a run
+doesn't start while a call judges its candidates. Two shards of a run can be judged side by side. A log with a damaged record
+in front of others is left as it is. If a problem's row counts candidates that the store does not hold, because the store was
+not copied whole or its last record is damaged, the command says how many there are, and the exit code is 1.
+
+**Where nothing is locked, let nothing else work on the candidates.** Some file systems can't lock files, which the command
+says, and a run that an earlier version of srbf has started locks nothing. A log that has changed meanwhile is noticed and
+stays as it is, but candidates stored at the moment in which the command replaces the log are lost. On such a file system a
+call that is stopped begins from the start.
 
 ## `srbf decontamination`
 

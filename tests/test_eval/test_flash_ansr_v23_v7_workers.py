@@ -12,7 +12,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 import torch
-from own_values_checks import check_the_score_does_not_depend_on_predict
+from own_prediction_checks import check_the_own_prediction_is_scored, row
 
 from srbf.worker.models import flash_ansr_v7_worker as v7
 from srbf.worker.models import flash_ansr_v23_worker as v23
@@ -45,6 +45,9 @@ class _Model:
 def flash_ansr(monkeypatch):
     """flash_ansr, as both workers import it: ``FlashANSR.load`` returns a :class:`_Model` and remembers it. torch's
     thread count, which v7's load sets, is put back after the test."""
+    from srbf.worker import RUNNER_PATH
+
+    monkeypatch.syspath_prepend(str(RUNNER_PATH.parent))       # where the runner puts srbf_worker_helpers
     loaded = []
 
     def load(*args, **kwargs):
@@ -72,8 +75,9 @@ def checkpoint(tmp_path):
     return str(tmp_path)
 
 
-def _fit(worker, state, y=Y):
-    return worker.fit(X, y, x_val=X[:2], variables=["a", "b", "c"], meta={}, options={}, state=state)
+def _fit(worker, state, y=Y, columns=("a", "b", "c")):
+    n = len(columns)
+    return worker.fit(X[:, :n], y, x_val=X[:2, :n], variables=list(columns), meta={}, options={}, state=state)
 
 
 @pytest.mark.parametrize("worker", [v23, v7], ids=["v23", "v7"])
@@ -118,9 +122,9 @@ def test_v23_writes_every_operator_and_counts_what_it_cannot_write(flash_ansr, c
 
     monkeypatch.syspath_prepend(str(RUNNER_PATH.parent))       # where the runner puts srbf_worker_helpers
     state = v23.load({"model_path": checkpoint, "choices": 8})
-    refiner = SimpleNamespace(_all_constants_values=[[[2.0]]], constants_symbols=None)
 
     def entry(expression):
+        refiner = SimpleNamespace(_all_constants_values=[[[2.0]]], constants_symbols=None, input_expression=expression)
         return {"refiner": refiner, "expression": expression, "score": 0.1, "fvu": 0.01, "log_prob": -1.0}
 
     flash_ansr[-1]._results = [entry(["*", "<constant>", "floor", "x1"]), entry(["gamma", "x1"]),
@@ -139,6 +143,21 @@ def test_v23_writes_every_operator_and_counts_what_it_cannot_write(flash_ansr, c
     assert got.value.fit_time >= 0.0 and got.value.extra["n_candidates_unwritable"] == 1
 
 
+@pytest.mark.parametrize("worker, constant", [(v23, "<constant>"), (v7, "<num>")])
+def test_a_variable_the_problem_does_not_have_is_written_with_a_name_of_its_own(flash_ansr, checkpoint, worker, constant):
+    """The model writes any of its variables on any problem. The formula says so: no number stands in the variable's
+    place, and with a second column called x3 the model's third variable is x4."""
+    state = worker.load({"model_path": checkpoint, **({"choices": 8} if worker is v23 else {})})
+    expression = ["*", constant, "+", "x2", "x3"]
+    refiner = SimpleNamespace(constants_values=[2.0], _all_constants_values=[[[2.0]]], constants_symbols=None,
+                              input_expression=expression)
+    entry = {"refiner": refiner, "expression": expression, "score": 0.1, "fvu": 0.01, "log_prob": -1.0}
+    flash_ansr[-1]._results = [entry if worker is v23 else (refiner, entry)]
+    for columns, second, third in ((("a", "b"), "b", "x3"), (("x1", "x3"), "x3", "x4")):
+        out = _fit(worker, state, columns=columns)
+        assert out["expression"].endswith(f" * ({second} + {third}))"), out["expression"]
+
+
 def test_v7_counts_what_it_cannot_write_and_never_drops_its_answer(flash_ansr, checkpoint, monkeypatch):
     from srbf.worker import RUNNER_PATH
 
@@ -149,7 +168,7 @@ def test_v7_counts_what_it_cannot_write_and_never_drops_its_answer(flash_ansr, c
 
     def beam(expression):
         values = [2.0] * expression.count("<num>")
-        refiner = SimpleNamespace(constants_values=values, _all_constants_values=[[values]])
+        refiner = SimpleNamespace(constants_values=values, _all_constants_values=[[values]], input_expression=expression)
         return refiner, {"expression": expression, "score": 0.1, "log_prob": -1.0}
 
     flash_ansr[-1]._results = [beam(["*", "<num>", "x1"]), beam(["floor", "x1"]), beam(["sin", "x2"])]
@@ -168,26 +187,49 @@ def test_v7_counts_what_it_cannot_write_and_never_drops_its_answer(flash_ansr, c
 # -- the model's own values -------------------------------------------------------------------------------------------
 
 def _v23_answer(model):
-    refiner = SimpleNamespace(_all_constants_values=[[[2.0]]], constants_symbols=None)
-    model._results = [{"refiner": refiner, "expression": expression, "score": 0.1, "fvu": 0.01, "log_prob": -1.0}
-                      for expression in (["*", "<constant>", "x1"], ["sin", "x2"])]
+    model._results = [{"refiner": SimpleNamespace(_all_constants_values=[[values]], constants_symbols=None, input_expression=tokens),
+                       "expression": tokens, "score": 0.1, "fvu": 0.01, "log_prob": -1.0}
+                      for tokens, values in ((["*", "<constant>", "x1"], [2.0]), (["sin", "x2"], []))]
 
 
 def _v7_answer(model):
-    refiner = SimpleNamespace(constants_values=[2.0], _all_constants_values=[[[2.0]]])
-    model._results = [(refiner, {"expression": ["*", "<num>", "x1"], "score": 0.1, "log_prob": -1.0}),
-                      (SimpleNamespace(constants_values=[], _all_constants_values=[[[]]]),
-                       {"expression": ["sin", "x2"], "score": 0.2, "log_prob": -2.0})]
+    model._results = [(SimpleNamespace(constants_values=values, _all_constants_values=[[values]], input_expression=tokens),
+                       {"expression": tokens, "score": 0.1, "log_prob": -1.0})
+                      for tokens, values in ((["*", "<num>", "x1"], [2.0]), (["sin", "x2"], []))]
 
 
 @pytest.mark.parametrize("worker, answer", [(v23, _v23_answer), (v7, _v7_answer)], ids=["v23", "v7"])
-def test_the_score_does_not_depend_on_the_models_own_values(worker, answer, flash_ansr, checkpoint, monkeypatch):
-    """The fitted model's ``predict`` gives them, on both sets of points."""
+def test_the_score_is_that_of_the_models_predict(worker, answer, flash_ansr, checkpoint, monkeypatch):
+    """The fitted model's ``predict`` gives the values of every beam, on both sets of points."""
     from srbf.worker import RUNNER_PATH
 
     monkeypatch.syspath_prepend(str(RUNNER_PATH.parent))       # where the runner puts srbf_worker_helpers
     state = worker.load({"model_path": checkpoint, "choices": 8})
-    answer(flash_ansr[-1])
-    check_the_score_does_not_depend_on_predict(
-        lambda x, y, **rest: worker.fit(x, y, **{**rest, "state": state}), functools.partial(setattr, flash_ansr[-1], "predict"),
-        X, Y, ["a", "b", "c"])
+    model = flash_ansr[-1]
+    answer(model)
+    fit = functools.partial(lambda x, y, **rest: worker.fit(x, y, **{**rest, "state": state}))
+
+    def set_predict(call):
+        model.predict = lambda points, nth_best_beam: call(points)
+
+    check_the_own_prediction_is_scored(fit, set_predict, X, Y, ["a", "b", "c"])
+    model.predict = lambda points, nth_best_beam: points[:, nth_best_beam]
+    found = row(fit, X, Y, X[:2] + 0.5, Y[:2], ["a", "b", "c"])
+    assert [own.val.tolist() for own in found["candidate_predictions"]] == [(X[:2, beam] + 0.5).tolist() for beam in (0, 1)]
+    assert found["candidate_extras"] == {"form": ["* <constant> x1 | 2.0" if worker is v23 else "* <num> x1 | 2.0", "sin x2 |"]}
+
+
+def test_v7_predicts_stored_forms_on_the_same_columns_as_the_fit(flash_ansr, monkeypatch, tmp_path):
+    (tmp_path / "nsr.yaml").write_text("encoder_max_n_variables: 3\nexpression_space: space\n")
+    space = SimpleNamespace(variables=["x1", "x2"], prefix_to_infix=lambda tokens, **kw: tokens[0],
+                            code_to_lambda=lambda code: None)
+    module = SimpleNamespace(ExpressionSpace=SimpleNamespace(from_config=lambda path: space))
+    monkeypatch.setitem(sys.modules, "flash_ansr.expressions.expression_space", module)
+    refine = sys.modules["flash_ansr.refine"]
+    monkeypatch.setattr(refine, "num_to_constants", lambda tokens: (tokens, []), raising=False)
+    monkeypatch.setattr(refine, "codify", lambda **kw: None, raising=False)
+    monkeypatch.setattr(refine, "Refiner", lambda **kw: SimpleNamespace(predict=lambda x: x), raising=False)
+
+    predict = v7.stored({"model_path": tmp_path})("x1 |")
+    np.testing.assert_equal(predict([[1, 2, 3]]), [[1, 2]])
+    np.testing.assert_equal(predict([[4]]), [[4, 0]])

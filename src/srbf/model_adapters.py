@@ -15,11 +15,14 @@ from symbolic_data.token_ops import normalize_expression, normalize_skeleton
 # sympy is imported lazily inside the baseline adapter that uses it (NeSymReS);
 # it is an optional `[baselines]` extra, not a core runtime dependency.
 
+from srbf.candidates import formula_values
 from srbf.core import EvaluationModelAdapter, EvaluationResult, EvaluationSample
+from srbf.own_prediction import LostPrediction, own_predictions, score_answer
 from srbf.spelling import engine_spelling, written_arity
 from srbf.variable_renaming import (
-    E2E_FIRST_INDEX, NESYMRES_FIRST_INDEX, rename_variable_tokens, rename_variables_in_infix, skeleton_variable_names)
-from srbf.metrics.numeric import fvu as _fvu, target_has_no_variance
+    E2E_FIRST_INDEX, NESYMRES_FIRST_INDEX, POOL_FIRST_INDEX, rename_variable_tokens, rename_variables_in_infix,
+    skeleton_variable_names)
+from srbf.metrics.numeric import fvu as _fvu
 from srbf.model_pins import DEFAULT_PINS, check_model, resolve_pin
 
 PySRRegressor: type[Any] | None  # pragma: no cover - assigned lazily
@@ -62,6 +65,29 @@ def _baseline_ranking_config(model: Any) -> dict[str, Any] | None:
     weights = {metric: float(getattr(model, attr)) for attr, metric in names
                if getattr(model, attr, None) is not None}
     return {"mode": "weighted", "weights": {k: v for k, v in weights.items() if v != 0.0}}
+
+
+def _score_own_values(record: dict[str, Any], sample: EvaluationSample, predict: Callable[[int, np.ndarray], Any], *,
+                      engine: Any, every: bool, x_fit: np.ndarray | None = None, x_val: np.ndarray | None = None) -> None:
+    """Score the answer among the record's candidates by the method's own prediction (:mod:`srbf.own_prediction`), and put
+    the values of the candidates (all of them with ``every``, else the answer's) into the record for the run to judge and
+    store. ``predict(k, x)`` is the method's prediction with its k-th candidate. ``x_fit`` and ``x_val`` are the points as
+    the method takes them, where it takes other columns than the problem has. Of srbf's warm-up problem
+    only the answer is predicted."""
+    texts, answer = record["candidate_expressions"], record["candidate_prediction"]
+    asked = [] if answer is None else [answer]
+    if every and not record.get("warmup"):
+        asked += [k for k in range(len(texts)) if k != answer]
+    support, validation = (np.asarray(x, dtype=float) for x in (sample.x_support, sample.x_validation))
+    found = own_predictions(predict, asked, support if x_fit is None else x_fit, validation if x_val is None else x_val)  # type: ignore[arg-type]
+    record["candidate_predictions"] = [found.get(k) for k in range(len(texts))]
+    if answer is None:
+        return
+    try:
+        score_answer(record, sample, found[answer], lambda: formula_values(
+            engine, texts[answer], record["candidate_notation"], record["candidate_variables"], support, validation))
+    except LostPrediction as exc:
+        exc.fail(record)
 
 
 class OracleAdapter(EvaluationModelAdapter):
@@ -119,7 +145,8 @@ class OracleAdapter(EvaluationModelAdapter):
     @staticmethod
     def answer(record: dict[str, Any], sample: EvaluationSample, fit: Any) -> dict[str, Any]:
         """``record`` (the sample's metadata) with the answer of ``fit`` (an :class:`srbf.oracle.OracleFit` on
-        ``sample``) and its candidates, as a run stores them; returns ``record``."""
+        ``sample``) and its candidates, as a run stores them, each with the values of its own
+        :meth:`~srbf.oracle.OracleCandidate.predict`; returns ``record``."""
         record["refinement_time"] = fit.refinement_time
         best = fit.best
         if best is None:
@@ -144,15 +171,14 @@ class OracleAdapter(EvaluationModelAdapter):
         record["candidate_notation"] = "prefix"
         record["candidate_variables"] = [f"x{i + 1}" for i in range(np.asarray(sample.x_support).shape[1])]
         record["candidate_prediction"] = 0
-
-        x_val = sample.x_validation if sample.x_validation.shape[0] > 0 else None
-        record["y_pred"] = best.predict(sample.x_support).copy()
-        record["y_pred_val"] = best.predict(x_val).copy() if x_val is not None else np.empty_like(sample.y_validation)
+        _score_own_values(record, sample, lambda k, x: fit.candidates[k].predict(x), engine=best.refiner.simplipy_engine,
+                          every=True)
         return record
 
 
-def _evaluate_refiner_baseline(model: Any, sample: EvaluationSample) -> EvaluationResult:
-    """Shared evaluation logic for refiner-backed baseline models."""
+def _evaluate_refiner_baseline(model: Any, sample: EvaluationSample, *, every: bool) -> EvaluationResult:
+    """Shared evaluation logic for refiner-backed baseline models. The answer and, with ``every``, the other candidates are
+    scored by the model's own ``predict``."""
 
     record = sample.clone_metadata()
     record["ranking"] = _baseline_ranking_config(model)
@@ -180,24 +206,19 @@ def _evaluate_refiner_baseline(model: Any, sample: EvaluationSample) -> Evaluati
         record["prediction_success"] = False
         return EvaluationResult(record)
 
-    try:
-        y_pred = model.predict(sample.x_support, nth_best=0)
-        if sample.x_validation.size:
-            y_pred_val = model.predict(sample.x_validation, nth_best=0)
-        else:
-            y_pred_val = np.empty_like(sample.y_validation)
-        record["y_pred"] = np.asarray(y_pred).copy()
-        record["y_pred_val"] = np.asarray(y_pred_val).copy()
-    except Exception as exc:  # pragma: no cover - baseline errors vary
-        record["error"] = str(exc)
-        record["error_detail"] = traceback.format_exc()
-        record["prediction_success"] = False
-        return EvaluationResult(record)
+    # the pool spells the problem's columns x1, x2, ... by position; the ground truth may keep other numbers
+    names = skeleton_variable_names(record.get("variables") or record.get("variable_names"))
+
+    def prefix_of(k: int) -> list[str]:
+        prefix = [str(token) for token in model.get_expression(nth_best=k, return_prefix=True, precision=None)]
+        return rename_variable_tokens(prefix, names, first_index=POOL_FIRST_INDEX, stem="x") or []
 
     try:
-        # constants at full precision: the recorded answer evaluates to y_pred, as its candidate below does
-        predicted_expression = model.get_expression(nth_best=0, return_prefix=False, precision=None)
-        predicted_prefix = model.get_expression(nth_best=0, return_prefix=True, precision=None)
+        # constants at full precision: the text says what the model predicts with
+        predicted_expression = rename_variables_in_infix(
+            model.get_expression(nth_best=0, return_prefix=False, precision=None), names,
+            first_index=POOL_FIRST_INDEX, stem="x")
+        predicted_prefix = prefix_of(0)
         record["predicted_expression"] = predicted_expression
         record["predicted_expression_prefix"] = normalize_expression(predicted_prefix)
         record["predicted_skeleton_prefix"] = normalize_skeleton(predicted_prefix)
@@ -208,16 +229,12 @@ def _evaluate_refiner_baseline(model: Any, sample: EvaluationSample) -> Evaluati
         return EvaluationResult(record)
 
     # Every expression the baseline fitted, its constants at full precision, for the run to judge and store
-    # (srbf.candidates); the best is the prediction. Without them the run falls back to the prediction alone.
-    try:
-        record["candidate_expressions"] = [
-            " ".join(map(str, model.get_expression(nth_best=k, return_prefix=True, precision=None)))
-            for k in range(len(model._results))]
-        record["candidate_notation"] = "prefix"
-        record["candidate_prediction"] = 0
-    except Exception:  # noqa: BLE001 - the candidates are auxiliary to the answer recorded above
-        for key in ("candidate_expressions", "candidate_notation", "candidate_prediction"):
-            record.pop(key, None)
+    # (srbf.candidates); the best is the prediction.
+    record["candidate_expressions"] = [" ".join(prefix_of(k)) for k in range(len(model._results))]
+    record["candidate_notation"] = "prefix"
+    record["candidate_variables"] = names
+    record["candidate_prediction"] = 0
+    _score_own_values(record, sample, lambda k, x: model.predict(x, nth_best=k), engine=model.simplipy_engine, every=every)
 
     best_result = model._results[0]
     fits = best_result.get("fits")
@@ -244,7 +261,7 @@ class LampleChartonAdapter(EvaluationModelAdapter):
         return None
 
     def evaluate_sample(self, sample: EvaluationSample) -> EvaluationResult:
-        return _evaluate_refiner_baseline(self.model, sample)
+        return _evaluate_refiner_baseline(self.model, sample, every=self.predict_candidates)
 
 
 class BruteForceAdapter(EvaluationModelAdapter):
@@ -261,7 +278,7 @@ class BruteForceAdapter(EvaluationModelAdapter):
         return None
 
     def evaluate_sample(self, sample: EvaluationSample) -> EvaluationResult:
-        return _evaluate_refiner_baseline(self.model, sample)
+        return _evaluate_refiner_baseline(self.model, sample, every=self.predict_candidates)
 
 
 __all__ = [
@@ -357,7 +374,6 @@ class E2EAdapter(EvaluationModelAdapter):
         record["ranking"] = _baseline_ranking_config(self._estimator)
 
         X_support = sample.x_support.copy()
-        X_val = sample.x_validation.copy()
         y_support = (sample.y_support_noisy if sample.y_support_noisy is not None else sample.y_support).copy()
 
         fit_time_start = time.perf_counter()
@@ -386,7 +402,8 @@ class E2EAdapter(EvaluationModelAdapter):
             # points: one tree of every form it decoded, its constants as decoded (refinement type "NoRef"), and beside
             # them the best `n_trees_to_refine` again with their constants refined ("BFGS"). The first is E2E's answer,
             # the tree its `predict` evaluates. Nothing is refined, ranked or dropped here.
-            trees = self._estimator.retrieve_tree(all_trees=True, with_infos=True)
+            estimator = self._estimator
+            trees = estimator.retrieve_tree(all_trees=True, with_infos=True)
             record["candidate_expressions"] = [_e2e_expression(tree["predicted_tree"], read) for tree in trees]
             record["candidate_notation"] = "infix"
             record["candidate_variables"] = names
@@ -398,28 +415,15 @@ class E2EAdapter(EvaluationModelAdapter):
             record["prediction_success"] = False
             return EvaluationResult(record)
 
-        # E2E's own values, by which the row is scored: without them the problem has failed.
-        try:
-            y_pred = self._estimator.predict(X_support)
-            y_pred_val = self._estimator.predict(X_val) if X_val.size else np.empty_like(sample.y_validation)
-        except Exception as exc:  # noqa: BLE001 - upstream exceptions vary
-            record["error"] = str(exc)
-            record["error_detail"] = traceback.format_exc()
-            record["own_values_error"] = f"{type(exc).__name__}: {exc}"
-            record["prediction_success"] = False
+        def predict(k: int, x: np.ndarray) -> Any:
+            """E2E's ``predict``. It takes no candidate but the first; for the others these are its last lines."""
+            if k == 0:
+                return estimator.predict(x.copy())
+            return estimator.model.env.simplifier.tree_to_numexpr_fn(trees[k]["predicted_tree"])(x[:, selected])[:, 0]
+
+        _score_own_values(record, sample, predict, engine=self.simplipy_engine, every=self.predict_candidates)
+        if not record["prediction_success"]:
             return EvaluationResult(record)
-
-        if y_pred is None:
-            record["error"] = record["own_values_error"] = "E2E returned no predictions"
-            record["prediction_success"] = False
-            return EvaluationResult(record)
-
-        if y_pred_val is None:
-            y_pred_val = np.empty_like(sample.y_validation)
-
-        record["y_pred"] = np.asarray(y_pred).reshape(-1, 1)
-        record["y_pred_val"] = np.asarray(y_pred_val).reshape(-1, 1)
-        _record_own_values(record, sample, y_pred, y_pred_val)
 
         try:
             predicted_expression = record["candidate_expressions"][0]
@@ -532,9 +536,12 @@ class NeSymReSAdapter(EvaluationModelAdapter):
         # so every expression it returns is mapped back.
         names = skeleton_variable_names(record.get("variables") or record.get("variable_names"))
         _hand_over_beams(record, nesymres_output, predicted_expr, names)
+        _score_own_values(record, sample, functools.partial(_nesymres_values, nesymres_output["all_bfgs_preds"]),
+                          engine=self.simplipy_engine, every=self.predict_candidates, x_fit=X_support, x_val=X_validation)
         if predicted_expr is None:
             record["error"] = "NeSymReS returned no expression"
             record["prediction_success"] = False
+        if not record["prediction_success"]:
             return EvaluationResult(record)
 
         try:
@@ -559,30 +566,8 @@ class NeSymReSAdapter(EvaluationModelAdapter):
         if predicted_constants is not None:
             record["predicted_constants"] = _convert_constants(predicted_constants)
 
-        try:
-            y_pred, y_pred_val = _evaluate_symbolic_expression(
-                predicted_expr,
-                X_support,
-                X_validation,
-            )
-            record["y_pred"] = y_pred
-            record["y_pred_val"] = y_pred_val
-
-            support_fvu = _compute_fvu_from_predictions(sample.y_support, y_pred)     # against the clean targets,
-            record["support_fvu"] = support_fvu                                       # as every metric is
-
-            validation_fvu: float | None = None
-            if sample.y_validation.size and y_pred_val.size:
-                validation_fvu = _compute_fvu_from_predictions(sample.y_validation, y_pred_val)
-                record["validation_fvu"] = validation_fvu
-
-            if self.debug:
-                _print_fvu_summary(support_fvu, validation_fvu)
-        except Exception as exc:
-            record["error"] = f"Failed to evaluate NeSymReS expression: {exc}"
-            record["error_detail"] = traceback.format_exc()
-            record["prediction_success"] = False
-
+        if self.debug and "support_fvu" in record:
+            _print_fvu_summary(record["support_fvu"], record.get("validation_fvu"))
         return EvaluationResult(record)
 
     def _prepare_inputs(self, array: np.ndarray) -> np.ndarray:
@@ -660,16 +645,22 @@ def _real(values: Any) -> np.ndarray:
     return array.astype(float)
 
 
-def _evaluate_symbolic_expression(predicted_expr: Any, X_support: np.ndarray, X_val: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+def _nesymres_values(beams: Sequence[str], k: int, x: np.ndarray) -> np.ndarray:
+    """What NeSymReS calculates for its k-th hypothesis on ``x`` (its own columns, the padding included).
+
+    NeSymReS hands out text and has no call that predicts with it. These are the lines with which its fit gets the values
+    of a hypothesis for the error it ranks by (``bfgs.py``: ``lambdify`` with every variable of the checkpoint, on torch
+    tensors, after a column of nothing but zeros was set to 1). They take SymPy's expression, of which the text is the
+    print, term by term in the same order; ``E`` is its name of Euler's number. A hypothesis without a variable gives one
+    number, which holds at every point."""
     from sympy import lambdify  # lazy: only the NeSymReS baseline adapter needs sympy
-    var_symbols = [f"x_{idx + 1}" for idx in range(X_support.shape[1])]
-    evaluate_expression = lambdify(var_symbols, predicted_expr, "numpy")
-    y_pred = _real(evaluate_expression(*X_support.T)).reshape(-1, 1)
-    if X_val.size > 0:
-        y_pred_val = _real(evaluate_expression(*X_val.T)).reshape(-1, 1)
-    else:
-        y_pred_val = np.empty((0, 1), dtype=float)
-    return y_pred, y_pred_val
+
+    torch_mod = _require_torch()
+    x = np.where((x == 0).all(axis=0), 1.0, x)
+    columns = {f"x_{i + 1}": torch_mod.tensor(x[None, :, i]) for i in range(x.shape[1])}
+    calculate = lambdify(",".join(columns), beams[k], modules=[{"E": np.e}, "scipy", "numpy"])
+    values = _real(calculate(**columns)).reshape(-1)
+    return np.full(len(x), values[0]) if values.size == 1 else values
 
 
 def _extract_first_prediction(
@@ -744,26 +735,6 @@ def _compute_fvu_from_predictions(y_true: np.ndarray, y_pred: np.ndarray) -> flo
     if y_true_arr.size == 0 or y_pred_arr.size == 0:
         return float("nan")
     return float(_fvu(y_true_arr, y_pred_arr))
-
-
-def _record_own_values(record: dict[str, Any], sample: EvaluationSample, values: Any, values_val: Any) -> None:
-    """The error of what a method's own prediction call returned on the support points (``values``) and the validation
-    points (``values_val``): ``own_fvu_fit`` and ``own_fvu_val``, against the targets the row is scored on. No metric reads
-    them. A split without values gets none, nor does one whose FVU is undefined, its targets having no variance; values
-    that do not match the points are named in ``own_values_error``."""
-    for split, targets, own in (("fit", sample.y_support, values), ("val", sample.y_validation, values_val)):
-        if own is None or target_has_no_variance(targets):
-            continue
-        try:
-            own = np.asarray(own, dtype=float).reshape(-1)
-            if own.size != np.size(targets):
-                raise ValueError(f"{own.size} values for {np.size(targets)} points")
-            error = _compute_fvu_from_predictions(targets, own)
-        except Exception as exc:  # noqa: BLE001 - whatever the values are, they cost no answer
-            said = record.get("own_values_error")
-            record["own_values_error"] = f"{f'{said}; ' if said else ''}{type(exc).__name__}: {exc}"
-            continue
-        record[f"own_fvu_{split}"] = error
 
 
 def _print_fvu_summary(support_fvu: float, validation_fvu: float | None) -> None:

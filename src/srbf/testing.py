@@ -5,6 +5,7 @@
     from srbf.testing import fit_once
     record = fit_once(config="adapters/mymethod/config.yaml")   # or fit_once(worker=..., python=...)
     assert record["prediction_success"], record.get("error")
+    assert record.get("prediction_error") is None, record["prediction_error"]    # the method's own predict failed
 
 ``fit_once`` raises :class:`FileNotFoundError` when the method's interpreter does not exist on this
 machine, so a test can ``pytest.skip`` instead of failing where the environment is not provisioned.

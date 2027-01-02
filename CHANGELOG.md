@@ -16,36 +16,65 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the engine or its rules) unless `--allow-mixed-judges` is given, and warns of those from another math library, Python
   or processor kernels, and of those that record no environment; `--one-environment` refuses these too. **Candidates
   stored by an earlier version of srbf are another judge's: `srbf table` refuses them until `srbf rejudge` has judged
-  them again.** An engine is compared by the checksum of its rules, whether a run named it or gave its path. The cache
+  them again.** Such a store holds no values of the method's own prediction, so its candidates keep the FVU of their formulas
+  (`CandidateSet.own` is false). An engine is compared by the checksum of its rules, whether a run named it or gave its path. The cache
   of `srbf table` keeps the rows of different environments apart, and `OUT.judge.json` beside a table names its judge
   and environment. No answer and no score changes; the fingerprints of both judges move, and the answer-path
   fingerprint of every method, because its run writes the store.
-- **The error of a method's own numbers is stored.** Most methods have a prediction call of their own. The row holds the FVU
-  of what it returned on the fitting and the new points (`own_fvu_fit`, `own_fvu_val`), with the same meaning for every
-  method, and `own_values_error` says why values are missing. The scored values are the method's own for PySR and E2E, where
-  the two errors are one number, and those of the formula for the others. A worker hands the call over as a function
-  (`own_values`, `own_values_val`), which runs once srbf has the whole answer. A call that raises, ends the process, does
-  not return within 60 seconds or gives what cannot be read costs these values and never the answer. After a call that cost
-  the worker, the next problem starts a new one, with its setup and warm-up before the clock and outside `max_restarts`; a
-  start that fails is tried three more times, after 5, 30 and 60 seconds, before the run stops. srbf warns of the first such
-  call. After three such calls in a row it makes the call no more in this run, and `own_values_error` says so in every later
-  row it would have been made for. No fit time contains the call, and it counts towards no limit of a fit.
-  GP-GOMEA, RILS-ROLS, DSR and uDSR\* predict on the fitting points within the fit, and QLattice on both sets, because they
-  compare the written formula with these values: a problem on which that fails has failed. A worker that hands over no
-  function sends one message per problem, and srbf waits for no other. No answer and no score changes. The answer-path
-  fingerprints of E2E and of every method that runs in a worker move; those of the other methods and the judges' do not.
-  - PySR: `predict`, whose values are scored. Where it raises, the problem has failed, as every problem without scored values.
-  - E2E: `predict`, whose values are scored, likewise.
-  - Operon: `predict`, in single precision like its search.
-  - GP-GOMEA: `predict`, with its protected division, logarithm and square root.
-  - DSR and uDSR\*: `program.execute`, the call behind DSO's `predict`. The class that has `predict` switches GP-meld off,
-    a part of uDSR\*.
-  - QLattice: the model's `predict`.
-  - RILS-ROLS: `predict`, which evaluates its model before SymPy's simplification.
-  - Bingo: `predict`, which gives 0 where the equation is undefined and 1e100 or -1e100 where it is infinite. The columns
-    `predict_replaced` and `predict_replaced_val` count these points.
-  - Flash-ANSR: `predict`, which takes a variable the problem does not have as 0, as the fit does.
-  - Flash-ANSR v23 and v7: `predict`, likewise.
+- **Every method is scored by its own prediction, for its answer and for every candidate.** A formula and the method that
+  found it need not give the same numbers: a method can protect its division, calculate in single precision, scale its
+  inputs, or simplify the text it hands out. srbf now asks the method itself, after the clock, and takes what it gives as
+  it is. The price, Symbolic Recovery and the other metrics of a formula come from its text, as before. **Scores move**, those
+  of the answers of every method that was scored by its text, and the front of every method.
+  - A worker returns the call as a function, `predict(candidate, x)`
+    ([The method's own prediction](docs/adapters.md#the-methods-own-prediction)). It is made once srbf has the whole answer,
+    counts towards no time and no limit of a fit, and has 60 seconds per formula, plus 10 in which the values have to
+    arrive, and an hour per problem.
+  - A candidate for which the call raises, doesn't return or gives something else than one number per point has no values
+    and leaves the front (status `no prediction`). An answer then counts as NaN at every point: it misses, `prediction_error`
+    says why, and the front of the problem's other candidates stays. `srbf run` and `srbf status` count such answers,
+    `srbf check` fails on one, and so does the test that `srbf new` writes. This
+    also decides what becomes of a formula with a variable that the problem doesn't have: a method that can predict with it
+    is scored by what it gives, and otherwise the formula has no values.
+  - A call that ends the worker's process takes the other formulas with it. srbf counts those behind it apart
+    (`lost`, `candidates_lost`), since nothing is known of them. Operon predicts in a copy of its process
+    (`predict_in_fork`), so that nothing is lost there. The next problem starts a new worker, with its setup and
+    warm-up before the clock and outside `max_restarts`; a start that fails is tried three more times, after 5, 30 and 60
+    seconds, before the run stops.
+  - The row says which values were scored (`scored_values`) and keeps the FVU of the written formula beside them
+    (`formula_fvu_fit`, `formula_fvu_val`, `formula_error`), with the number of points at which the method gives a number and
+    the formula none (`points_replaced_fit`, `points_replaced_val`). The candidate store keeps the same for every candidate;
+    its format is 2, and stores of format 1 can be read.
+  - Where srbf itself picks a method's answer among its formulas, it picks by the method's own values, so such an answer can
+    change too.
+  - With `runner.check_failures`, a method whose prediction doesn't work on a machine fails the check, and the run stops.
+  - NeSymReS has no call that predicts. Its values are calculated as its constant fit does, on PyTorch tensors.
+  - Which call it is for each method: [Results](docs/results.md#the-methods-own-prediction).
+  - A worker of your own without `predict` is scored as before: by `y_pred` and `y_pred_val` where it returns them, and by its
+    texts otherwise.
+  - The answer-path fingerprint of every method moves, and that of the judge of candidates.
+- **Candidates can be judged after the run (`runner.judge_candidates: false`).** The run then scores and stores its answers as
+  always, and stores the candidates without a judgement. `srbf rejudge` judges them on another computer: it starts the
+  method's worker, whose `stored` predicts with the formulas in the method's own words, without weights and without a
+  graphics card ([Judging after the run](docs/adapters.md#judging-after-the-run)). `srbf rejudge --workers N` shares a
+  file's problems among N processes, those of all its shards, and a call that was stopped goes on where it was. The three
+  Flash-ANSR workers can be run this way, and their release configs say so. Until the candidates are judged, whoever
+  reads them gets an error that names the command, and `srbf table` refuses the file.
+- **`srbf table` says when stored candidates are missing.** It warns of result files with problems whose candidates were stored
+  and are not in the store beside the file, for example because the store was not copied; `srbf rejudge` ends with exit
+  code 1 there.
+- **`srbf table` counts a result file only in the state in which it checked it.** A file that was still being copied ended the
+  command, and one whose copy ended right after the checks was counted without them. Now such a file is named and left out,
+  like one that changes or disappears later, the table is made of the others, and the exit code is 1.
+- **A candidate store has one writer at a time.** A run holds the log it writes, and `srbf rejudge` the logs it judges. The
+  second one stops with an error that says so (`srbf.candidates.StoreInUse`), so that neither loses what the other stores.
+  This rests on file locks: [where there are none](docs/cli.md#srbf-rejudge), or while a run of an earlier srbf goes on, let
+  nothing else work on the candidates that are judged.
+- **A damaged record of a candidate store is an error (`srbf.candidates.DamagedLog`).** With other records behind it, readers
+  gave the problems in front of it and said nothing, and `srbf rejudge` and a run that was continued dropped those behind it.
+  Now they stop and leave the log as it is. The unfinished record that a killed run leaves at the end is still cut off.
+- **`srbf table` looks only at the stored candidates of the problems that its result files hold.** A run that was killed can have
+  stored more, and these are never judged again, so the table refused such files for good.
 - **A row of uDSR\* says why DSO fits no polynomial (`linear_refused`).** DSO's check refuses inputs with too few points, a
   column of two values, two equal columns, or columns of very different sizes, and the polynomial token is then the
   constant 1 in the whole run. The reason is in DSO's words. No answer changes; the answer-path fingerprints of DSR and
@@ -64,6 +93,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `srbf status` prints it for every run that holds problems without an answer, and puts the unanswered share of every
   budget of a ladder side by side. Until now both said only that a run was done. In Python:
   `srbf.result_report.report_rows`.
+- **srbf counts the problems it fitted twice.** A fit that hangs is stopped and its problem fitted once more. Until now only
+  `worker_hangs` in the result file told such a row from others. The report of `srbf run` and `srbf status` now says how
+  many problems hung and how that ended, and `srbf table` says it per method, draw and budget before it judges. The
+  documentation says that `fit_time` is the time of the second try alone. No answer, score or time changes, and no
+  fingerprint: neither a judge's nor any method's.
 - **What killed a method's process (`worker_death`).** A process that used more memory than its job may hold and one
   that a person stopped both end with signal 9. When a method's process dies on a problem, its row now records the exit
   code, the signal, how many processes the system killed for memory in the run's control group during the fit
@@ -496,6 +530,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The judge spends up to 5 minutes on one candidate, instead of 10 seconds.** A candidate usually takes half a millisecond;
   the limit is there for one that would never finish, and a slow machine must not decide it. The fingerprint of the judge
   of candidates moves, and with it the answer-path fingerprint of every method; the table judge's does not.
+- **A variable the problem does not have carries a name of its own.** A trained model can write any of its variables on a
+  problem with fewer columns. srbf numbers such a variable after the problem's columns, for every method alike: the
+  fifth variable of Flash-ANSR (T8, v23 and v7), E2E, NeSymReS or a sampling baseline is `x5` on a problem with two
+  columns, and `x8` where the two columns are called `x1` and `x5`, so that it never carries a column's name. The
+  v23 and v7 workers write the variable into the formula and no number in its place. The judge reads and prices a
+  candidate of E2E or NeSymReS that names one. A baseline's answer and candidates name the problem's columns as the
+  ground truth does, also where these are not numbered from 1 on. A worker gets the names from
+  `srbf_worker_helpers.variable_names`
+  ([Variables the problem does not have](docs/adapters.md#variables-the-problem-does-not-have)). The fingerprints of both
+  judges and of every method move.
 - **A problem the method has not worked on gets no row.** When a worker cannot be started again, or has crashed or timed out
   more than `max_restarts` times in a row, the run stops with an error, saves its rows and leaves the other problems open;
   the same command continues with them. The run also stops when someone outside asks the method's process to stop
@@ -845,8 +889,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A broken machine stops a run and is no longer recorded as the method's failures** (`runner.check_failures`, on in
   every shipped scaling and release config, off by default). A method on a lost GPU fails every problem, and each
   failure counted against it. After three problems in a row without an answer the run now sends the method srbf's
-  warm-up problem. If the method answers it, the failures are its own. If it does not, the run stops and keeps none of
-  the rows since the last confirmed one ([Running](docs/running.md#when-a-run-stops-itself)).
+  warm-up problem until it is answered, at most 32 times and for ten minutes, since a method that tries one random
+  formula per problem can miss it by chance. If the method answers it, the failures are its own. If it does not, the run
+  stops and keeps none of the rows since the last confirmed one ([Running](docs/running.md#when-a-run-stops-itself)).
+  The log names every check with its number of tries, and every failure that nothing confirms yet: a run that is killed
+  before that fits it again.
 
 - **A long suite no longer overwrites a result file that another job finished meanwhile.** `srbf run` reads the result
   files of all its runs at the start. A file that another job had finished after that was written over with fewer rows

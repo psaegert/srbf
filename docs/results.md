@@ -40,19 +40,23 @@ frame = pd.DataFrame({key: snapshot[key] for key in ("benchmark_eq_id", "predict
 | `complexity` | the number of tokens of the ground truth as its catalog writes it, constants included (the length of `expression`) |
 | `predicted_expression` | the prediction as an infix string, in the names `x1, x2, ...` (the Oracle writes the catalog's names, such as `v1`; `predicted_expression_prefix` always has `x1, x2, ...`) |
 | `predicted_expression_prefix`, `predicted_skeleton_prefix` | the prediction in prefix notation, with its constants and with constants masked |
-| `y_pred`, `y_pred_val` | the prediction's values on the support and validation points, from which the numeric metrics are computed: the values of the predicted formula, or the method's own numbers for the methods named [below](#the-methods-own-numbers) |
-| `own_fvu_fit`, `own_fvu_val` | the FVU of what the method's own prediction call returned on the same points, against the same targets as `fvu_fit` and `fvu_val`, for [every method that has such a call](#the-methods-own-numbers). No metric reads them; empty where the call failed and where the FVU is undefined, the targets having no variance |
-| `own_values_error` | why values of the method's own prediction call are missing: it raised, returned `None` or something that is not one number per point, ended the process or did not return, or it is [not made any more in this run](adapters.md#values-that-follow-the-answer) |
-| `prediction_success`, `error` | whether a prediction could be parsed and evaluated, and why not |
+| `y_pred`, `y_pred_val` | the values on the support and validation points that the answer is scored by, from which every numeric metric is computed: what the method itself predicts, or the values of its formula for a method without a prediction call ([The method's own prediction](#the-methods-own-prediction)) |
+| `scored_values` | which of the two they are: `own` or `formula` |
+| `formula_fvu_fit`, `formula_fvu_val` | the FVU of the answer's formula as srbf evaluates it, on the same points and against the same targets as the scored `fvu_fit` and `fvu_val`. No metric reads them. Empty where the formula has no values here, for example because it names a variable the problem doesn't have; `formula_error` then says why |
+| `prediction_error` | why the method's own prediction gave no values for the answer, for an answer without any: `y_pred` or `y_pred_val` is then NaN at every point. Empty otherwise |
+| `points_replaced_fit`, `points_replaced_val` | at how many of the support and validation points the method predicts a finite number where its formula has none. Empty where the formula is scored |
+| `prediction_success`, `error` | whether the problem has an answer that srbf could use, and why not. An answer for which the method's own prediction gave no values counts as one: `prediction_error` tells the two apart |
 | `error_detail` | the whole message of a failure: the traceback of an exception, the method's or srbf's, or the worker's message in full; `error` is its last line |
-| `worker_death` | for a problem on which the method's process died (the worker, or a process its worker ran the fit in): `exit_code`; `signal`, the number of the signal that killed it, None for one that ended by itself; `oom_kills`, how many processes the system killed for memory in the run's control group during the fit, None where the system does not say; `memory_limit`, the smallest memory limit over that group in bytes, None where there is none ([Killed from outside](#killed-from-outside)). The same in words ends the row's `error_detail` |
-| `error_class` | why a problem has no answer: `method` (the method failed it: its own error, a crash or out-of-memory of its worker, an answer srbf could not read or evaluate), `timeout` (it ran out of time or hung twice, also the method's failure, kept apart), `infra` (the method never got to answer: a run whose config cannot pick an answer from candidates, an exception that escaped one of srbf's own adapters, a worker's `candidate_extras` that cannot be matched to its candidates); empty with an answer and for a placeholder. `infra` rows are not the method's misses: a run with any is not done and is run again whole ([Problems srbf itself failed](#problems-srbf-itself-failed)) |
-| `fit_time` | seconds for the problem |
+| `worker_death` | for a problem on which the method's process died in the fit (the worker, or a process its worker ran the fit in) or in the prediction of its answer: `exit_code`; `signal`, the number of the signal that killed it, None for one that ended by itself; `oom_kills`, how many processes the system killed for memory in the run's control group during the fit, None where the system does not say; `memory_limit`, the smallest memory limit over that group in bytes, None where there is none ([Killed from outside](#killed-from-outside)). The same in words ends the row's `error_detail`, or its `prediction_error` where the answer stands |
+| `error_class` | why a problem has no answer: `method` (the method failed it: its own error, a crash or out-of-memory of its worker, an answer srbf could not read or evaluate), `timeout` (it ran out of time or hung twice, also the method's failure, kept apart), `infra` (the method never got to answer: a run whose config cannot pick an answer from candidates, an exception that escaped one of srbf's own adapters, a worker's `candidate_extras` that cannot be matched to its candidates, an answer whose values srbf [could not ask for any more](adapters.md#the-methods-own-prediction)); empty with an answer and for a placeholder. `infra` rows are not the method's misses: a run with any is not done and is run again whole ([Problems srbf itself failed](#problems-srbf-itself-failed)) |
+| `fit_time` | seconds for the problem; after a fit that hung, those of the second try alone |
+| `worker_hangs` | how often the problem's fit hung: 0, 1 (stopped and fitted once more, so what the row holds is the second try's) or 2 (failed) ([Time limits](adapters.md#the-config-keys)); empty for a method that computes inside srbf, or with this rule turned off |
 | `n_inputs`, `inputs_used`, `n_inputs_used`, `inputs_cut_by` | how many input columns the problem hands the method, the indices of those the method read and how many, and who left the others out: `method` (the method's own rule, such as E2E's selection of the ten columns most correlated with the target or the first columns a Flash-ANSR encoder reads), `srbf` (for a method that has no rule and would fail on more columns, such as NeSymReS, which is handed its checkpoint's first three, and TiSR, which is handed the first 127), empty when it read every column. A method that chooses its columns without saying which has a count and an empty `inputs_used` (RILS-ROLS above 200 columns). A method answers in the problem's names whichever columns it read, and its answer is judged against the whole problem. A problem the method answered without saying which columns it read had every one read; on a problem without an answer the fields the adapter did not report are empty ([Wide problems](adapters.md#wide-problems)) |
 | `predicted_constants`, `predicted_score`, `predicted_log_prob` | what the method reports about its prediction, where it does |
 | `predicted_mdl` | the prediction's description length in bits, as the method priced it (Flash-ANSR); `derive_metrics` and `srbf table` price it again with the judge's engine, in bits |
 | `placeholder`, `placeholder_reason` | see below |
 | `n_candidates`, `candidates_judge_time`, `candidates_dropped`, `candidates_error` | how many [candidates](adapters.md#candidates) of the problem were stored, the seconds srbf took to judge them (not part of `fit_time`), how many entries the method returned without a string, and why they were not stored if judging or storing them failed (the row then keeps them as the method returned them, in `candidate_expressions` and the other candidate fields) |
+| `candidates_unpredicted`, `candidates_lost` | how many of them have no values because the method's own prediction failed for them, and because srbf could not ask it any more ([The method's own prediction](adapters.md#the-methods-own-prediction)). Empty for a method without a prediction call and for a run whose candidates are judged later: the statuses in the store say it there |
 
 An adapter may add columns of its own; the Flash-ANSR worker records `generation_time` and
 `refinement_time`, and a worker's `extra` dict is merged into the row ([What `fit` returns](adapters.md#what-fit-returns)).
@@ -63,45 +67,52 @@ FVU on the support and validation points. `srbf.candidates.iter_candidates(path)
 ([Candidates](adapters.md#candidates)). The directory belongs to the result file: whoever moves, copies or deletes
 one does the same to the other.
 
-### The method's own numbers
+### The method's own prediction
 
-Most methods also give numbers: a prediction call of their own (`predict`) returns one for each point. Their FVU stands in
-`own_fvu_fit` and `own_fvu_val`, which have the same meaning for every method, whatever it is scored by. The FVU of the
-answer's formula, as srbf evaluates it, stands in the candidate store, in `fvu_fit` and `fvu_val` of the answer's entry
-(`predicted`), again for every method. So the two can be compared, and every numeric metric ([Metrics](metrics.md)) and the
-strictest level of symbolic recovery (`symbolic_recovery_mask_none`), which follow from the FVU, can be calculated for
-either. `fit_time` does not contain the call.
+**What is scored** is what the method itself predicts, for its answer and for each of its candidates: the numeric metrics, the
+strictest level of symbolic recovery (`symbolic_recovery_mask_none`) and the front follow from these values. A method can
+protect its division, calculate in single precision, scale its inputs, or give a number where its formula is undefined. That
+is its own matter, and srbf changes nothing about it. The price of a formula and every other symbolic metric come from its
+text, as the method writes it. `fit_time` does not contain the call.
 
-**What is scored** is in `y_pred` and `y_pred_val`:
-- the method's own numbers for PySR and E2E, and for a worker of your own that returns `y_pred` (and `y_pred_val` where
-  there are validation points). `own_fvu_fit` and `own_fvu_val` are then `fvu_fit` and `fvu_val`, and a problem on which the
-  call fails has failed;
-- the values of the formula for every other method.
+**The formula stands beside it.** `formula_fvu_fit` and `formula_fvu_val` of the row and of every candidate in the store are
+the FVU of the text as srbf evaluates it, and `points_replaced_fit` and `points_replaced_val` count the points at which the
+method gives a number and the text none.
 
-**A call that fails.** Where the formula is scored, the call comes after the whole answer has reached srbf ([Values that
-follow the answer](adapters.md#values-that-follow-the-answer)), so it costs no answer when it raises, ends the process or
-does not return, and `own_values_error` says which it was. When three such calls in a row have ended the process or not
-returned, srbf makes the call no more in this run, and every later row it would have been made for says so; a failed fit has
-no such call. Five methods make a part of the call in the fit, to compare the formula as written with the method's numbers:
-GP-GOMEA, RILS-ROLS, DSR and uDSR\* on the fitting points, QLattice on the fitting and the new points. Where this part
-fails, the problem has failed.
+**A call that fails.** A candidate for which the call raises, ends the process or doesn't return has no values and leaves the
+front. If it is the answer, it has a NaN at every point and misses, and the front of the other candidates stays
+([in detail](adapters.md#the-methods-own-prediction)). This also holds for a formula with a variable that the problem
+doesn't have: PySR, TiSR, Operon, GP-GOMEA, DSR, uDSR\*, QLattice and RILS-ROLS fail on it. The trained models and the two
+sampling baselines calculate with the value they have in its place, NeSymReS 1 and the others 0.
 
-**Where the numbers come from:**
-- **PySR**: its `predict`, which evaluates the equation through SymPy.
-- **E2E**: its `predict`, which evaluates the tree with numexpr.
-- **Operon**: its `predict`, which calculates in single precision like its search.
-- **GP-GOMEA**: its `predict`, with its protected division, logarithm and square root.
+**Some laws hang on the last digit of a function.** Where a large number goes into a sine, or two nearly equal numbers are
+subtracted, the last digit of an `exp` or a `cos` can move the values past the limit of numeric recovery. Which laws these
+are depends on the points that were drawn. On the points of the December 2026 results, `sin(exp(exp(x1)))` is one of them,
+and about 1 in 100 of the problems with a law are, or about 1 in 10 where every step is in single precision, as in Operon's
+`predict`. A method whose own functions round differently can miss there with the exact law. Its structure and its exponents
+are recovered all the same, because they are compared in the text; `symbolic_recovery_mask_none` is not, because it asks for
+numeric recovery too. The front area counts every digit down to double precision, so there single precision costs an exact law
+something on nearly every problem ([Reading the index](headline.md#reading-the-index)).
+
+**Which call it is:**
+- **PySR**: `predict` with the index of the equation, which evaluates it through SymPy.
+- **E2E**: `predict` for its answer, and for its other trees the last step of `predict`, the function E2E makes of a tree with
+  numexpr.
+- **NeSymReS** has no call that predicts. srbf calculates as its constant fit does when it measures a hypothesis: SymPy's
+  `lambdify` with every variable of the checkpoint, on PyTorch tensors, with a column of nothing but zeros set to 1.
+- **Operon**: `evaluate_model`, the step behind its `predict`, in single precision like its search.
+- **GP-GOMEA**: `predict`, with its protected division, logarithm and square root.
 - **DSR** and **uDSR\***: `program.execute`, the call behind DSO's `predict`. The class of DSO that has a `predict` switches
   GP-meld off, a part of uDSR\*.
 - **QLattice**: the model's `predict`, with its protected functions.
-- **RILS-ROLS**: its `predict`, which evaluates its model before SymPy's simplification.
-- **Bingo**: its `predict`, which gives 0 where the equation is undefined and 1e100 or -1e100 where it is infinite.
-- **Flash-ANSR**: its `predict`, in double precision. A variable the problem does not have counts as 0, as in the fit.
-- **Flash-ANSR v23 and v7**: their `predict`, likewise.
-- A worker of your own: what it returns as `own_values` or `y_pred` ([What `fit` returns](adapters.md#what-fit-returns)).
-- **NeSymReS** and **TiSR** have no prediction call, so their rows have none of these columns.
+- **TiSR**: `eval_equation`. TiSR says with the values whether they are valid; if not, the formula has none. TiSR names no
+  answer, so srbf picks it, by these values too.
+- **RILS-ROLS**: `predict`, which evaluates its model before SymPy's simplification.
+- **Bingo**: `predict` of each equation, which gives 0 where the equation is undefined and 1e100 or -1e100 where it is
+  infinite.
+- **Flash-ANSR**, also **v23** and **v7**: `predict` with the rank of the formula, in double precision.
 - **The oracle and the two sampling baselines** predict with srbf's own fitter, which evaluates the formula it writes.
-  Their rows have none of these columns either.
+- A worker of your own: what it returns as `predict` ([What `fit` returns](adapters.md#what-fit-returns)).
 
 ### Failures and placeholders
 
@@ -120,18 +131,22 @@ first within a class. A long text is cut, and a long list ends with the number o
 
 ```text
 [experiment=feynman, ladder=64] 100 rows: 63 answered, 37 without an answer (timeout 2, method 35)
+  4 hung and were fitted again: 3 answered at the second try, 1 hung twice
   18 killed by the system for memory, under a memory limit of 64.0 GiB
   1 killed by signal 9, cause unknown
   9 out-of-memory errors that the method raised itself
-      2 x timeout: WorkerTimeout: no reply within 90000 s
+      1 x timeout: WorkerTimeout: no reply within 90000 s
+      1 x timeout: hung twice (WorkerHang: no CPU activity: 0.02 CPU s in the last 600 s)
      19 x method: WorkerCrashed: worker exited (returncode -9)
       9 x method: MemoryError
       7 x method: worker returned no expression
 ```
 
-The lines on memory and signals count rows that the classes above count too. A process that another one ended with
-signal 15 (SIGTERM), 2 (SIGINT) or 1 (SIGHUP), or that reached its limit of CPU time (24, SIGXCPU), has a line of its
-own. In Python the same report is
+The line on hung fits counts problems with and without an answer: srbf stops a fit that does no work and fits its problem
+once more ([Time limits](adapters.md#the-config-keys)). The lines on memory and signals count rows that the classes above
+count too. A process that another one ended with signal 15 (SIGTERM), 2 (SIGINT) or 1 (SIGHUP), or that reached its limit
+of CPU time (24, SIGXCPU), has a line of its own. Answers without values, because the method's
+[own prediction](#the-methods-own-prediction) failed for them, are counted at the end, by its error. In Python the same report is
 `srbf.result_report.report_rows(snapshot)`. In a result file without the column `worker_death`, deaths show in the
 error texts alone.
 
@@ -183,7 +198,7 @@ no other metric, so leave it out there before you average `success`. The release
 | `system` | hostname, platform, CPU count and GPU |
 | `worker` | what a worker's `info()` returned (its versions, engine and weights), its interpreter (`python`, `python_version`), the SHA-256 of its source file (`worker_sha256`) and the version of every package installed in its interpreter (`packages`; `packages_error` names a listing that failed) |
 | `ranking`, `inference_precision` | the resolved ranking of a Flash-ANSR run and the arithmetic its transformer ran in (the worker's own record of it, with `inference_fused_qk_norm`, is under `worker`) |
-| `setup` | the setup before the clock ([Fairness](fairness.md#setup-before-the-clock)): `warmup` (whether the warm-up problem ran), `build_time` and `prepare_time` (seconds spent building and preparing the adapter), and `events`, one record per start of the method: `reason` (`start`, `restart`, `restart after a hang`, `restart after the own values`), a worker's `load_time` and `setup_time`, `throwaway_fit_error` for a worker that made a [throwaway fit of its own](adapters.md) (`null`, or the line that names its error) with the whole text in `throwaway_fit_error_detail`, and the warm-up's `warmup_time`, `warmup_fit_time` and `warmup_error` (for a method in a worker, the whole text of a failure in `warmup_error_detail`). With `runner.check_failures`, `checks` has one record per [check after failures in a row](running.md#when-a-run-stops-itself): how many problems in a row had no answer (`after_unanswered`), the rows so far (`rows`), the rows a stopped run dropped (`rows_dropped`), and the same three warm-up entries; `rows_held_back` counts the rows the last save left out because nothing had confirmed them yet (0 at the end of a run) |
+| `setup` | the setup before the clock ([Fairness](fairness.md#setup-before-the-clock)): `warmup` (whether the warm-up problem ran), `build_time` and `prepare_time` (seconds spent building and preparing the adapter), and `events`, one record per start of the method: `reason` (`start`, `restart`, `restart after a hang`, `restart after a prediction`), a worker's `load_time` and `setup_time`, `throwaway_fit_error` for a worker that made a [throwaway fit of its own](adapters.md) (`null`, or the line that names its error) with the whole text in `throwaway_fit_error_detail`, and the warm-up's `warmup_time`, `warmup_fit_time` and `warmup_error` (for a method in a worker, the whole text of a failure in `warmup_error_detail`). With `runner.check_failures`, `checks` has one record per [check after failures in a row](running.md#when-a-run-stops-itself): how many problems in a row had no answer (`after_unanswered`), the rows so far (`rows`), how often the warm-up problem was sent (`tries`), the rows a stopped run dropped (`rows_dropped`), and the same three warm-up entries, of the last try; `rows_held_back` counts the rows the last save left out because nothing had confirmed them yet (0 at the end of a run) |
 | `shard`, `shards` | for a shard file, its index, its count and the number of problems it has (`problems`; its file holds fewer rows until it is finished); for a merged file, what was merged: `partial` says whether a shard was missing or not finished, and `unfinished` the rows and problems of those that were not |
 | `shard_identities` | for a file merged from shards that differ (`srbf merge --allow-differing`) or that were continued, each shard's identity and its `runs` |
 | `runs` | for a file that was continued, the identity of every earlier run, oldest first, with the number of rows the file held when that run ended ([Resuming](running.md#resuming)) |
@@ -282,6 +297,14 @@ A result file is judged in parts of 64 problems, and each finished part is store
 `--stall-timeout` (30 minutes), or its worker dies, its problems are judged one by one in a fresh worker. A problem is left
 out of the table, and only that one, when it does not finish alone either, when its worker dies again, or when judging it
 raises an error. A file that cannot be read, for example because a run is still writing it, is left out whole.
+
+Before it judges, the command says for each method, draw and budget how many problems were fitted a second time because the
+first fit hung, and how that ended. Those with an answer count like any other answer, and the table's rows do not tell them
+apart; `worker_hangs` in the result files does.
+
+```text
+SECOND TRY mymethod, draw 1, budget 64: of 1000 problems, 4 hung and were fitted again: 3 answered at the second try, 1 hung twice
+```
 
 The command names every problem left out with its file, row and eq_id. If anything is missing, its last lines say how much,
 for which reason and for which method, and it ends with exit code 1. The table is then in `table.csv.incomplete` instead of

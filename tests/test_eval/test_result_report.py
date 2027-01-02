@@ -70,6 +70,45 @@ def test_a_process_ended_from_outside_is_named_with_its_signal(number, said):
                    format_report(report_rows(_store({"error": "WorkerCrashed", "worker_death": crashed}).snapshot())))
 
 
+def test_problems_fitted_again_after_a_hang_are_counted_by_how_that_ended():
+    """An answered row looks like any other, so it is counted too; a placeholder was never fitted."""
+    hung_twice = {"error": "hung twice (WorkerHang: no CPU activity)", "error_class": "timeout", "worker_hangs": 2}
+    rows = [{"prediction_success": True, "error_class": None, "worker_hangs": hangs} for hangs in (0, 1, None, 1)]
+    one = report_rows(_store(*rows).snapshot())
+    assert one.hung == {"answered at the second try": 2}
+    assert format_report(one) == ["4 rows: 4 answered, 0 without an answer",
+                                  "  2 hung and were fitted again: 2 answered at the second try"]
+    rows += [hung_twice, hung_twice, hung_twice, {"error": CRASH, "worker_death": _killed(1), "worker_hangs": 1}, {"error": "nan", "worker_hangs": 0},
+             {"placeholder": True, "error": "source_exhausted", "error_class": None, "worker_hangs": 1}]
+    lines = format_report(report_rows(_store(*rows).snapshot()))
+    assert lines[1:3] == ["  6 hung and were fitted again: 2 answered at the second try, 1 failed at the second try, 3 hung twice",
+                          "  1 killed by the system for memory, under a memory limit of 64.0 GiB"]
+    assert not any("hung" in line for line in format_report(report_rows(_store(*ROWS).snapshot())))
+
+
+def test_status_tells_of_a_second_try_in_a_run_with_every_answer(config, capsys, monkeypatch):
+    monkeypatch.setattr(_Adapter, "failures", {1: {"prediction_success": True, "worker_hangs": 1}})
+    report = "4 rows: 4 answered, 0 without an answer\n"
+    _, text = _srbf(capsys, "run", "-c", config, "--sweep-filter", "ladder=8")
+    assert f"[ladder=8] {report}  1 hung and were fitted again: 1 answered at the second try\n" in text
+    _, text = _srbf(capsys, "status", "-c", config)
+    assert f"{report}                   1 hung and were fitted again: 1 answered at the second try\n" in text
+
+
+def test_answers_without_values_stand_in_the_status_and_in_its_table(capsys, config, monkeypatch):
+    """A method whose own prediction fails on every problem answers all of them, and misses them all."""
+    monkeypatch.setattr(_Adapter, "failures", {k: {"prediction_success": True, "prediction_error": "ValueError: no call"} for k in (1, 2)})
+    report = "4 rows: 4 answered, 0 without an answer\n"
+    _, text = _srbf(capsys, "run", "-c", config, "--sweep-filter", "ladder=8")
+    assert f"{report}  2 of the answers have no values: the method's own prediction failed for them\n" in text
+    monkeypatch.setattr(_Adapter, "failures", {})
+    _srbf(capsys, "run", "-c", config, "--sweep-filter", "ladder=1")
+    _, text = _srbf(capsys, "status", "-c", config)
+    assert f"{report}                   2 of the answers have no values" in text and "2 x ValueError: no call" in text
+    assert "0/4 0.0 % 2/4 50.0 %" in " ".join(text.split())
+    assert "more with an answer and its values" not in text
+
+
 def test_a_long_list_and_a_long_text_are_cut_and_say_so():
     rows = [{"error": f"error {i:02d} " + "y" * 200} for i in range(14)] + [{"error": "error 03 " + "y" * 200}]
     lines = format_report(report_rows(_store(*rows).snapshot()), max_texts=10)
@@ -98,7 +137,7 @@ def test_the_budgets_of_a_config_side_by_side():
     assert [line.split() for line in lines] == [
         "feynman 7/100 7.0 % 37/100 37.0 %".split(), "koza 1/100 1.0 % no rows".split(),
         "all 2 with rows at every budget 7/200 3.5 % 37/200 18.5 %".split(),       # koza is in neither column
-        "1 more with an answer to every problem posed so far".split()]
+        "1 more with an answer and its values for every problem posed so far".split()]
     assert budget_table(runs[:1]) == [] and budget_table(runs[2:4]) == []          # one budget; nothing unanswered
     assert budget_table([({"experiment": "a", "noise": "low"}, _rows(5, 1)), ({"experiment": "a"}, _rows(5, 1))]) == []
 
@@ -185,3 +224,16 @@ def test_a_run_that_srbf_itself_failed_on_a_problem_is_to_be_run_again(config, c
     assert _srbf(capsys, "run", "-c", config, "--sweep-filter", "ladder=8", "--no-resume")[0] == 0
     code, text = _srbf(capsys, "status", "-c", config, "--sweep-filter", "ladder=8")
     assert code == 0 and "done                  4 / 4       ladder=8\n" in text
+
+
+def test_answers_the_methods_own_prediction_failed_for_are_answers_and_are_named():
+    snapshot = {"prediction_success": [True] * 5 + [False], "error": [None] * 5 + ["no formula"], "error_class": [None] * 5 + ["method"],
+                "prediction_error": [None, "ValueError: a\nTypeError: b", "TypeError: b", "KeyError: 'x3'", None, None]}
+    report = report_rows(snapshot)
+    assert (report.answered, report.unanswered, report.no_values) == (5, 1, {"TypeError: b": 2, "KeyError: 'x3'": 1})
+    lines = format_report(report)
+    assert lines[-3:] == ["  3 of the answers have no values: the method's own prediction failed for them",
+                          "      2 x TypeError: b", "      1 x KeyError: 'x3'"]
+    answered = format_report(report_rows({name: values[:5] for name, values in snapshot.items()}), max_texts=1)
+    assert answered[0] == "5 rows: 5 answered, 0 without an answer" and answered[-1] == "  and 1 more error texts on 1 rows"
+    assert format_report(report_rows({"prediction_success": [True]})) == ["1 rows: 1 answered, 0 without an answer"]
