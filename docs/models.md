@@ -106,26 +106,31 @@ methods (`srbf.frozen_paths.UNREPEATABLE`) and is held by its fingerprint and it
 ## The operators a method searches over
 
 The formulas of the benchmarks use sines, logarithms, powers and a few rarer functions. srbf groups the operators its
-judge reads into families and gives a method its operators by family, never by what a single formula needs. Every
-operator in a formula of the suite belongs to one of the families marked "yes": together they cover the benchmarks.
+judge reads into families and gives a method its operators by family, never by what a single problem needs. **A family
+covers the benchmarks when at least one formula of the suite uses one of its operators.** The table counts these problems
+in Release 2026-12:
 
-| family (info only) | operators (info only) | among the covering families (info only) |
-|---|---|---|
-| arithmetic | `+` `-` `*` `/` `neg` `inv` | yes |
-| powers and roots | `^` `rootn` | yes |
-| absolute value | `abs` | yes |
-| exponential and logarithm | `exp` `log` | yes |
-| trigonometric | `sin` `cos` `tan` | yes |
-| inverse trigonometric | `asin` `acos` `atan` | yes |
-| hyperbolic | `sinh` `cosh` `tanh` | yes |
-| inverse hyperbolic | `asinh` `acosh` `atanh` | no |
-| rounding | `floor` `ceil` | no |
-| maximum and minimum | `max` `min` | yes |
-| modulo | `mod` | no |
-| two-argument arctangent | `atan2` | no |
-| error function | `erf` `erfc` | yes |
-| harmonic number | `harmonic` | yes |
-| Bessel | `besselj` `bessely` `besseli` `besselk` | yes |
+| family (info only) | operators (info only) | problems whose formula uses it (info only) | among the covering families (info only) |
+|---|---|---|---|
+| arithmetic | `+` `-` `*` `/` `neg` `inv` | 13,660 | yes |
+| powers and roots | `^` `rootn` | 6,519 | yes |
+| absolute value | `abs` | 274 | yes |
+| exponential and logarithm | `exp` `log` | 3,096 | yes |
+| trigonometric | `sin` `cos` `tan` | 5,310 | yes |
+| inverse trigonometric | `asin` `acos` `atan` | 183 | yes |
+| hyperbolic | `sinh` `cosh` `tanh` | 25 | yes |
+| inverse hyperbolic | `asinh` `acosh` `atanh` | 0 | no |
+| rounding | `floor` `ceil` | 0 | no |
+| maximum and minimum | `max` `min` | 0 | no |
+| modulo | `mod` | 0 | no |
+| two-argument arctangent | `atan2` | 0 | no |
+| error function | `erf` `erfc` | 33 | yes |
+| harmonic number | `harmonic` | 6 | yes |
+| Bessel | `besselj` `bessely` `besseli` `besselk` | 3 | yes |
+
+A formula is counted as its catalog writes it, which is how the release's draws store it (the field `expression`). A square
+root counts as `rootn`, a cotangent as trigonometric and an arccotangent as inverse trigonometric. 13,873 of the 14,261
+problems have a formula, 677 of them in the data part; the other 388 are measured data without one.
 
 Which operators a method gets depends on what it lets its user choose:
 
@@ -507,7 +512,7 @@ model_adapter:
 
 **Operators.** PySR takes any Julia function as an operator, so it searches over every operator of the
 [covering families](#the-operators-a-method-searches-over):
-- with two arguments `+ - * / ^ rootn max min besselj bessely besseli besselk`;
+- with two arguments `+ - * / ^ rootn besselj bessely besseli besselk`;
 - with one argument `neg inv abs exp log sin cos tan asin acos atan sinh cosh tanh erf erfc harmonic`.
 
 Julia has no `rootn`, `harmonic` or Bessel function that returns NaN outside its domain, so the worker defines them as
@@ -579,7 +584,7 @@ search without the limit. The author's own configurations for SRBench set 24 hou
 
 **Operators.** Operon searches over the operators on its built-in list that belong to the
 [covering families](#the-operators-a-method-searches-over):
-- `+ - * / ^` and `abs exp log sin cos tan asin acos atan sinh cosh tanh max min`;
+- `+ - * / ^` and `abs exp log sin cos tan asin acos atan sinh cosh tanh`;
 - `rootn` for square and cube roots.
 
 Two of its nodes are shortcuts, the square and `log(x + 1)`. It has no node for other roots, `erf`, `erfc`, `harmonic` or
@@ -592,10 +597,6 @@ the Bessel functions. It expresses `neg` and `inv` through signed weights and di
   computes the front's errors with scikit-learn, which refuses such values. It counts as a failure of the method. In stored
   runs it was 391 of 253,080 fits (0.15 %), 291 of them on data where y or its variance is beyond the range of single
   precision.
-- Operon's maximum and minimum drop a NaN in their second argument: it computes `max(x1, log(x2))` as `x1` where `x2`
-  is negative. srbf's judge gives NaN there, as NumPy does, for the written formula. Operon's own values are scored. In 40
-  test searches, 134 of the 345 expressions on the fronts held a maximum or a minimum, and the judge had a finite value for
-  every one.
 - Operon computes its `log(x + 1)` exactly for small `x`. srbf reads the text as it stands, where `x + 1` is rounded
   first: the value is off by up to 1e-16, which matters only where `x` is smaller than about 1e-9.
 - `fit_time` is the noise estimate and Operon's fit. pyoperon writes each member of its front at six digits inside
@@ -784,7 +785,7 @@ model_adapter:
 
 **Operators.** TiSR takes any Julia function as an operator, so it searches over every operator of the
 [covering families](#the-operators-a-method-searches-over):
-- with two arguments `+ - * / ^ rootn max min besselj bessely besseli besselk`;
+- with two arguments `+ - * / ^ rootn besselj bessely besseli besselk`;
 - with one argument `neg inv abs exp log sin cos tan asin acos atan sinh cosh tanh erf erfc harmonic`.
 
 Its evaluator refuses a logarithm of a number that is not positive, a division by zero and a power of a
@@ -1048,9 +1049,9 @@ noiseless data.
 - `+ - * /` and `neg abs inv sin cos tan tanh exp log`;
 - `^` as squares, cubes and fourth powers, and `rootn` as the square root.
 
-It has no `asin acos atan sinh cosh`, no `erf erfc`, no Bessel functions and no general power or root. Three names on
-its list are left out because they do not compute the operator: `max` and `min` are listed with one argument, and
-`harmonic` is an approximation for large arguments wherever the data are not whole numbers.
+It has no `asin acos atan sinh cosh`, no `erf erfc`, no Bessel functions and no general power or root. The `harmonic` on
+its list is left out because it does not compute the operator: it is an approximation for large arguments wherever the
+data are not whole numbers.
 
 **Patches.** The worker applies three patches to DSO v3.0.0, each the smallest change that restores the released
 method; its docstring gives the details.
@@ -1110,11 +1111,15 @@ method; its docstring gives the details.
   process group of its own, and a fit past its time is killed as a group: its reward pool and anything else it
   started go with it, including a process forked during the kill. The answers are the same
   as in-process fits (80 of 80 in the stress test when this was built, 2026-09-30), and `fit_time` does not include the fork.
-- The worker calls DSO's iteration itself (`trainer.run_one_step`) until DSO says that the run is done. It leaves out the
-  two steps that DSO's `train_one_step` adds for its log directory, which a worker has none of: a checkpoint every 23
-  hours, and the summary at the end of the run, for which SymPy reads the answer. SymPy multiplies powers of sums out
-  while it reads, which can take hours and many gigabytes for a short expression. The answer srbf records is the token
-  sequence, written out at full precision.
+- The worker calls DSO's iteration itself (`trainer.run_one_step`) until DSO says that the run is done, and then DSO's last
+  step (`finish`), as DSO's `train` does. This step builds the result that `train` returns, and SymPy reads the answer for
+  it. SymPy multiplies powers of sums out while it reads, which can take hours and many gigabytes for a short expression.
+  The step is part of `fit_time` (`last_step_s` in each row) and gets one hour. A fit whose last step takes longer fails,
+  with the reason. A search that `max_seconds` ended has no last step. The answer srbf records is the token sequence,
+  written out at full precision, whatever SymPy makes of it. The worker leaves out the checkpoint that DSO's
+  `train_one_step` saves every 23 hours in its log directory, which a worker has none of.
+- DSO prints every new best expression of a run (`training.verbose`, on in its default configuration), for which SymPy
+  reads it too. The worker switches that off.
 
 The worker returns DSO's two curated sets as the problem's candidates ([Candidates](adapters.md#candidates)), chosen
 within `fit_time` and written out as text after it, with the answer: its hall of fame, the 100 expressions of highest reward over the run, best first, selected as DSO's

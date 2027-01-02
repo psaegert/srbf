@@ -87,16 +87,17 @@ so each fit's child starts single-threaded, forks its pool before it runs anythi
 numba's compiled functions are cached on disk (a temporary directory per worker): the warm-up child compiles them once,
 and every later child loads them, so no fit pays for compilation. A child dies with the worker (``PR_SET_PDEATHSIG``);
 one that dies or exceeds ``max_seconds`` plus 15 minutes fails its problem, with the reason, and the worker stays up.
-``fit_time`` is measured inside the child and does not include the fork. It ends once DSO holds its answer and has
-chosen its hall of fame and front (as its own programs); writing them out as text follows, untimed (owner ruling
-2026-12-06).
+``fit_time`` is measured inside the child and does not include the fork. It is the time until DSO holds its answer and has
+chosen its hall of fame and front (as its own programs), and the time of DSO's last step; writing them out as text,
+between the two, is untimed (owner ruling 2026-12-06).
 
 **The end of a run.** The worker calls DSO's iteration itself (``trainer.run_one_step``), until DSO says that the run is
-done. ``DeepSymbolicOptimizer.train_one_step`` wraps the iteration in two steps for DSO's log directory, which a worker
-has none of. One saves a checkpoint every 23 hours, and raises without that directory. The other, ``finish``, follows the
-last iteration and builds the log's summary, for which SymPy reads the answer. SymPy multiplies powers of sums out while
-it reads, which can take hours and many gigabytes for a short expression. srbf's answer is the token sequence and needs
-neither step.
+done, and then DSO's last step (``finish``), as ``DeepSymbolicOptimizer.train`` does. ``finish`` builds the result that
+``train`` returns, and SymPy reads the answer for it. SymPy multiplies powers of sums out while it reads, which can take
+hours and many gigabytes for a short expression. The step gets ``LAST_STEP_S`` seconds; a fit whose last step takes longer
+fails, with the reason. Every row records the step's time (``extra["last_step_s"]``). A search that ``max_seconds`` ended
+has no last step. srbf's answer is the token sequence, whatever SymPy makes of it. The checkpoint that ``train_one_step``
+saves every 23 hours is left out: it is for DSO's log directory, which a worker has none of, and raises without it.
 
 The prediction is DSO's own answer, the expression with the highest reward (inverse normalized RMSE on the
 training data) of the whole run, printed from its token sequence at full precision (DSO prints LINEAR's
@@ -580,6 +581,7 @@ def pareto_front(programs, names):
 # one process per fit
 
 FIT_TIMEOUT_MARGIN_S = 900.0   # a fit child is killed after max_seconds plus this: its own guard acts between iterations
+LAST_STEP_S = 3600.0   # DSO's last step ("The end of a run" above) gets this long
 
 
 def _die_with_parent():
@@ -645,10 +647,13 @@ def _read(fd, size, deadline):
     return b"".join(chunks)
 
 
-def run_in_child(func, *args, timeout=None, **kwargs):
+def run_in_child(func, *args, timeout=None, last_step=False, **kwargs):
     """``func(*args, **kwargs)`` in a forked child process; its return value comes back pickled through a pipe. An
     exception in the child, a child that dies without an answer (:class:`FitProcessDied`), or one that runs past
     ``timeout`` seconds (killed, with its process group) raises RuntimeError here, with the reason.
+
+    With ``last_step``, ``func`` is given a function ``begin``. Its call marks the beginning of DSO's last step: from then on
+    ``LAST_STEP_S`` holds in place of ``timeout``.
 
     A function under ``predict`` in the value stays in the child, which waits for calls once the value is on its way. The
     value here has a function in its place that has the call made there and returns what it gave, or raises RuntimeError. The
@@ -671,6 +676,8 @@ def run_in_child(func, *args, timeout=None, **kwargs):
             _die_with_parent()
             predict = None
             try:
+                if last_step:
+                    kwargs["begin"] = lambda: _write_payload(write_fd, ("last step", None), more=True)
                 value = func(*args, **kwargs)
                 if isinstance(value, dict) and callable(value.get("predict")):
                     predict = value.pop("predict")
@@ -721,6 +728,7 @@ def _answers(pid, read_fd, ask_fd, timeout):
     generator, and what it forked goes with a child that is killed."""
     deadline = None if timeout is None else time.monotonic() + float(timeout)
     exited, more, died, called = None, True, "without an answer", False
+    late = "the fit process did not finish within %.0f s and was killed" % float(timeout or 0.0)
     try:
         while more:
             try:
@@ -728,7 +736,7 @@ def _answers(pid, read_fd, ask_fd, timeout):
                 size, more = _SIZE.unpack(head) if len(head) == _SIZE.size else (0, False)
                 data = _read(read_fd, size, deadline)
             except TimeoutError:
-                raise RuntimeError("the fit process did not finish within %.0f s and was killed" % float(timeout)) from None
+                raise RuntimeError(late) from None
             if not more or len(data) < size:
                 _, exited = os.waitpid(pid, 0)
             if not head:
@@ -738,6 +746,10 @@ def _answers(pid, read_fd, ask_fd, timeout):
             kind, value = pickle.loads(data)
             if kind == "error" and not called:
                 raise RuntimeError("the fit process failed:\n" + value)
+            if kind == "last step":
+                deadline, died = time.monotonic() + LAST_STEP_S, "in DSO's last step"
+                late = "DSO's last step did not finish within %g s and was ended" % LAST_STEP_S
+                continue
             call = yield ((kind, value) if called else value), more
             deadline, died, called = None, "in execute", True     # for the calls srbf's own limit holds
             if more:
@@ -863,11 +875,11 @@ def fit_in_child(x, y, *, x_val, variables, meta, options, state):
     """:func:`fit_here` in a child process of its own (see "One process per fit" above)."""
     guard = float(state["max_seconds"])   # infinite for the warm-up
     return run_in_child(fit_here, x, y, x_val=x_val, variables=variables, meta=meta, options=options, state=state,
-                        timeout=guard + FIT_TIMEOUT_MARGIN_S if np.isfinite(guard) else None)
+                        last_step=True, timeout=guard + FIT_TIMEOUT_MARGIN_S if np.isfinite(guard) else None)
 
 
-def fit_here(x, y, *, x_val, variables, meta, options, state):
-    """One fit in this process (the child's side of :func:`fit_in_child`)."""
+def fit_here(x, y, *, x_val, variables, meta, options, state, begin=None):
+    """One fit in this process (the child's side of :func:`fit_in_child`). ``begin`` is called before DSO's last step."""
     blas = blas_threads_in_use()   # what this fit's BLAS runs on, before it starts
     blas_kernels = blas_architecture()
     X = np.asarray(x, dtype=np.float64)
@@ -886,7 +898,7 @@ def fit_here(x, y, *, x_val, variables, meta, options, state):
         trainer = model.trainer
         guard_hit = False
         while not trainer.done:
-            trainer.run_one_step()   # without train_one_step's checkpoint and SymPy summary ("The end of a run" above)
+            trainer.run_one_step()   # without train_one_step's checkpoint ("The end of a run" above)
             if not trainer.done and time.perf_counter() - started > state["max_seconds"]:
                 guard_hit = True
                 break
@@ -950,6 +962,13 @@ def fit_here(x, y, *, x_val, variables, meta, options, state):
             program = best if candidate is None else program_of[candidates[candidate]]
             return at_every_point(program.execute(points), points)
 
+        if not guard_hit:   # DSO's own loop ends with this step; one that was cut off never comes to it
+            if begin is not None:
+                begin()
+            began = time.perf_counter()
+            model.finish()
+            extra["last_step_s"] = time.perf_counter() - began
+            fit_time += extra["last_step_s"]
         return {"expression": expression, "candidates": candidates, "fit_time": fit_time, "extra": extra,
                 "predict": on_arrays(predict, lambda rows: np.asarray(rows, dtype=np.float64).reshape(-1, X.shape[1]))}
     finally:
@@ -990,7 +1009,7 @@ def linear_refused(polyfit, X, options):
 
 
 def close_pools(model):
-    """DSO's reward pool (``model.pool``; its ``finish``, which the worker's loop does not call, would close it) and,
+    """DSO's reward pool (``model.pool``; its ``finish`` closes it, which a search that was cut off never reaches) and,
     when a config switches it on, GP-meld's evaluation pool (bound into ``gp_controller.toolbox.cmap``; DSO never
     closes it): stopped after the fit, so their processes do not outlive it."""
     gp = getattr(model, "gp_controller", None)

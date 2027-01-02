@@ -3,9 +3,9 @@
 Runs in whichever interpreter has ``pysr`` (and its Julia backend); imports pysr, its sympy and numpy only.
 
 The operators: PySR takes any Julia function as an operator, so srbf gives it every operator of the covering
-families (``srbf_worker_operators.py``, the one list, with the rule): ``+ - * / ^ rootn max min besselj bessely
-besseli besselk`` and ``neg inv abs exp log sin cos tan asin acos atan sinh cosh tanh erf erfc harmonic``. ``rootn``
-is defined below, ``harmonic`` and the Bessel functions (order first) in ``srbf_worker_operators.JULIA_MODULE``; the
+families (``srbf_worker_operators.py``, the one list, with the rule): ``+ - * / ^ rootn besselj bessely besseli
+besselk`` and ``neg inv abs exp log sin cos tan asin acos atan sinh cosh tanh erf erfc harmonic``. ``rootn`` is
+defined below, ``harmonic`` and the Bessel functions (order first) in ``srbf_worker_operators.JULIA_MODULE``; the
 others are Julia's or PySR's own. PySR searches in Float32; the Julia definitions compute in Float64 and round once.
 
 ``options`` (from the config's ``model_adapter`` block):
@@ -68,7 +68,7 @@ PYSR_NAMES = {"pow": "^"}
 UNARY_OPERATORS = [PYSR_NAMES.get(name, name) for name in operators.UNARY_OPERATORS]
 BINARY_OPERATORS = [PYSR_NAMES.get(name, name) for name in operators.BINARY_OPERATORS]
 # The operators whose formula PySR's export hands to SymPy as a plain named function that calls the Julia one.
-EXPORTED_AS_JULIA = ("max", "min", "erf", "erfc") + operators.JULIA_OPERATORS
+EXPORTED_AS_JULIA = ("erf", "erfc") + operators.JULIA_OPERATORS
 
 
 def sympy_mappings():
@@ -76,9 +76,8 @@ def sympy_mappings():
     evaluates as the search did.
 
     PySR turns every equation of its hall of fame into SymPy inside its fit and predicts from that. SymPy's own
-    functions of these names rewrite their arguments, and the formula then is another one than the search's: ``max`` and
-    ``min`` raise when SymPy finds an argument complex (``max(rootn(-8.0, 3.0), x1)``, -2 in the search), which ends the
-    fit; ``besselj(0.5, -x1)`` becomes a product of powers that is NaN at every x1 but 0."""
+    functions of these names rewrite their arguments, and the formula then is another one than the search's:
+    ``besselj(0.5, -x1)`` becomes a product of powers that is NaN at every x1 but 0."""
     from pysr.julia_import import jl
     from sympy.utilities.lambdify import implemented_function
 

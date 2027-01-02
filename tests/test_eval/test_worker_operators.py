@@ -14,12 +14,11 @@ from srbf.worker.models import operon_worker, pysr_worker, tisr_worker
 
 DOCS = Path(__file__).resolve().parents[2] / "docs"
 COVERING = {"+", "-", "*", "/", "neg", "inv", "pow", "rootn", "abs", "exp", "log", "sin", "cos", "tan", "asin", "acos",
-            "atan", "sinh", "cosh", "tanh", "max", "min", "erf", "erfc", "harmonic", "besselj", "bessely", "besseli",
-            "besselk"}
+            "atan", "sinh", "cosh", "tanh", "erf", "erfc", "harmonic", "besselj", "bessely", "besseli", "besselk"}
 #: Operon's name of an operator, where it is not the engine's; sqrt and cbrt are rootn at 2 and 3, square is pow at 2 and
 #: log1p(x) is log(x + 1).
-OPERON = {"add": "+", "sub": "-", "mul": "*", "div": "/", "sqrt": "rootn", "cbrt": "rootn", "fmin": "min", "fmax": "max",
-          "square": "pow", "log1p": "log"}
+OPERON = {"add": "+", "sub": "-", "mul": "*", "div": "/", "sqrt": "rootn", "cbrt": "rootn", "square": "pow",
+          "log1p": "log", "fmin": "min", "fmax": "max"}
 
 
 @pytest.fixture(scope="module")
@@ -52,17 +51,19 @@ def test_operon_gets_no_operator_outside_the_covering_families():
 def test_every_operator_julia_lacks_is_defined_and_exported():
     exported = re.search(r"^export (.*)$", operators.JULIA_MODULE, re.MULTILINE).group(1).split(", ")
     assert tuple(exported) == operators.JULIA_OPERATORS
-    assert set(operators.JULIA_OPERATORS) < set(pysr_worker.EXPORTED_AS_JULIA)
+    searched = set(pysr_worker.UNARY_OPERATORS + pysr_worker.BINARY_OPERATORS)
+    assert set(operators.JULIA_OPERATORS) < set(pysr_worker.EXPORTED_AS_JULIA) < searched
     assert set(operators.JULIA_OPERATORS) < set(tisr_worker.JULIA_ONLY)
     # what the deviation of TiSR's strings is computed with covers what TiSR searches over
-    assert set(tisr_worker.UNARY_OPERATORS) | {"max", "min", "rootn"} <= set(tisr_worker._NAMESPACE) | set(tisr_worker.JULIA_ONLY)
+    written_as_calls = {name for name in tisr_worker.BINARY_OPERATORS if name.isidentifier()}
+    assert set(tisr_worker.UNARY_OPERATORS) | written_as_calls <= set(tisr_worker._NAMESPACE) | set(tisr_worker.JULIA_ONLY)
 
 
 def test_pysr_predicts_with_the_functions_of_its_search(monkeypatch):
     """PySR turns a formula's text into SymPy and predicts from that. SymPy's own functions of these names rewrite their
     arguments, so the worker hands it functions SymPy leaves alone."""
     sympy = pytest.importorskip("sympy")
-    search = {"max": np.maximum, "besselj": scipy.special.jv}
+    search = {"besselj": scipy.special.jv}
     julia = types.SimpleNamespace(
         seval=lambda code: search.get(re.search(r"-> (\w+)\.\(", code).group(1), lambda *arguments: arguments[0]))
     monkeypatch.setitem(sys.modules, "pysr", types.ModuleType("pysr"))
@@ -78,7 +79,6 @@ def test_pysr_predicts_with_the_functions_of_its_search(monkeypatch):
         with np.errstate(invalid="ignore"):
             return sympy.lambdify([x1], formula, "numpy")(x)
 
-    np.testing.assert_allclose(predict("max(x1, 0.3)"), [0.3, 0.3, 0.5, 4.0])
     np.testing.assert_allclose(predict("besselj(0.5, -x1)"), scipy.special.jv(0.5, -x))
 
 
@@ -88,10 +88,13 @@ def _section(title):
 
 
 def test_the_docs_list_the_families_as_the_workers_use_them():
-    rows = re.findall(r"^\| ([^|]+) \| (`[^|]+) \| ([^|]+) \|$", _section("The operators a method searches over"), re.MULTILINE)
-    assert {family: set(re.findall(r"`([^`]+)`", names)) for family, names, _ in rows} == \
+    rows = re.findall(r"^\| ([^|]+) \| (`[^|]+) \| ([\d,]+) \| (yes|no) \|$",
+                      _section("The operators a method searches over"), re.MULTILINE)
+    assert {family: set(re.findall(r"`([^`]+)`", names)) for family, names, _, _ in rows} == \
         {family: {"^" if name == "pow" else name for name in names} for family, names in operators.FAMILIES.items()}
-    assert {family for family, _, covering in rows if covering == "no"} == set(operators.NOT_COVERING)
+    assert {family for family, _, _, covering in rows if covering == "no"} == set(operators.NOT_COVERING)
+    # the criterion: a family covers the benchmarks when at least one formula of the suite uses it
+    assert {family for family, _, problems, _ in rows if problems == "0"} == set(operators.NOT_COVERING)
 
 
 @pytest.mark.parametrize("method, given", [

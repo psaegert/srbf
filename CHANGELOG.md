@@ -503,11 +503,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   lie inside one another: each ends its own call only. The length of both limits stands. The QLattice worker's
   `max_time` repeats its signal in the same way. The candidate judge's fingerprint and the answer-path fingerprint of
   every method move; the table's judge does not.
-- **A DSR or uDSR\* fit ends with its search.** The worker calls DSO's iteration itself and leaves out the two steps that DSO's
-  `train_one_step` adds for its log directory, which a worker has none of: a checkpoint every 23 hours, which raises
-  without that directory, and the summary at the end, for which SymPy reads the answer. SymPy can take hours and many
-  gigabytes to read a short expression. The answer srbf records is DSO's token sequence and needs neither step, and
-  `fit_time` covers the search and the choice of the candidates. The answer-path fingerprints of DSR and uDSR\* move.
+- **DSO's last step has a limit of its own.** After the search of a DSR or uDSR\* fit, DSO builds the result that its
+  `train` returns, and SymPy reads the answer for it, which can take hours and many gigabytes for a short expression. The
+  step stays part of the fit and of `fit_time`, and each row records its time (`last_step_s`). It gets one hour; a fit
+  whose last step takes longer fails, with the reason. The worker calls DSO's iteration itself and leaves out the
+  checkpoint that `train_one_step` saves every 23 hours in a log directory, which a worker has none of. The answer srbf
+  records is DSO's token sequence. The answer-path fingerprints of DSR and uDSR\* move.
 - **The tree edit distance of long formulas takes seconds.** srbf computes `zss_edit_distance` itself (`srbf.metrics.zss`):
   Zhang and Shasha's recurrence for many subtrees at a time, with the costs of the `zss` package, and every value is that
   package's. Two formulas of 90 tokens take 0.1 s on one processor, and Release 2026-12's longest formula (2,871 tokens)
@@ -570,10 +571,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   run after three failures in a row when the method fails its warm-up problem too. The error of a problem that was not
   tried now says that the worker was given up, after how many crashes, and names the setting.
 - **PySR, TiSR and Operon search over the operators of the families that cover the benchmarks.** srbf groups its
-  judge's operators into families (`src/srbf/worker/srbf_worker_operators.py`; docs/models.md, "The operators a method
-  searches over"). PySR and TiSR, which take any function as an operator, gain `max min erf erfc harmonic besselj
-  bessely besseli besselk` and lose `asinh acosh atanh`, a family no formula of the suite uses. Operon, whose operators
-  are chosen from a built-in list, gains its maximum, minimum, square and `log(x + 1)` and loses none. `harmonic` and
+  judge's operators into families (`src/srbf/worker/srbf_worker_operators.py`). A family covers the benchmarks when at
+  least one formula of the suite uses one of its operators; docs/models.md, "The operators a method searches over", gives
+  the number of problems for each. Five families have none: inverse hyperbolic functions, rounding, maximum and minimum,
+  modulo and the two-argument arctangent. PySR and TiSR, which take any function as an operator, gain `erf erfc harmonic
+  besselj bessely besseli besselk` and lose `asinh acosh atanh`. Operon, whose operators are chosen from a built-in
+  list, gains its square and `log(x + 1)` and loses none; its maximum and minimum are left out. `harmonic` and
   the Bessel functions are defined in Julia as the judge evaluates them and return NaN outside their domain, since an
   error would end a search. They call the library SpecialFunctions.jl loads, which both environments hold already: no
   lock changes. TiSR's constant fits get their derivatives, a Bessel function's order included. The answer-path

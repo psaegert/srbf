@@ -163,7 +163,7 @@ def test_tisr_runs_at_its_defaults_with_the_benchmark_operators_the_budget_and_o
     out = w.fit(X, y, x_val=[], variables=["a", "b"], meta={}, options={}, state=state)
     source = julia.sources[-1]
     assert source.startswith("(data_matr, n_gens, t_lim) -> Options(data_matr; ")
-    assert "binops = (+, -, *, /, ^, rootn, max, min, besselj, bessely, besseli, besselk,)" in source
+    assert "binops = (+, -, *, /, ^, rootn, besselj, bessely, besseli, besselk,)" in source
     assert ("unaops = (neg, inv, abs, exp, log, sin, cos, tan, asin, acos, atan, sinh, cosh, tanh, erf, erfc, harmonic,)"
             in source)
     assert ("general = general_params(; n_gens = n_gens, t_lim = t_lim, multithreading = false, print_progress = false, "
@@ -259,7 +259,7 @@ def test_a_string_that_does_not_compute_tisrs_values_shows_in_the_deviation(juli
 def test_an_operator_numpy_lacks_is_checked_with_the_function_of_the_search(julia):
     X, y = _data()
     julia.functions = {"besselj": scipy.special.jv}
-    order_first = ["b9", "p0.0", "v1"]                                # besselj(0, a), as TiSR's tree
+    order_first = ["b7", "p0.0", "v1"]                                # besselj(0, a), as TiSR's tree
     julia.report = lambda X: _report([(order_first, scipy.special.jv(0.0, X[:, 0])), (order_first, X[:, 0])])
     out = w.fit(X, y, x_val=[], variables=["a", "b"], meta={}, options={}, state=w.load({"warmup": False}))
     right, wrong = out["extra"]["hall_of_fame"]
@@ -282,7 +282,7 @@ def test_constants_are_written_at_full_precision_and_negative_ones_in_parenthese
 
 def test_every_operator_is_written_as_the_benchmark_reads_it():
     names = ["x"]
-    binops = ("+", "-", "*", "/", "^", "rootn", "max", "besselj")
+    binops = ("+", "-", "*", "/", "^", "rootn", "besselj")
     unaops = ("neg", "sqrt", "pow2", "pow3", "asin", "log", "erf")
     functions = {"erf": scipy.special.erf, "besselj": scipy.special.jv}
     cases = {
@@ -294,8 +294,8 @@ def test_every_operator_is_written_as_the_benchmark_reads_it():
         ("u4", "b1", "v1", "p1.0"): "(((x + 1.0))**3)",
         ("u5", "v1"): "asin(x)",
         ("u6", "b4", "v1", "p2.0"): "log((x/2.0))",
-        ("b7", "v1", "p-0.5"): "max(x, (-0.5))",
-        ("b8", "p0.0", "v1"): "besselj(0.0, x)",                      # the order first
+        ("b7", "p0.0", "v1"): "besselj(0.0, x)",                      # the order first
+        ("b7", "p-0.5", "v1"): "besselj((-0.5), x)",
         ("u7", "v1"): "erf(x)",
     }
     X = np.linspace(0.1, 0.9, 9).reshape(-1, 1)
