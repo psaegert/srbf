@@ -27,6 +27,7 @@ from typing import Any, Callable, Mapping, MutableMapping, Sequence, cast
 from simplipy import SimpliPyEngine
 
 from srbf.data_sources import CatalogSource, OrderSource
+from srbf.fit_memory import CARD_MEMORY_GIB, FIT_MEMORY_GIB
 from srbf.model_adapters import (
     BruteForceAdapter,
     E2EAdapter,
@@ -454,6 +455,8 @@ def _subprocess_common_kwargs(config: Mapping[str, Any]) -> dict[str, Any]:
         worker_log=substitute_root_path(str(worker_log)) if worker_log else None,
         hang_after_idle_s=number("hang_after_idle_s", IDLE_S),
         hang_idle_cpu_s=coerce_float(config.get("hang_idle_cpu_s", 1.0), "model_adapter.hang_idle_cpu_s"),
+        fit_memory_gib=number("fit_memory_gib", FIT_MEMORY_GIB),
+        card_memory_gib=number("card_memory_gib", CARD_MEMORY_GIB),
         hang_overdue_factor=number("hang_overdue_factor", OVERDUE_FACTOR),
         hang_overdue_floor_s=coerce_float(config.get("hang_overdue_floor_s", OVERDUE_FLOOR_S), "model_adapter.hang_overdue_floor_s"),
         hang_overdue_min_history=int(config.get("hang_overdue_min_history", 10)),

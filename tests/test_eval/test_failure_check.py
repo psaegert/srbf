@@ -380,12 +380,14 @@ def test_a_run_whose_worker_does_not_come_back_after_a_prediction_keeps_its_rows
         assert snapshot["candidates_unpredicted"] == [0, 1, 0, 0] and snapshot["candidates_lost"] == [0, 1, 0, 0]
 
 
-@pytest.mark.parametrize("number", [signal.SIGKILL, signal.SIGSEGV], ids=["killed", "crashed"])
-def test_any_other_signal_stays_the_methods_failure(tmp_path, engine, number):
-    """The system ends a method for memory with signal 9 and for a bad access with signal 11."""
+@pytest.mark.parametrize("number, whose", [(signal.SIGKILL, "infra"), (signal.SIGBUS, "infra"), (signal.SIGSEGV, "method")],
+                         ids=["killed", "bus error", "crashed"])
+def test_whose_failure_the_signal_that_ended_the_worker_is(tmp_path, engine, number, whose):
+    """Signal 9 that srbf didn't send comes from the system or from a person, and signal 7 from a disk that is full or gone:
+    the machine's. Signal 11, a bad access, is the method's. Either way the worker is started again and the run goes on."""
     _, run = _run(["a", "signalled", "b"], _signalled(tmp_path, engine, options={"signal": int(number)}), tmp_path / "run.pkl")
     snapshot = run()
-    assert snapshot["prediction_success"] == [True, False, True] and snapshot["error_class"][1] == "method"
+    assert snapshot["prediction_success"] == [True, False, True] and snapshot["error_class"][1] == whose
 
 
 @pytest.mark.parametrize("check", [False, True], ids=["no check", "check_failures"])

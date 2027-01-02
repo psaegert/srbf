@@ -452,11 +452,11 @@ def test_the_tree_keeps_the_cpu_of_the_children_it_reaped() -> None:
     """A child's CPU stays in its parent's count once the parent has reaped it (cutime, cstime), so a worker whose
     pool ends inside a hang window keeps the pool's work in that window. Checked on CPU alone, without a window: a
     machine's load cannot fail it, and dropping the reaped children's CPU fails it by the child's whole 0.3 CPU s."""
-    from srbf.subprocess_adapter import tree_cpu_seconds
+    from srbf.subprocess_adapter import process_tree
 
-    before = tree_cpu_seconds(os.getpid())
+    before = sum(process_tree(os.getpid()).values())
     subprocess.run([sys.executable, "-c", _BURN_CPU], check=True)       # waits for the child, so it is reaped
-    assert tree_cpu_seconds(os.getpid()) - before >= 0.25
+    assert sum(process_tree(os.getpid()).values()) - before >= 0.25
 
 
 class TestHangPolicy:
@@ -588,8 +588,11 @@ class TestHangPolicy:
         for built in (srbf.config.build_model_adapter(config), SubprocessAdapter(worker=worker, simplipy_engine=engine)):
             assert (built.timeout, built.hang_after_idle_s, built.hang_idle_cpu_s) == (25 * 3600, 600, 1)
             assert (built.hang_overdue_factor, built.hang_overdue_floor_s) == (100, 4 * 3600)
-        without = srbf.config.build_model_adapter({**config, "timeout": None, "hang_after_idle_s": None, "hang_overdue_factor": None})
+            assert (built.fit_memory_gib, built.card_memory_gib) == (32, 24)
+        without = srbf.config.build_model_adapter({**config, "timeout": None, "hang_after_idle_s": None, "hang_overdue_factor": None,
+                                                   "fit_memory_gib": None, "card_memory_gib": None})
         assert (without.timeout, without.hang_after_idle_s, without.hang_overdue_factor) == (None, None, None)
+        assert (without.fit_memory_gib, without.card_memory_gib) == (None, None)
 
         assert IDLE_S == 600
         monkeypatch.setattr(srbf.config, "IDLE_S", 2.0)                  # the same rule with a shorter window
@@ -639,10 +642,10 @@ class TestHangPolicy:
         try:
             start = time.monotonic()
 
-            def tree_cpu(pid):
+            def tree(pid):
                 t = time.monotonic() - start
-                return (100.0 if t < 3.0 else 0.0) + 2.0 * t     # 2 CPU s per second; samples at 2 s and 4 s
-            monkeypatch.setattr(sa, "tree_cpu_seconds", tree_cpu)
+                return {pid: (100.0 if t < 3.0 else 0.0) + 2.0 * t}     # 2 CPU s per second; samples at 2 s and 4 s
+            monkeypatch.setattr(sa, "process_tree", tree)
             row = adapter.evaluate_sample(_sample(eq_id="spins")).to_mapping()
             assert row["prediction_success"] is True and row["worker_hangs"] == 0, row.get("error")
             assert self._log(tmp_path) == []

@@ -8,6 +8,11 @@ version 1 of control groups, in ``memory.oom_control``). srbf reads that count b
 fit's process has died (:class:`srbf.subprocess_adapter.SubprocessAdapter`): a count that rose says that the system
 killed for memory. The row stores what was read (``worker_death``, :func:`death_record`).
 
+srbf itself ends a fit that holds more memory and temporary files than a fit may use (:mod:`srbf.fit_memory`). The record
+of such an end holds how much it was (``memory_held``, ``files_held``, :func:`over_memory_record`). With that limit, a
+signal 9 that srbf did not send says nothing about the method, and nothing ever does where a disk is full
+(:func:`disk_was_full`).
+
 The count belongs to the group, not to one process. Runs that share a group (several runs in one cluster job, or
 everything a person starts in one login) share it, so a process of another run that is killed for memory during the same
 fit is counted too.
@@ -18,15 +23,23 @@ row (:class:`WorkerStopped`).
 """
 from __future__ import annotations
 
+import re
 import signal
 from pathlib import Path
 from typing import Any, Mapping
+
+from srbf.fit_memory import Held
 
 #: Where Linux says which control groups this process is in, and where it shows them.
 PROC_CGROUP = Path("/proc/self/cgroup")
 CGROUP_MOUNT = Path("/sys/fs/cgroup")
 #: Version 1 of control groups writes "no limit" as the largest number of bytes its counter holds, near 2**63.
 _NO_LIMIT_V1 = 1 << 60
+#: The signals that end a process for what the machine lacks: the system kills for memory, and sends the other to a process
+#: that writes to a file mapped into memory when the disk has no space for it.
+OUTSIDE_SIGNALS = (signal.SIGKILL, signal.SIGBUS)
+#: How a full disk, or one on which the user may take no more space, reads in an error text, in any language's library.
+_DISK_FULL = re.compile("no space left on device|disk quota exceeded", re.IGNORECASE)
 #: The signals by which someone outside asks a process to stop.
 STOP_SIGNALS = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)
 
@@ -119,6 +132,28 @@ def death_record(exit_code: int, kills_before: int | None) -> dict[str, Any]:
             "memory_limit": memory_limit()}
 
 
+def over_memory_record(held: Held, limit: int) -> dict[str, Any]:
+    """The :func:`death_record` of a fit that srbf ended because it held more bytes than the ``limit`` a fit may use."""
+    return {"exit_code": -int(signal.SIGKILL), "signal": int(signal.SIGKILL), "oom_kills": 0, "memory_limit": int(limit),
+            "memory_held": int(held.memory), "files_held": int(held.files)}
+
+
+def held_too_much(held: Held, limit: int) -> str:
+    """What a fit held that held too much, in words."""
+    return (f"{format_bytes(held.memory)} in memory and {format_bytes(held.files)} in temporary files, together more than the "
+            f"{format_bytes(limit)} a fit may use")
+
+
+def disk_was_full(text: str) -> bool:
+    """Whether an error text says that a disk had no space left."""
+    return _DISK_FULL.search(text) is not None
+
+
+def over_memory(death: Mapping[str, Any]) -> bool:
+    """Whether srbf ended the process because its fit held more memory and temporary files than a fit may use."""
+    return death.get("memory_held") is not None
+
+
 def killed_for_memory(death: Mapping[str, Any]) -> bool:
     """Whether the process was killed by signal 9 while the system killed for memory."""
     return death.get("signal") == signal.SIGKILL and bool(death.get("oom_kills"))
@@ -137,6 +172,8 @@ def format_bytes(count: int) -> str:
 def death_note(death: Mapping[str, Any]) -> str:
     """One sentence on a :func:`death_record`, for the row's ``error_detail``."""
     number = death.get("signal")
+    if over_memory(death):
+        return f"srbf ended the fit: it held {held_too_much(Held(death['memory_held'], death['files_held']), death['memory_limit'])}."
     if number is None:
         return f"The process ended with exit code {death.get('exit_code')}."
     if number != signal.SIGKILL:
@@ -150,5 +187,5 @@ def death_note(death: Mapping[str, Any]) -> str:
     return f"The process was killed by signal {number}, cause unknown ({counted}; {limited})."
 
 
-__all__ = ["death_note", "death_record", "exit_signal", "format_bytes", "killed_for_memory", "memory_limit",
-           "oom_kills"]
+__all__ = ["death_note", "death_record", "disk_was_full", "exit_signal", "format_bytes", "held_too_much",
+           "killed_for_memory", "memory_limit", "oom_kills", "over_memory", "over_memory_record"]

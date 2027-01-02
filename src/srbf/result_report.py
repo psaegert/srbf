@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from typing import Any, Mapping, Sequence
 
 from srbf.error_text import error_line
-from srbf.process_death import format_bytes, killed_for_memory
+from srbf.process_death import format_bytes, killed_for_memory, over_memory
 
 #: The classes of a failure (:data:`srbf.benchmark.ERROR_CLASSES`) in the order the report names them, those that call
 #: for a rerun first; and the name of a failure whose file was written before srbf recorded a class.
@@ -55,8 +55,9 @@ def hung_line(counts: Mapping[str, int]) -> str:
 
 @dataclass
 class ResultReport:
-    """The rows of one result file by outcome. ``failed`` counts the unanswered problems by class. The next three count
-    again, among them, the deaths and memory errors that can be told apart: the processes the system killed for memory
+    """The rows of one result file by outcome. ``failed`` counts the unanswered problems by class. The next four count
+    again, among them, the deaths and memory errors that can be told apart: the fits srbf ended because they held more
+    memory and temporary files than a fit may use, by that limit, the processes the system killed for memory
     by the limit they ran under (None: no limit found), those that another signal ended which a process does not send
     itself (:data:`SENT`, and signal 9 for no known cause), and the out-of-memory errors the method raised itself.
     ``hung`` counts the problems whose fit hung and that were fitted again, answered or not, by how that ended
@@ -66,6 +67,7 @@ class ResultReport:
     answered: int = 0
     placeholders: int = 0
     failed: Counter[str] = field(default_factory=Counter)
+    over_memory: Counter[int] = field(default_factory=Counter)
     killed_for_memory: Counter[int | None] = field(default_factory=Counter)
     killed: Counter[int] = field(default_factory=Counter)
     out_of_memory: int = 0
@@ -121,7 +123,9 @@ def report_rows(snapshot: Mapping[str, Any]) -> ResultReport:
         report.texts[(kind, _first_line(errors[i]))] += 1
         death = deaths[i]
         if isinstance(death, Mapping) and death.get("signal") in SENT:
-            if killed_for_memory(death):
+            if over_memory(death):
+                report.over_memory[int(death["memory_limit"])] += 1
+            elif killed_for_memory(death):
                 report.killed_for_memory[death.get("memory_limit")] += 1
             else:
                 report.killed[int(death["signal"])] += 1
@@ -153,6 +157,8 @@ def format_report(report: ResultReport, *, max_texts: int = 10, width: int = 100
     classes = ", ".join(f"{kind} {report.failed[kind]}" for kind in order)
     lines = [f"{report.rows} rows: {report.answered} answered, {report.unanswered} without an answer "
              f"({classes}){placeholders}", *again]
+    for allowed, count in sorted(report.over_memory.items()):
+        lines.append(f"  {count} ended by srbf: the fit held more memory and temporary files than the {format_bytes(allowed)} it may use")
     for limit, count in sorted(report.killed_for_memory.items(), key=lambda item: (item[0] is None, item[0] or 0)):
         under = "no memory limit found" if limit is None else f"under a memory limit of {format_bytes(limit)}"
         lines.append(f"  {count} killed by the system for memory, {under}")

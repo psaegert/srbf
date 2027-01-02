@@ -488,6 +488,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **A fit may hold 32 GiB in memory and temporary files together, and use 24 GiB of a graphics card.** srbf looks every two
+  seconds at what the processes of a fit hold. Above `fit_memory_gib` (32) it ends the fit, which then counts as the method's
+  failure, and the row says how much was memory and how much files. A worker's PyTorch gets `card_memory_gib` (24) of a card.
+  Each worker has a folder of its own for temporary files (`TMPDIR`), which srbf removes with it. What the machine lacks no
+  longer counts as the method's failure (`error_class: infra`): a worker that someone else ends with signal 9, such as the
+  system when the machine runs out of memory, one that signal 7 ends, and an error that says that a disk is full. Until now a
+  fit could use whatever the machine had.
 - **A time limit's signal repeats until the limit has taken effect** (`srbf.time_limit.run_within`). The judge's 300 s
   for one candidate and the 1,000 CPU seconds of an acceptance attempt end the work with an exception that a signal
   handler raises. Python can lose such an exception, CPython 3.12 and 3.13 for instance one that arrives while an

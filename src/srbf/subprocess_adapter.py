@@ -35,18 +35,21 @@ import socket
 import statistics
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import traceback
 import warnings
 from pathlib import Path
-from typing import Any, Callable, Iterator, Mapping, Sequence
+from typing import Any, Callable, Iterable, Iterator, Mapping, Sequence
 
 import numpy as np
 from symbolic_data.token_ops import normalize_expression, normalize_skeleton
 
 from srbf.candidates import aligned_extras, candidate_texts, evaluate_prefix, read_spelled, spell_expression
 from srbf.fit.scoring import same_predictions
+from srbf.fit_memory import (CARD_MEMORY_GIB, FIT_MEMORY_GIB, Files, Held, memory_at_most, memory_of, temporary_files,
+                             written)
 from srbf.model_pins import ModelPin, check_model
 from srbf.core import EvaluationModelAdapter, EvaluationResult, EvaluationSample
 from srbf.error_text import error_line
@@ -54,7 +57,8 @@ from srbf.model_adapters import _compute_fvu_from_predictions
 from srbf.own_prediction import (LIMIT_S, PROBLEM_LIMIT_S, LostPrediction, OwnPrediction, one_per_point, read_prediction,
                                  score_answer)
 from srbf.pricing import pricer
-from srbf.process_death import MethodUnavailable, WorkerStopped, death_note, death_record, oom_kills, stopped_by
+from srbf.process_death import (OUTSIDE_SIGNALS, MethodUnavailable, WorkerStopped, death_note, death_record, disk_was_full,
+                                format_bytes, held_too_much, oom_kills, over_memory, over_memory_record, stopped_by)
 from srbf.sample_metadata import METHOD_REPORTED_FIELDS
 from srbf.variable_renaming import skeleton_variable_names
 from srbf.warmup import warmup_outcome
@@ -70,6 +74,8 @@ BUILTIN_WORKERS: dict[str, Path] = {
 #: Seconds between two looks at a worker while a request is in flight, and how long a worker that has exited is
 #: given to deliver a reply it may have written just before it went.
 _POLL_S = 2.0
+#: A look at what a fit holds is followed by none for this many times as long as it took: 4 % of the time at most.
+_LOOKS_APART = 25
 #: Seconds a worker whose socket has closed is given to finish exiting, so that its exit code can be read. A dying
 #: process's files, its socket among them, are closed before it can be reaped, so srbf can see the end of the stream
 #: while the process is not yet reaped (it takes milliseconds).
@@ -177,11 +183,19 @@ class WorkerHang(WorkerTimeout):
     """A worker judged hung while a problem was in flight, and killed: its process tree stopped using the CPU."""
 
 
-def tree_cpu_seconds(pid: int) -> float | None:
-    """CPU seconds (user + system, all threads) used so far by ``pid`` and every live descendant, with the CPU of the
-    children each of them has reaped, read from /proc; None where /proc is unavailable (the idle watchdog then stays
-    off and the hard timeout remains). A child that ends and is reaped moves its CPU into its parent's count, so a
-    worker whose process pool shuts down does not lose the pool's CPU from its total."""
+class WorkerOverMemory(WorkerError):
+    """A worker whose fit held more memory and temporary files than a fit may use, and killed."""
+
+    def __init__(self, message: str, held: Held, limit: int) -> None:
+        super().__init__(message)
+        self.held, self.limit = held, limit
+
+
+def process_tree(pid: int) -> dict[int, float] | None:
+    """``pid`` and every live descendant, each with the CPU seconds (user + system, all threads) it has used so far and
+    those of the children it has reaped, read from /proc; None where /proc is unavailable (the idle watchdog and the memory
+    limit then stay off and the hard timeout remains). A child that ends and is reaped moves its CPU into its parent's
+    count, so a worker whose process pool shuts down does not lose the pool's CPU from its total."""
     tick = os.sysconf("SC_CLK_TCK") if hasattr(os, "sysconf") else 100
     children: dict[int, list[int]] = collections.defaultdict(list)
     used: dict[int, float] = {}
@@ -202,12 +216,12 @@ def tree_cpu_seconds(pid: int) -> float | None:
         used[int(entry)] = (int(fields[11]) + int(fields[12]) + int(fields[13]) + int(fields[14])) / tick
     if pid not in used:
         return None
-    total, stack = 0.0, [pid]
+    tree, stack = {}, [pid]
     while stack:
         current = stack.pop()
-        total += used.get(current, 0.0)
+        tree[current] = used.get(current, 0.0)
         stack.extend(children.get(current, []))
-    return total
+    return tree
 
 
 def resolve_worker(worker: str | Path) -> Path:
@@ -315,6 +329,8 @@ class WorkerProcess:
         stderr_tail: int = 200,
         hang_after_idle_s: float | None = None,
         hang_idle_cpu_s: float = 1.0,
+        fit_memory_gib: float | None = None,
+        card_memory_gib: float | None = None,
         warmup: bool = False,
         stored: bool = False,
     ) -> None:
@@ -325,6 +341,11 @@ class WorkerProcess:
         self.hang_after_idle_s = None if hang_after_idle_s is None else float(hang_after_idle_s)
         self.hang_idle_cpu_s = float(hang_idle_cpu_s)
         self.last_window_cpu_s: float | None = None   # CPU seconds of the worker tree over the last idle window
+        self.fit_memory = None if fit_memory_gib is None else int(float(fit_memory_gib) * 2 ** 30)
+        self.card_memory_gib = None if card_memory_gib is None else float(card_memory_gib)
+        self.last_held: Held | None = None     # what the fit held at the last look during this request
+        self._files_before: Files = {}         # the worker's temporary files when this request began
+        self._folder: tempfile.TemporaryDirectory[str] | None = None   # where the worker's temporary files go
         self.worker = Path(worker)
         self.options = dict(options)
         self.env = {str(k): str(v) for k, v in (env or {}).items()}
@@ -347,6 +368,11 @@ class WorkerProcess:
     # -- lifecycle ---------------------------------------------------------------------------
     def start(self) -> None:
         env = worker_environment(os.environ, self.env)
+        # A folder of its own for the worker's temporary files: srbf can see what a fit writes, and removes it with the worker.
+        place = env.get("TMPDIR", "")
+        self._folder = tempfile.TemporaryDirectory(prefix="srbf-", dir=place if os.path.isdir(place) else None,
+                                                   ignore_cleanup_errors=True)
+        env["TMPDIR"] = self._folder.name
         if self.log_path:
             os.makedirs(os.path.dirname(os.path.abspath(self.log_path)) or ".", exist_ok=True)
             self._log = open(self.log_path, "a", encoding="utf-8")
@@ -366,7 +392,8 @@ class WorkerProcess:
         threading.Thread(target=self._pump_socket, daemon=True).start()
         # A process that predicts goes when srbf does. The system ties it to the thread that started it, so only the main one.
         ends = self.stored and threading.current_thread() is threading.main_thread()
-        self._send({"type": "init", "options": self.options, "warmup": self.warmup, "stored": self.stored, "end_with_srbf": ends})
+        self._send({"type": "init", "options": self.options, "warmup": self.warmup, "stored": self.stored, "end_with_srbf": ends,
+                    "card_memory_gib": self.card_memory_gib})
         reply = self._receive(self.startup_timeout, expect="ready")
         self.info = dict(reply.get("info") or {})
         self.info["python"] = reply.get("python")
@@ -444,6 +471,8 @@ class WorkerProcess:
             except Exception:  # noqa: BLE001
                 pass
         self._wfile = self._rfile = self._sock = self._listener = None
+        if self._folder is not None:
+            self._folder.cleanup()
         if self._proc is not None and self._proc.stdout is not None:
             try:
                 self._proc.stdout.close()
@@ -499,11 +528,13 @@ class WorkerProcess:
                  on_overdue: Callable[[float], None] | None = None) -> dict[str, Any]:
         """The next ``expect`` message. With ``watch`` and an idle window set, the worker's process tree is
         sampled while it works: under ``hang_idle_cpu_s`` CPU seconds over ``hang_after_idle_s`` seconds of
-        wall is a hang, whatever the hard timeout says.
+        wall is a hang, whatever the hard timeout says. What the fit holds is looked at each time too: above
+        ``fit_memory`` the worker is killed.
         A reply that has not come after ``overdue_s`` seconds is reported once through ``on_overdue``; the wait goes on."""
         began = time.monotonic()
         deadline = None if timeout is None else began + timeout
         window = self.hang_after_idle_s if watch else None
+        most, look_from = self.fit_memory if watch else None, 0.0
         samples: collections.deque[tuple[float, float]] = collections.deque()
         pid = self._proc.pid if self._proc is not None else None
         exited_at: float | None = None
@@ -532,8 +563,16 @@ class WorkerProcess:
                     if on_overdue is not None:
                         on_overdue(time.monotonic() - began)
                     overdue_s = None
-                cpu = tree_cpu_seconds(pid) if (window is not None and pid is not None) else None
-                if cpu is not None and window is not None:
+                tree = process_tree(pid) if pid is not None and (window is not None or most is not None) else None
+                if tree is not None and most is not None and time.monotonic() >= look_from:
+                    began_look = time.monotonic()
+                    held = self._look(tree, most)
+                    look_from = time.monotonic() + _LOOKS_APART * (time.monotonic() - began_look)
+                    if held.together > most:
+                        self.kill()
+                        raise WorkerOverMemory(self._describe(f"the fit held {held_too_much(held, most)}"), held, most) from None
+                if tree is not None and window is not None:
+                    cpu = sum(tree.values())
                     now = time.monotonic()
                     if samples and now - samples[-1][0] > _STOOD_STILL_S:
                         samples.clear()
@@ -564,6 +603,18 @@ class WorkerProcess:
                 return message
             self._output.append(f"[protocol] unexpected message {kind!r} while waiting for {expect!r}")
 
+    def _look(self, pids: Iterable[int], most: int) -> Held:
+        """What the fit holds. Its memory is counted exactly where a quick sum, which counts shared memory and the mapped
+        parts of temporary files too often, is above ``most``."""
+        files = written(self._temporary_files(pids), self._files_before)
+        size = sum(files.values())
+        held = Held(memory_at_most(pids), size)
+        self.last_held = held if held.together <= most else Held(memory_of(pids, files), size)
+        return self.last_held
+
+    def _temporary_files(self, pids: Iterable[int]) -> Files:
+        return {} if self._folder is None else temporary_files(self._folder.name, pids)
+
     def _exit_code(self) -> int | None:
         """The exit code of a worker whose socket has closed, once it has finished exiting (within :data:`_REAP_S`);
         None for one that closed its socket and lives on."""
@@ -577,6 +628,9 @@ class WorkerProcess:
     def request(self, payload: Mapping[str, Any], timeout: float | None, overdue_s: float | None = None,
                 on_overdue: Callable[[float], None] | None = None) -> dict[str, Any]:
         """Send one ``fit`` request and return its ``result`` (a worker-side error is inside it)."""
+        self.last_held = None
+        if self.fit_memory is not None and self._proc is not None:     # what was there before the fit isn't the fit's
+            self._files_before = self._temporary_files(process_tree(self._proc.pid) or ())
         self._next_id += 1
         self._send({**payload, "type": "fit", "id": self._next_id})
         while True:
@@ -732,6 +786,14 @@ class SubprocessAdapter(EvaluationModelAdapter):
         reported with a warning. It goes on. ``hang_overdue_factor=None`` = no warning.
     hang_log : str, optional
         A JSON-lines file that gets every such event.
+    fit_memory_gib : float, optional
+        What a fit may hold in memory and temporary files together, all its processes counted
+        (:data:`srbf.fit_memory.FIT_MEMORY_GIB`, 32). A fit that holds more is ended and fails: the method's failure. A worker
+        that someone else ends with signal 9 then fails its problem as no fault of the method (``error_class: infra``).
+        None = no limit, and whoever ends the worker, it counts as the method's failure.
+    card_memory_gib : float, optional
+        What a worker's PyTorch may use of a graphics card (:data:`srbf.fit_memory.CARD_MEMORY_GIB`, 24). Above it
+        PyTorch raises the error it raises on a card that has no more. None = the whole card.
     drop_unused_variables : bool
         Accepted so that existing configs keep loading, and ignored: a method sees every column of a
         problem, and choosing the relevant ones is part of what is evaluated.
@@ -776,6 +838,8 @@ class SubprocessAdapter(EvaluationModelAdapter):
         hang_overdue_floor_s: float = OVERDUE_FLOOR_S,
         hang_overdue_min_history: int = 10,
         hang_log: str | None = None,
+        fit_memory_gib: float | None = FIT_MEMORY_GIB,
+        card_memory_gib: float | None = CARD_MEMORY_GIB,
         selection: Mapping[str, Any] | None = None,
         model_pin: ModelPin | None = None,
         model_location: str | None = None,
@@ -800,6 +864,8 @@ class SubprocessAdapter(EvaluationModelAdapter):
         self.hang_overdue_factor = None if hang_overdue_factor is None else float(hang_overdue_factor)
         self.hang_overdue_floor_s = float(hang_overdue_floor_s)
         self.hang_overdue_min_history = int(hang_overdue_min_history)
+        self.fit_memory_gib = None if fit_memory_gib is None else float(fit_memory_gib)
+        self.card_memory_gib = None if card_memory_gib is None else float(card_memory_gib)
         self._answered_s: list[float] = []            # wall seconds of the requests that answered, this run
         self.hang_log = hang_log
         self.simplipy_engine = simplipy_engine
@@ -878,7 +944,7 @@ class SubprocessAdapter(EvaluationModelAdapter):
             python=self.python, worker=self.worker, options=self.options, env=self.env, cwd=self.cwd,
             startup_timeout=self.startup_timeout, log_path=self.worker_log,
             hang_after_idle_s=self.hang_after_idle_s, hang_idle_cpu_s=self.hang_idle_cpu_s,
-            warmup=self._warmup is not None,
+            fit_memory_gib=self.fit_memory_gib, card_memory_gib=self.card_memory_gib, warmup=self._warmup is not None,
         )
         try:
             process.start()
@@ -1146,10 +1212,15 @@ class SubprocessAdapter(EvaluationModelAdapter):
                 self._stop_if_asked(getattr(exc, "exit_code", None))
                 record["error"] = f"{type(exc).__name__}: {str(exc).splitlines()[0]}"
                 record["error_detail"] = str(exc)
-                record["error_class"] = "method"     # the worker died on this problem: the method's crash or OOM
+                # the worker died on this problem: the method's crash, or it held too much
+                full = disk_was_full(str(exc)) and not isinstance(exc, WorkerOverMemory)
+                record["error_class"] = "infra" if full else "method"
                 record["prediction_success"] = False
                 record["worker_hangs"] = hangs
-                self._record_death(record, getattr(exc, "exit_code", None), kills)
+                if isinstance(exc, WorkerOverMemory):
+                    self._record_death(record, over_memory_record(exc.held, exc.limit))
+                elif (code := getattr(exc, "exit_code", None)) is not None:
+                    self._record_death(record, death_record(code, kills))
                 self._recover(str(exc))
                 return EvaluationResult(record)
         if policy:
@@ -1183,9 +1254,11 @@ class SubprocessAdapter(EvaluationModelAdapter):
             record["error_detail"] = detail
             # the method's own error, reported by its worker; "infra" when the runner says the worker's own code failed
             # around the method (candidate_extras that cannot be matched to the candidates, an answer it cannot write)
-            record["error_class"] = "infra" if reply.get("error_class") == "infra" else "method"
+            # or that a disk was full
+            record["error_class"] = "infra" if reply.get("error_class") == "infra" or disk_was_full(detail) else "method"
             record["prediction_success"] = False
-            self._record_death(record, reply.get("exit_code"), kills)     # a fit process of the worker's own that died
+            if reply.get("exit_code") is not None:       # a fit process of the worker's own that died
+                self._record_death(record, death_record(reply["exit_code"], kills))
             return EvaluationResult(record)
 
         expression = reply.get("expression")
@@ -1279,15 +1352,25 @@ class SubprocessAdapter(EvaluationModelAdapter):
         self._start_due = None
         self._dead_reason = f"the method's process was stopped from outside ({name})"
 
-    @staticmethod
-    def _record_death(record: dict[str, Any], exit_code: int | None, kills_before: int | None) -> None:
+    def _record_death(self, record: dict[str, Any], death: dict[str, Any]) -> None:
         """What the system says about the process that died on this problem (:mod:`srbf.process_death`), the worker or
         a process it ran the fit in: ``worker_death``, and in words at the end of ``error_detail``. The one place that
-        reads it, whichever worker it was. Nothing for a failure without a death (``exit_code`` None)."""
-        if exit_code is None:
-            return
-        record["worker_death"] = death_record(exit_code, kills_before)
-        record["error_detail"] = f"{record['error_detail']}\n{death_note(record['worker_death'])}"
+        writes it, whichever worker it was.
+
+        srbf ends a fit that holds too much itself. With that limit, a process that ended by one of
+        :data:`srbf.process_death.OUTSIDE_SIGNALS` was ended for what the whole machine or job holds, for a full disk, by a
+        scheduler or by a person, so the problem was not the method's to fail."""
+        record["worker_death"] = death
+        record["error_detail"] = f"{record['error_detail']}\n{death_note(death)}"
+        if self.fit_memory_gib is not None and death["signal"] in OUTSIDE_SIGNALS and not over_memory(death):
+            held = None if self._process is None else self._process.last_held
+            looked = ("srbf had not looked at what the fit holds yet" if held is None else
+                      f"at srbf's last look the fit held {format_bytes(held.memory)} in memory and {format_bytes(held.files)} in "
+                      f"temporary files")
+            record["error_class"] = "infra"
+            record["error_detail"] += (f"\nsrbf did not end it: {looked}, and a fit may use {self.fit_memory_gib:g} GiB. This is no "
+                                       f"failure of the method. Where a fit has less than that, set fit_memory_gib to what it "
+                                       f"has.")
 
     @staticmethod
     def _payload(sample: EvaluationSample, extra_meta: Mapping[str, Any] | None
@@ -1399,7 +1482,7 @@ class SubprocessAdapter(EvaluationModelAdapter):
 
 
 __all__ = [
-    "BUILTIN_WORKERS", "SELECTION_MODES", "SubprocessAdapter", "WorkerCrashed", "WorkerError", "WorkerProcess",
-    "WorkerTimeout", "WORKER_ENV_DROPPED", "WORKER_ENV_DROPPED_PREFIXES", "check_selection", "evaluate_prefix",
-    "resolve_worker", "two_part_score", "worker_environment",
+    "BUILTIN_WORKERS", "SELECTION_MODES", "SubprocessAdapter", "WorkerCrashed", "WorkerError", "WorkerOverMemory",
+    "WorkerProcess", "WorkerTimeout", "WORKER_ENV_DROPPED", "WORKER_ENV_DROPPED_PREFIXES", "check_selection",
+    "evaluate_prefix", "resolve_worker", "two_part_score", "worker_environment",
 ]
