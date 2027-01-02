@@ -194,7 +194,7 @@ def fake_dso(monkeypatch):
     Program.clear_cache()
     modules = _modules()
     monkeypatch.setattr(w, "_require_dso", lambda: modules)
-    monkeypatch.setattr(w, "run_in_child", lambda func, *args, timeout=None, **kwargs: func(*args, **kwargs))
+    monkeypatch.setattr(w, "run_in_child", lambda func, *args, timeout=None, last_step=False, **kwargs: func(*args, **kwargs))
     monkeypatch.setattr(w, "_cache_numba", lambda cache_dir=None: None)
     return modules
 
@@ -437,9 +437,9 @@ def test_an_exact_fit_stops_early_and_the_guard_returns_the_best_so_far(fake_dso
     assert out["expression"] == "(0.12345678900000578 * v1)"
 
 
-def test_a_run_ends_without_dsos_summary_and_checkpoints(fake_dso, monkeypatch):
-    """Both are for DSO's log directory, which a worker has none of. The summary has SymPy read the answer, which can take
-    hours; a checkpoint raises without the directory, 23 hours into a fit."""
+def test_a_run_ends_with_dsos_last_step_and_without_its_checkpoints(fake_dso, monkeypatch):
+    """``finish`` builds what DSO's ``train`` returns. A checkpoint is for DSO's log directory, which a worker has none of,
+    and raises without it, 23 hours into a fit."""
     steps = []
     setup = Optimizer.setup
 
@@ -448,16 +448,73 @@ def test_a_run_ends_without_dsos_summary_and_checkpoints(fake_dso, monkeypatch):
         self.checkpoint = types.SimpleNamespace(update=lambda: steps.append("checkpoint"))
 
     monkeypatch.setattr(Optimizer, "setup", setup_that_watches_the_checkpoints)
-    monkeypatch.setattr(Optimizer, "finish", lambda self: steps.append("summary"))
+    monkeypatch.setattr(Optimizer, "finish", lambda self: (steps.append("last step"), time.sleep(0.3)))
     X, y = _data()
-    out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=w.load({"arm": "dsr", "n_samples": 2000}))
+    state = w.load({"arm": "dsr", "n_samples": 2000})
+    out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=state)
     assert out["extra"]["iterations"] == 2 and out["extra"]["nevals"] == 2000 and out["expression"]
-    assert steps == []
+    assert steps == ["last step"]
+    assert 0.3 <= out["extra"]["last_step_s"] <= out["fit_time"]          # it is part of the fit's time
+    out = w.fit(X, y, x_val=[], variables=["v1", "v2"], meta={}, options={}, state=dict(state, max_seconds=0))
+    assert out["extra"]["guard_hit"] and "last_step_s" not in out["extra"] and steps == ["last step"]   # cut off before it
     model = Optimizer(Optimizer.instances[-1].config)   # what DSO's own step does, so that the check above can fail
     model.setup()
     while not model.trainer.done:
         model.train_one_step()
-    assert steps == ["checkpoint", "checkpoint", "summary"]
+    assert steps == ["last step", "checkpoint", "checkpoint", "last step"]
+
+
+def _compute_for_ever(self):
+    while True:
+        pass
+
+
+def _end_the_process(self):
+    os.kill(os.getpid(), signal.SIGKILL)
+
+
+def _raise(self):
+    raise ValueError("SymPy cannot read this")
+
+
+def test_a_last_step_that_takes_too_long_fails_the_fit(fake_dso, monkeypatch, forked):
+    X, y = _data()
+    state = w.load({"arm": "dsr", "n_samples": 2000, "warmup": False})
+    monkeypatch.setattr(w, "run_in_child", REAL_RUN_IN_CHILD)
+    monkeypatch.setattr(w, "LAST_STEP_S", 0.5)
+    monkeypatch.setattr(Optimizer, "finish", _compute_for_ever)
+    started = time.perf_counter()
+    with pytest.raises(RuntimeError, match=r"^DSO's last step did not finish within 0.5 s and was ended$"):
+        w.fit(X, y, x_val=X[:5], variables=["v1", "v2"], meta={}, options={}, state=state)
+    assert time.perf_counter() - started < 20
+    [pid] = forked
+    check_it_is_gone(pid)
+
+
+def test_a_last_step_that_raises_or_ends_the_process_fails_the_fit(fake_dso, monkeypatch):
+    monkeypatch.setattr(w, "run_in_child", REAL_RUN_IN_CHILD)
+    X, y = _data()
+    state = w.load({"arm": "dsr", "n_samples": 2000, "warmup": False})
+    ask = dict(x_val=[], variables=["v1", "v2"], meta={}, options={}, state=state)
+    monkeypatch.setattr(Optimizer, "finish", _raise)
+    with pytest.raises(RuntimeError, match="SymPy cannot read this"):
+        w.fit(X, y, **ask)
+    monkeypatch.setattr(Optimizer, "finish", _end_the_process)
+    out = w.fit(X, y, **ask)
+    assert out == {"error": "the fit process died in DSO's last step (killed by signal 9)", "exit_code": -9}
+
+
+def test_the_limit_of_the_last_step_starts_after_the_search_and_ends_with_it(fake_dso, monkeypatch):
+    """A search longer than the step's limit is not cut, and neither is the call after the answer."""
+    monkeypatch.setattr(w, "run_in_child", REAL_RUN_IN_CHILD)
+    monkeypatch.setattr(w, "LAST_STEP_S", 0.6)
+    iterate = Optimizer.iterate
+    monkeypatch.setattr(Optimizer, "iterate", lambda self: (time.sleep(0.4), iterate(self)))
+    monkeypatch.setattr(Program, "execute", lambda self, X: (len(X) == 5 and time.sleep(1.0), execute(self.traversal, X))[1])
+    X, y = _data()
+    out = w.fit(X, y, x_val=X[:5], variables=["v1", "v2"], meta={}, options={},
+                state=w.load({"arm": "dsr", "n_samples": 2000, "warmup": False}))
+    assert out["fit_time"] >= 0.8 and out["extra"]["last_step_s"] < 0.6 and len(out["predict"](None, X[:5])) == 5
 
 
 def test_linear_is_flagged_when_its_basis_outgrows_the_data(fake_dso):

@@ -79,7 +79,7 @@ def check_the_own_prediction_is_scored(fit, set_predict, x, y, variables=("v1", 
         assert by.own.all() and np.array_equal(by.fvu_val, np.full(len(by.own), one["validation_fvu"]))
         # what srbf gets from the text stands beside it, and is something else
         assert by.formula_fvu_val[one["candidate_prediction"]] == one["formula_fvu_val"] != one["validation_fvu"]
-    by_the_values = {"y_pred", "y_pred_val", "support_fvu", "validation_fvu", "candidate_predictions", "fit_time"}
+    by_the_values = {"y_pred", "y_pred_val", "support_fvu", "validation_fvu", "candidate_predictions", "fit_time", "last_step_s"}
     np.testing.assert_equal(*({key: value for key, value in one.items() if key not in by_the_values and "deviation" not in key}
                               for one in found.values()))
 
