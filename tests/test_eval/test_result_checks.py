@@ -3,6 +3,7 @@ srbf itself failed. ``srbf table`` also refuses files of one catalog that read o
 protocol. Each names the files, and goes on only when told to."""
 import csv
 import hashlib
+import os
 import pickle
 import shutil
 
@@ -237,10 +238,63 @@ def test_a_file_that_cannot_be_read_is_left_to_the_table_to_report(tmp_path):
     whole = _write(tmp_path / "a.pkl", _snapshot([0], infra=[0]))
     half = tmp_path / "b.pkl"
     half.write_bytes((tmp_path / "a.pkl").read_bytes()[:200])
-    facts = result_checks.file_facts([whole, str(half)])
+    nowhere = tmp_path / "c.pkl"
+    nowhere.symlink_to(tmp_path / "nothing")
+    facts = result_checks.file_facts([whole, str(half), str(nowhere), str(tmp_path / "gone.pkl")])
     assert list(facts) == [whole] and facts[whole]["infra"] == 1
+
+
+def test_a_file_that_changes_while_it_is_read_is_left_out_and_the_facts_name_the_state_they_hold_for(tmp_path, monkeypatch):
+    path, cache, real = _write(tmp_path / "a.pkl", _snapshot([0], infra=[0])), str(tmp_path / "cache"), result_checks._facts
+
+    def facts_of(name):
+        found = real(name)
+        os.utime(name, ns=(10**18, 10**18))
+        return found
+
+    monkeypatch.setattr(result_checks, "_facts", facts_of)
+    assert result_checks.file_facts([path], cache) == {} and not list(tmp_path.glob("cache/checks/*/*.json"))
+    monkeypatch.setattr(result_checks, "_facts", real)
+    first, again = (result_checks.file_facts([path], cache)[path] for _ in range(2))
+    assert first["state"] == again["state"] == (os.path.getsize(path), 10**18) and first["infra"] == again["infra"] == 1
 
 
 def test_a_long_list_of_files_is_cut_and_says_so():
     text = result_checks.infra_message({f"f{i:02d}": 1 for i in range(25)} | {"fine": 0})
     assert text.startswith("25 result file(s)") and "  f19: 1 row(s)\n  and 5 more" in text and "fine" not in text
+
+
+def test_the_cache_before_catalog_keys_is_ignored(tmp_path):
+    name = _write(tmp_path / "run.pkl", dict(_snapshot([1]), catalog=["A"]))
+    st = os.stat(name)
+    key = hashlib.sha256(f"6|{name}|{st.st_size}|{st.st_mtime_ns}".encode()).hexdigest()
+    old = tmp_path / "checks" / key[:2] / (key + ".json")
+    old.parent.mkdir(parents=True)
+    old.write_text('{"problems": [1]}')
+    assert result_checks.file_facts([name], str(tmp_path))[name]["problems"] == [("A", 1)]
+
+
+def test_the_cached_checks_keep_all_shards_and_catalogs_of_every_store(tmp_path):
+    from srbf.candidates import CandidateLog, Judgement, candidate_store_path
+
+    names = []
+    for stem, catalog in [("a.shard-0-of-2", "A"), ("a.shard-1-of-2", "B"), ("b", "C")]:
+        name = _write(tmp_path / (stem + ".pkl"), dict(_snapshot([1]), catalog=[catalog], n_candidates=[1]))
+        names.append(name)
+        log = CandidateLog(candidate_store_path(name), stem)
+        try:
+            log.append(1, expressions=["v1"], judgement=Judgement.waiting(1), notation="infix",
+                       variables=["v1"], catalog=catalog)
+        finally:
+            log.close()
+
+    for _ in range(2):   # from the files, then from the JSON cache
+        facts = result_checks.file_facts(names, str(tmp_path))
+        waiting = result_checks.waiting_message(facts)
+        assert "a.candidates: 2 problem(s)" in waiting and "b.candidates: 1 problem(s)" in waiting
+        assert result_checks.not_stored_message(facts) is None
+
+
+def test_a_missing_store_message_names_the_setting_for_a_custom_directory(tmp_path):
+    facts = {str(tmp_path / "run.pkl"): {"stored": [0]}}
+    assert "runner.candidates" in result_checks.not_stored_message(facts)

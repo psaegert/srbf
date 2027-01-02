@@ -4,6 +4,8 @@ Fits ``y = a1*x1 + ... + an*xn + b`` by the normal equations and returns that li
 expression. It exists to document the contract end to end (``load``, ``info``, ``fit``) and to
 exercise the protocol in any interpreter, including a bare venv without numpy.
 
+``predict`` is the method's own prediction, which srbf scores: here the fitted line, evaluated.
+
 A single model has no candidates besides itself. With ``options: {nested: true}`` the worker also
 returns ``candidates``: the least-squares fits on the first k variables, k = 0 (the mean) to n,
 the shape of a front of models of increasing size, with the full fit as the answer among them.
@@ -64,17 +66,21 @@ def fit(x, y, *, x_val, variables, meta, options, state):
     coef = _least_squares(x, y, list(range(n_vars)), state["ridge"])
     expression = _written(coef, variables)
 
-    def predict(matrix):
-        return [sum(c * float(v) for c, v in zip(coef[:-1], r)) + coef[-1] for r in matrix]
+    lines = [coef]
+    if state.get("nested"):
+        lines = [_least_squares(x, y, list(range(k)), state["ridge"]) for k in range(n_vars)] + [coef]
+
+    def predict(candidate, matrix):
+        """One number per row of ``matrix``: the answer's for None, else those of the line at that place in ``candidates``."""
+        line = coef if candidate is None else lines[candidate]
+        return [sum(c * float(v) for c, v in zip(line[:-1], r)) + line[-1] for r in matrix]
 
     out = {
         "expression": expression,
-        "y_pred": predict(x),
-        "y_pred_val": predict(x_val),
+        "predict": predict,
         "constants": coef,
         "extra": {"n_support": len(x)},
     }
     if state.get("nested"):
-        out["candidates"] = [_written(_least_squares(x, y, list(range(k)), state["ridge"]), variables[:k])
-                             for k in range(n_vars)] + [expression]
+        out["candidates"] = [_written(line, variables) for line in lines]
     return out

@@ -263,8 +263,8 @@ def test_a_worker_that_returns_its_own_predictions_is_scored_by_them(engine, tmp
     from srbf.worker import MODELS_DIR
 
     text = (Path(MODELS_DIR) / "example_worker.py").read_text()
-    assert text.count('"y_pred": predict(x)') == text.count('"y_pred_val": predict(x_val)') == 1
-    (tmp_path / "evaluated.py").write_text(text.replace('"y_pred": predict(x)', '"a": 0').replace('"y_pred_val": predict(x_val)', '"b": 0'))
+    assert text.count('"predict": predict,') == 1
+    (tmp_path / "evaluated.py").write_text(text.replace('"predict": predict,', ""))
     x = np.random.default_rng(0).uniform(1.0, 2.0, (64, 2))
     y = 2.5 * x[:, 0] + 0.5 * x[:, 1]
     problem = Problem.from_data(x[:40], y[:40], x_validation=x[40:], y_validation=y[40:], variables=["a", "x1"], eq_id="mine-1")
@@ -283,15 +283,15 @@ def test_a_worker_that_returns_its_own_predictions_is_scored_by_them(engine, tmp
     assert own < 1e-12 and evaluated > 0.1
 
 
-#: a worker that knows the right answer, writes it in the columns' names and, with ``own``, returns its values too
+#: a worker that knows the right answer, writes it in the columns' names and, with ``own``, predicts for itself
 RIGHT_ANSWER = """
 import math
 
 
 def fit(x, y, *, x_val, variables, meta, options, state):
-    def predict(rows):
+    def predict(candidate, rows):
         return [2.5 * first + math.sin(second) for first, second in rows]
-    own = {"y_pred": predict(x), "y_pred_val": predict(x_val)} if options["own"] else {}
+    own = {"predict": predict} if options["own"] else {}
     return {"expression": "2.5*%s + sin(%s)" % tuple(variables), **own}
 """
 

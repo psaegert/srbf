@@ -70,10 +70,10 @@ worker does not patch it.
   constants (ForwardDiff, 1 to 12), so Julia compiles every operator once per number of constants, each when a search
   first meets it. Which ones a single search meets is chance: a warm-up search, srbf's warm-up problem included, would
   leave some of them to the timed fits, where compiling takes seconds. So ``compile_fits`` runs the constant fit once
-  for every operator and every number of constants a tree can hold, and one short search compiles the rest, with the
-  steps TiSR takes only every 100 to 1,000 generations brought forward. It runs whether or not srbf's own warm-up
-  problem follows (``runner.warmup``). Nothing of it depends on a problem: the number of variables and of points are no
-  types in TiSR.
+  for every operator and every number of constants a tree can hold. A short search brings forward the steps TiSR takes
+  only every 100 to 1,000 generations. Setup also exercises the Julia calls used to check the text of a formula and
+  to predict with a valid member. It runs whether or not srbf's own warm-up problem follows (``runner.warmup``).
+  Neither the number of variables nor the number of points is part of a type in TiSR.
 * ``threads`` (int or ``"all"``, 1): the threads Julia starts with -- a resource, not a setting of the method. With
   more than one, the worker switches on TiSR's own parallelism (``multithreading``, off by default: the islands of a
   generation are bred and fitted in parallel, ``Threads.@threads`` in src/main_loop.jl), as TiSR documents it: Julia
@@ -95,7 +95,11 @@ values of the member on the data (``string_deviation``, relative to the largest 
 is smaller). ``extra`` also records the
 budget and the generations run, why TiSR stopped, the generation TiSR had reached at its progress
 checkpoints (about every 5 s: ``progress``) and the worker's CPU time for the search (``cpu_seconds``; on a busy
-machine it is closer than the wall clock to what an idle one takes); ``fit_time`` is TiSR's own time for the search.
+machine it is closer than the wall clock to what an idle one takes); ``fit_time`` is TiSR's own time for the search and
+for its values of the hall of fame on the data.
+
+``predict`` is TiSR's ``eval_equation``: srbf scores what it gives, and picks the answer by its values on the data, which
+come with the members (``candidate_values``). Where TiSR calls a formula not valid it has no values for it.
 """
 import math
 import os
@@ -109,6 +113,7 @@ import numpy as np  # noqa: E402
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # srbf_worker_operators.py
 import srbf_worker_operators as operators  # noqa: E402
+from srbf_worker_helpers import on_arrays  # noqa: E402
 
 COMMIT = "9e628e68ee0b0e05b3736b3f25321e502ea03d6f"   # TiSR main, 2026-01-08
 #: The most input columns TiSR can be handed: it indexes variables with an ``Int8`` (``node_n_eval_n_utilities.jl:8,13``),
@@ -264,17 +269,26 @@ function run(X, y, @nospecialize(make), n_gens, t_lim, values...)
     hall_of_fame, population, prog_dict, stop_msg = generational_loop(data, ops)
     seconds = time() - started
     order = sortperm([indiv.measures[:ms_processed_e] for indiv in hall_of_fame])
+    started = time()             # srbf picks the answer by these values, so they are part of the time
+    own = [TiSR.eval_equation(indiv.node, data, ops) for indiv in hall_of_fame[order]]
+    seconds += time() - started
     members = Py[]
-    for indiv in hall_of_fame[order]
+    for (indiv, (values, valid)) in zip(hall_of_fame[order], own)
         measures = Dict{String, Float64}(string(name) => Float64(value) for (name, value) in pairs(indiv.measures))
-        values = Float64.(TiSR.eval_equation(indiv.node, data, ops)[1])
         push!(members, pydict(Dict("tokens" => pylist(_tokens!(String[], indiv.node)), "measures" => pydict(measures),
-                                   "values" => pylist(values))))
+                                   "values" => pylist(Float64.(values)), "valid" => Bool(valid), "node" => pyjl(indiv.node))))
     end
-    return pydict(Dict{String, Any}("members" => pylist(members), "seconds" => seconds,
+    return pydict(Dict{String, Any}("members" => pylist(members), "options" => pyjl(ops), "seconds" => seconds,
                                     "stop" => stop_msg, "generations" => Int(prog_dict["generation"][end]),
                                     "progress" => pylist([pylist(Int.(prog_dict["generation"])),
                                                           pylist(Float64.(prog_dict["time"]))])))
+end
+
+# TiSR's own values of a formula at the rows of X. TiSR says beside them whether they are valid.
+function evaluate(node, @nospecialize(ops), X)
+    values, valid = TiSR.eval_equation(node, [Vector{Float64}(X[:, i]) for i in axes(X, 2)], ops)
+    valid || error("TiSR's eval_equation says that the formula is not valid on these points")
+    return Float64.(values)
 end
 end
 """
@@ -552,16 +566,25 @@ def setup(state, options):
 
 
 def warmup_fit(state):
-    """The constant fits (``compile_fits``), then a throwaway search, both with the configured TiSR settings and outside
-    any timed fit. Returns the error the search reports, or None."""
+    """Compile the constant fits, the search and the calls from Python on synthetic data before timing starts.
+    Return the error the throwaway search reports, or None."""
     rng = np.random.RandomState(0)
     X = rng.uniform(1.0, 2.0, size=(64, 2))
     y = X[:, 0] * X[:, 1] + 1.0
     values = problem_values(state["config"], state["config_by_problem"], state["keys"], None)
     state["jl"].SrbfTiSR.compile_fits(X, y, state["make"], *values)
+    # string_deviation calls Julia on whole columns. The throwaway search may return no formula using a given operator.
+    for name, function in state["functions"].items():
+        arity = OPERATORS[name][0]
+        function(*X.T[:arity])
     config = dict(state["config"], general=dict(state["config"].get("general") or {}, **WARMUP_INTERVALS))
     small = dict(state, generations=WARMUP_GENERATIONS, make=_make(state["jl"], config, state["keys"], state["threads"]))
     out = fit(X, y, x_val=[], variables=["a", "b"], meta={}, options={}, state=small)
+    # The first prediction also compiles the call from Python to SrbfTiSR.evaluate.
+    for k, own in enumerate(out.get("candidate_values", ())):
+        if own is not None:
+            out["predict"](k, X.tolist())
+            break
     return out.get("error")
 
 
@@ -602,7 +625,7 @@ def fit(x, y, *, x_val, variables, meta, options, state):
     if not members:
         return {"error": "TiSR's hall of fame is empty", "fit_time": float(report["seconds"]), "extra": extra}
 
-    hall_of_fame = []
+    hall_of_fame, candidates, nodes, own = [], [], [], []
     for member in members:
         entry = {key: float(value) for key, value in member["measures"].items()}
         try:
@@ -614,10 +637,16 @@ def fit(x, y, *, x_val, variables, meta, options, state):
             entry["expression"] = None
             entry["error"] = str(exc)
         hall_of_fame.append(entry)
+        if entry["expression"]:
+            candidates.append(entry["expression"])
+            nodes.append(member["node"])
+            own.append([float(v) for v in member["values"]] if member["valid"] else None)
     extra["hall_of_fame"] = hall_of_fame
-    candidates = [entry["expression"] for entry in hall_of_fame if entry.get("expression")]
     if not candidates:
         return {"error": "no hall-of-fame member could be written in the benchmark's syntax",
                 "fit_time": float(report["seconds"]), "extra": extra}
-    # the search itself: TiSR's Options and its loop, not the conversion to Python or the checks above
-    return {"candidates": candidates, "fit_time": float(report["seconds"]), "extra": extra}
+    ops, width = report["options"], X.shape[1]
+    # the time: TiSR's Options, its loop and its values of the members, not the conversion to Python or the checks above
+    return {"candidates": candidates, "candidate_values": own, "fit_time": float(report["seconds"]), "extra": extra,
+            "predict": on_arrays(lambda k, points: np.asarray(state["jl"].SrbfTiSR.evaluate(nodes[k], ops, points)),
+                                 lambda rows: np.ascontiguousarray(np.asarray(rows, dtype=np.float64)[:, :width]))}

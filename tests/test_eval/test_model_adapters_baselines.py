@@ -98,6 +98,53 @@ def _build_sample() -> EvaluationSample:
     )
 
 
+class _FittedPool:
+    """A baseline once it has fitted its skeletons: the prefixes it holds, best first, in its pool's variables x1, x2,
+    x3, and the values ``predict`` gives for the best (srbf/baselines/_base.py: columns it lacks are zeros)."""
+
+    n_variables = 3
+
+    def __init__(self, engine, *prefixes):
+        self.simplipy_engine, self._results = engine, [{"expression": p.split()} for p in prefixes]
+
+    def fit(self, X, y):
+        return self
+
+    def get_expression(self, nth_best=0, return_prefix=False, precision=None):
+        prefix = self._results[nth_best]["expression"]
+        return list(prefix) if return_prefix else self.simplipy_engine.prefix_to_infix(prefix)
+
+    def predict(self, X, nth_best=0):
+        from srbf.candidates import evaluate_prefix
+
+        padded = np.hstack([X, np.zeros((len(X), self.n_variables - X.shape[1]))])
+        return evaluate_prefix(self.simplipy_engine, self._results[nth_best]["expression"], ["x1", "x2", "x3"], padded)[0]
+
+
+def _named_sample(columns) -> EvaluationSample:
+    x = np.random.default_rng(0).uniform(0.5, 3.0, (24, len(columns)))
+    y = x.sum(axis=1, keepdims=True)
+    return EvaluationSample(x_support=x[:16], y_support=y[:16], x_validation=x[16:], y_validation=y[16:],
+                            metadata={"variables": list(columns), "variable_names": list(columns), "eval_row_index": 0})
+
+
+@pytest.mark.parametrize("columns, second, third", [(("v1", "v2"), "x2", "x3"), (("x1", "x3"), "x3", "x4")])
+def test_a_baseline_answers_in_the_problems_names(simplipy_engine: SimpliPyEngine, columns, second, third) -> None:
+    """The pool's x2 is the problem's second column, whatever its number, and a variable of the pool beyond the
+    problem's columns gets a name no column has."""
+    model = _FittedPool(simplipy_engine, "+ x1 x2", "* x2 x3")
+    values = _evaluate_refiner_baseline(model, _named_sample(columns), every=True).to_mapping()
+    assert values["prediction_success"] is True, values.get("error")
+    assert values["predicted_expression_prefix"] == ["+", "x1", second]
+    assert values["predicted_expression"] == model.get_expression().replace("x2", second)
+    assert values["candidate_expressions"] == [f"+ x1 {second}", f"* {second} {third}"]
+    # The second expression multiplies by a missing column, which the pool fills with zeros.
+    first, other = values["candidate_predictions"]
+    assert np.all(first.fit > 0) and np.all(first.val > 0)
+    np.testing.assert_array_equal(other.fit, np.zeros(16))
+    np.testing.assert_array_equal(other.val, np.zeros(8))
+
+
 def test_lample_charton_adapter_identity(simplipy_engine: SimpliPyEngine) -> None:
     pool = _build_toy_pool(simplipy_engine)
     from srbf.baselines import LampleChartonModel
@@ -228,7 +275,7 @@ def _failed(values) -> None:
 
 
 def test_refiner_baseline_does_not_time_a_failed_fit() -> None:
-    _failed(_evaluate_refiner_baseline(_RaisingModel(), _toy_sample()).values)
+    _failed(_evaluate_refiner_baseline(_RaisingModel(), _toy_sample(), every=True).values)
 
 
 def test_e2e_adapter_does_not_time_a_failed_fit() -> None:
@@ -318,8 +365,8 @@ def test_a_baseline_reads_as_many_columns_as_its_pool_has_variables() -> None:
     x = np.ones((8, 3))
     wide = EvaluationSample(x_support=x, y_support=np.ones((8, 1)), x_validation=np.empty((0, 3)),
                             y_validation=np.empty((0, 1)), metadata={"benchmark_eq_id": "wide"})
-    assert _evaluate_refiner_baseline(model, wide).values["inputs_used"] == [0, 1]
-    assert "inputs_used" not in _evaluate_refiner_baseline(model, _toy_sample()).values   # one column: all read
+    assert _evaluate_refiner_baseline(model, wide, every=True).values["inputs_used"] == [0, 1]
+    assert "inputs_used" not in _evaluate_refiner_baseline(model, _toy_sample(), every=True).values   # one column: all read
 
 
 class _SteppedWallClock:
@@ -363,7 +410,7 @@ def _timed(values) -> None:
 
 
 def test_refiner_baseline_times_a_fit_on_the_monotonic_clock(stepped_clock) -> None:
-    _timed(_evaluate_refiner_baseline(_ClockSteppingModel(stepped_clock), _toy_sample()).values)
+    _timed(_evaluate_refiner_baseline(_ClockSteppingModel(stepped_clock), _toy_sample(), every=True).values)
 
 
 def test_e2e_adapter_times_a_fit_on_the_monotonic_clock(stepped_clock) -> None:
@@ -384,7 +431,7 @@ def test_nesymres_adapter_times_a_fit_on_the_monotonic_clock(stepped_clock) -> N
         return nesymres_output(["(x_1)"], [float("nan")])   # one hypothesis, and no finite fit of it
 
     adapter = NeSymReSAdapter.__new__(NeSymReSAdapter)
-    adapter.model, adapter.fitfunc = _ClockSteppingModel(stepped_clock), fitfunc
+    adapter.model, adapter.fitfunc, adapter.simplipy_engine = _ClockSteppingModel(stepped_clock), fitfunc, None
     adapter.remove_padding = False
     adapter.debug = False
     adapter._max_variables = None

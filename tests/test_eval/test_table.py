@@ -474,15 +474,6 @@ def test_srbf_table_reads_the_catalog_each_run_recorded_and_refuses_one_it_canno
     assert not read and {(r[header.index("benchmark")], r[header.index("problem_type")]) for r in rows} == {("", "")}
 
 
-def test_the_catalogs_of_the_trees_are_their_directories(tmp_path):
-    from srbf.table import tree_catalogs
-
-    for catalog in ("b", "a"):
-        _write(tmp_path, catalog, "choices_000001.pkl", _snapshot([["+", "x1", "x2"]]))
-    (tmp_path / "tree" / "empty").mkdir()
-    assert tree_catalogs([ResultTree("m", 1, str(tmp_path / "tree"))]) == ["a", "b"]
-
-
 def test_cached_rows_are_read_one_file_at_a_time(tmp_path, monkeypatch):
     """Holding every cached file's rows until the pool was through took 5 GB for the board's 23,000 files, and the
     machine's memory guard stopped the table on every refresh (2026-10-08). A cached file's rows are read when they are
@@ -679,3 +670,82 @@ def test_a_target_without_variance_has_no_fit_quality(tmp_path, engine):
     assert np.isfinite(lf[0]) and all(isinstance(v, float) and np.isnan(v) for v in lf[1:])
     assert np.isfinite(_col(rows, "log10_fvu_fit")[1]) and np.isnan(_col(rows, "log10_fvu_fit")[2])
     assert _col(rows, "constant_target_val") == [0, 1, 1] and _col(rows, "constant_target_fit") == [0, 0, 1]
+
+
+def test_the_table_and_its_catalogs_respect_the_same_rung_limit(tmp_path):
+    from srbf.table import run_catalogs
+
+    catalog = _catalog_file(tmp_path, "first")
+    _write(tmp_path, "first", "choices_000002.pkl", _read_by(catalog, _snapshot([["x1"]])))
+    _write(tmp_path, "second", "choices_000004.pkl", _snapshot([["x2"]]))
+    tree = ResultTree("m", 1, str(tmp_path / "tree"))
+    assert run_catalogs([tree], recorded={}) == {}
+    assert run_catalogs([tree], max_rung=2) == {"first": str(catalog)}
+    report = build_table([tree], str(tmp_path / "t.csv"), workers=1, max_rung=2, log=None)
+    assert (report.files, report.rows, report.errors) == (1, 1, [])
+
+
+def test_sorting_checked_files_keeps_their_methods_and_states_together(tmp_path):
+    from srbf.table import file_state
+
+    small = _write(tmp_path, "toy", "choices_000001.pkl", _snapshot([["x1"]]))
+    large = _write(tmp_path, "toy", "choices_000002.pkl", _snapshot([["x1"], ["x2"]]))
+    checked = [(ResultTree(name, 1, str(tmp_path / "tree")), path, file_state(path))
+               for name, path in [("one", small), ("two", large)]]
+    out = str(tmp_path / "t.csv")
+    report = build_table([], out, workers=1, checked=checked, log=None)
+    assert report.errors == []
+    assert [r[COLUMNS.index("model")] for r in _read(out)[1:]] == ["two", "two", "one"]
+
+
+def test_a_cached_file_must_still_be_the_version_that_was_checked(tmp_path, monkeypatch):
+    from srbf import table
+
+    tree = ResultTree("m", 1, str(tmp_path / "tree"))
+    path = _write(tmp_path, "toy", "choices_000001.pkl", _snapshot([["x1"]]))
+    state = table.file_state(path)
+    cache, out = str(tmp_path / "cache"), str(tmp_path / "t.csv")
+    key = table._cache_key(tree, path, table.judge_fingerprint(ENGINE), ENGINE)
+    table._cache_store(cache, key, [])
+    report = build_table([], out, cache_dir=cache, checked=[(tree, path, None)], log=None)
+    assert report.from_cache == 0 and len(report.errors) == 1
+
+    # A bad cache entry forces another read. Replace the result file just before that read.
+    def miss(*args):
+        os.utime(path, ns=(10**18, 10**18))
+        return None
+
+    monkeypatch.setattr(table, "_cache_load", miss)
+    report = build_table([], out, cache_dir=cache, checked=[(tree, path, state)], log=None)
+    assert report.rows == 0 and len(report.errors) == 1 and table._CHANGED in report.errors[0]
+
+
+def test_cache_keys_for_whole_files_and_parts_use_the_state_already_read(tmp_path, monkeypatch, engine):
+    from srbf import table
+
+    tree = ResultTree("m", 1, str(tmp_path / "tree"))
+    path = _write(tmp_path, "toy", "choices_000001.pkl", _snapshot([["x1"]]))
+    state = table.file_state(path)
+    cache, out = str(tmp_path / "cache"), str(tmp_path / "t.csv")
+    fingerprint = table.judge_fingerprint(ENGINE)
+    key = table._cache_key(tree, path, fingerprint, ENGINE)
+    table._cache_store(cache, key, [])
+    # Simulate the path changing between the initial stat and the lookup. The file opened by the judge is unchanged.
+    real, lookups = table.file_state, []
+
+    def stat(name):
+        if name == path:
+            lookups.append(name)
+            if len(lookups) > 1:
+                return state[0], state[1] + 1
+        return real(name)
+
+    monkeypatch.setattr(table, "file_state", stat)
+    report = build_table([], out, cache_dir=cache, checked=[(tree, path, state)], log=None)
+    assert report.from_cache == 1
+    assert table._cache_key(tree, path, fingerprint, ENGINE, state) == key
+    folders = []
+    monkeypatch.setattr(table, "_stored_parts", lambda folder: folders.append(folder) or {})
+    job = table.JudgeJob(0, tree, path, ENGINE, None, parts=cache, fingerprint=fingerprint, state=state)
+    table._judge_in_parts(job, engine)
+    assert folders == [os.path.join(cache, key)]

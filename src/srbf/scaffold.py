@@ -46,12 +46,13 @@ def fit(x, y, *, x_val, variables, meta, options, state):
     rows (may be empty); variables: the names of x's columns, in order (write the expression in
     them); meta: the problem's metadata (eq_id, ...); options and state: see load().
 
-    Return {"expression": "<infix string>"} at least. Optional keys: y_pred and y_pred_val (your
-    own predictions, scored in place of the expression's values), own_values and own_values_val
-    (functions that give them, called after the answer: recorded by their error and not scored),
-    constants, fit_time (seconds), extra (a JSON-able dict), candidates (the other expressions your
-    method ends with, e.g. its Pareto front, as infix strings with their fitted constants; srbf
-    judges and stores them), or {"error": "<message>"} to fail this problem and go on with the next.
+    Return {"expression": "<infix string>"} at least. Optional keys: candidates (the other
+    expressions your method ends with, e.g. its Pareto front, as infix strings with their fitted
+    constants; srbf judges and stores them), predict (your method's own prediction, a function of a
+    position in candidates, or None for the expression, and rows like x's: one number per row. srbf
+    calls it after the answer and scores what it gives; without it srbf evaluates the string),
+    constants, fit_time (seconds), extra (a JSON-able dict), or {"error": "<message>"} to fail this
+    problem and go on with the next.
     """
     X = np.asarray(x, dtype=float)
     Y = np.asarray(y, dtype=float).reshape(-1)
@@ -115,6 +116,7 @@ def test_%NAME%_worker_fits_a_toy_problem():
     except FileNotFoundError as missing:  # the method's interpreter is not provisioned here
         pytest.skip(str(missing))
     assert record["prediction_success"], record.get("error")
+    assert record.get("prediction_error") is None, record["prediction_error"]    # the method's own predict failed
     assert record["predicted_expression"]
     assert len(record["y_pred_val"]) == 12
 '''

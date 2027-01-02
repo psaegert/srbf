@@ -103,10 +103,9 @@ training data) of the whole run, printed from its token sequence at full precisi
 coefficients to six digits) in the variable names srbf handed over. DSO evaluates in float64 without protected
 operators, so the string computes what DSO scored, up to one detail: DSO stores the literal ``1.0`` in float32 and
 computes a subexpression made of it alone in float32 (``exp(exp(1.0))`` is 1.5e-7 of its size apart from the string's
-value). srbf evaluates the string and scores it. ``own_values`` and ``own_values_val`` are the program's own values
-(``Program.execute``), whose error srbf records: those on the fitting points come with the answer, for
-``string_deviation``, and the child computes those on the validation points after it has sent it. ``predict`` of DSO's
-scikit-learn class returns the same values, but that class switches GP-meld off, so a user of uDSR* calls ``execute``.
+value). ``predict`` is each program's own ``Program.execute``: srbf scores what it gives. The fit's child stays after it has
+sent the answer and predicts there. ``predict`` of DSO's scikit-learn class returns the same values, but that class
+switches GP-meld off, so a user of uDSR* calls ``execute``.
 ``extra`` records the samples and iterations used, the reward, the token
 sequence, DSO's complexity and length of the answer, how many GP offspring were new expressions, the largest
 deviation of the string from DSO's own values on the data (``string_deviation``), and the Pareto front of
@@ -142,6 +141,9 @@ import time  # noqa: E402
 import traceback  # noqa: E402
 
 import numpy as np  # noqa: E402
+
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # srbf_worker_helpers.py
+from srbf_worker_helpers import PredictorGone, on_arrays  # noqa: E402
 
 ARMS = ("dsr", "udsr")
 
@@ -600,6 +602,15 @@ def _kill_group(pid):
         pass
 
 
+def _open_requests(fd):
+    """The requests a fit's child gets from its parent, until the parent closes the pipe."""
+    while True:
+        head = _read(fd, _SIZE.size, None)
+        if len(head) < _SIZE.size:
+            return
+        yield pickle.loads(_read(fd, _SIZE.unpack(head)[0], None))
+
+
 class FitProcessDied(RuntimeError):
     """A fit's process ended without a whole answer. ``exit_code`` is its exit code, negative for a signal."""
 
@@ -639,36 +650,40 @@ def run_in_child(func, *args, timeout=None, **kwargs):
     exception in the child, a child that dies without an answer (:class:`FitProcessDied`), or one that runs past
     ``timeout`` seconds (killed, with its process group) raises RuntimeError here, with the reason.
 
-    A function under ``own_values_val`` in the value is called in the child once the value is on its way. The value here has
-    a function in its place that waits for what the call gave, or raises RuntimeError. The child ends with that function."""
+    A function under ``predict`` in the value stays in the child, which waits for calls once the value is on its way. The
+    value here has a function in its place that has the call made there and returns what it gave, or raises RuntimeError. The
+    child ends with that function; when it has ended by itself, every later call raises
+    :class:`srbf_worker_helpers.PredictorGone`."""
     for stream in (sys.stdout, sys.stderr):   # nothing buffered here may be written twice, once by the child
         try:
             stream.flush()
         except Exception:  # noqa: BLE001
             pass
     read_fd, write_fd = os.pipe()
+    asked_fd, ask_fd = os.pipe()       # the way back: the calls of ``predict``
     pid = os.fork()
     if pid == 0:   # the child: never returns
         status = 1
         try:
             os.setpgid(0, 0)   # a process group of its own, which everything it forks joins: see _kill_group
             os.close(read_fd)
+            os.close(ask_fd)
             _die_with_parent()
-            after = None
+            predict = None
             try:
                 value = func(*args, **kwargs)
-                if isinstance(value, dict) and callable(value.get("own_values_val")):
-                    after = value.pop("own_values_val")
+                if isinstance(value, dict) and callable(value.get("predict")):
+                    predict = value.pop("predict")
                 payload = ("ok", value)
             except BaseException:  # noqa: BLE001 - the parent reports it
                 payload = ("error", traceback.format_exc(limit=12))
-            _write_payload(write_fd, payload, more=after is not None)
-            if after is not None:
+            _write_payload(write_fd, payload, more=predict is not None)
+            for call in _open_requests(asked_fd) if predict is not None else ():
                 try:
-                    payload = ("ok", after())
-                except Exception as exc:  # noqa: BLE001 - the parent reports it
+                    payload = ("ok", predict(*call))
+                except Exception as exc:  # noqa: BLE001 - the parent raises it again
                     payload = ("error", "%s: %s" % (type(exc).__name__, exc))
-                _write_payload(write_fd, payload)
+                _write_payload(write_fd, payload, more=True)
             status = 0
         finally:
             for stream in (sys.stdout, sys.stderr):
@@ -682,17 +697,30 @@ def run_in_child(func, *args, timeout=None, **kwargs):
     except OSError:   # the child has already exited
         pass
     os.close(write_fd)
-    answers = _answers(pid, read_fd, timeout)
+    os.close(asked_fd)
+    answers = _answers(pid, read_fd, ask_fd, timeout)
     value, more = next(answers)
+    if not more:
+        return value
+
+    def predict(*call):
+        try:
+            (kind, given), _ = answers.send(call)
+        except StopIteration:
+            raise PredictorGone("the fit's process ended in an earlier call") from None
+        if kind == "error":
+            raise RuntimeError("execute raised " + given)
+        return given
     # a new dict: the generator keeps the first one, and it must not hold a function that holds the generator
-    return {**value, "own_values_val": lambda: next(answers)[0]} if more else value
+    return {**value, "predict": predict}
 
 
-def _answers(pid, read_fd, timeout):
-    """What the fit's child ``pid`` sends, each with whether more follows: the value within ``timeout`` seconds, then what
-    the call after it gave. The child ends with this generator, and what it forked goes with a child that is killed."""
+def _answers(pid, read_fd, ask_fd, timeout):
+    """What the fit's child ``pid`` sends, each with whether more can follow: the value within ``timeout`` seconds, then for
+    every call handed to ``send`` what it gave (``("ok", values)`` or ``("error", reason)``). The child ends with this
+    generator, and what it forked goes with a child that is killed."""
     deadline = None if timeout is None else time.monotonic() + float(timeout)
-    exited, more, died, failed = None, True, "without an answer", "the fit process failed:\n"
+    exited, more, died, called = None, True, "without an answer", False
     try:
         while more:
             try:
@@ -708,12 +736,18 @@ def _answers(pid, read_fd, timeout):
             if len(head) < _SIZE.size or len(data) < size:       # a child killed while it wrote its answer
                 raise FitProcessDied("the fit process died while it wrote its answer", exited)
             kind, value = pickle.loads(data)
-            if kind == "error":
-                raise RuntimeError(failed + value)
-            yield value, more
-            deadline, died, failed = None, "in execute", "execute raised "   # the call after it: srbf's own limit holds
+            if kind == "error" and not called:
+                raise RuntimeError("the fit process failed:\n" + value)
+            call = yield ((kind, value) if called else value), more
+            deadline, died, called = None, "in execute", True     # for the calls srbf's own limit holds
+            if more:
+                try:
+                    _write_payload(ask_fd, call)
+                except OSError:                                   # it has ended: the read says how
+                    pass
     finally:
         os.close(read_fd)
+        os.close(ask_fd)
         if exited is None:
             _kill_group(pid)
             os.waitpid(pid, 0)
@@ -837,7 +871,6 @@ def fit_here(x, y, *, x_val, variables, meta, options, state):
     blas = blas_threads_in_use()   # what this fit's BLAS runs on, before it starts
     blas_kernels = blas_architecture()
     X = np.asarray(x, dtype=np.float64)
-    X_val = np.asarray(x_val, dtype=np.float64).reshape(-1, X.shape[1])
     Y = np.asarray(y, dtype=np.float64).ravel()
     names = list(variables)
     threads = state.get("threads", 1)
@@ -875,6 +908,8 @@ def fit_here(x, y, *, x_val, variables, meta, options, state):
         unwritten = {key + "_unwritten": sum(m["expression"] is None for m in members) for key, members in written.items()}
         hof, front = written.get("hall_of_fame"), written.get("front")
         candidates, candidate_sets = (None, None) if hof is None and front is None else candidate_union(hof, front)
+        program_of = {member["expression"]: program for key in ("front", "hall_of_fame") if key in chosen
+                      for program, member in reversed(list(zip(chosen[key], written[key])))}
 
         extra = {"arm": state["arm"], "n_samples": state["n_samples"], "threads": threads,
                  "blas_threads": state.get("blas_threads"), "blas_threads_in_use": blas,
@@ -911,11 +946,12 @@ def fit_here(x, y, *, x_val, variables, meta, options, state):
         extra.update(unwritten)
         extra.update(failures)
 
-        answer = {"expression": expression, "candidates": candidates, "fit_time": fit_time, "extra": extra,
-                  "own_values": at_every_point(values, X)}
-        if len(X_val):
-            answer["own_values_val"] = lambda: at_every_point(best.execute(X_val), X_val)
-        return answer
+        def predict(candidate, points):
+            program = best if candidate is None else program_of[candidates[candidate]]
+            return at_every_point(program.execute(points), points)
+
+        return {"expression": expression, "candidates": candidates, "fit_time": fit_time, "extra": extra,
+                "predict": on_arrays(predict, lambda rows: np.asarray(rows, dtype=np.float64).reshape(-1, X.shape[1]))}
     finally:
         # Whatever the search raises, its processes and session go with it: a pool left behind outlives the fit, one per
         # failed problem, and its children keep the worker's socket open if the worker dies.

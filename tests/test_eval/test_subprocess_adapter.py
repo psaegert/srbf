@@ -1,5 +1,6 @@
 """The out-of-process adapter: a worker script in its own interpreter, the JSON-lines protocol,
 the srbf-side record, and the failure handling (per-sample errors, timeouts, crashes, restarts)."""
+import base64
 import json
 import os
 import socket
@@ -74,7 +75,12 @@ class TestRunnerProtocol:
         result = json.loads(rfile.readline())
         assert result["type"] == "result" and result["id"] == 1 and result["error"] is None
         assert "x1" in result["expression"] and isinstance(result["fit_time"], float)
-        assert len(result["y_pred"]) == 10 and len(result["y_pred_val"]) == 2
+        assert result["to_follow"] == [None] and result["y_pred"] is None
+        follows = json.loads(rfile.readline())                        # what the method itself predicts with its answer
+        assert (follows["type"], follows["id"], follows["candidate"], follows["error"]) == ("prediction", 1, None, None)
+        values = [np.frombuffer(base64.b64decode(follows[key]), dtype="<f8") for key in ("fit", "val")]
+        np.testing.assert_allclose(values[0], y, atol=1e-6)
+        np.testing.assert_allclose(values[1], y[:2], atol=1e-6)
         _send(wfile, {"type": "close"})
         assert json.loads(rfile.readline())["type"] == "closed"
         assert proc.wait(timeout=10) == 0
